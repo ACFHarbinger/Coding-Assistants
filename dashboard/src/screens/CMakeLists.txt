@@ -206,18 +206,30 @@ endif()
 # ---- ca_terminals (CA, lane S4) ----------------------------------------------
 # Terminals ("ca-terminals"): the terminal grid with in-process PTYs (pty.rs), libvterm
 # panes, layouts saved through /ca/terminal-layouts, the llama.cpp form and the browser pane.
-# libvterm (MIT, apt libvterm-dev) is required; Qt WebEngine is optional (the browser pane
-# then says it is not built in).
-find_package(PkgConfig REQUIRED)
-pkg_check_modules(VTERM REQUIRED IMPORTED_TARGET vterm)
+# libvterm (MIT, apt libvterm-dev) and Qt WebEngine are both optional: without libvterm the
+# panes still run their PTYs but say they cannot show output; without WebEngine the browser
+# pane says it is not built in. Neither stops the rest of the dashboard from configuring.
+find_package(PkgConfig QUIET)
+if(PkgConfig_FOUND)
+  pkg_check_modules(VTERM QUIET IMPORTED_TARGET vterm)
+endif()
+set(CA_TERMINALS_VTERM_LIB "")
+if(TARGET PkgConfig::VTERM)
+  set(CA_TERMINALS_VTERM_LIB PkgConfig::VTERM)
+else()
+  message(STATUS "ca_terminals: libvterm not found (apt libvterm-dev); terminal panes will not render output")
+endif()
 add_screen(ca_terminals
   CORE pty_session.cpp pty_session.hpp terminal_screen.cpp terminal_screen.hpp
        grid_layout.cpp grid_layout.hpp browser_policy.cpp browser_policy.hpp
        terminal_grid_model.cpp terminal_grid_model.hpp
-  CORE_LINK ca_overview_core dashboard_core PkgConfig::VTERM util
+  CORE_LINK ca_overview_core dashboard_core ${CA_TERMINALS_VTERM_LIB} util
   QT register.cpp register.hpp ca_terminals_screen.cpp ca_terminals_screen.hpp
      pty_hub.cpp pty_hub.hpp terminal_view.cpp terminal_view.hpp
      browser_pane.cpp browser_pane.hpp grid_panes.cpp grid_panes.hpp)
+if(TARGET ca_terminals_core AND TARGET PkgConfig::VTERM)
+  target_compile_definitions(ca_terminals_core PRIVATE CA_TERMINALS_HAS_VTERM=1)
+endif()
 add_screen_test(NAME ca_terminals_pty_tests DIR ca_terminals SOURCES pty_session_test.cpp
   LINK ca_terminals_core TIMEOUT 60)
 add_screen_test(NAME ca_terminals_core_tests DIR ca_terminals SOURCES ca_terminals_core_test.cpp
@@ -234,7 +246,7 @@ if(TARGET ca_terminals_qt)
   endif()
 endif()
 add_screen_test(NAME ca_terminals_gui_smoke_test DIR ca_terminals SOURCES ca_terminals_gui_smoke_test.cpp
-  LINK ca_terminals_qt Qt6::Test GUI TIMEOUT 120)
+  LINK ca_terminals_qt Qt6::Test GUI TIMEOUT 120 SKIP_RETURN_CODE 77)
 if(TARGET ca_terminals_qt AND TARGET Qt6::WebEngineWidgets)
   # Chromium refuses its sandbox as uid 0 (as in `unshare -r`); this test only opens a local page.
   add_screen_test(NAME ca_terminals_browser_test DIR ca_terminals SOURCES ca_terminals_browser_test.cpp

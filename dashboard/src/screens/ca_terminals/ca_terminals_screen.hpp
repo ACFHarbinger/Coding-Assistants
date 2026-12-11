@@ -49,6 +49,8 @@ class CaTerminalsWidget : public QWidget {
   // Where the browser pane keeps cookies: <data_root>/dashboard/browser-pane. Empty: a
   // private in-memory profile (tests and screenshots).
   void set_data_root(const std::string& data_root);
+  // Replaces the browser pane's URL rules (default_browser_policy()). Only the browser test and
+  // the screenshot program call it, to allow exactly their local file:// page.
   void set_browser_policy(BrowserUrlPolicy policy);
   // Export/import ask for a path through this (default: a file dialog). Empty: cancelled.
   void set_path_chooser(std::function<QString(bool for_export)> chooser) { choose_path_ = std::move(chooser); }

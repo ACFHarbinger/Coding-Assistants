@@ -47,9 +47,20 @@ std::optional<std::string> browser_url_error(const std::string& raw);
 // empty, longer than 64 bytes or not ASCII letters, digits, '-' and '_'.
 std::optional<std::string> pane_label_error(const std::string& leaf_id);
 
-// What a browser pane may open. The default is the Rust rule; the screenshot program installs
-// one that also allows exactly its own local test page. Returns nullopt when allowed.
-using BrowserUrlPolicy = std::function<std::optional<std::string>(const std::string& url)>;
+// What a browser pane may open. Rust has two checks: parse_browser_url for an address the
+// user types or the grid opens (trimmed, at most 2048 bytes), and the webview's on_navigation
+// guard, navigation_allowed, for every navigation the page starts (links, redirects), which
+// has no length cap: a long OAuth redirect must pass. The default is the Rust rule; the
+// screenshot program and the browser test install one that allows exactly their local page.
+struct BrowserUrlPolicy {
+  // nullopt when the address may be opened, else the refusal text.
+  std::function<std::optional<std::string>(const std::string& url)> open;
+  // true when a page-started main-frame navigation may proceed.
+  std::function<bool(const std::string& url)> follow;
+  explicit operator bool() const { return open && follow; }
+};
 BrowserUrlPolicy default_browser_policy();
+// The page guard's answer: nullopt when `policy.follow` allows the URL, else kBrowserPaneUrlError.
+std::optional<std::string> page_navigation_error(const BrowserUrlPolicy& policy, const std::string& url);
 
 }  // namespace rp::dashboard::ca_terminals

@@ -3,7 +3,8 @@
 //   - the browser URL rules, from browser_pane.rs's #[cfg(test)] module and browserPane.test.tsx;
 //   - the libvterm screen;
 //   - the grid model against a fake CA control (layout save/load/list/delete/export/import,
-//     embedded relaunch into a real /bin/sh PTY with presence registration, llama.cpp 404).
+//     embedded relaunch into a real /bin/sh PTY, llama.cpp 404);
+//   - presence registration against a fake that keeps control's one row per (harness, workspace).
 
 #include <poll.h>
 #include <unistd.h>
@@ -12,6 +13,8 @@
 #include <cmath>
 #include <deque>
 #include <filesystem>
+#include <fstream>
+#include <map>
 #include <functional>
 #include <iostream>
 #include <string>
@@ -300,6 +303,22 @@ void browser_policy_tests() {
   }
   check(browser_url_error(std::string("https://example.com/") + std::string(2100, 'a')).has_value(),
         "longer than 2048 bytes is refused");
+
+  // The page guard is on_navigation(navigation_allowed): no trim and no length cap, so a long
+  // public redirect (an OAuth login) passes where a typed URL of that length is refused.
+  // (fix round 1: the pane checked followed navigations with parse_browser_url's 2048 cap.)
+  const BrowserUrlPolicy policy = default_browser_policy();
+  const std::string long_redirect = "https://example.com/?q=" + std::string(2100, 'a');
+  check(navigation_allowed(long_redirect), "navigation_allowed has no length cap");
+  check(!page_navigation_error(policy, long_redirect), "the default page guard follows a long public redirect");
+  check(policy.open(long_redirect).has_value(), "the default open check still refuses it when typed");
+  for (const char* raw : {"https://localhost/", "http://example.com/", "https://u:p@example.com/",
+                          "https://127.0.0.1/", "file:///etc/passwd", "https://[::1]/"}) {
+    check(page_navigation_error(policy, raw) == std::optional<std::string>(kBrowserPaneUrlError),
+          std::string("the page guard refuses: ") + raw);
+  }
+  check(page_navigation_error(BrowserUrlPolicy{}, "https://example.com/").has_value(),
+        "an empty policy follows nothing");
 }
 
 // ---- libvterm screen ------------------------------------------------------------------
@@ -421,7 +440,8 @@ void model_tests(const std::filesystem::path& tmp) {
     return {404, R"({"error":"not found"})", ""};
   };
   model.launch_harness("claude");
-  check(control.sent.size() == 2 && control.sent[0].verb == "POST", "relaunch then register");
+  // Claude's presence is the Claude Channel, and its row is the Channel's: never registered.
+  check(control.sent.size() == 1 && control.sent[0].verb == "POST", "claude: relaunch, no registration");
   {
     auto body = parsed(control.sent[0].body);
     check(body.find("harness")->as_string() == "claude" && body.find("workspace")->as_string() == ws &&
@@ -434,14 +454,6 @@ void model_tests(const std::filesystem::path& tmp) {
         "the leaf is attached to the session id control returned");
   check(model.message() == "Started a fresh claude instance session in-app" && model.message_tone() == Tone::kOk,
         "the relaunch detail is shown");
-  {
-    auto reg = parsed(control.sent[1].body);
-    check(control.sent[1].path == "/ca/harness/sessions/managed" &&
-              reg.find("harness")->as_string() == "claude" && reg.find("workspace")->as_string() == ws &&
-              reg.find("disk_session_id")->as_string() == relaunch_session &&
-              reg.find("managed_pid")->as_int() == backend.sessions.pid(relaunch_session),
-          "presence registration names the pane's pid: " + control.sent[1].body);
-  }
   {
     std::string out;
     const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(10);
@@ -497,7 +509,7 @@ void model_tests(const std::filesystem::path& tmp) {
     if (s.path == "/ca/terminal-layouts/export") return {200, "{}", ""};
     if (s.path == "/ca/terminal-layouts/import") {
       return {200, R"({"version":1,"name":"ubuntu","savedAt":"x","canvas":null,"layout":{"type":"split","id":"s","direction":"row","ratio":0.5,)"
-                   R"("first":{"type":"leaf","id":"a","harness":"claude","cwd":"/p/a"},"second":{"type":"leaf","id":"b","harness":"claude","cwd":"/p/b"}}})",
+                   R"("first":{"type":"leaf","id":"a","harness":"gemini","cwd":"/p/a"},"second":{"type":"leaf","id":"b","harness":"claude","cwd":"/p/b"}}})",
               ""};
     }
     return {404, R"({"error":"not found"})", ""};
@@ -556,9 +568,11 @@ void model_tests(const std::filesystem::path& tmp) {
     }
     return {403, R"({"error":"overseer only"})", ""};
   };
-  model.launch_harness("claude", "a");
+  model.launch_harness("gemini", "a");
   check(parsed(control.sent[control.sent.size() - 2].body).find("cwd")->as_string() == "/p/a",
         "Connect sends the leaf's cwd");
+  check(control.sent.back().verb == "GET" && control.sent.back().path == "/ca/harness/sessions",
+        "presence reads control's rows before registering");
   check(model.session_for("a") == "sid-a", "the imported leaf is connected");
   check(contains(model.message(), "Presence was not registered: Session registration needs the overseer role"),
         "a failed registration is reported: " + model.message());
@@ -632,6 +646,195 @@ void model_tests(const std::filesystem::path& tmp) {
   check(changes > 10, "the model reports its changes");
 }
 
+// ---- presence against a control that keeps one row per (harness, workspace) -------------
+// fix round 1: the grid overwrote control's managed row with every pane, so two panes of one
+// harness lost presence when the second closed, and a live worker's row was taken over.
+
+bool pid_running(long pid) {
+  // A zombie has exited: control's process table check would still list it, but the PTY
+  // backend reaps its children, so the state letter is what matters here.
+  std::ifstream stat("/proc/" + std::to_string(pid) + "/stat");
+  std::string line;
+  if (!std::getline(stat, line)) return false;
+  const auto close = line.rfind(')');
+  return close != std::string::npos && close + 2 < line.size() && line[close + 2] != 'Z';
+}
+
+class RowControl : public CaTransport {
+ public:
+  struct Row {
+    std::string harness, workspace, disk_session_id, mode, state;
+    long managed_pid = -1;  // -1: null
+  };
+  void send(const std::string& verb, const std::string& path, const std::string& body,
+            rp::dashboard::ca_overview_ops::CaReplyFn done) override {
+    sent.push_back({verb, path, body});
+    done(answer(verb, path, body));
+  }
+  CaReply answer(const std::string& verb, const std::string& path, const std::string& body) {
+    if (path == "/ca/harness/relaunch/embedded") {
+      auto b = parsed(body);
+      const std::string harness = b.find("harness")->as_string();
+      const std::string ws = b.find("workspace")->as_string();
+      const std::string sid = "harness-terminal:" + harness + ":" + ws + ":" + b.find("instance_key")->as_string();
+      return {200, R"({"sessionId":")" + sid + R"(","resumedSessionId":null,"detail":"ok","program":"/bin/sh",)"
+                   R"("args":["-c","exec sleep 30"],"cwd":")" + ws + R"(","rows":24,"cols":80})", ""};
+    }
+    if (verb == "GET" && path == "/ca/harness/sessions") {
+      json_util::JsonArray out;
+      for (const auto& [key, r] : rows) {
+        json_util::JsonObject o{{"harness", json_util::JsonValue(r.harness)},
+                                {"workspace", json_util::JsonValue(r.workspace)},
+                                {"disk_session_id", json_util::JsonValue(r.disk_session_id)},
+                                {"leader_socket", json_util::JsonValue(nullptr)},
+                                {"registered_at", json_util::JsonValue("2026-12-11T00:00:00Z")},
+                                {"mode", json_util::JsonValue(r.mode)},
+                                {"state", json_util::JsonValue(r.state)},
+                                {"writer_owner", json_util::JsonValue(nullptr)},
+                                {"writer_acquired_at", json_util::JsonValue(nullptr)}};
+        if (r.managed_pid > 0) {
+          o["managed_pid"] = json_util::JsonValue(static_cast<int64_t>(r.managed_pid));
+          o["pid_alive"] = json_util::JsonValue(pid_running(r.managed_pid));
+        } else {
+          o["managed_pid"] = json_util::JsonValue(nullptr);
+          o["pid_alive"] = json_util::JsonValue(nullptr);
+        }
+        out.emplace_back(std::move(o));
+      }
+      return {200, json_util::json_stringify(json_util::JsonValue(std::move(out))), ""};
+    }
+    if (verb == "POST" && path == "/ca/harness/sessions/managed") {
+      auto b = parsed(body);
+      Row r{b.find("harness")->as_string(), b.find("workspace")->as_string(),
+            b.find("disk_session_id")->as_string(), "managed", "ready", static_cast<long>(b.find("managed_pid")->as_int())};
+      rows[{r.harness, r.workspace}] = r;  // ON CONFLICT(harness, workspace) DO UPDATE
+      return {200, "{}", ""};
+    }
+    return {404, R"({"error":"not found"})", ""};
+  }
+  // presence.rs registered_session_is_present for one row.
+  bool present(const std::string& harness, const std::string& ws) const {
+    auto it = rows.find({harness, ws});
+    if (it == rows.end()) return false;
+    const Row& r = it->second;
+    if (r.state != "ready" && r.state != "busy" && r.state != "queued") return false;
+    if (r.mode != "managed") return true;
+    return r.managed_pid <= 0 || pid_running(r.managed_pid);
+  }
+  long row_pid(const std::string& harness, const std::string& ws) const {
+    auto it = rows.find({harness, ws});
+    return it == rows.end() ? 0 : it->second.managed_pid;
+  }
+  int posts() const {
+    int n = 0;
+    for (const Sent& s : sent) n += s.path == "/ca/harness/sessions/managed";
+    return n;
+  }
+  std::map<std::pair<std::string, std::string>, Row> rows;
+  std::vector<Sent> sent;
+};
+
+// Ends a pane's process as if it exited by itself, then tells the model, as the widget does.
+void end_pane(TerminalGridModel& model, SessionsBackend& backend, const std::string& leaf) {
+  const std::string sid = model.session_for(leaf);
+  const long pid = backend.sessions.pid(sid);
+  (void)backend.sessions.kill(sid);
+  const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(10);
+  while (pid_running(pid) && std::chrono::steady_clock::now() < deadline) {
+    (void)backend.sessions.poll(sid);
+    ::usleep(10000);
+  }
+  model.note_exit(leaf, "exited (code 1)");
+}
+
+std::vector<std::string> leaves_of(const TerminalGridModel& model, const std::string& harness) {
+  std::vector<std::string> out;
+  for (const NodePtr& l : collect_leaves(model.layout())) {
+    if (l->harness == harness) out.push_back(l->id);
+  }
+  return out;
+}
+
+void presence_tests(const std::filesystem::path& tmp) {
+  const std::string ws = tmp.string();
+  RowControl control;
+  SessionsBackend backend;
+  TerminalGridModel model(&control, &backend);
+  model.set_workspace(ws);
+
+  // Two Gemini panes: one row, held by the first; the second pane does not take it over.
+  model.launch_harness("gemini");
+  model.launch_harness("gemini");
+  auto gem = leaves_of(model, "gemini");
+  check(gem.size() == 2, "two gemini panes");
+  const long first_pid = backend.sessions.pid(model.session_for(gem[0]));
+  const long second_pid = backend.sessions.pid(model.session_for(gem[1]));
+  check(control.posts() == 1 && control.row_pid("gemini", ws) == first_pid, "one registration, the first pane's pid");
+  {
+    auto reg = parsed(control.sent[2].body);
+    check(control.sent[1].verb == "GET" && control.sent[1].path == "/ca/harness/sessions" &&
+              control.sent[2].path == "/ca/harness/sessions/managed" &&
+              reg.find("harness")->as_string() == "gemini" && reg.find("workspace")->as_string() == ws &&
+              reg.find("disk_session_id")->as_string() == model.session_for(gem[0]) &&
+              reg.find("managed_pid")->as_int() == first_pid,
+          "GET then POST {harness, workspace, disk_session_id, managed_pid}: " + control.sent[2].body);
+  }
+  check(control.present("gemini", ws), "gemini present");
+  // Closing the second pane leaves presence true (the first is still running).
+  model.close_pane(gem[1]);
+  check(control.present("gemini", ws) && control.posts() == 1, "closing the non-owner keeps presence");
+
+  // Two panes again; closing the owner hands the row to the other live pane.
+  model.launch_harness("gemini");
+  gem = leaves_of(model, "gemini");
+  check(gem.size() == 2 && control.posts() == 1, "a new second pane does not register while the first runs");
+  const long third_pid = backend.sessions.pid(model.session_for(gem[1]));
+  model.close_pane(gem[0]);
+  for (int i = 0; i < 500 && pid_running(first_pid); ++i) ::usleep(10000);
+  check(control.posts() == 2 && control.row_pid("gemini", ws) == third_pid, "closing the owner hands the row over");
+  check(control.present("gemini", ws), "gemini still present after the owner closed");
+  (void)second_pid;
+
+  // The owner exits by itself with another pane running: handed over as well.
+  model.launch_harness("gemini");
+  gem = leaves_of(model, "gemini");
+  const long fourth_pid = backend.sessions.pid(model.session_for(gem[1]));
+  end_pane(model, backend, gem[0]);
+  check(control.row_pid("gemini", ws) == fourth_pid && control.present("gemini", ws),
+        "an exited owner hands the row to the running pane");
+  // The last pane exits: the row names a dead pid, which control reports as not present.
+  end_pane(model, backend, gem[1]);
+  check(!control.present("gemini", ws), "no gemini pane running: not present");
+
+  // A live managed row that is not the grid's (a control worker) is never overwritten.
+  control.rows[{"kimi", ws}] = {"kimi", ws, "kimi-disk-session", "managed", "ready", static_cast<long>(::getpid())};
+  const int posts_before = control.posts();
+  model.launch_harness("kimi");
+  check(control.posts() == posts_before && control.row_pid("kimi", ws) == ::getpid() &&
+            control.rows[{"kimi", ws}].disk_session_id == "kimi-disk-session",
+        "a live managed worker's row is left alone");
+  // An observed row (discovery) is present already: left alone too.
+  control.rows[{"qwen", ws}] = {"qwen", ws, "qwen-disk", "observed", "ready", -1};
+  model.launch_harness("qwen");
+  check(control.posts() == posts_before && control.rows[{"qwen", ws}].mode == "observed",
+        "an observed row is left alone");
+  // A stopped row is free: the pane registers.
+  control.rows[{"cursor", ws}] = {"cursor", ws, "cursor-disk", "managed", "stopped", -1};
+  model.launch_harness("cursor");
+  check(control.posts() == posts_before + 1 && control.present("cursor", ws), "a stopped row is taken");
+
+  // Claude, Hermes and the shell never read or write the rows.
+  const std::size_t calls = control.sent.size();
+  model.launch_harness("claude");
+  model.launch_harness("hermes");
+  model.set_shell_program("/bin/sh");
+  model.launch_harness(kShellHarness);
+  check(control.sent.size() == calls + 2 && control.sent[calls].path == "/ca/harness/relaunch/embedded" &&
+            control.sent[calls + 1].path == "/ca/harness/relaunch/embedded" && !control.rows.count({"claude", ws}),
+        "claude and hermes relaunch without touching registrations");
+  model.reset_grid();
+}
+
 }  // namespace
 
 int main() {
@@ -642,8 +845,22 @@ int main() {
   ::setenv("CA_HOME", (tmp / "ca").c_str(), 1);
   layout_tree_tests();
   browser_policy_tests();
-  screen_tests();
+  if (TerminalScreen::emulates()) {
+    screen_tests();
+  } else {
+    // Built without libvterm: the screen shows the notice and passes keys through.
+    TerminalScreen screen(4, 40);
+    std::string out;
+    screen.set_output([&](const std::string& bytes) { out += bytes; });
+    screen.feed("ignored");
+    screen.unichar(U'x');
+    screen.key(Key::kEnter);
+    check(screen.text().rfind(std::string(kNoTerminalEmulator).substr(0, 40), 0) == 0 && out == "x\r",
+          "without libvterm the pane says so and keys still reach the PTY");
+    std::cout << "ca_terminals_core_tests: built without libvterm; the libvterm screen tests were skipped\n";
+  }
   model_tests(tmp);
+  presence_tests(tmp);
   std::filesystem::remove_all(tmp);
   if (g_failures == 0) {
     std::cout << "ca_terminals_core_tests: all tests passed\n";

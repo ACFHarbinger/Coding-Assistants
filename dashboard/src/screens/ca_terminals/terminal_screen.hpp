@@ -45,8 +45,15 @@ inline constexpr int kModShift = 0x01;
 inline constexpr int kModAlt = 0x02;
 inline constexpr int kModCtrl = 0x04;
 
+// What a pane shows when the dashboard was built without libvterm (CA_TERMINALS_HAS_VTERM unset).
+inline constexpr const char* kNoTerminalEmulator =
+    "This dashboard was built without libvterm (apt libvterm-dev), so terminal output cannot be shown.";
+
 class TerminalScreen {
  public:
+  // False when built without libvterm: feed() is ignored and the screen shows kNoTerminalEmulator.
+  static bool emulates();
+
   TerminalScreen(int rows, int cols, std::size_t scrollback_lines = 2000);
   ~TerminalScreen();
   TerminalScreen(const TerminalScreen&) = delete;

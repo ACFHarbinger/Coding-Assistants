@@ -1,11 +1,14 @@
 #include "terminal_screen.hpp"
 
+#ifdef CA_TERMINALS_HAS_VTERM
 #include <vterm.h>
+#endif
 
 #include <algorithm>
 
 namespace rp::dashboard::ca_terminals {
 
+#ifdef CA_TERMINALS_HAS_VTERM
 namespace {
 
 TerminalScreen* self(void* user) { return static_cast<TerminalScreen*>(user); }
@@ -75,6 +78,7 @@ VTermKey to_vterm(Key key) {
 }
 
 }  // namespace
+#endif
 
 std::string utf8(const std::u32string& text) {
   std::string out;
@@ -115,6 +119,9 @@ std::u32string utf32(const std::string& s) {
   }
   return out;
 }
+
+#ifdef CA_TERMINALS_HAS_VTERM
+bool TerminalScreen::emulates() { return true; }
 
 TerminalScreen::TerminalScreen(int rows, int cols, std::size_t scrollback_lines)
     : rows_(std::max(1, rows)), cols_(std::max(1, cols)), scrollback_cap_(scrollback_lines) {
@@ -176,6 +183,37 @@ Cell TerminalScreen::cell(int row, int col) const {
   if (vterm_screen_get_cell(screen_, VTermPos{row, col}, &vc) == 0) return Cell{};
   return convert(&vc);
 }
+#else
+// Built without libvterm: the pane cannot interpret what the program prints, so it shows
+// kNoTerminalEmulator instead. Typed text and keys still reach the PTY as plain bytes.
+bool TerminalScreen::emulates() { return false; }
+
+TerminalScreen::TerminalScreen(int rows, int cols, std::size_t scrollback_lines)
+    : rows_(std::max(1, rows)), cols_(std::max(1, cols)), scrollback_cap_(scrollback_lines) {
+  cursor_visible_ = false;
+}
+
+TerminalScreen::~TerminalScreen() = default;
+
+void TerminalScreen::feed(const std::string&) {}
+
+void TerminalScreen::resize(int rows, int cols) {
+  rows_ = std::max(1, rows);
+  cols_ = std::max(1, cols);
+  dirty_ = true;
+}
+
+Cell TerminalScreen::convert(const void*) const { return Cell{}; }
+
+Cell TerminalScreen::cell(int row, int col) const {
+  static const std::u32string notice = utf32(kNoTerminalEmulator);
+  const std::size_t at = static_cast<std::size_t>(row) * static_cast<std::size_t>(cols_) +
+                         static_cast<std::size_t>(col);
+  Cell c;
+  if (row >= 0 && col >= 0 && col < cols_ && at < notice.size()) c.chars = notice.substr(at, 1);
+  return c;
+}
+#endif
 
 std::string TerminalScreen::row_text(int row) const {
   std::u32string line;
@@ -197,6 +235,7 @@ std::string TerminalScreen::text() const {
   return out;
 }
 
+#ifdef CA_TERMINALS_HAS_VTERM
 void TerminalScreen::key(Key key, int mods) {
   vterm_keyboard_key(vt_, to_vterm(key), static_cast<VTermModifier>(mods & VTERM_ALL_MODS_MASK));
 }
@@ -214,6 +253,26 @@ void TerminalScreen::paste(const std::string& text) {
   }
   vterm_keyboard_end_paste(vt_);
 }
+#else
+void TerminalScreen::key(Key key, int) {
+  static const char* const kBytes[] = {"\r", "\t", "\x7f", "\x1b", "\x1b[A", "\x1b[B", "\x1b[D", "\x1b[C",
+                                       "\x1b[2~", "\x1b[3~", "\x1b[H", "\x1b[F", "\x1b[5~", "\x1b[6~"};
+  const auto index = static_cast<std::size_t>(key);
+  if (index < sizeof(kBytes) / sizeof(kBytes[0])) on_output(kBytes[index], std::char_traits<char>::length(kBytes[index]));
+}
+
+void TerminalScreen::unichar(char32_t c, int mods) {
+  if ((mods & kModCtrl) && c >= U'@' && c <= U'~') c &= 0x1F;
+  const std::string bytes = utf8(std::u32string(1, c));
+  on_output(bytes.data(), bytes.size());
+}
+
+void TerminalScreen::paste(const std::string& text) {
+  std::string bytes = text;
+  std::replace(bytes.begin(), bytes.end(), '\n', '\r');
+  on_output(bytes.data(), bytes.size());
+}
+#endif
 
 bool TerminalScreen::take_dirty() {
   const bool was = dirty_;
@@ -236,6 +295,7 @@ void TerminalScreen::on_title_fragment(const std::string& part, bool initial, bo
   if (final) title_ = title_buffer_;
 }
 
+#ifdef CA_TERMINALS_HAS_VTERM
 void TerminalScreen::on_pushline(int cols, const void* raw) {
   if (scrollback_cap_ == 0) return;
   const auto* cells = static_cast<const VTermScreenCell*>(raw);
@@ -281,6 +341,10 @@ bool TerminalScreen::on_popline(int cols, void* raw) {
   dirty_ = true;
   return true;
 }
+#else
+void TerminalScreen::on_pushline(int, const void*) {}
+bool TerminalScreen::on_popline(int, void*) { return false; }
+#endif
 
 void TerminalScreen::on_output(const char* s, std::size_t len) {
   if (output_) output_(std::string(s, len));

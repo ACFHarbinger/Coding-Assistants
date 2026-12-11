@@ -273,7 +273,13 @@ std::optional<std::string> pane_label_error(const std::string& leaf_id) {
 }
 
 BrowserUrlPolicy default_browser_policy() {
-  return [](const std::string& url) { return browser_url_error(url); };
+  return {[](const std::string& url) { return browser_url_error(url); },
+          [](const std::string& url) { return navigation_allowed(url); }};
+}
+
+std::optional<std::string> page_navigation_error(const BrowserUrlPolicy& policy, const std::string& url) {
+  if (policy.follow && policy.follow(url)) return std::nullopt;
+  return std::string(kBrowserPaneUrlError);
 }
 
 }  // namespace rp::dashboard::ca_terminals

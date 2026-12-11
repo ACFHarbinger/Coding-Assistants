@@ -81,6 +81,7 @@ class FakeControl : public CaTransport {
                   b.find("workspace")->as_string() + R"(","rows":24,"cols":80})",
               ""};
     }
+    if (path == "/ca/harness/sessions" && verb == "GET") return {200, "[]", ""};
     if (path == "/ca/harness/sessions/managed") return {200, "{}", ""};
     if (path == "/ca/terminal-layouts" && verb == "POST") {
       auto b = parsed(body);
@@ -127,6 +128,10 @@ bool has_ink(const QImage& img, QColor bg) {
 }  // namespace
 
 int main(int argc, char* argv[]) {
+  if (!TerminalScreen::emulates()) {
+    std::cout << "ca_terminals_gui_smoke_test: SKIP, built without libvterm (the core tests cover the rest)\n";
+    return 77;
+  }
   rp::dashboard::test::IsolatedSettings isolated_settings;
   const auto tmp = std::filesystem::temp_directory_path() / ("ca_terminals_gui_" + std::to_string(::getpid()));
   std::filesystem::create_directories(tmp);
@@ -166,8 +171,8 @@ int main(int argc, char* argv[]) {
   check(w->add_button(kShellHarness) && w->add_button(kBrowserHarness) && w->add_button(kLlamaCppHarness),
         "shell, browser and llama.cpp buttons");
 
-  // Add a Claude pane: relaunch -> /bin/sh in a PTY -> the libvterm view shows its output.
-  w->add_button("claude")->click();
+  // Add a Gemini pane: relaunch -> /bin/sh in a PTY -> the libvterm view shows its output.
+  w->add_button("gemini")->click();
   check(wait_for([&] { return w->canvas()->pane_count() == 1; }), "one pane after + Claude");
   const std::string leaf = w->model().terminals().begin()->first;
   const std::string sid = w->model().terminals().begin()->second;
@@ -175,8 +180,9 @@ int main(int argc, char* argv[]) {
   check(pane && pane->view() && pane->view()->isVisible(), "the pane shows a terminal view");
   check(wait_for([&] { return pane->view()->screen()->text().find("pane-ready") != std::string::npos; }),
         "the relaunched program's output reaches the view");
-  check(control.calls.size() == 2 && control.calls[1].path == "/ca/harness/sessions/managed",
-        "the session is registered for presence");
+  check(control.calls.size() == 3 && control.calls[1].path == "/ca/harness/sessions" &&
+            control.calls[2].path == "/ca/harness/sessions/managed",
+        "the free row is read, then the session is registered for presence");
   check(pane->view()->rows() > 10 && pane->view()->cols() > 60, "the view sized the PTY to the pane");
 
   // Type into the pane: keys go through libvterm to the PTY.
@@ -208,7 +214,7 @@ int main(int argc, char* argv[]) {
   w->add_button(kShellHarness)->click();
   check(wait_for([&] { return w->canvas()->pane_count() == 2 && w->canvas()->splitter_count() == 1; }),
         "two panes and a splitter");
-  check(w->add_button("claude")->text() == "+ Claude · 1", "the add button counts open panes");
+  check(w->add_button("gemini")->text() == "+ Gemini · 1", "the add button counts open panes");
 
   // Layouts panel: save, list, load, delete, export, import.
   w->layouts_button()->click();

@@ -119,10 +119,13 @@ this URL; the dashboard's own policy opens only public https pages.</p>
   ctx.api = &api;
   screen.attach(ctx);
   CaTerminalsWidget* w = screen.terminals_widget();
-  w->set_browser_policy([page_url](const std::string& u) -> std::optional<std::string> {
+  BrowserUrlPolicy only_page;
+  only_page.open = [page_url](const std::string& u) -> std::optional<std::string> {
     if (u == page_url) return std::nullopt;
     return std::string(kBrowserPaneUrlError);
-  });
+  };
+  only_page.follow = [page_url](const std::string& u) { return u == page_url; };
+  w->set_browser_policy(only_page);
   w->model().set_shell_program("/bin/sh");
   w->set_workspace(scratch.path());
   frame.resize(width, height);

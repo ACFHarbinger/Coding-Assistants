@@ -17,24 +17,18 @@ namespace {
 // The Tauri pane's on_navigation and on_new_window guards.
 class GuardedPage : public QWebEnginePage {
  public:
-  GuardedPage(QWebEngineProfile* profile, BrowserUrlPolicy policy, std::function<void(QString)> refused,
-              QObject* parent)
-      : QWebEnginePage(profile, parent), policy_(std::move(policy)), refused_(std::move(refused)) {}
+  GuardedPage(QWebEngineProfile* profile, std::function<bool(const QString&)> accept, QObject* parent)
+      : QWebEnginePage(profile, parent), accept_(std::move(accept)) {}
 
  protected:
   bool acceptNavigationRequest(const QUrl& url, NavigationType, bool is_main_frame) override {
     if (!is_main_frame) return true;
-    if (auto error = policy_(url.toString(QUrl::FullyEncoded).toStdString())) {
-      refused_(QString::fromStdString(*error));
-      return false;
-    }
-    return true;
+    return accept_(url.toString(QUrl::FullyEncoded));
   }
   QWebEnginePage* createWindow(WebWindowType) override { return nullptr; }
 
  private:
-  BrowserUrlPolicy policy_;
-  std::function<void(QString)> refused_;
+  std::function<bool(const QString&)> accept_;
 };
 
 }  // namespace
@@ -85,7 +79,7 @@ BrowserPane::BrowserPane(const std::string& leaf_id, QWebEngineProfile* profile,
   if (profile) {
     view_ = new QWebEngineView(this);
     view_->setObjectName("caTerminalsBrowserView");
-    auto* page = new GuardedPage(profile, policy_, [this](const QString& text) { show_error(text); }, view_);
+    auto* page = new GuardedPage(profile, [this](const QString& url) { return accept_page_navigation(url); }, view_);
     view_->setPage(page);
     connect(view_, &QWebEngineView::urlChanged, this, [this](const QUrl& url) {
       const QString text = url.toString();
@@ -122,9 +116,17 @@ void BrowserPane::show_error(const QString& text) {
   error_->setVisible(!text.isEmpty());
 }
 
+bool BrowserPane::accept_page_navigation(const QString& url) {
+  if (auto error = page_navigation_error(policy_, url.toStdString())) {
+    show_error(QString::fromStdString(*error));
+    return false;
+  }
+  return true;
+}
+
 QString BrowserPane::navigate(const QString& url) {
   const QString trimmed = url.trimmed();
-  if (auto error = policy_(trimmed.toStdString())) {
+  if (auto error = policy_.open(trimmed.toStdString())) {
     const QString text = QString::fromStdString(*error);
     show_error(text);
     return text;

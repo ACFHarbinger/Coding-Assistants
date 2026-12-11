@@ -35,6 +35,9 @@ class BrowserPane : public QWidget {
 
   // browser_pane_navigate: the policy's refusal text, or empty when the page is loading.
   QString navigate(const QString& url);
+  // The page guard (on_navigation): whether a navigation the page started may proceed; a
+  // refusal is shown in the pane. Followed URLs have no length cap, unlike typed ones.
+  bool accept_page_navigation(const QString& url);
   QString current_url() const;
   QString error_text() const { return error_->text(); }
   QLineEdit* url_edit() const { return url_edit_; }

@@ -82,15 +82,30 @@ int main(int argc, char* argv[]) {
   ::setenv("XDG_DATA_HOME", (tmp / "data").c_str(), 1);
   QApplication app(argc, argv);
 
-  check(default_browser_policy()(allowed).has_value(), "the default policy refuses file://");
-  check(default_browser_policy()("https://localhost/").has_value(), "the default policy refuses localhost");
+  check(default_browser_policy().open(allowed).has_value(), "the default policy refuses file://");
+  check(default_browser_policy().open("https://localhost/").has_value(), "the default policy refuses localhost");
+
+  {
+    // The page guard of a pane with the default policy (fix round 1): a long public redirect
+    // passes it, a loopback one does not. No page is loaded (no profile), so nothing is fetched.
+    BrowserPane guard_pane("guard", nullptr, default_browser_policy());
+    const QString long_redirect = QStringLiteral("https://chat.deepseek.com/login?state=") + QString(2100, 'a');
+    check(guard_pane.navigate(long_redirect) == kBrowserPaneUrlError, "a typed 2100-character URL is refused");
+    check(guard_pane.accept_page_navigation(long_redirect), "a followed 2100-character public redirect passes");
+    check(!guard_pane.accept_page_navigation(QStringLiteral("https://127.0.0.1/")) &&
+              guard_pane.error_text() == kBrowserPaneUrlError,
+          "a followed loopback redirect is refused and reported");
+  }
 
   NoControl control;
   auto* w = new CaTerminalsWidget(nullptr, &control);
-  w->set_browser_policy([allowed](const std::string& url) -> std::optional<std::string> {
+  BrowserUrlPolicy only_allowed;
+  only_allowed.open = [allowed](const std::string& url) -> std::optional<std::string> {
     if (url == allowed) return std::nullopt;
     return std::string(kBrowserPaneUrlError);
-  });
+  };
+  only_allowed.follow = [allowed](const std::string& url) { return url == allowed; };
+  w->set_browser_policy(only_allowed);
   w->resize(1100, 700);
   w->show();
   w->add_button(kBrowserHarness)->click();
