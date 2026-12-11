@@ -20,11 +20,11 @@ from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
 
-from . import serde_text
-from .memory import Memory, MemoryStoreError
+import serde_text
+from memory import Memory, MemoryStoreError
 
-# <repo>/mcp/_bridge/src/mcp_bridge/hub_memory.py
-CONTROL_DIR = Path(__file__).resolve().parents[4] / "control"
+# <repo>/mcp/bridge/src/hub_memory.py
+CONTROL_DIR = Path(__file__).resolve().parents[3] / "control"
 AGENT_PREFIX = "mcp-"
 
 

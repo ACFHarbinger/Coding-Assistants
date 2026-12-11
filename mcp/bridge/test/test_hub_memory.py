@@ -16,8 +16,8 @@ from pathlib import Path
 
 import pytest
 
-from mcp_bridge.hub_memory import CONTROL_DIR, HubMemoryBackend
-from mcp_bridge.memory import MemoryTools
+from hub_memory import CONTROL_DIR, HubMemoryBackend
+from memory import MemoryTools
 
 UUID_V4 = r"[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}"
 WORKER_IMPORTS = "import numpy, onnxruntime, tokenizers, sqlite_vec"

@@ -15,13 +15,13 @@ import sys
 from pathlib import Path
 
 _SRC_DIR = Path(__file__).resolve().parent
-_BRIDGE_SRC = _SRC_DIR.parents[1] / "_bridge" / "src"
+_BRIDGE_SRC = _SRC_DIR.parents[1] / "bridge" / "src"
 for _p in (_SRC_DIR, _BRIDGE_SRC):
     if str(_p) not in sys.path:
         sys.path.insert(0, str(_p))
 
-from mcp_bridge.link_provider import Gate, build_link_server
-from mcp_bridge.server import BridgeServer
+from link_provider import Gate, build_link_server
+from bridge_server import BridgeServer
 
 from constants import (
     APP_LABEL,

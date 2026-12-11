@@ -15,7 +15,7 @@ from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath
 from typing import Any
 
-from mcp_bridge import serde_de, serde_text
+import serde_de, serde_text
 
 from constants import TOKEN_TTL_SECS
 

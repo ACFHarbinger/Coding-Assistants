@@ -12,7 +12,7 @@ its own uv environment.
 | [aseprite](aseprite/) | `crates/mcp/aseprite` | `aseprite -b --script plugins/aseprite/dispatch.lua` | `apply_script` (`--allow-apply-script`) |
 | [blender](blender/) | `crates/mcp/blender` | `plugins/blender/` add-on, TCP 9765 | `run_python` (`--allow-run-python`) |
 | [clipstudio](clipstudio/) | `crates/mcp/clipstudio` | files under three configured roots only | none; input tools need a preflight token and then refuse |
-| [godot](godot_editor/) | `crates/mcp/godot` | `plugins/godot/` editor plugin, TCP 9767 | `run_script` (`--allow-run-script`) |
+| [godot](godot/) | `crates/mcp/godot` | `plugins/godot/` editor plugin, TCP 9767 | `run_script` (`--allow-run-script`) |
 | [krita](krita/) | `crates/mcp/krita` | `plugins/krita/` plugin, TCP 9766 | `run_python` (`--allow-run-python`) |
 | [opentoonz](opentoonz/) | `crates/mcp/opentoonz` | `.tnz` scene files; `--opentoonz <bin>` for renders | `render` (`--allow-render`) |
 | [unity](unity/) | `crates/mcp/unity` | `plugins/unity/` editor package, TCP 9769 | `execute_menu_item` (`--allow-menu-exec`) |
@@ -38,14 +38,14 @@ Settings > Creative Tools writes that launcher into workspace configs when no
 {"command": "/path/to/Coding-Assistants/mcp/bin/coding-assistants-mcp", "args": ["aseprite", "--workspace", "/path/to/ws"]}
 ```
 
-The `godot` server lives in `mcp/godot_editor/`: Rogue Play has a different `mcp/godot`, so the
-launcher maps the tool name `godot` to that directory.
+Rogue Play also has an `mcp/godot`, a different server (spritesheets, GIMP, headless checks), so the two
+directories share a name and one must be renamed when the trees merge.
 
 ## Layout
 
 ```text
 mcp/
-├── _bridge/src/mcp_bridge/   # shared: stdio server, app link, memory tools + hub backend, serde-style text, test harness
+├── bridge/src/               # shared: stdio server, app link, memory tools + hub backend, serde-style text, test harness
 └── <name>/
     ├── pyproject.toml
     ├── README.md
@@ -56,21 +56,21 @@ mcp/
         └── test_*.py
 ```
 
-`_bridge` is named apart from RP's `mcp/_common` so both can sit in one tree
+`bridge` is named apart from RP's `mcp/_common` so both can sit in one tree
 after the merge; these servers do not use `_common`. See
 [UPSTREAM.md](UPSTREAM.md) for what was taken from RP.
 
 ## How a server matches Rust
 
-`mcp_bridge.server.BridgeServer` keeps FastMCP's stdio transport but serves
+`bridge_server.BridgeServer` keeps FastMCP's stdio transport but serves
 the Rust schema dicts verbatim and answers `tools/call` itself, so an unknown
 tool is JSON-RPC error -32601 and a failed tool is a text result with
 `isError: true`, as in `crates/mcp/core`. Result text goes through
-`mcp_bridge.serde_text`, which prints JSON the way `serde_json` 1.0.151 does
+`serde_text`, which prints JSON the way `serde_json` 1.0.151 does
 (sorted keys, `zmij` floats) and OS errors as `… (os error N)`. Paths print
 lossily, as Rust's `Path::display` does.
 
-All JSON is read by `mcp_bridge.serde_de`, a port of `serde_json`'s
+All JSON is read by `serde_de`, a port of `serde_json`'s
 `Deserializer` (default features, no `float_roundtrip`). It accepts what
 serde accepts, rounds floats the way serde's default build does (big
 integers become floats, `-0` is `-0.0`), and refuses with serde's message
@@ -79,7 +79,7 @@ replies, `parameters_json`, the clipstudio config (read as Rust's derived
 `RawConfig`: unknown fields are skipped unread, as serde skips them) and the
 request lines on stdin.
 
-`mcp_bridge.transport.Lockstep` sits between the pipes and the SDK so stdio
+`transport.Lockstep` sits between the pipes and the SDK so stdio
 behaves like Rust's loop: one request at a time, answered in order, all
 answered before EOF ends the server; lines serde refuses, and methods other
 than `initialize`, `tools/list` and `tools/call`, get no reply; `initialize`
@@ -90,7 +90,7 @@ type.
 ## Tests and fixtures
 
 ```bash
-uv run --offline --directory mcp/<name> pytest     # also mcp/_bridge
+uv run --offline --directory mcp/<name> pytest     # also mcp/bridge
 ```
 
 The transcripts were recorded from the Rust `coding-assistants-mcp` binary;
@@ -113,9 +113,9 @@ Only stderr lines starting with `ignoring `, `--port needs` or
 `clipstudio config:` are recorded. Responses are compared as JSON values;
 the SDK writes keys in its own order.
 
-`memory_*` scenarios (`mcp_bridge.memory_scenarios`) run `remember` and `recall`
+`memory_*` scenarios (`memory_scenarios`) run `remember` and `recall`
 through the store on a scratch `CA_HOME` with no model. They were recorded from
-the Rust binary (`python -m mcp_bridge.memory_scenarios <rust binary>`, inside
+the Rust binary (`python -m memory_scenarios <rust binary>`, inside
 `unshare -rn`), and memory ids, random in both, are renamed by first appearance
 before comparing.
 
@@ -128,7 +128,7 @@ non-UTF-8 file names.
 ## Known differences from Rust
 
 - **Memory.** `remember` and `recall` use `hub.db` in-process, as the Rust
-  bundle did (`mcp_bridge.hub_memory.HubMemoryBackend` over the checkout's
+  bundle did (`hub_memory.HubMemoryBackend` over the checkout's
   `control/src/agents/store`; no control server needed). The data dir is
   `CA_HOME`, else `$ROGUE_PLAY_DATA/ca`, not Rust's `~/.coding-assistants`.
   Vectors come from the memory worker (`CA_WORKER_PYTHON`, else the repo `.venv`)

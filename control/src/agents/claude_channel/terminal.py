@@ -6,7 +6,7 @@ exists and ``claude agents --json`` lists an interactive session in that workspa
 running ``claude`` with the Channel loaded. The ``--setup`` step is done here in-process
 (``setup_channel_workspace``).
 
-The bridge written into ``.mcp.json`` is the Python port, ``mcp/claude-channel`` (its launcher
+The bridge written into ``.mcp.json`` is the Python port, ``mcp/claude`` (its launcher
 has the Rust binary's name). ``CA_CLAUDE_CHANNEL_BRIDGE=rust`` picks a Rust binary already on
 ``PATH`` instead; ``crates/claude`` was deleted in lane R2 (last at ``fd1d01ee``). A workspace already set up keeps its
 entry, except that a bridge entry of the other kind, or one whose file is gone, is pointed at
@@ -32,7 +32,7 @@ from src.shared.errors import JobError
 
 CHANNEL_BRIDGE_EXECUTABLE = "coding-assistants-claude-channel"
 BRIDGE_CHOICE_ENV = "CA_CLAUDE_CHANNEL_BRIDGE"  # "python" (default) or "rust"
-PYTHON_BRIDGE = Path(__file__).resolve().parents[4] / "mcp" / "claude-channel" / "bin" / CHANNEL_BRIDGE_EXECUTABLE
+PYTHON_BRIDGE = Path(__file__).resolve().parents[4] / "mcp" / "claude" / "bin" / CHANNEL_BRIDGE_EXECUTABLE
 _PYTHON_INTERPRETER = re.compile(r"python[0-9.]*")
 TERMINAL_CANDIDATES = ("x-terminal-emulator", "konsole", "gnome-terminal", "xterm")
 CLAUDE_ARGS = ("--dangerously-skip-permissions", "--dangerously-load-development-channels",
@@ -110,7 +110,9 @@ def _bridge_command(config: object) -> str | None:
 
 
 def _is_python_bridge(command: str) -> bool:
-    return Path(command).parts[-3:] == ("claude-channel", "bin", CHANNEL_BRIDGE_EXECUTABLE)
+    tail = Path(command).parts[-3:]
+    # ``claude-channel`` is the directory's old name; a checkout that still has it counts.
+    return tail in (("claude", "bin", CHANNEL_BRIDGE_EXECUTABLE), ("claude-channel", "bin", CHANNEL_BRIDGE_EXECUTABLE))
 
 
 def retarget_channel_bridge(hub: Hub, ch: Channel, workspace: str) -> None:

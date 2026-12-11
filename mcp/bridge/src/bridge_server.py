@@ -27,9 +27,9 @@ from mcp.server.fastmcp import FastMCP
 from mcp.server.stdio import stdio_server
 from mcp.shared.exceptions import McpError
 
-from . import serde_text
-from .memory import MemoryTools
-from .transport import Lockstep
+import serde_text
+from memory import MemoryTools
+from transport import Lockstep
 
 
 class Provider(Protocol):

@@ -51,7 +51,7 @@ type, and the `--opentoonz` and `--workspace` command lines are covered by
 
 - **Memory.** `remember` and `recall` check their arguments as Rust does, then
   answer `could not remember: memory store unavailable: …` until lane M2 wires
-  in a store (`mcp_bridge.memory.MemoryBackend`).
+  in a store (`memory.MemoryBackend`).
 - **Time limit.** A `render` run is stopped after 600 s with
   `OpenToonz did not finish within 600s: BIN`. Rust waits without limit. Only the
   direct child is killed; a grandchild that kept the output pipes open keeps

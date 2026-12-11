@@ -12,8 +12,8 @@ import os
 import subprocess
 from typing import Any
 
-from mcp_bridge import serde_text
-from mcp_bridge.app_link import LinkError
+import serde_text
+from app_link import LinkError
 
 from constants import RUN_TIMEOUT_SECS
 from tnz import parse_tnz

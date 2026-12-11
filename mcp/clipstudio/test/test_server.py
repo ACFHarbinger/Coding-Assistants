@@ -8,7 +8,7 @@ import pytest
 
 import scenarios
 from constants import MEMORY_TOOLS, TOOL_NAMES
-from mcp_bridge.testing import Scenario, comparable, load_fixture, python_command, run_scenario
+from testing import Scenario, comparable, load_fixture, python_command, run_scenario
 
 SERVER_DIR = Path(__file__).resolve().parents[1]
 SERVER_PY = SERVER_DIR / "src" / "server.py"

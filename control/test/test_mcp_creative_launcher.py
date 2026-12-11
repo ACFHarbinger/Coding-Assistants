@@ -41,7 +41,7 @@ class CreativeResolveTest(McpEnv):
         self.assertTrue(os.access(creative.LAUNCHER, os.X_OK))
         self.assertEqual(creative.PYTHON_PORTS, PORTED)
         for name in PORTED:
-            self.assertTrue((REPO / "mcp" / ("godot_editor" if name == "godot" else name) / "src" / "server.py").is_file(), name)
+            self.assertTrue((REPO / "mcp" / name / "src" / "server.py").is_file(), name)
 
     def test_without_path_binary_ported_tools_use_the_launcher(self) -> None:
         # The verifier's repro: on a clean PATH every tool reported binaryFound=false.
@@ -119,12 +119,12 @@ class LauncherTest(McpEnv):
                          [os.path.realpath(self.ws), "run", "--project", str(project), "python",
                           str(project / "src" / "server.py"), "--port", "9770", "--workspace", self.ws])
 
-    def test_godot_runs_the_godot_editor_project(self) -> None:
-        # Rogue Play has its own mcp/godot, so CA's port lives in mcp/godot_editor.
+    def test_godot_runs_the_godot_project(self) -> None:
+        # CA's port lives in mcp/godot (a different server from Rogue Play's mcp/godot).
         self.fake_uv()
         done = self.run_launcher("godot", "--port", "9767")
         self.assertEqual(done.returncode, 0, done.stderr)
-        project = REPO / "mcp" / "godot_editor"
+        project = REPO / "mcp" / "godot"
         self.assertEqual(done.stdout.splitlines()[1:], ["run", "--project", str(project), "python",
                                                        str(project / "src" / "server.py"), "--port", "9767"])
 
@@ -160,6 +160,6 @@ class LauncherTest(McpEnv):
             loader.exec_module(module)
         self.assertEqual(set(module.PORTED), creative.PYTHON_PORTS)
         self.assertFalse(hasattr(module, "NOT_PORTED"))
-        self.assertEqual(module.DIRS, {"godot": "godot_editor"})
+        self.assertEqual(module.DIRS, {})
         for name in PORTED:
             self.assertTrue((REPO / "mcp" / module.DIRS.get(name, name) / "src" / "server.py").is_file(), name)

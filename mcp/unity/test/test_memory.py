@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from mcp_bridge import memory_scenarios
+import memory_scenarios
 
 SERVER_DIR = Path(__file__).resolve().parents[1]
 

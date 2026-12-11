@@ -9,7 +9,7 @@ import time
 from pathlib import Path
 from typing import Any, Callable
 
-from mcp_bridge import serde_text
+import serde_text
 
 from checked_file import CheckedFile
 from constants import HASH_LIMIT, LIST_LIMIT, WAIT_DEFAULT_MS, WAIT_MAX_MS, WAIT_POLL_SECS

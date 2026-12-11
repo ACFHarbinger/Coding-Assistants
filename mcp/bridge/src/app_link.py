@@ -12,7 +12,7 @@ from __future__ import annotations
 import socket
 from typing import Any, Protocol
 
-from . import serde_text
+import serde_text
 
 CONNECT_TIMEOUT = 3.0
 IO_TIMEOUT = 30.0

@@ -55,7 +55,7 @@ No scenario uses the default port 9766.
 ## Known differences from Rust
 
 See [../README.md](../README.md). Nothing Krita-specific: the provider is the
-shared one in `mcp_bridge.link_provider`, the same as ableton, unity and
+shared one in `link_provider`, the same as ableton, unity and
 unreal. `remember` and `recall` stay on the bridge's `UnavailableBackend`
 until lane M2 wires the hub memory.
 

@@ -12,7 +12,7 @@ import os
 import stat
 from pathlib import Path, PurePosixPath
 
-from mcp_bridge import serde_text
+import serde_text
 
 from policy import Config, PolicyError, classify
 

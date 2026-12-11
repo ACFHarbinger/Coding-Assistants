@@ -1,5 +1,5 @@
 [project]
-name = "godot-editor"
+name = "godot"
 version = "0.1.0"
 description = "MCP bridge to a running Godot editor through the Coding-Assistants editor plugin."
 requires-python = ">=3.11"
@@ -13,4 +13,4 @@ package = false
 
 [tool.pytest.ini_options]
 testpaths = ["test"]
-pythonpath = ["src", "../_bridge/src"]
+pythonpath = ["src", "../bridge/src"]

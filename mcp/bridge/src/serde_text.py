@@ -57,7 +57,7 @@ def loads(text: str) -> Any:
     round as serde's default build rounds them. Raises ``serde_de.SerdeError``
     (a ``ValueError``) with serde's message on anything serde refuses.
     """
-    from .serde_de import from_str
+    from serde_de import from_str
 
     return from_str(text)
 

@@ -1,7 +1,7 @@
 """Which Claude Channel bridge ``.mcp.json`` launches (lane P8 part 3), and that the running
 Python bridge is recognised as the bridge by the liveness check.
 
-The Python bridge (``mcp/claude-channel``) runs here on a temp ``CA_HOME``; no Claude CLI,
+The Python bridge (``mcp/claude``) runs here on a temp ``CA_HOME``; no Claude CLI,
 terminal or Rust binary runs.
 """
 
@@ -127,7 +127,7 @@ class RetargetTest(TempHome):
         self.assertEqual(((self.workspace / ".mcp.json").stat().st_mtime_ns, canonical.stat().st_mtime_ns), before)
 
     def test_a_missing_bridge_file_is_replaced(self) -> None:
-        gone = str(temp_dir(self) / "old-worktree" / "mcp" / "claude-channel" / "bin" /
+        gone = str(temp_dir(self) / "old-worktree" / "mcp" / "claude" / "bin" /
                    terminal.CHANNEL_BRIDGE_EXECUTABLE)
         self.write_setup(gone)
         self.launch(self.channel())
@@ -135,7 +135,7 @@ class RetargetTest(TempHome):
                          str(terminal.PYTHON_BRIDGE))
 
     def test_a_working_python_bridge_from_another_checkout_stays(self) -> None:
-        other = temp_dir(self) / "other" / "mcp" / "claude-channel" / "bin"
+        other = temp_dir(self) / "other" / "mcp" / "claude" / "bin"
         other.mkdir(parents=True)
         (other / terminal.CHANNEL_BRIDGE_EXECUTABLE).write_text("", encoding="utf-8")
         canonical = self.write_setup(str(other / terminal.CHANNEL_BRIDGE_EXECUTABLE))
