@@ -1,0 +1,71 @@
+graph LR
+  n0(["AFS stitcher<br/><i>Method</i>"])
+  n1(["CEL atlas packing<br/><i>Method</i>"])
+  n2(["Search portfolio (meta/hyper/RL-ALNS)<br/><i>Method</i>"])
+  n3(["Branch-price-and-cut engine<br/><i>Method</i>"])
+  n4(["CIG identity margin<br/><i>Method</i>"])
+  n5(["CEL tone DP<br/><i>Method</i>"])
+  n6(["Frozen style ruler v2<br/><i>Method</i>"])
+  n7(["Frozen SDXL-family generator<br/><i>Method</i>"])
+  n8(["CIG IP-Adapter conditioning<br/><i>Method</i>"])
+  n9(["VLM judge pilot<br/><i>Method</i>"])
+  n10(["AFS masked-NCC registration<br/><i>Method</i>"])
+  n11(["Optimization workbench<br/><i>Method</i>"])
+  n12(["Ordinal judge<br/><i>Method</i>"])
+  n13(["CEL palette p-median<br/><i>Method</i>"])
+  n14(["Proxy over-optimization<br/><i>Method</i>"])
+  n15(["Graph cut labeling<br/><i>Method</i>"])
+  n16(["Successive halving<br/><i>Method</i>"])
+  n17(["Toon-domain matting<br/><i>Method</i>"])
+  n18(["TPE<br/><i>Method</i>"])
+  n19["AFS: Animated Frame Stitching<br/><i>Paper</i>"]
+  n20["CEL: Cel-Shaded Game Asset Production<br/><i>Paper</i>"]
+  n21["CIG: Consistent Illustrated Characters<br/><i>Paper</i>"]
+  n2 -->|builds_on| n11
+  n8 -->|builds_on| n7
+  n3 -->|builds_on| n11
+  n12 -->|builds_on| n14
+  n6 -->|builds_on| n14
+  n1 -->|builds_on| n3
+  n16 -->|builds_on| n11
+  n13 -->|builds_on| n3
+  n18 -->|builds_on| n11
+  n10 -->|builds_on| n0
+  n4 -->|builds_on| n6
+  n7 -->|introduced_in| n20
+  n17 -->|introduced_in| n19
+  n14 -->|introduced_in| n19
+  n0 -->|introduced_in| n19
+  n17 -->|introduced_in| n20
+  n4 -->|introduced_in| n21
+  n14 -->|introduced_in| n20
+  n7 -->|introduced_in| n21
+  n11 -->|introduced_in| n19
+  n2 -->|introduced_in| n20
+  n13 -->|introduced_in| n20
+  n14 -->|introduced_in| n21
+  n2 -->|introduced_in| n19
+  n3 -->|introduced_in| n20
+  n8 -->|introduced_in| n21
+  n3 -->|introduced_in| n19
+  n5 -->|introduced_in| n20
+  n11 -->|introduced_in| n21
+  n9 -->|introduced_in| n20
+  n12 -->|introduced_in| n20
+  n6 -->|introduced_in| n20
+  n3 -->|introduced_in| n21
+  n10 -->|introduced_in| n19
+  n1 -->|introduced_in| n20
+  n2 -->|introduced_in| n21
+  n18 -->|introduced_in| n19
+  n15 -->|introduced_in| n20
+  n18 -->|introduced_in| n21
+  n18 -->|introduced_in| n20
+  n6 -->|introduced_in| n21
+  n16 -->|introduced_in| n19
+  n16 -->|introduced_in| n21
+  n16 -->|introduced_in| n20
+  n15 -->|introduced_in| n19
+  n9 -->|introduced_in| n21
+  n11 -->|introduced_in| n20
+  n12 -->|introduced_in| n19

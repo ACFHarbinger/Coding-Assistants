@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Rogue Play art dashboard</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --ink: #1a120c;
+      --ink-2: #241910;
+      --line: #4a3426;
+      --paper: #e8d7c3;
+      --muted: #b79a80;
+      --accent: #c4554a;
+      --ok: #d2a15a;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--ink);
+      color: var(--paper);
+      font: 16px/1.45 Georgia, "Iowan Old Style", Palatino, serif;
+    }
+    header, main { max-width: 1100px; margin: 0 auto; padding: 1.25rem; }
+    header { border-bottom: 1px solid var(--line); }
+    h1 { font-size: 1.8rem; font-weight: normal; margin: 0 0 0.25rem; }
+    h2 { font-size: 1.15rem; font-weight: normal; margin: 0 0 0.75rem; letter-spacing: 0.04em; }
+    p { margin: 0.35rem 0; }
+    .muted { color: var(--muted); }
+    .grid { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
+    section {
+      background: var(--ink-2);
+      border: 1px solid var(--line);
+      padding: 1rem;
+    }
+    label { display: block; margin: 0.55rem 0 0.2rem; color: var(--muted); }
+    input, textarea, select, button {
+      font: inherit;
+      color: var(--paper);
+      background: var(--ink);
+      border: 1px solid var(--line);
+      padding: 0.4rem 0.55rem;
+    }
+    input, textarea, select { width: 100%; }
+    textarea { min-height: 7rem; resize: vertical; }
+    button { cursor: pointer; background: var(--accent); border-color: transparent; color: #1a120c; }
+    button.quiet { background: transparent; color: var(--paper); border-color: var(--line); }
+    .row { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-top: 0.75rem; }
+    .row > * { flex: 1; }
+    #status { min-height: 1.4rem; color: var(--ok); }
+    #status.error { color: var(--accent); }
+    ul { list-style: none; padding: 0; margin: 0; }
+    li { border-top: 1px solid var(--line); padding: 0.45rem 0; }
+    li button { width: 100%; text-align: left; background: transparent; color: var(--paper); border-color: transparent; }
+    li button[aria-current="true"] { border-color: var(--accent); }
+    img { max-width: 100%; background: #100c09; }
+    code, pre { font-family: "Courier New", Courier, monospace; font-size: 0.9rem; }
+    pre { white-space: pre-wrap; margin: 0.5rem 0 0; color: var(--ok); }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { text-align: left; vertical-align: top; padding: 0.35rem 0.4rem 0.35rem 0; border-bottom: 1px solid var(--line); }
+    th { color: var(--muted); font-weight: normal; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Rogue Play art dashboard</h1>
+    <p class="muted">Loopback review for T0 anime art. You queue a workflow, edit the PNG, then keep or reject it. A model can draft words. It does not approve an image.</p>
+    <p id="status" role="status"></p>
+  </header>
+  <main class="grid">
+    <section>
+      <h2>Queue</h2>
+      <label for="workflow">Workflow</label>
+      <select id="workflow"></select>
+      <label for="asset">Asset id</label>
+      <input id="asset" autocomplete="off" placeholder="card.advance.art">
+      <label for="seed">Seed</label>
+      <input id="seed" type="number" min="0" max="2147483647" value="1">
+      <label for="prompt">Prompt</label>
+      <textarea id="prompt" placeholder="Anime illustration of a sparring dummy, wooden, full figure."></textarea>
+      <div class="row"><button id="queue" type="button">Queue job</button></div>
+    </section>
+    <section>
+      <h2>Jobs</h2>
+      <ul id="jobs"></ul>
+      <div class="row"><button id="refresh" class="quiet" type="button">Refresh</button></div>
+    </section>
+    <section>
+      <h2>Review</h2>
+      <p id="job-meta" class="muted">Select a job.</p>
+      <img id="preview" alt="">
+      <label for="upload">Replace the PNG</label>
+      <input id="upload" type="file" accept="image/png">
+      <div class="row">
+        <div><label for="crop-x">Crop x</label><input id="crop-x" type="number" min="0" placeholder="0"></div>
+        <div><label for="crop-y">Crop y</label><input id="crop-y" type="number" min="0" placeholder="0"></div>
+        <div><label for="crop-w">Width</label><input id="crop-w" type="number" min="1" placeholder="full"></div>
+        <div><label for="crop-h">Height</label><input id="crop-h" type="number" min="1" placeholder="full"></div>
+      </div>
+      <label for="rotate">Rotate</label>
+      <select id="rotate">
+        <option value="">No rotation</option>
+        <option value="0">0</option>
+        <option value="90">90</option>
+        <option value="180">180</option>
+        <option value="270">270</option>
+      </select>
+      <div class="row">
+        <button id="apply-edit" type="button">Apply edit</button>
+        <button id="undo" class="quiet" type="button">Undo to original</button>
+      </div>
+      <label for="note">Decision note</label>
+      <textarea id="note"></textarea>
+      <div class="row">
+        <button id="keep" type="button">Keep</button>
+        <button id="reject" class="quiet" type="button">Reject</button>
+      </div>
+    </section>
+    <section>
+      <h2>ComfyUI</h2>
+      <p class="muted">Probe checks that the local server answers. It does not start generation and it does not write into the game folder. Run the recorded command yourself when you want a batch.</p>
+      <div class="row"><button id="probe" type="button">Probe ComfyUI</button></div>
+      <pre id="command"></pre>
+    </section>
+    <section>
+      <h2>Local models</h2>
+      <p class="muted">Caption and prompt drafting only. The 27B preset needs both GPUs and stays down while ComfyUI is up. The 9B preset is the assistant on the other card.</p>
+      <table>
+        <thead><tr><th>Preset</th><th>Files</th><th>Role</th></tr></thead>
+        <tbody id="presets"></tbody>
+      </table>
+    </section>
+  </main>
+  <script>
+    const statusEl = document.getElementById("status");
+    let selected = "";
+
+    function say(message, isError) {
+      statusEl.textContent = message || "";
+      statusEl.className = isError ? "error" : "";
+    }
+
+    async function api(path, options) {
+      const response = await fetch(path, options);
+      const type = response.headers.get("content-type") || "";
+      const body = type.includes("application/json") ? await response.json() : await response.blob();
+      if (!response.ok) {
+        throw new Error(body && body.error ? body.error : "request failed");
+      }
+      return body;
+    }
+
+    function selectedJob(jobs) {
+      return jobs.find((job) => job.id === selected) || null;
+    }
+
+    async function loadJobs() {
+      const payload = await api("/jobs");
+      const list = document.getElementById("jobs");
+      list.replaceChildren();
+      payload.jobs.forEach((job) => {
+        const item = document.createElement("li");
+        const button = document.createElement("button");
+        button.type = "button";
+        button.textContent = job.status + " · " + (job.asset_id || job.workflow) + " · " + job.id.slice(0, 8);
+        if (job.id === selected) button.setAttribute("aria-current", "true");
+        button.addEventListener("click", () => { selected = job.id; show(job); loadJobs(); });
+        item.appendChild(button);
+        list.appendChild(item);
+      });
+      const current = selectedJob(payload.jobs);
+      if (current) show(current);
+    }
+
+    function show(job) {
+      const meta = document.getElementById("job-meta");
+      meta.textContent = job.workflow + " · seed " + job.seed + " · " + job.status
+        + (job.image_sha256 ? " · " + job.image_sha256.slice(0, 12) : "");
+      const preview = document.getElementById("preview");
+      if (job.has_image) {
+        preview.alt = "Current PNG for " + job.id;
+        preview.src = "/jobs/" + job.id + "/image?t=" + Date.now();
+      } else {
+        preview.removeAttribute("src");
+        preview.alt = "";
+      }
+      document.getElementById("note").value = job.note || "";
+      const command = document.getElementById("command");
+      if (job.comfy) {
+        command.textContent = (job.comfy.reachable ? "ComfyUI answered. " : "ComfyUI did not answer. ")
+          + job.comfy.batch_command;
+      } else {
+        command.textContent = "";
+      }
+    }
+
+    async function loadStatic() {
+      const workflows = await api("/workflows");
+      const select = document.getElementById("workflow");
+      workflows.workflows.forEach((name) => {
+        const option = document.createElement("option");
+        option.value = name;
+        option.textContent = name;
+        select.appendChild(option);
+      });
+      const presets = await api("/presets");
+      const body = document.getElementById("presets");
+      presets.presets.forEach((preset) => {
+        const row = document.createElement("tr");
+        [preset.name, preset.files_present ? "on disk" : "missing", preset.role].forEach((text) => {
+          const cell = document.createElement("td");
+          cell.textContent = text;
+          row.appendChild(cell);
+        });
+        body.appendChild(row);
+      });
+    }
+
+    document.getElementById("queue").addEventListener("click", async () => {
+      try {
+        const asset = document.getElementById("asset").value.trim();
+        const created = await api("/jobs", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({
+            workflow: document.getElementById("workflow").value,
+            prompt: document.getElementById("prompt").value,
+            seed: Number(document.getElementById("seed").value),
+            asset_id: asset
+          })
+        });
+        selected = created.id;
+        say("Queued " + created.id.slice(0, 8) + ".");
+        await loadJobs();
+      } catch (error) {
+        say(error.message, true);
+      }
+    });
+
+    document.getElementById("refresh").addEventListener("click", () => loadJobs().catch((error) => say(error.message, true)));
+
+    document.getElementById("upload").addEventListener("change", async (event) => {
+      const file = event.target.files && event.target.files[0];
+      if (!file || !selected) { say("Select a job and a PNG.", true); return; }
+      try {
+        const updated = await api("/jobs/" + selected + "/image", {
+          method: "POST",
+          headers: { "content-type": "image/png" },
+          body: await file.arrayBuffer()
+        });
+        show(updated);
+        say("PNG attached.");
+        await loadJobs();
+      } catch (error) {
+        say(error.message, true);
+      }
+    });
+
+    document.getElementById("apply-edit").addEventListener("click", async () => {
+      if (!selected) { say("Select a job.", true); return; }
+      const body = {};
+      const rotate = document.getElementById("rotate").value;
+      const width = document.getElementById("crop-w").value;
+      const height = document.getElementById("crop-h").value;
+      if (width !== "" && height !== "") {
+        body.x = Number(document.getElementById("crop-x").value);
+        body.y = Number(document.getElementById("crop-y").value);
+        body.w = Number(width);
+        body.h = Number(height);
+      }
+      if (rotate !== "") body.rotate = Number(rotate);
+      try {
+        const updated = await api("/jobs/" + selected + "/edit", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify(body)
+        });
+        show(updated);
+        say("Edit applied.");
+      } catch (error) {
+        say(error.message, true);
+      }
+    });
+
+    document.getElementById("undo").addEventListener("click", async () => {
+      if (!selected) return;
+      try {
+        const updated = await api("/jobs/" + selected + "/undo", { method: "POST" });
+        show(updated);
+        say("Restored the original PNG.");
+      } catch (error) {
+        say(error.message, true);
+      }
+    });
+
+    async function decide(decision) {
+      if (!selected) { say("Select a job.", true); return; }
+      try {
+        const updated = await api("/jobs/" + selected + "/decision", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ decision, note: document.getElementById("note").value })
+        });
+        show(updated);
+        say(decision === "keep" ? "Kept under the data directory." : "Rejected.");
+        await loadJobs();
+      } catch (error) {
+        say(error.message, true);
+      }
+    }
+
+    document.getElementById("keep").addEventListener("click", () => decide("keep"));
+    document.getElementById("reject").addEventListener("click", () => decide("reject"));
+
+    document.getElementById("probe").addEventListener("click", async () => {
+      if (!selected) { say("Select a job.", true); return; }
+      try {
+        const updated = await api("/jobs/" + selected + "/comfy", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: "{}"
+        });
+        show(updated);
+        say(updated.comfy && updated.comfy.reachable ? "ComfyUI answered." : "ComfyUI did not answer. The command is recorded.");
+      } catch (error) {
+        say(error.message, true);
+      }
+    });
+
+    loadStatic().then(loadJobs).catch((error) => say(error.message, true));
+  </script>
+</body>
+</html>
