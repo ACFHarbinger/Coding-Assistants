@@ -111,6 +111,8 @@ def openrouter_chat_to(url: str, api_key: str, model: str, prompt: str, timeout:
 def chat_with_fallback(api_base: str, api_key: str, models: list[str], prompt: str, timeout: float,
                        token: object) -> ChatResult:
     """Try each model in order until one succeeds; unauthenticated and cancelled stop the chain."""
+    if isinstance(models, str):  # Rust's &[String] cannot be a single string
+        raise TypeError("models must be a list of model names, not a str")
     if is_cancelled(token):
         raise DirectHttpError.Cancelled()
     url = openrouter_chat_url(api_base)

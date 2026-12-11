@@ -2,8 +2,10 @@
 module). Each check raises ``ShapeError`` with serde's wording (``missing field `id```,
 ``invalid type: null, expected a string``); serde's `` at line L column C`` suffix is not kept.
 
-Only the fields the LLM clients read or that serde requires are checked; nested optional
-objects (``logprobs``, ``tool_calls``, token details) are not.
+Only the fields the LLM clients read, the ones serde requires, and the optional top-level
+scalars of a completion (``service_tier``, ``system_fingerprint``, ``obfuscation``) are
+checked; nested optional objects (``logprobs``, ``tool_calls``, token details, ``metadata``,
+``moderation``) are not.
 """
 
 from __future__ import annotations

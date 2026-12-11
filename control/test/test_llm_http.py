@@ -293,6 +293,29 @@ class StreamTest(LlmEnv):
             chat_stream(server.base, KEY, "m", "hi", 5, None, lambda _d: None)
         self.assertIn("unknown variant `eos`", str(ctx.exception))
 
+    def test_top_level_service_tier_and_fingerprint_are_typed(self) -> None:
+        # async-openai's ServiceTier enum and Option<String> fields reject other values.
+        good = json.loads(chunk("x"))
+        good.update(service_tier="flex", system_fingerprint="fp_1", obfuscation="pad")
+        self.assertEqual(complete.parse_chunk(json.dumps(good))[0], ["x"])
+        for field, value, text in (
+                ("service_tier", "on_demand", "unknown variant `on_demand`, expected one of `auto`, "
+                 "`default`, `flex`, `scale`, `priority`, `fast`"),
+                ("system_fingerprint", 7, "invalid type: integer `7`, expected a string"),
+                ("obfuscation", False, "invalid type: boolean `false`, expected a string")):
+            bad = json.loads(chunk("x"))
+            bad[field] = value
+            with self.assertRaises(OpenAIError) as ctx:
+                complete.parse_chunk(json.dumps(bad))
+            self.assertEqual(str(ctx.exception.message), text)
+        response = json.loads(OK_JSON)
+        response["service_tier"] = "on_demand"
+        server = self.serve([json_response("200 OK", response)])
+        with self.assertRaises(DirectHttpError) as ctx:
+            chat(server.base, KEY, "m", "hi", 5)
+        self.assertEqual(ctx.exception.code(), "invalid_response")
+        self.assertIn("unknown variant `on_demand`", str(ctx.exception))
+
     def test_cancel_mid_stream_stops_and_closes(self) -> None:
         token = threading.Event()
         parts = [b"HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\n\r\n",

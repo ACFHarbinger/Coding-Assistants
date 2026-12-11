@@ -50,6 +50,7 @@ MAX_RETRIES = 3
 INSUFFICIENT_QUOTA = "insufficient_quota"
 ROLES = ("system", "user", "assistant", "tool", "function")
 FINISH_REASONS = ("stop", "length", "tool_calls", "content_filter", "function_call")
+SERVICE_TIERS = ("auto", "default", "flex", "scale", "priority", "fast")
 _U64 = re.compile(r"\+?[0-9]+")
 
 
@@ -251,6 +252,8 @@ def _check_head(value: object, name: str) -> dict:
     _shape.seq(_shape.required(payload, "choices"))
     _shape.u32(_shape.required(payload, "created"))
     _shape.string(_shape.required(payload, "model"))
+    _shape.opt_variant(payload, "service_tier", SERVICE_TIERS)
+    _shape.opt_string(payload, "system_fingerprint")
     _shape.string(_shape.required(payload, "object"))
     return payload
 
@@ -269,6 +272,7 @@ def parse_chunk(data: str) -> tuple[list[str | None], TokenUsage | None]:
             _shape.opt_variant(choice, "finish_reason", FINISH_REASONS)
             contents.append(_shape.opt_string(delta, "content"))
         usage = _check_usage(payload.get("usage"))
+        _shape.opt_string(payload, "obfuscation")
     except ValueError as exc:
         raise OpenAIError("json_deserialize", str(exc)) from None
     return contents, usage

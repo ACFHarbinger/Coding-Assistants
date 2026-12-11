@@ -64,7 +64,10 @@ def stream_cli_child(child: subprocess.Popen, bus: object, source: str, token: o
                 try:
                     line = raw.decode("utf-8")
                 except UnicodeDecodeError:
-                    return  # read_line fails on invalid UTF-8; Rust's loop stops there
+                    # read_line fails on invalid UTF-8; Rust's task ends there and drops the
+                    # reader, so the child's later stderr writes fail rather than fill the pipe.
+                    stderr.close()
+                    return
                 agent_event(bus, source, "log", line)
         except (OSError, ValueError):
             return

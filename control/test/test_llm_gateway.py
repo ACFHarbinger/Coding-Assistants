@@ -110,6 +110,13 @@ class GatewayTest(LlmEnv):
             chat_with_fallback(OFFLINE + "/v1", KEY, ["openai/gpt-4o"], "hi", 5, token)
         self.assertEqual(ctx.exception.code(), "cancelled")
 
+    def test_fallback_chain_refuses_a_bare_string(self) -> None:
+        # Rust takes &[String]; a str here would be tried one character at a time.
+        server = self.serve([])
+        with self.assertRaises(TypeError):
+            chat_with_fallback(server.base + "/v1", KEY, "openai/gpt-4o", "hi", 5, None)  # type: ignore[arg-type]
+        self.assertEqual(server.requests, [])
+
     def test_openrouter_offline_host_fails_fast(self) -> None:
         # gateway_tests.rs openrouter_offline_host_fails_fast
         with self.assertRaises(DirectHttpError) as ctx:

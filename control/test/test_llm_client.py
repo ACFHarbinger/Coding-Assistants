@@ -358,6 +358,25 @@ class StreamChildTest(ClientEnv):
         self.assertEqual(str(ctx.exception), "Child failed with status: signal: 9 (SIGKILL).")
         self.assertEqual(stream_cli_child(self.popen("printf 'tail'\n"), self.publish, "S", None, "C"), "tail")
 
+    def test_bad_stderr_line_closes_stderr_so_a_noisy_child_is_not_blocked(self) -> None:
+        # stream.rs: read_line fails on invalid UTF-8, the stderr task ends and drops the reader,
+        # so the child's next stderr writes fail (EPIPE) instead of filling the pipe and hanging.
+        child = self.popen(
+            "trap '' PIPE\n"
+            "printf '\\377 bad\\n' >&2\n"
+            "i=0\n"
+            "while [ $i -lt 10000 ]; do\n"
+            "  printf '%0200d\\n' 0 >&2 2>/dev/null || break\n"
+            "  i=$((i+1))\n"
+            "done\n"
+            "printf 'done\\n'\n")
+        token = threading.Event()
+        self.set_later(token, 10)
+        started = time.monotonic()
+        self.assertEqual(stream_cli_child(child, self.publish, "S", token, "Child"), "done\n")
+        self.assertLess(time.monotonic() - started, 9)
+        self.assertEqual(self.kinds(), [("stream", "done\n")])
+
     def test_exit_status_text(self) -> None:
         self.assertEqual(exit_status_text(0), "exit status: 0")
         self.assertEqual(exit_status_text(-15), "signal: 15 (SIGTERM)")

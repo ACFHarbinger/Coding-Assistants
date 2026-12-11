@@ -18,6 +18,9 @@ A token is anything with ``is_set()`` (``threading.Event``) or a callable that r
 ``None`` is never cancelled. ``SseReader`` splits a ``text/event-stream`` body into events as
 ``eventsource-stream`` 0.2.3 does. ``response_text`` decodes a body as reqwest's
 ``Response::text`` does (BOM sniffing, then the ``Content-Type`` charset, lossy).
+
+Not like reqwest: a redirect is not followed (the 3xx is the reply) and ``HTTP(S)_PROXY`` is
+not used.
 """
 
 from __future__ import annotations
@@ -122,6 +125,11 @@ class _Handshake:
     def __init__(self, exchange: Exchange, context: ssl.SSLContext) -> None:
         self._exchange = exchange
         self._context = context
+
+    def __getattr__(self, name: str) -> object:
+        # Python 3.11's HTTPSConnection reads ``verify_mode`` and ``check_hostname`` off the
+        # context it is given; those come from the real one.
+        return getattr(self._context, name)
 
     def wrap_socket(self, sock: socket.socket, server_hostname: str | None = None) -> ssl.SSLSocket:
         tls = self._context.wrap_socket(sock, server_hostname=server_hostname,
@@ -292,12 +300,18 @@ class Exchange:
 
     def _send(self, method: str, headers: dict[str, str], body: bytes | None, timeout: float) -> None:
         target = self._target
-        if target.scheme == "https":
-            conn: http.client.HTTPConnection = http.client.HTTPSConnection(
-                target.host, target.port, timeout=self._remaining(),
-                context=_Handshake(self, ssl.create_default_context()))  # type: ignore[arg-type]
-        else:
-            conn = http.client.HTTPConnection(target.host, target.port, timeout=self._remaining())
+        # Always an explicit port: with none, http.client reads the last ``:`` group of an IPv6
+        # host (``::1``) as one. The Host header still leaves a default port out.
+        try:
+            if target.scheme == "https":
+                conn: http.client.HTTPConnection = http.client.HTTPSConnection(
+                    target.host, target.port or http.client.HTTPS_PORT, timeout=self._remaining(),
+                    context=_Handshake(self, ssl.create_default_context()))  # type: ignore[arg-type]
+            else:
+                conn = http.client.HTTPConnection(
+                    target.host, target.port or http.client.HTTP_PORT, timeout=self._remaining())
+        except (ValueError, http.client.HTTPException):
+            raise WireError("builder", self.url) from None
         conn._create_connection = self._open_socket  # type: ignore[attr-defined]
         self._conn = conn
         try:
