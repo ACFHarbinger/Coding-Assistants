@@ -225,6 +225,14 @@ class HealthTest(SecretEnv):
         self.assertEqual(link.REDIRECT_HEALTH["message"], "Reachable, but the server returned an HTTP redirect.")
 
 
+    def test_an_unusable_location_is_answered_as_the_redirect_status(self) -> None:
+        hop = b"HTTP/1.1 302 Found\r\nLocation: http://127.0.0.1:99999/x\r\nContent-Length: 0\r\n\r\n"
+        url, _seen, listener = http_server([hop])
+        self.addCleanup(listener.close)
+        health = link.check_endpoint_health(url, "connected")
+        self.assertEqual((health["kind"], health["status"]), (link.UNEXPECTED, 302))
+
+
 class _Secret:
     def __init__(self, value: str) -> None:
         self._value = value

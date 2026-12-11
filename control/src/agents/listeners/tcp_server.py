@@ -10,9 +10,11 @@ Where this differs from Rust, on purpose:
 
 * ``StartTask`` runs the orchestrator (``agent.commands.run_agent_task``) on its own thread, so
   the connection keeps reading while the task runs: ``CancelTask`` and ``SubmitInput`` reach
-  the orchestrator (in Rust they only emitted Tauri events nobody listened to, and the
-  connection was blocked until the task ended). ``TaskComplete`` or ``Error`` comes when the
-  task ends, so replies are no longer strictly in request order.
+  the orchestrator (in Rust they only emitted the ``android-cancel-request`` and
+  ``android-input`` Tauri events, which no code listened to, and the connection was blocked
+  until the task ended). Those events, and ``android-task-request``, are still published.
+  ``TaskComplete`` or ``Error`` comes when the task ends, so replies are no longer strictly in
+  request order.
 * ``CancelTask`` cancels every task this listener started that is still running.
   ``SubmitInput`` goes to the newest of them. Both keep Rust's reply line whatever the
   orchestrator says; with no task running the input is dropped, as Rust dropped every one.
@@ -49,6 +51,10 @@ MAX_LINE = 16 * 1024 * 1024
 ACCEPT_POLL = 0.1
 SEND_TIMEOUT = 10.0
 TOPIC_AGENT_EVENT = "agent-event"
+# Rust emitted these as Tauri events; they are published here under the same names.
+TOPIC_TASK_REQUEST = "android-task-request"
+TOPIC_CANCEL_REQUEST = "android-cancel-request"
+TOPIC_INPUT = "android-input"
 LOCAL_IP_PROBE = ("8.8.8.8", 80)  # a UDP connect picks the outbound interface; nothing is sent
 
 AUTH_REQUIRED = "authentication required"
@@ -87,8 +93,7 @@ def local_ip(probe: tuple[str, int] | None = None) -> str:
     """The address of the interface that routes to ``probe`` (``get_server_ip``). A UDP
     ``connect`` sends no packet. Raises ``OSError`` when there is no route."""
     with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as udp:
-        udp.bind(("0.0.0.0", 0))
-        udp.connect(probe or LOCAL_IP_PROBE)
+        udp.connect(probe or LOCAL_IP_PROBE)  # binds the routed source address implicitly
         return udp.getsockname()[0]
 
 
@@ -345,13 +350,16 @@ class TcpServer:
                 return wire.error(f"Failed to get models: {_text(err)}")
             return wire.response_line("ModelsList", models=models_map(lines))
         if variant == "StartTask":
+            events.publish(TOPIC_TASK_REQUEST, {"config": request["config"], "task": request["task"]})
             self._start_task(conn, request)
             return None
         if variant == "CancelTask":
+            events.publish(TOPIC_CANCEL_REQUEST, None)
             for task_id in self.running_tasks():
                 _quietly(self._cancel, task_id)
             return wire.status(False, "Cancel request sent")
         if variant == "SubmitInput":
+            events.publish(TOPIC_INPUT, {"input": request["input"]})
             tasks = self.running_tasks()
             if tasks:
                 # A full input channel blocks the sender; never block the reader on it.

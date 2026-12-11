@@ -15,6 +15,7 @@ import unittest
 
 from golden_support import Normalizer, load_fixture
 from src.agents.a2a import server as a2a_server
+from src.agents.serde_json import loads
 from src.agents.store import open_hub
 from src.agents.store.agents import upsert_agent, upsert_agent_card
 from src.agents.store.jsontext import to_compact
@@ -130,8 +131,12 @@ class A2aGoldenReplay(SecretEnv):
                                      to_compact(recorded_body))
                 got = reply_json(n, raw)
                 self.assertEqual(to_compact(got), to_compact(case["response"]))
-                status_line, reply_headers, _ = parse_reply(raw)
+                status_line, reply_headers, body_text = parse_reply(raw)
                 self.assertEqual([k for k, _ in reply_headers], ["Content-Type", "Content-Length", "Connection"])
+                # The bytes themselves are serde_json's: sorted keys, compact.
+                self.assertEqual(body_text, to_compact(loads(body_text)))
+                if request["path"] == a2a_server.CARD_PATH and request["method"] == "GET":
+                    self.assertEqual(loads(body_text)["version"], "1.0.0")  # src-tauri/Cargo.toml
 
     def test_no_server_token_fails_closed(self) -> None:
         case = self.fixture["no_server_token"]

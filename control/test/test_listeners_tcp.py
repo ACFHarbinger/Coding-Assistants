@@ -139,6 +139,20 @@ class StartTaskTest(ListenerCase):
         self.assertEqual(client.read(), {"type": "TaskComplete", "result": "stopped"})
         self.assertTrue(wait_for(lambda: server.running_tasks() == []))
 
+    def test_rusts_android_events_are_published(self) -> None:
+        from test_orchestrator_support import published
+
+        client = self.connect(self.serve(runner=lambda c, t, i: {"task_id": i, "result": "r"}))
+        request = start_task("Ship")
+        client.ask(request)
+        client.ask({"type": "CancelTask"})
+        client.ask({"type": "SubmitInput", "input": "yes"})
+        task_request = published("android-task-request")
+        self.assertEqual(task_request[0]["task"], "Ship")
+        self.assertEqual(task_request[0]["config"]["work_dir"], "/elsewhere")  # as the phone sent it
+        self.assertEqual(len(published("android-cancel-request")), 1)
+        self.assertEqual(published("android-input"), [{"topic": "android-input", "input": "yes"}])
+
     def test_cancel_and_input_with_no_task_keep_rusts_replies(self) -> None:
         calls: list = []
         client = self.connect(self.serve(cancel=calls.append, submit=lambda *a: calls.append(a)))

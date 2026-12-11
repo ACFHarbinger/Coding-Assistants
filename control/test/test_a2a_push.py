@@ -8,11 +8,13 @@ vault, which the keyring worker encrypts, so they need ``CA_WORKER_PYTHON``.
 from __future__ import annotations
 
 import json
+import os
 import queue
 import socket
 import threading
 import time
 import unittest
+from unittest import mock
 
 from src.agents import secret
 from src.agents.a2a import a2a_task_state, notifier, push, rpc, task_result
@@ -283,6 +285,16 @@ class Verbs(TempHome):
 
 
 class Delivery(TempHome):
+    def setUp(self) -> None:
+        super().setUp()
+        # tick reads webhook credentials: never let it probe a real keychain.
+        patcher = mock.patch.dict(os.environ, {"CA_SECRET_BACKEND": "file"})
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        quiet = mock.patch.object(notifier, "_log")
+        quiet.start()
+        self.addCleanup(quiet.stop)
+
     def test_tick_delivers_state_changes_once_and_skips_baseline(self) -> None:
         # tests.rs tick_delivers_state_changes_once_and_skips_baseline
         url, got, listener = webhook_sink(1)

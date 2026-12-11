@@ -171,7 +171,12 @@ def _get_status(url: str, bearer: str | None, deadline: float) -> int:
             return status
         if hop == MAX_REDIRECTS:
             raise _Redirect()
-        url = urljoin(url, location)
+        try:
+            following = urljoin(url, location)
+            urlsplit(following).port  # a bad port raises here
+        except ValueError:
+            return status  # reqwest hands back a redirect whose Location it cannot use
+        url = following
     raise _Redirect()
 
 
