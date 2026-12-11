@@ -92,7 +92,7 @@ class CompleteTest(LlmEnv):
         self.assertIsNone(ChatResult("t").usage_json())
 
     def test_constants(self) -> None:
-        # llm.rs openai_auth_is_presence_only (constants half)
+        # http/mod.rs openai_auth_is_presence_only (constants half)
         self.assertEqual(OPENAI_DEFAULT_MODEL, "gpt-4o")
         self.assertEqual(tuple(OPENAI_FALLBACK_MODELS), ("gpt-4o", "gpt-4o-mini"))
         self.assertEqual(complete.OPENAI_REQUEST_TIMEOUT_SECS, 120)
@@ -322,6 +322,32 @@ class StreamTest(LlmEnv):
         self.assertEqual(deltas, ["one"])
         self.assertEqual(str(ctx.exception), "OpenAI-compatible request failed (EventStream error: "
                                              "Transport error: error decoding response body)")
+
+    def test_chunked_keep_alive_stream_with_split_events_and_characters(self) -> None:
+        # Live providers stream with Transfer-Encoding: chunked on a kept-alive connection.
+        raw = lambda text: json.dumps(json.loads(chunk(text)), ensure_ascii=False)  # noqa: E731
+        first = f"data: {raw('héllo ')}\n\n".encode()
+        second = f"data: {raw('wörld')}\n\n".encode()
+        cut = first.index("é".encode()) + 1  # inside the two-byte character
+        body = [first[:cut], first[cut:] + second[:10], second[10:], b"data: [DONE]\n\n"]
+        frames = [f"{len(part):x}\r\n".encode() + part + b"\r\n" for part in body] + [b"0\r\n\r\n"]
+        head = (b"HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\n"
+                b"Transfer-Encoding: chunked\r\n\r\n")
+        server = self.serve([ScriptedServer.slow_stream([head, *frames], 0.02, then_hold=5)])
+        deltas: list[str] = []
+        started = time.monotonic()
+        result = chat_stream(server.base, KEY, "m", "hi", 5, None, deltas.append)
+        self.assertEqual(deltas, ["héllo ", "wörld"])
+        self.assertEqual(result.text, "héllo wörld")
+        self.assertLess(time.monotonic() - started, 3)
+        self.assertTrue(server.closed_by_client.wait(3))
+
+    def test_chunked_stream_ending_without_done(self) -> None:
+        part = f"data: {chunk('x')}\n\n".encode()
+        head = b"HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n"
+        frames = [f"{len(part):x}\r\n".encode() + part + b"\r\n", b"0\r\n\r\n"]
+        server = self.serve([ScriptedServer.slow_stream([head, *frames], 0.01, then_hold=5)])
+        self.assertEqual(chat_stream(server.base, KEY, "m", "hi", 5, None, lambda _d: None).text, "x")
 
     def test_sse_reader_matches_eventsource_stream(self) -> None:
         reader = SseReader()

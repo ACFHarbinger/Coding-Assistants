@@ -1,6 +1,6 @@
 """``llm.http.gateway`` (OpenRouter), ``llm.http.grok_bot``, ``llm.http`` (``mod.rs``), the two
-gateway turns and ``llm.events``: the Rust tests of ``gateway_tests.rs``, ``grok_bot.rs`` and
-``http/mod.rs``, then fallback chains, rate limits, usage rows and the events a turn publishes."""
+gateway turns and ``llm.events``: the Rust tests of ``http/gateway_tests.rs``,
+``http/grok_bot.rs`` and ``http/mod.rs``, then fallback chains, rate limits, usage rows and the events a turn publishes."""
 
 from __future__ import annotations
 
@@ -194,7 +194,7 @@ class GrokBotTest(LlmEnv):
 
 class HttpModTest(LlmEnv):
     def test_openai_provider_key_is_exact(self) -> None:
-        # llm.rs openai_provider_key_is_exact
+        # http/mod.rs openai_provider_key_is_exact
         self.assertTrue(is_openai_provider("openai"))
         self.assertTrue(is_openai_provider(" openai "))
         self.assertFalse(is_openai_provider("opencode"))
@@ -204,19 +204,19 @@ class HttpModTest(LlmEnv):
         self.assertEqual(LM_STUDIO_DEFAULT_BASE, "http://127.0.0.1:1234")
 
     def test_openai_auth_is_presence_only(self) -> None:
-        # llm.rs openai_auth_is_presence_only
+        # http/mod.rs openai_auth_is_presence_only
         self.assertFalse(openai_is_authenticated(None))
         self.assertFalse(openai_is_authenticated("  "))
         self.assertTrue(openai_is_authenticated(KEY))
         self.assertIn("OPENAI_API_KEY", openai_unavailable_unauthenticated())
 
     def test_openrouter_is_not_openai(self) -> None:
-        # llm.rs openrouter_is_not_openai
+        # http/mod.rs openrouter_is_not_openai
         self.assertFalse(is_openai_provider("openrouter"))
         self.assertTrue(is_openrouter_provider("openrouter"))
 
     def test_direct_http_covers_p4_providers_not_cli_harnesses(self) -> None:
-        # llm.rs direct_http_covers_p4_providers_not_cli_harnesses
+        # http/mod.rs direct_http_covers_p4_providers_not_cli_harnesses
         for provider in ("openai", "openrouter", "grok-bot", "lm_studio"):
             self.assertTrue(is_direct_http_provider(provider, None), provider)
         self.assertTrue(is_direct_http_provider("opencode", "http://127.0.0.1:1234"))
@@ -298,6 +298,20 @@ class EventsTest(LlmEnv):
         self.assertEqual(self.kinds(), [("response", "")])
         row = usage_rows()[0]
         self.assertEqual((row["provider"], row["via_gateway"], row["cost"]), ("unknown", "openrouter", 0.5))
+
+    def test_bus_may_be_an_object_with_emit_or_publish(self) -> None:
+        seen: list[tuple[str, str]] = []
+
+        class EmitBus:  # Rust's InProcessBus spelling
+            def emit(self, topic: str, payload: dict) -> None:
+                seen.append(("emit", payload["event_type"]))
+
+        llm_events.emit_http_result(EmitBus(), "S", ChatResult("t"), False, "openai", None)
+        llm_events.emit_http_result(events.log(), "S", ChatResult("u"), False, "openai", None)
+        self.assertEqual(seen, [("emit", "response")])
+        self.assertEqual([e["payload"]["content"] for e in events.log().since(0)], ["u"])
+        with self.assertRaises(TypeError):
+            llm_events.emit_http_result(object(), "S", ChatResult("t"), False, "openai", None)
 
     def test_a_store_failure_is_dropped(self) -> None:
         os.environ["CA_HOME"] = str(self.root / "file-not-dir")

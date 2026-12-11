@@ -1,6 +1,7 @@
 """``llm.llm`` (``LLMClient``, ``ModelConfig``, the rate limiter, each provider path) and
-``llm.stream``: the Rust tests of ``llm.rs`` and the ``LLMClient`` cases of
-``endpoint_link.rs`` (through the attached-endpoint seam), with fake CLIs on a temp ``PATH`` and
+``llm.stream``. ``llm.rs`` and ``stream.rs`` have no Rust tests; the ``LLMClient`` and
+``ModelConfig`` cases of ``endpoint_link.rs`` are ported here (through the attached-endpoint
+seam), the rest follow the Rust code paths, with fake CLIs on a temp ``PATH`` and
 ``ScriptedServer`` for every HTTP provider."""
 
 from __future__ import annotations
@@ -196,10 +197,14 @@ class CliPathTest(ClientEnv):
         pid_file = self.root / "pid"
         self.fake_cli("ollama", f"echo $$ > {pid_file}\necho started\nexec /bin/sleep 30\n")
         token = threading.Event()
-        threading.Timer(0.4, token.set).start()
+
+        def publish(topic: str, payload: dict) -> None:
+            if payload["content"] == "started\n":
+                token.set()  # the pid file is written before this line is printed
+
         started = time.monotonic()
         with self.assertRaises(JobError) as ctx:
-            self.run_chat(config(), token=token)
+            self.client.chat_completion(config(), "x", None, publish, "Developer", None, token)
         self.assertEqual((str(ctx.exception), ctx.exception.status), ("Task cancelled", 409))
         self.assertLess(time.monotonic() - started, 3)
         pid = int(pid_file.read_text())
