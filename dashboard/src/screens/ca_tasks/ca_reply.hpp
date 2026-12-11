@@ -13,7 +13,7 @@
 
 #include "core/json/json_util.hpp"
 
-namespace rp::dashboard::ca_screens {
+namespace rp::dashboard::ca_work {
 
 enum class Problem {
   kNone,
@@ -54,8 +54,13 @@ std::string join(const std::vector<std::string>& items, const std::string& sep =
 // Query-string value, percent-encoded.
 std::string query_value(const std::string& raw);
 
+// True when Rust's str::trim() leaves nothing: every code point is Unicode White_Space
+// (char::is_whitespace; the same set as control/src/agents/store/text.py). Bytes that are
+// not UTF-8 count as text.
+bool is_rust_blank(const std::string& utf8);
+
 // RFC 3339 "2030-01-01T09:00:00.123+00:00" shown as "2030-01-01 09:00:00"; anything else
 // as given. Empty stays empty.
 std::string short_time(const std::string& rfc3339);
 
-}  // namespace rp::dashboard::ca_screens
+}  // namespace rp::dashboard::ca_work

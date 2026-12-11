@@ -60,12 +60,13 @@ class CaChannelsWidget : public QWidget {
 
   rp::dashboard::ApiClient* api_ = nullptr;
   bool in_flight_ = false;
+  bool refresh_again_ = false;  // a refresh asked for while the list GET was out
   bool delete_armed_ = false;
   std::vector<Channel> channels_;
   std::optional<Channel> selected_;
   QString wanted_id_;
 
-  ca_screens::ProblemBanner banner_;
+  ca_work::ProblemBanner banner_;
   QListWidget* channel_list_ = nullptr;
   QLineEdit* name_edit_ = nullptr;
   QLineEdit* topic_edit_ = nullptr;

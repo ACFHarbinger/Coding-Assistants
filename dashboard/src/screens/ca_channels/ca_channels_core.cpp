@@ -9,7 +9,7 @@ namespace rp::dashboard::ca_channels {
 
 using json_util::JsonObject;
 using json_util::JsonValue;
-using namespace rp::dashboard::ca_screens;
+using namespace rp::dashboard::ca_work;
 
 namespace {
 

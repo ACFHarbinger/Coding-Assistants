@@ -9,6 +9,8 @@
 #include <QHBoxLayout>
 #include <QHeaderView>
 #include <QJsonObject>
+#include <QLineEdit>
+#include <QSignalBlocker>
 #include <QVBoxLayout>
 
 #include "core/settings_store.hpp"
@@ -16,7 +18,7 @@
 
 namespace rp::dashboard::ca_board {
 
-using namespace rp::dashboard::ca_screens;
+using namespace rp::dashboard::ca_work;
 
 namespace {
 
@@ -127,6 +129,10 @@ QWidget* CaBoardWidget::build_board_tab() {
   grid->addWidget(new_title_edit_, 2, 1, 1, 2);
   new_status_combo_ = new QComboBox(edit);
   new_status_combo_->setObjectName(QStringLiteral("caBoardNewStatus"));
+  // Editable: a partner cannot list the board (OVERSEER) but may still add a Hub-only card;
+  // left empty, the status goes out as null and the server puts the card in Backlog.
+  new_status_combo_->setEditable(true);
+  new_status_combo_->lineEdit()->setPlaceholderText(QStringLiteral("Backlog (default)"));
   grid->addWidget(new_status_combo_, 2, 3);
   new_assignees_edit_ = line(edit, "caBoardNewAssignees", QStringLiteral("Assignees"));
   grid->addWidget(new_assignees_edit_, 2, 4);
@@ -143,14 +149,23 @@ QWidget* CaBoardWidget::build_board_tab() {
     if (!card_ || move_combo_->currentText().isEmpty()) return;
     send_write("POST", QStringLiteral("/ca/board/cards/move"),
                move_body(*card_, move_combo_->currentText().toStdString()),
-               QStringLiteral("Moved to ") + move_combo_->currentText(), false);
+               QStringLiteral("Moved to ") + move_combo_->currentText(), false, {});
   });
   connect(save_meta_btn_, &QPushButton::clicked, this, [this] {
     if (!card_) return;
-    send_write("PATCH", QStringLiteral("/ca/board/overlay"),
-               overlay_body(*card_, split_names(assignees_edit_->text().toStdString()),
-                            deadline_edit_->text().trimmed().toStdString()),
-               QStringLiteral("Saved assignees and deadline"), false);
+    const auto names = split_names(assignees_edit_->text().toStdString());
+    const std::string deadline = deadline_edit_->text().trimmed().toStdString();
+    const BoardCard target = *card_;
+    send_write("PATCH", QStringLiteral("/ca/board/overlay"), overlay_body(target, names, deadline),
+               QStringLiteral("Saved assignees and deadline"), false,
+               [this, target, names, deadline](const QByteArray&) {
+                 // The route answers null; keep the shown card in step even when the board
+                 // cannot be listed (a partner).
+                 if (card_ && card_->id == target.id && card_->kind == target.kind) {
+                   card_->roster_assignees = names;
+                   card_->deadline = deadline;
+                 }
+               });
   });
   connect(add_card_btn_, &QPushButton::clicked, this, [this] {
     const QString title = new_title_edit_->text().trimmed();
@@ -159,10 +174,19 @@ QWidget* CaBoardWidget::build_board_tab() {
       return;
     }
     send_write("POST", QStringLiteral("/ca/board/cards"),
-               create_card_body(title.toStdString(), new_status_combo_->currentText().toStdString(),
+               create_card_body(title.toStdString(),
+                                new_status_combo_->currentText().trimmed().toStdString(),
                                 split_names(new_assignees_edit_->text().toStdString()),
                                 new_deadline_edit_->text().trimmed().toStdString()),
-               QStringLiteral("Added \"") + title + "\"", false);
+               QStringLiteral("Added \"") + title + "\"", false, [this](const QByteArray& reply) {
+                 // The reply is the new card: select it, so its assignees and deadline can be
+                 // edited even when the board cannot be listed (a partner).
+                 BoardCard created;
+                 if (parse_card_body(reply.toStdString(), created)) {
+                   card_ = created;
+                   show_card_detail();
+                 }
+               });
     new_title_edit_->clear();
   });
   return tab;
@@ -238,13 +262,13 @@ QWidget* CaBoardWidget::build_branches_tab() {
     }
     send_write("PATCH", QStringLiteral("/ca/branches/issue"),
                branch_issue_body(workspace(), *branch_, issue),
-               QStringLiteral("Linked %1 to #%2").arg(q(*branch_)).arg(*issue), true);
+               QStringLiteral("Linked %1 to #%2").arg(q(*branch_)).arg(*issue), true, {});
   });
   connect(unlink_btn_, &QPushButton::clicked, this, [this] {
     if (!branch_) return;
     send_write("PATCH", QStringLiteral("/ca/branches/issue"),
                branch_issue_body(workspace(), *branch_, std::nullopt),
-               QStringLiteral("Removed the link of ") + q(*branch_), true);
+               QStringLiteral("Removed the link of ") + q(*branch_), true, {});
   });
   return tab;
 }
@@ -259,7 +283,10 @@ QString CaBoardWidget::branch_stat_text(int index) const {
   return branch_stats_[static_cast<size_t>(index)].value->text();
 }
 
-void CaBoardWidget::set_api(rp::dashboard::ApiClient* api) { api_ = api; }
+void CaBoardWidget::set_api(rp::dashboard::ApiClient* api) {
+  api_ = api;
+  show_card_detail();
+}
 
 void CaBoardWidget::set_settings(rp::dashboard::SettingsStore* settings) {
   settings_ = settings;
@@ -282,11 +309,20 @@ std::string CaBoardWidget::workspace() const {
 }
 
 void CaBoardWidget::refresh() {
-  if (!api_ || in_flight_) return;
+  if (!api_) return;
+  if (in_flight_) {  // one board GET at a time (it runs gh); run again when it lands
+    refresh_again_ = true;
+    return;
+  }
   in_flight_ = true;
   api_->send(rp::dashboard::ApiRequest{"GET", q(board_path(workspace())), {}, {}, {}, 60000, true},
              this, [this](const rp::dashboard::ApiResponse& res) {
                in_flight_ = false;
+               if (refresh_again_) {  // a newer refresh was asked for: this reply is stale
+                 refresh_again_ = false;
+                 refresh();
+                 return;
+               }
                if (!res.ok) {
                  show_problem(res.status, server_error_of(res), res.transport_error);
                  return;
@@ -363,7 +399,10 @@ void CaBoardWidget::render_board() {
     same = column_headers_[i]->property("columnName").toString() == q(board_.columns[i].name);
   }
   if (!same) {
-    for (auto* l : column_lists_) l->parentWidget()->deleteLater();
+    for (auto* l : column_lists_) {
+      l->disconnect(this);
+      l->parentWidget()->deleteLater();
+    }
     column_lists_.clear();
     column_headers_.clear();
     auto* row = static_cast<QHBoxLayout*>(columns_host_->layout());
@@ -383,9 +422,15 @@ void CaBoardWidget::render_board() {
       row->addWidget(frame, 1);
       column_headers_.push_back(header);
       column_lists_.push_back(list);
+      // currentItemChanged follows the keyboard; itemClicked covers a click on the item that
+      // is already current in its column (no change signal then).
       connect(list, &QListWidget::itemClicked, this, [this](QListWidgetItem* item) {
-        select_card(item->data(Qt::UserRole).toString());
+        if (item) select_card(item->data(Qt::UserRole).toString());
       });
+      connect(list, &QListWidget::currentItemChanged, this,
+              [this](QListWidgetItem* item, QListWidgetItem*) {
+                if (item) select_card(item->data(Qt::UserRole).toString());
+              });
     }
     move_combo_->clear();
     new_status_combo_->clear();
@@ -400,6 +445,7 @@ void CaBoardWidget::render_board() {
   for (size_t i = 0; i < board_.columns.size(); ++i) {
     const auto& col = board_.columns[i];
     QListWidget* list = column_lists_[i];
+    const QSignalBlocker block(list);  // rebuilding is not a selection
     list->clear();
     int shown = 0;
     for (const auto& card : col.cards) {
@@ -408,7 +454,7 @@ void CaBoardWidget::render_board() {
       QString text = q(card_heading(card)) + "\n" + q(card_assignees(card));
       if (!card.deadline.empty()) {
         text += QStringLiteral("  ·  due ") + q(card.deadline.substr(0, 10));
-        if (is_overdue(card.deadline, now) && col.name != "Done") text += QStringLiteral(" (overdue)");
+        if (card_overdue(card, col.name, now)) text += QStringLiteral(" (overdue)");
       }
       text += QStringLiteral("\n") + (card.kind == "internal" ? QStringLiteral("Hub-only")
                                                               : QStringLiteral("GitHub"));
@@ -430,6 +476,7 @@ void CaBoardWidget::select_card(const QString& id) {
       if (q(c.id) != id) continue;
       card_ = c;
       for (auto* list : column_lists_) {
+        const QSignalBlocker block(list);
         for (int r = 0; r < list->count(); ++r) {
           list->item(r)->setSelected(list->item(r)->data(Qt::UserRole).toString() == id);
         }
@@ -446,7 +493,8 @@ void CaBoardWidget::show_card_detail() {
                                                     deadline_edit_, save_meta_btn_}) {
     w->setEnabled(has);
   }
-  add_card_btn_->setEnabled(!board_.columns.empty());
+  // POST /ca/board/cards is ANY: offered even when the board (OVERSEER) did not load.
+  add_card_btn_->setEnabled(api_ != nullptr);
   if (!has) {
     selected_label_->setText(QStringLiteral("No card selected: click a card to move it or edit it"));
     assignees_edit_->clear();
@@ -518,12 +566,13 @@ void CaBoardWidget::select_branch(const QString& name) {
 }
 
 void CaBoardWidget::send_write(const QByteArray& verb, const QString& path, const std::string& body,
-                               const QString& done, bool branches) {
+                               const QString& done, bool branches,
+                               std::function<void(const QByteArray&)> on_ok) {
   if (!api_) return;
   result_label_->setText(done + QStringLiteral("..."));
   api_->send(rp::dashboard::ApiRequest{verb, path, QByteArray::fromStdString(body),
                                        "application/json", {}, 60000, true},
-             this, [this, done, branches](const rp::dashboard::ApiResponse& res) {
+             this, [this, done, branches, on_ok](const rp::dashboard::ApiResponse& res) {
                ProblemBanner& target = branches ? branch_banner_ : banner_;
                if (!res.ok) {
                  result_label_->clear();
@@ -532,6 +581,7 @@ void CaBoardWidget::send_write(const QByteArray& verb, const QString& path, cons
                }
                target.clear();
                result_label_->setText(done);
+               if (on_ok) on_ok(res.raw_body);
                if (branches) {
                  BranchList list;
                  if (parse_branch_list(res.raw_body.toStdString(), list)) show_branches(list);

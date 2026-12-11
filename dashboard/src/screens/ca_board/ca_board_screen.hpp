@@ -13,6 +13,7 @@
 #include <QTableWidget>
 #include <QWidget>
 
+#include <functional>
 #include <optional>
 #include <string>
 #include <vector>
@@ -56,6 +57,7 @@ class CaBoardWidget : public QWidget {
   QLabel* notice_label() const { return notice_label_; }
   QLabel* selected_label() const { return selected_label_; }
   QComboBox* move_combo() const { return move_combo_; }
+  QComboBox* new_status_combo() const { return new_status_combo_; }
   QPushButton* move_button() const { return move_btn_; }
   QLineEdit* assignees_edit() const { return assignees_edit_; }
   QLineEdit* deadline_edit() const { return deadline_edit_; }
@@ -82,13 +84,17 @@ class CaBoardWidget : public QWidget {
   void render_branches();
   void show_card_detail();
   void load_branches();
+  // Sends one write; on 2xx shows `done`, runs `on_ok` with the reply body, then refreshes
+  // the board (or shows the returned branch list).
   void send_write(const QByteArray& verb, const QString& path, const std::string& body,
-                  const QString& done, bool branches);
+                  const QString& done, bool branches,
+                  std::function<void(const QByteArray&)> on_ok);
   std::string workspace() const;
 
   rp::dashboard::ApiClient* api_ = nullptr;
   rp::dashboard::SettingsStore* settings_ = nullptr;
   bool in_flight_ = false;
+  bool refresh_again_ = false;  // a refresh asked for while the board GET was out
   ProjectBoard board_;
   BranchList branches_;
   std::optional<BoardCard> card_;
@@ -96,14 +102,14 @@ class CaBoardWidget : public QWidget {
 
   QLineEdit* workspace_edit_ = nullptr;
   QTabWidget* tabs_ = nullptr;
-  ca_screens::ProblemBanner banner_;
-  ca_screens::ProblemBanner branch_banner_;
+  ca_work::ProblemBanner banner_;
+  ca_work::ProblemBanner branch_banner_;
   QLabel* result_label_ = nullptr;
 
   // Board tab.
   QLineEdit* card_filter_ = nullptr;
   QLabel* notice_label_ = nullptr;
-  std::vector<ca_screens::StatTile> stats_;
+  std::vector<ca_work::StatTile> stats_;
   QWidget* columns_host_ = nullptr;
   std::vector<QLabel*> column_headers_;
   std::vector<QListWidget*> column_lists_;
@@ -122,7 +128,7 @@ class CaBoardWidget : public QWidget {
   // Branches tab.
   QLineEdit* branch_filter_ = nullptr;
   QLabel* branch_notice_ = nullptr;
-  std::vector<ca_screens::StatTile> branch_stats_;
+  std::vector<ca_work::StatTile> branch_stats_;
   QTableWidget* branch_table_ = nullptr;
   QLabel* branch_selected_ = nullptr;
   QLineEdit* issue_edit_ = nullptr;

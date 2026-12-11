@@ -108,6 +108,12 @@ int main() {
   form.max_attempts = "two";
   check(create_body(form, &error).empty() && error == "Max attempts must be a whole number.",
         "bad attempts refused locally");
+  // The store refuses 0 ("max_attempts must be at least 1"), so the form does too.
+  form.max_attempts = "0";
+  check(create_body(form, &error).empty() && error == "Max attempts must be at least 1.",
+        "zero attempts refused locally");
+  form.max_attempts = " 00 ";
+  check(create_body(form, &error).empty(), "00 attempts refused locally");
   form.max_attempts = "1";
   form.name = " ";
   check(create_body(form, &error).empty() && error.find("name") != std::string::npos, "name needed");
@@ -119,6 +125,11 @@ int main() {
             R"({"ca_bin":null,"interval_minutes":15,"workspace":"/w"})",
         "install body");
   check(install_body("/opt/ca", "-1", "/w", &error).empty() && !error.empty(), "bad interval");
+  // schedule_trigger refuses interval_minutes 0 ("must be at least 1").
+  check(install_body("", "0", "/w", &error).empty() &&
+            error == "The trigger interval must be at least 1 minute.",
+        "zero interval refused locally");
+  check(!install_body("", "1", "/w", &error).empty() && error.empty(), "one minute is fine");
   check(cancel_path("abc") == "/ca/schedule/tasks/abc/cancel", "cancel path");
 
   if (g_failures == 0) {

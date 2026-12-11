@@ -69,15 +69,17 @@ class CaScheduleWidget : public QWidget {
   void build_ui();
   void show_detail();
   void load_trigger();
+  void show_trigger_unknown();  // the status GET failed: "Unknown", no Remove
   void post(const QString& path, const std::string& body, const QString& label, bool trigger);
 
   rp::dashboard::ApiClient* api_ = nullptr;
   bool in_flight_ = false;
+  bool refresh_again_ = false;  // a refresh asked for while the list GET was out
   std::vector<ScheduledTask> tasks_;
   std::optional<ScheduledTask> selected_;
 
-  ca_screens::ProblemBanner banner_;
-  ca_screens::ProblemBanner trigger_banner_;
+  ca_work::ProblemBanner banner_;
+  ca_work::ProblemBanner trigger_banner_;
   QPushButton* tick_btn_ = nullptr;
   QPushButton* trigger_pill_ = nullptr;
   QLabel* trigger_detail_ = nullptr;
@@ -86,7 +88,7 @@ class CaScheduleWidget : public QWidget {
   QLineEdit* ca_bin_edit_ = nullptr;
   QPushButton* install_btn_ = nullptr;
   QPushButton* remove_btn_ = nullptr;
-  std::vector<ca_screens::StatTile> stats_;
+  std::vector<ca_work::StatTile> stats_;
   QTableWidget* task_table_ = nullptr;
   QLabel* detail_title_ = nullptr;
   QPushButton* status_pill_ = nullptr;

@@ -96,11 +96,13 @@ struct CreateForm {
   std::string max_attempts = "1";
   std::string deadline;            // "" = none
 };
-// The POST /ca/schedule/tasks body, or "" with `error` set when a field is missing or not
-// a number (the server checks the rest and answers with its own message).
+// The POST /ca/schedule/tasks body, or "" with `error` set when a field is missing, not a
+// whole number, or a 0 the server always refuses (max attempts); the server checks the rest
+// and answers with its own message.
 std::string create_body(const CreateForm& form, std::string* error);
 
-// The POST /ca/schedule/trigger/install body; "" with `error` for a bad interval.
+// The POST /ca/schedule/trigger/install body; "" with `error` for an interval that is not a
+// whole number of minutes from 1.
 std::string install_body(const std::string& ca_bin, const std::string& interval_minutes,
                          const std::string& workspace, std::string* error);
 

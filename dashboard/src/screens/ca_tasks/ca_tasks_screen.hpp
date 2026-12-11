@@ -69,14 +69,15 @@ class CaTasksWidget : public QWidget {
 
   rp::dashboard::ApiClient* api_ = nullptr;
   bool in_flight_ = false;
+  bool refresh_again_ = false;  // a refresh asked for while the list GET was out
   std::vector<TaskRecord> tasks_;
   std::optional<TaskRecord> selected_;
   QString wanted_id_;
 
-  ca_screens::ProblemBanner banner_;
+  ca_work::ProblemBanner banner_;
   QComboBox* status_filter_ = nullptr;
   QPushButton* refresh_btn_ = nullptr;
-  std::vector<ca_screens::StatTile> stats_;
+  std::vector<ca_work::StatTile> stats_;
   QTableWidget* task_table_ = nullptr;
   QLabel* title_label_ = nullptr;
   QPushButton* status_pill_ = nullptr;

@@ -1,7 +1,9 @@
 // Offscreen smoke test for the ca-board screen against a canned CA control on 127.0.0.1
-// port 0: an overseer-only board refused with 403, then a board and branches that load,
-// a card move and an assignee edit with their bodies, and branch links (a bad issue
-// number stays in the dashboard; a 403 shows the server's message).
+// port 0: an overseer-only board refused with 403 while a partner still adds a Hub-only
+// card and edits it, then a board and branches that load, keyboard selection, a card move
+// (and a refused one), an assignee edit with their bodies, branch links (a bad issue number
+// stays in the dashboard; a 403 shows the server's message; unlinking sends null), a
+// refresh asked for while one is out, and the overdue rule.
 
 #include <QApplication>
 #include <QElapsedTimer>
@@ -40,6 +42,11 @@ const char* kBoard = R"({"owner":"example-org","project_number":7,"notice":"GitH
    "issue_number":42,"url":"https://example.invalid/42","labels":["port"],"github_assignees":["octo"],
    "roster_assignees":[],"deadline":null,"linked_branches":["agent/claude-42"],"size":"S"}]},
   {"name":"Done","cards":[]}]})";
+
+// The reply of POST /ca/board/cards (golden hub_create_internal_board_card, case 0).
+const char* kCreated = R"({"deadline":null,"github_assignees":[],"id":"c-new","issue_number":null,
+ "kind":"internal","labels":[],"linked_branches":[],"roster_assignees":["claude"],"size":null,
+ "status":"Backlog","title":"Partner card","url":null})";
 
 const char* kBranches = R"({"branches":[
  {"name":"agent/claude-42","kind":"local","tip":"abc1234","committed_at":1000,"subject":"Port it",
@@ -87,11 +94,46 @@ int main(int argc, char* argv[]) {
         "board 403 names the overseer account");
   check(wait_for([&] { return !w->branch_problem_text().isEmpty(); }), "branches 404 shown");
 
+  // A partner cannot list the board (OVERSEER) but POST /ca/board/cards and PATCH
+  // /ca/board/overlay are ANY: Add card works without columns, then the new card is edited.
+  fake.reply("POST /ca/board/cards", 200, kCreated);
+  fake.reply("PATCH /ca/board/overlay", 200, "null");
+  check(w->column_count() == 0, "no columns for the partner");
+  check(w->add_card_button()->isEnabled(), "Add card offered without a board");
+  check(w->new_status_combo()->isEditable() && w->new_status_combo()->currentText().isEmpty(),
+        "status left empty (server default)");
+  w->new_title_edit()->setText(QStringLiteral("Partner card"));
+  w->add_card_button()->click();
+  check(wait_for([&] { return fake.count("POST", "/ca/board/cards") == 1; }), "card POST sent");
+  check(body_of(fake, "/ca/board/cards") ==
+            R"({"assignees":[],"deadline":null,"status":null,"title":"Partner card"})",
+        "create body with a null status");
+  check(wait_for([&] { return w->selected_card() && w->selected_card()->id == "c-new"; }),
+        "the created card is selected");
+  check(w->save_meta_button()->isEnabled() && w->assignees_edit()->text() == "claude",
+        "the created card can be edited");
+  // The refresh after the write is refused again; the result line stays.
+  check(wait_for([&] { return fake.count("GET", "/ca/board?workspace=%2Fw") == 2; }),
+        "board refreshed after the write");
+  check(wait_for([&] { return w->problem_text().contains("overseer role required"); }),
+        "the board is still refused");
+  check(w->result_text() == "Added \"Partner card\"", "result kept after the refused refresh");
+  w->deadline_edit()->setText("2030-06-01");
+  w->save_meta_button()->click();
+  check(wait_for([&] { return fake.count("PATCH", "/ca/board/overlay") == 1; }),
+        "partner overlay sent");
+  check(body_of(fake, "/ca/board/overlay") ==
+            R"({"assignees":["claude"],"deadline":"2030-06-01","id":"c-new","issue_number":null,"kind":"internal"})",
+        "partner overlay body");
+  check(wait_for([&] { return w->result_text() == "Saved assignees and deadline"; }),
+        "partner overlay saved");
+  check(w->selected_card() && w->selected_card()->deadline == "2030-06-01",
+        "the shown card keeps the saved deadline");
+
   // Now the overseer's view.
   fake.reply("GET /ca/board?workspace=%2Fw", 200, kBoard);
   fake.reply("GET /ca/branches?workspace=%2Fw", 200, kBranches);
   fake.reply("POST /ca/board/cards/move", 200, "null");
-  fake.reply("PATCH /ca/board/overlay", 200, "null");
   fake.reply("PATCH /ca/branches/issue", 403, R"({"error":"overseer role required"})");
   w->refresh();
   check(wait_for([&] { return w->column_count() == 3; }), "three columns");
@@ -108,8 +150,11 @@ int main(int argc, char* argv[]) {
   check(w->column_list(0)->count() == 0 && w->column_list(1)->count() == 1, "filter by assignee");
   w->card_filter()->clear();
 
+  // The keyboard moves the selection (currentItemChanged), not only a click.
+  w->column_list(1)->setCurrentRow(0);
+  check(w->selected_card() && w->selected_card()->id == "PVTI_42", "keyboard selects a card");
+
   // Move a card.
-  check(!w->move_button()->isEnabled(), "move needs a card");
   w->select_card(QStringLiteral("c1"));
   check(w->selected_card() && w->selected_card()->id == "c1", "card selected");
   check(w->assignees_edit()->text() == "claude", "assignees prefilled");
@@ -120,11 +165,19 @@ int main(int argc, char* argv[]) {
             R"({"id":"c1","kind":"internal","status":"Done","url":null})",
         "move body");
   check(wait_for([&] { return w->result_text() == "Moved to Done"; }), "move result");
+  // Moving is OVERSEER: a partner's move shows the server's 403.
+  fake.reply("POST /ca/board/cards/move", 403, R"({"error":"overseer role required"})");
+  w->move_button()->click();
+  check(wait_for([&] { return w->problem_text().contains("overseer role required"); }),
+        "move 403 shown");
+  check(w->problem_text().contains("not the overseer") && w->result_text().isEmpty(),
+        "move 403 names the account; no result");
+  fake.reply("POST /ca/board/cards/move", 200, "null");
 
   w->assignees_edit()->setText("claude, gemini");
   w->deadline_edit()->setText("2030-05-01");
   w->save_meta_button()->click();
-  check(wait_for([&] { return fake.count("PATCH", "/ca/board/overlay") == 1; }), "overlay sent");
+  check(wait_for([&] { return fake.count("PATCH", "/ca/board/overlay") == 2; }), "overlay sent");
   check(body_of(fake, "/ca/board/overlay") ==
             R"({"assignees":["claude","gemini"],"deadline":"2030-05-01","id":"c1","issue_number":null,"kind":"internal"})",
         "overlay body");
@@ -143,6 +196,38 @@ int main(int argc, char* argv[]) {
   check(body_of(fake, "/ca/branches/issue") ==
             R"({"branch":"main","issue_number":12,"workspace":"/w"})",
         "link body");
+  // Removing a link sends issue_number null; the reply is the new branch list.
+  fake.reply("PATCH /ca/branches/issue", 200, kBranches);
+  w->select_branch(QStringLiteral("agent/claude-42"));
+  w->unlink_button()->click();
+  check(wait_for([&] { return w->result_text() == "Removed the link of agent/claude-42"; }),
+        "unlink result");
+  check(body_of(fake, "/ca/branches/issue") ==
+            R"({"branch":"agent/claude-42","issue_number":null,"workspace":"/w"})",
+        "unlink body");
+  check(w->branch_problem_text().isEmpty(), "branch banner cleared");
+
+  // Two refreshes in a row: the second is not dropped, it runs when the first lands.
+  const int before = fake.count("GET", "/ca/board?workspace=%2Fw");
+  w->refresh();
+  w->refresh();
+  check(wait_for([&] { return fake.count("GET", "/ca/board?workspace=%2Fw") == before + 2; }),
+        "a refresh asked for during another one still runs");
+
+  // Overdue: one rule for the count and the card text; "DONE" counts as done in any case.
+  ProjectBoard late;
+  late.owner = "o";
+  BoardCard old_card;
+  old_card.id = "late";
+  old_card.kind = "internal";
+  old_card.title = "Late";
+  old_card.deadline = "2000-01-01";
+  late.columns = {{"DONE", {old_card}}, {"Ready", {old_card}}};
+  late.columns[1].cards[0].id = "late2";
+  w->show_board(late);
+  check(w->stat_text(3) == "1", "one overdue card (not the DONE one)");
+  check(!w->column_list(0)->item(0)->text().contains("overdue"), "no overdue mark in DONE");
+  check(w->column_list(1)->item(0)->text().contains("(overdue)"), "overdue mark in Ready");
 
   if (g_failures == 0) {
     std::cout << "ca_board_gui_smoke_test: all tests passed\n";

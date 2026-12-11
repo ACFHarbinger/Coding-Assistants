@@ -44,6 +44,20 @@ const char* kList = R"([
   "max_attempts":1,"deadline":null,"status":"cancelled","created_by":"human","created_at":"2029-12-31T00:00:00Z",
   "updated_at":"2029-12-31T00:00:00Z","last_fired_at":null,"next_fire_at":null,"attempts":0,"token_baseline":{}}])";
 
+const char* kInstalled = R"({"available":true,"installed":true,"enabled":true,"active":true,
+ "exec_start":"/opt/ca schedule tick --workspace /w","detail":null,
+ "service_path":"/h/.config/systemd/user/ca-schedule.service",
+ "timer_path":"/h/.config/systemd/user/ca-schedule.timer"})";
+const char* kNotInstalled = R"({"available":true,"installed":false,"enabled":false,"active":false,
+ "exec_start":null,"detail":null,"service_path":"/h/.config/systemd/user/ca-schedule.service",
+ "timer_path":"/h/.config/systemd/user/ca-schedule.timer"})";
+const char* kTick = R"({"outcomes":[{"action":"completed","detail":"one-shot dispatched","id":"0123456789abcdef"}]})";
+const char* kCreated = R"({"id":"s3","name":"Digest","instruction":"Post the digest","target":{"kind":"team"},
+  "workspace":"/w","fire_at":"2030-01-06T09:00:00Z","repeat_interval_secs":604800,"response_timeout_secs":3600,
+  "gate_criteria":[],"gate_combinator":"all","budget":{"credit_allowance":null,"credit_spent":0.0,"stop_on_quota_exhausted":false},
+  "max_attempts":1,"deadline":null,"status":"scheduled","created_by":"human","created_at":"2029-12-31T00:00:00Z",
+  "updated_at":"2029-12-31T00:00:00Z","last_fired_at":null,"next_fire_at":"2030-01-06T09:00:00Z","attempts":0,"token_baseline":{}})";
+
 QByteArray body_of(const rp::dashboard::test::FakeControl& fake, const QByteArray& target) {
   QByteArray last;
   for (const auto& s : fake.seen()) {
@@ -87,6 +101,7 @@ int main(int argc, char* argv[]) {
             w->trigger_problem_text().contains("not the overseer"),
         "trigger 403 names the overseer account");
   check(w->trigger_pill()->text() == "Unknown", "trigger pill unknown");
+  check(!w->remove_button()->isEnabled(), "no Remove while the trigger status is unknown");
 
   w->select_task(QStringLiteral("s2"));
   check(!w->cancel_button()->isEnabled(), "cancelled goal cannot be cancelled");
@@ -117,10 +132,76 @@ int main(int argc, char* argv[]) {
             R"({"args":{"fire_at":"2030-01-06T09:00:00Z","instruction":"Post the digest","max_attempts":1,"name":"Digest","repeat_interval_secs":604800,"target":{"kind":"team"},"workspace":"w"},"caller_agent_id":null})",
         "create body");
 
-  // Trigger install: a bad interval stays local.
+  // Zero attempts stay local (the store refuses 0).
+  const int sent = fake.count("POST", "/ca/schedule/tasks");
+  w->attempts_edit()->setText(QStringLiteral("0"));
+  w->create_button()->click();
+  check(w->problem_text() == "Max attempts must be at least 1.", "zero attempts refused locally");
+  check(fake.count("POST", "/ca/schedule/tasks") == sent, "nothing sent for zero attempts");
+
+  // A create that succeeds.
+  fake.reply("POST /ca/schedule/tasks", 200, kCreated);
+  w->attempts_edit()->setText(QStringLiteral("1"));
+  w->workspace_edit()->setText(QStringLiteral("/w"));
+  w->create_button()->click();
+  check(wait_for([&] { return w->result_text() == "Scheduled Digest"; }), "create result");
+  check(w->problem_text().isEmpty(), "banner cleared after the create");
+
+  // A tick that succeeds shows its summary.
+  fake.reply("POST /ca/schedule/tick", 200, kTick);
+  w->tick_button()->click();
+  check(wait_for([&] { return w->result_text().startsWith("Tick ran: 1 outcome"); }),
+        "tick summary shown");
+  check(w->result_text().contains("01234567 completed (one-shot dispatched)"), "tick outcome text");
+
+  // Trigger install: a bad or zero interval stays local.
   w->interval_edit()->setText(QStringLiteral("soon"));
   w->install_button()->click();
   check(w->trigger_problem_text().contains("whole number of minutes"), "bad interval refused locally");
+  w->interval_edit()->setText(QStringLiteral("0"));
+  w->install_button()->click();
+  check(w->trigger_problem_text().contains("at least 1 minute"), "zero interval refused locally");
+  check(fake.count("POST", "/ca/schedule/trigger/install") == 0, "nothing sent for a bad interval");
+
+  // Install and remove are OVERSEER: a 403 shows the server's message.
+  fake.reply("POST /ca/schedule/trigger/install", 403, R"({"error":"overseer role required"})");
+  fake.reply("POST /ca/schedule/trigger/remove", 403, R"({"error":"overseer role required"})");
+  w->interval_edit()->setText(QStringLiteral("15"));
+  w->trigger_workspace_edit()->setText(QStringLiteral("/w"));
+  w->install_button()->click();
+  check(wait_for([&] { return w->trigger_problem_text().contains("overseer role required"); }),
+        "install 403 shown");
+  check(w->trigger_problem_text().contains("not the overseer"), "install 403 names the account");
+  check(body_of(fake, "/ca/schedule/trigger/install") ==
+            R"({"ca_bin":null,"interval_minutes":15,"workspace":"/w"})",
+        "install body");
+  check(!w->remove_button()->isEnabled(), "still no Remove after a refused install");
+
+  // The overseer installs; then Remove is offered, a refused remove keeps it, a good one ends it.
+  fake.reply("POST /ca/schedule/trigger/install", 200, kInstalled);
+  w->install_button()->click();
+  check(wait_for([&] { return w->result_text() == "Trigger installed"; }), "install result");
+  check(w->trigger_pill()->text() == "Installed, enabled and active", "installed pill");
+  check(w->remove_button()->isEnabled(), "Remove offered once installed");
+  check(w->trigger_problem_text().isEmpty(), "trigger banner cleared");
+  w->remove_button()->click();
+  check(wait_for([&] { return w->trigger_problem_text().contains("overseer role required"); }),
+        "remove 403 shown");
+  check(w->remove_button()->isEnabled(), "a refused remove leaves the trigger as it was");
+  fake.reply("POST /ca/schedule/trigger/remove", 200, kNotInstalled);
+  w->remove_button()->click();
+  check(wait_for([&] { return w->result_text() == "Trigger removed"; }), "remove result");
+  check(w->trigger_pill()->text() == "Not installed" && !w->remove_button()->isEnabled(),
+        "removed: no Remove");
+
+  // A trigger status that loads, then one that fails again: Remove goes away.
+  fake.reply("GET /ca/schedule/trigger", 200, kInstalled);
+  w->refresh();
+  check(wait_for([&] { return w->remove_button()->isEnabled(); }), "installed status loads");
+  fake.reply("GET /ca/schedule/trigger", 403, R"({"error":"overseer role required"})");
+  w->refresh();
+  check(wait_for([&] { return w->trigger_pill()->text() == "Unknown"; }), "status unknown again");
+  check(!w->remove_button()->isEnabled(), "no Remove once the status is unknown again");
 
   if (g_failures == 0) {
     std::cout << "ca_schedule_gui_smoke_test: all tests passed\n";

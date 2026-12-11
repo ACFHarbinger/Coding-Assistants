@@ -6,6 +6,7 @@
 #include <QGridLayout>
 #include <QHBoxLayout>
 #include <QJsonObject>
+#include <QSignalBlocker>
 #include <QSplitter>
 #include <QVBoxLayout>
 
@@ -13,7 +14,7 @@
 
 namespace rp::dashboard::ca_channels {
 
-using namespace rp::dashboard::ca_screens;
+using namespace rp::dashboard::ca_work;
 
 namespace {
 
@@ -56,8 +57,14 @@ void CaChannelsWidget::build_ui() {
   channel_list_->setObjectName(QStringLiteral("caChannelsList"));
   channel_list_->setWordWrap(true);
   channel_list_->setSpacing(3);
-  connect(channel_list_, &QListWidget::itemClicked, this,
-          [this](QListWidgetItem* item) { select_channel(item->data(Qt::UserRole).toString()); });
+  // currentItemChanged follows the keyboard as well as the mouse.
+  connect(channel_list_, &QListWidget::currentItemChanged, this,
+          [this](QListWidgetItem* item, QListWidgetItem*) {
+            if (item) select_channel(item->data(Qt::UserRole).toString());
+          });
+  connect(channel_list_, &QListWidget::itemClicked, this, [this](QListWidgetItem* item) {
+    if (item) select_channel(item->data(Qt::UserRole).toString());
+  });
   ll->addWidget(channel_list_, 1);
   auto* form = new QFrame(left);
   form->setObjectName(QStringLiteral("pipelineRow"));
@@ -163,11 +170,20 @@ void CaChannelsWidget::build_ui() {
 void CaChannelsWidget::set_api(rp::dashboard::ApiClient* api) { api_ = api; }
 
 void CaChannelsWidget::refresh() {
-  if (!api_ || in_flight_) return;
+  if (!api_) return;
+  if (in_flight_) {  // one list GET at a time; run again when it lands
+    refresh_again_ = true;
+    return;
+  }
   in_flight_ = true;
   api_->send(rp::dashboard::ApiRequest{"GET", QStringLiteral("/ca/channels"), {}, {}, {}, 10000, true},
              this, [this](const rp::dashboard::ApiResponse& res) {
                in_flight_ = false;
+               if (refresh_again_) {  // a newer refresh was asked for: this reply is stale
+                 refresh_again_ = false;
+                 refresh();
+                 return;
+               }
                if (!res.ok) {
                  show_problem(res.status, server_error_of(res), res.transport_error);
                  return;
@@ -193,6 +209,7 @@ void CaChannelsWidget::show_channels(const std::vector<Channel>& channels) {
   if (wanted_id_.isEmpty() && selected_) wanted_id_ = q(selected_->id);
   if (wanted_id_.isEmpty() && !channels_.empty()) wanted_id_ = q(channels_.front().id);
   selected_.reset();
+  const QSignalBlocker block(channel_list_);  // rebuilding is not a selection
   channel_list_->clear();
   for (const auto& c : channels_) {
     QString text = q(c.name);
@@ -217,6 +234,14 @@ void CaChannelsWidget::select_channel(const QString& id) {
     if (q(c.id) != id) continue;
     if (selected_ && selected_->id == c.id) return;
     selected_ = c;
+    {
+      const QSignalBlocker block(channel_list_);
+      for (int r = 0; r < channel_list_->count(); ++r) {
+        if (channel_list_->item(r)->data(Qt::UserRole).toString() == id) {
+          channel_list_->setCurrentRow(r);
+        }
+      }
+    }
     disarm_delete();
     show_selected();
     load_messages();

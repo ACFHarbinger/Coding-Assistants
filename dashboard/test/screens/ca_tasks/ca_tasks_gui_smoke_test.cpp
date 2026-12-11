@@ -1,6 +1,7 @@
 // Offscreen smoke test for the ca-tasks screen: layout and introspection with no client,
 // then the real request path against a canned CA control on 127.0.0.1 port 0 (list,
-// timeline, an action body, and a refused action whose server message must show).
+// timeline, refused actions whose server message must show, advance and retry that
+// succeed, and a filter change made while the list GET is still out).
 
 #include <QApplication>
 #include <QElapsedTimer>
@@ -43,6 +44,30 @@ const char* kTasks = R"([
   "steps":[{"agent":"claude","instruction":"Plan","parallel_group":null,"max_retries":1}],
   "created_at":"2030-01-01T08:00:00Z","updated_at":"2030-01-01T08:30:00Z","last_message_id":null,
   "attempts":{},"open_agents":[],"pending_agents":[],"max_parallel":4,"require_human_approval":true}
+])";
+
+// A pending task (advance starts it) and the replies of the two actions.
+const char* kWithPending = R"([
+ {"id":"t-new","title":"Fresh plan","workspace_path":null,"status":"pending","step_index":0,
+  "steps":[{"agent":"claude","instruction":"Plan","parallel_group":null,"max_retries":0}],
+  "created_at":"2030-01-02T08:00:00Z","updated_at":"2030-01-02T08:00:00Z","last_message_id":null,
+  "attempts":{},"open_agents":[],"pending_agents":[],"max_parallel":1,"require_human_approval":false}
+])";
+const char* kAdvanced = R"({"id":"t-new","title":"Fresh plan","workspace_path":null,"status":"running",
+  "step_index":0,"steps":[{"agent":"claude","instruction":"Plan","parallel_group":null,"max_retries":0}],
+  "created_at":"2030-01-02T08:00:00Z","updated_at":"2030-01-02T08:01:00Z","last_message_id":null,
+  "attempts":{"0":1},"open_agents":[],"pending_agents":[],"max_parallel":1,
+  "require_human_approval":false})";
+const char* kRetried = R"({"id":"t-new","title":"Fresh plan","workspace_path":null,"status":"running",
+  "step_index":0,"steps":[{"agent":"claude","instruction":"Plan","parallel_group":null,"max_retries":0}],
+  "created_at":"2030-01-02T08:00:00Z","updated_at":"2030-01-02T08:02:00Z","last_message_id":null,
+  "attempts":{"0":2},"open_agents":[],"pending_agents":[],"max_parallel":1,
+  "require_human_approval":false})";
+const char* kRunningOnly = R"([
+ {"id":"t-new","title":"Fresh plan","workspace_path":null,"status":"running","step_index":0,
+  "steps":[{"agent":"claude","instruction":"Plan","parallel_group":null,"max_retries":0}],
+  "created_at":"2030-01-02T08:00:00Z","updated_at":"2030-01-02T08:01:00Z","last_message_id":null,
+  "attempts":{"0":1},"open_agents":[],"pending_agents":[],"max_parallel":1,"require_human_approval":false}
 ])";
 
 const char* kTimeline = R"({"status":"running","duration_seconds":300,"is_paused":false,
@@ -132,6 +157,58 @@ int main(int argc, char* argv[]) {
   w->status_filter()->setCurrentIndex(5);  // done
   check(wait_for([&] { return fake.count("GET", "/ca/tasks?status=done") == 1; }),
         "filter in the query");
+
+  // --- Advance and retry that succeed -------------------------------------------------
+  fake.reply("GET /ca/tasks", 200, kWithPending);
+  fake.reply("POST /ca/tasks/advance", 200, kAdvanced);
+  fake.reply("POST /ca/tasks/retry", 200, kRetried);
+  w->status_filter()->setCurrentIndex(0);  // all
+  check(wait_for([&] { return w->task_table()->rowCount() == 1; }), "pending task listed");
+  check(w->selected() && w->selected()->id == "t-new", "pending task selected");
+  check(w->advance_button()->isEnabled() && !w->retry_button()->isEnabled(),
+        "pending: advance, no retry");
+  w->from_edit()->setText(QStringLiteral(" human "));
+  w->note_edit()->setText(QStringLiteral("go"));
+  w->advance_button()->click();
+  check(wait_for([&] { return fake.count("POST", "/ca/tasks/advance") == 1; }), "advance sent");
+  bool advance_ok = false;
+  for (const auto& s : fake.seen()) {
+    if (s.target == "/ca/tasks/advance") advance_ok = s.body == R"({"from":"human","id":"t-new","note":"go"})";
+  }
+  check(advance_ok, "advance body (from trimmed)");
+  check(wait_for([&] { return w->result_text() == "Advanced: now Running, Stage 1 of 1"; }),
+        "advance result names the new status");
+  check(w->note_edit()->text().isEmpty(), "note cleared after the action");
+  check(w->problem_text().isEmpty(), "no banner after a success");
+
+  fake.reply("GET /ca/tasks", 200, kRunningOnly);
+  w->refresh();
+  check(wait_for([&] { return w->retry_button()->isEnabled(); }), "running: retry offered");
+  check(w->selected() && w->selected()->id == "t-new", "selection kept across the refresh");
+  w->from_edit()->clear();
+  w->retry_button()->click();
+  check(wait_for([&] { return w->result_text() == "Retried: now Running, Stage 1 of 1"; }),
+        "retry result");
+  bool retry_ok = false;
+  for (const auto& s : fake.seen()) {
+    if (s.target == "/ca/tasks/retry") retry_ok = s.body == R"({"from":null,"id":"t-new","note":null})";
+  }
+  check(retry_ok, "retry body");
+
+  // --- A filter change while the list GET is out is not dropped -----------------------
+  fake.reply("GET /ca/tasks", 200, kTasks);
+  fake.reply("GET /ca/tasks?status=running", 200, kRunningOnly);
+  const int running_before = fake.count("GET", "/ca/tasks?status=running");
+  w->refresh();                            // all: in flight
+  w->status_filter()->setCurrentIndex(2);  // running: asked for while the first is out
+  check(wait_for([&] {
+          return fake.count("GET", "/ca/tasks?status=running") == running_before + 1 &&
+                 w->task_table()->rowCount() == 1;
+        }),
+        "the newer filter's rows win");
+  QApplication::processEvents(QEventLoop::AllEvents, 100);
+  check(w->task_table()->rowCount() == 1 && w->task_table()->item(0, 0)->text() == "Fresh plan",
+        "the stale all-tasks reply is not shown");
 
   if (g_failures == 0) {
     std::cout << "ca_tasks_gui_smoke_test: all tests passed\n";

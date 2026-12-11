@@ -74,8 +74,20 @@ int main(int argc, char* argv[]) {
   check(w->message_list()->item(0)->text().contains("Build is green"), "oldest first");
   check(w->message_list()->item(1)->text().contains("(thread reply)"), "thread reply marked");
 
+  // The keyboard moves the selection (currentItemChanged), not only a click.
+  w->channel_list()->setCurrentRow(1);
+  check(w->selected() && w->selected()->id == "design-review", "keyboard selects a channel");
+  check(wait_for([&] {
+          return fake.count("GET", "/ca/channels/messages?channel=design-review&limit=100") == 1;
+        }),
+        "its posts are loaded once");
+  w->channel_list()->setCurrentRow(0);
+  check(w->selected() && w->selected()->id == "general", "keyboard back to general");
+  check(w->channel_list()->currentRow() == 0, "list highlight follows");
+
   w->select_channel(QStringLiteral("design-review"));
   check(w->channel_title()->text() == "#design-review", "custom channel selected");
+  check(w->channel_list()->currentRow() == 1, "highlight follows a selection made in code");
   check(wait_for([&] { return w->message_list()->count() == 1 &&
                               w->message_list()->item(0)->text().contains("No posts"); }),
         "empty channel says so");
@@ -96,6 +108,28 @@ int main(int argc, char* argv[]) {
     if (s.method == "POST" && s.target == "/ca/channels") body_ok = s.body == R"({"name":"general","topic":null})";
   }
   check(body_ok, "create body");
+
+  // A create that succeeds selects the new channel after the refresh.
+  fake.reply("POST /ca/channels", 200,
+             R"({"id":"release","name":"#release","topic":"Ship notes","builtin":false,"created_at":"2030-01-03T00:00:00Z"})");
+  fake.reply("GET /ca/channels", 200,
+             R"([{"id":"general","name":"#general","topic":null,"builtin":true,"created_at":"2030-01-01T00:00:00Z"},
+                 {"id":"release","name":"#release","topic":"Ship notes","builtin":false,"created_at":"2030-01-03T00:00:00Z"}])");
+  fake.reply("GET /ca/channels/messages?channel=release&limit=100", 200, "[]");
+  w->name_edit()->setText(QStringLiteral("Release"));
+  w->topic_edit()->setText(QStringLiteral("Ship notes"));
+  w->create_button()->click();
+  check(wait_for([&] { return w->result_text() == "Created #release"; }), "create result");
+  check(wait_for([&] { return w->selected() && w->selected()->id == "release"; }),
+        "the new channel is selected");
+  check(w->problem_text().isEmpty() && w->name_edit()->text().isEmpty(), "form cleared");
+
+  // Two refreshes in a row: the second runs when the first lands.
+  const int lists = fake.count("GET", "/ca/channels");
+  w->refresh();
+  w->refresh();
+  check(wait_for([&] { return fake.count("GET", "/ca/channels") == lists + 2; }),
+        "a refresh asked for during another one still runs");
 
   w->show_problem(403, QStringLiteral("overseer role required"), QString());
   check(w->problem_text().contains("not the overseer"), "a 403 names the overseer account");

@@ -12,7 +12,7 @@ namespace rp::dashboard::ca_schedule {
 
 using json_util::JsonObject;
 using json_util::JsonValue;
-using namespace rp::dashboard::ca_screens;
+using namespace rp::dashboard::ca_work;
 
 namespace {
 
@@ -260,6 +260,8 @@ std::string create_body(const CreateForm& form, std::string* error) {
   }
   const auto attempts = whole(form.max_attempts);
   if (!attempts) return fail("Max attempts must be a whole number.");
+  // HubStore::create_scheduled_task refuses 0: max_attempts is a mandatory stop condition.
+  if (*attempts == 0) return fail("Max attempts must be at least 1.");
   JsonObject args{{"name", trimmed(form.name)},
                   {"instruction", trimmed(form.instruction)},
                   {"target", JsonValue(target)},
@@ -282,6 +284,10 @@ std::string install_body(const std::string& ca_bin, const std::string& interval_
   const auto minutes = whole(interval_minutes);
   if (!minutes) {
     if (error) *error = "The trigger interval must be a whole number of minutes.";
+    return {};
+  }
+  if (*minutes == 0) {  // schedule_trigger::lifecycle refuses 0 ("must be at least 1")
+    if (error) *error = "The trigger interval must be at least 1 minute.";
     return {};
   }
   const std::string bin = trimmed(ca_bin);

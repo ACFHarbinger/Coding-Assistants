@@ -66,6 +66,8 @@ struct BranchList {
 };
 
 bool parse_board(const std::string& body, ProjectBoard& out, std::string* error = nullptr);
+// One BoardCard object, as POST /ca/board/cards answers.
+bool parse_card_body(const std::string& body, BoardCard& out, std::string* error = nullptr);
 bool parse_branch_list(const std::string& body, BranchList& out, std::string* error = nullptr);
 
 // Card text.
@@ -74,6 +76,11 @@ std::string card_assignees(const BoardCard& card);  // roster then GitHub, or "u
 bool card_matches(const BoardCard& card, const std::string& filter);  // case-insensitive
 // A deadline (YYYY-MM-DD...) before `today` (YYYY-MM-DD).
 bool is_overdue(const std::string& deadline, const std::string& today);
+// React BoardTab's getColumnAccent "done" kind: the lowercased name contains "done",
+// "closed" or "complete". Cards there are never overdue.
+bool is_done_column(const std::string& column_name);
+// is_overdue outside a done column: the rule for both the Overdue count and the card text.
+bool card_overdue(const BoardCard& card, const std::string& column_name, const std::string& today);
 
 struct BoardCounts {
   int cards = 0;

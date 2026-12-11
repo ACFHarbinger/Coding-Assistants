@@ -69,6 +69,34 @@ int main() {
     check(c.cards == 4 && c.internal == 2 && c.github == 2, "card counts");
     check(c.overdue == 1, "only the in-progress card is overdue (Done cards never are)");
   }
+  // The overdue rule follows React's getColumnAccent "done" kind, whatever the case.
+  check(is_done_column("Done") && is_done_column("DONE") && is_done_column("done") &&
+            is_done_column("Closed issues") && is_done_column("Completed") &&
+            !is_done_column("In progress") && !is_done_column("Backlog"),
+        "done columns");
+  {
+    BoardCard late;
+    late.deadline = "2030-01-01";
+    check(!card_overdue(late, "DONE", "2030-03-15") && !card_overdue(late, "closed", "2030-03-15") &&
+              card_overdue(late, "Ready", "2030-03-15") && !card_overdue(late, "Ready", "2029-12-31"),
+          "card_overdue skips done columns in any case");
+    ProjectBoard shout;
+    shout.columns = {{"DONE", {late}}, {"done", {late}}, {"Ready", {late}}};
+    check(count_board(shout, "2030-03-15").overdue == 1, "count skips DONE and done");
+  }
+
+  // The reply of POST /ca/board/cards is the new card (golden hub_create_internal_board_card).
+  BoardCard created;
+  check(parse_card_body(golden_output("store_work", "hub_create_internal_board_card", 0), created,
+                        &error),
+        "created card parses: " + error);
+  check(created.kind == "internal" && created.id == "<uuid:1>" && created.status == "Backlog" &&
+            created.roster_assignees == std::vector<std::string>({"claude"}) &&
+            created.deadline == "2030-02-01",
+        "created card fields (status null -> Backlog)");
+  check(!parse_card_body(R"({"error":"x"})", created) && !parse_card_body("[]", created),
+        "an error or a list is not a card");
+
   check(!parse_board("[]", board, &error), "a list is not a board");
   check(!parse_board("{\"owner\":\"x\"}", board, &error), "a board needs columns");
 
@@ -113,6 +141,9 @@ int main() {
   check(create_card_body("T", "Ready", {}, "2030-01-01") ==
             R"({"assignees":[],"deadline":"2030-01-01","status":"Ready","title":"T"})",
         "create body");
+  check(create_card_body("T", "", {"claude"}, "") ==
+            R"({"assignees":["claude"],"deadline":null,"status":null,"title":"T"})",
+        "create body without a status (the server picks Backlog)");
   check(branch_issue_body("/r", "b", std::nullopt) ==
             R"({"branch":"b","issue_number":null,"workspace":"/r"})",
         "unlink body");

@@ -1,6 +1,6 @@
 #include "ca_reply.hpp"
 
-namespace rp::dashboard::ca_screens {
+namespace rp::dashboard::ca_work {
 
 bool is_role_refusal(int http_status, const std::string& server_error) {
   return http_status == 403 && server_error.size() > 14 &&
@@ -96,6 +96,51 @@ std::string join(const std::vector<std::string>& items, const std::string& sep,
 
 std::string query_value(const std::string& raw) { return json_util::url_encode(raw); }
 
+namespace {
+
+// char::is_whitespace: Unicode White_Space. Not U+001C..U+001F (Python's isspace has them),
+// not U+200B or U+FEFF.
+bool is_white_space(uint32_t cp) {
+  return (cp >= 0x09 && cp <= 0x0D) || cp == 0x20 || cp == 0x85 || cp == 0xA0 || cp == 0x1680 ||
+         (cp >= 0x2000 && cp <= 0x200A) || cp == 0x2028 || cp == 0x2029 || cp == 0x202F ||
+         cp == 0x205F || cp == 0x3000;
+}
+
+}  // namespace
+
+bool is_rust_blank(const std::string& utf8) {
+  size_t i = 0;
+  while (i < utf8.size()) {
+    const auto b0 = static_cast<unsigned char>(utf8[i]);
+    uint32_t cp = 0;
+    size_t len = 0;
+    if (b0 < 0x80) {
+      cp = b0;
+      len = 1;
+    } else if ((b0 & 0xE0) == 0xC0) {
+      cp = b0 & 0x1F;
+      len = 2;
+    } else if ((b0 & 0xF0) == 0xE0) {
+      cp = b0 & 0x0F;
+      len = 3;
+    } else if ((b0 & 0xF8) == 0xF0) {
+      cp = b0 & 0x07;
+      len = 4;
+    } else {
+      return false;
+    }
+    if (i + len > utf8.size()) return false;
+    for (size_t k = 1; k < len; ++k) {
+      const auto b = static_cast<unsigned char>(utf8[i + k]);
+      if ((b & 0xC0) != 0x80) return false;
+      cp = (cp << 6) | (b & 0x3F);
+    }
+    if (!is_white_space(cp)) return false;
+    i += len;
+  }
+  return true;
+}
+
 std::string short_time(const std::string& rfc3339) {
   // YYYY-MM-DDTHH:MM:SS at least.
   if (rfc3339.size() < 19 || rfc3339[4] != '-' || rfc3339[7] != '-' || rfc3339[10] != 'T' ||
@@ -105,4 +150,4 @@ std::string short_time(const std::string& rfc3339) {
   return rfc3339.substr(0, 10) + " " + rfc3339.substr(11, 8);
 }
 
-}  // namespace rp::dashboard::ca_screens
+}  // namespace rp::dashboard::ca_work

@@ -8,7 +8,7 @@ namespace rp::dashboard::ca_tasks {
 
 using json_util::JsonObject;
 using json_util::JsonValue;
-using namespace rp::dashboard::ca_screens;
+using namespace rp::dashboard::ca_work;
 
 namespace {
 
@@ -158,7 +158,7 @@ std::vector<int> stage_of_steps(const std::vector<TaskStep>& steps) {
   int stage = -1;
   std::string group;
   for (const auto& step : steps) {
-    const bool blank = step.parallel_group.find_first_not_of(" \t\r\n") == std::string::npos;
+    const bool blank = is_rust_blank(step.parallel_group);  // HubStore::workflow_stages
     if (stage < 0 || blank || step.parallel_group != group) ++stage;
     group = blank ? std::string() : step.parallel_group;
     out.push_back(stage);

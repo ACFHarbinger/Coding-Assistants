@@ -16,7 +16,7 @@
 
 namespace rp::dashboard::ca_tasks {
 
-using namespace rp::dashboard::ca_screens;
+using namespace rp::dashboard::ca_work;
 
 namespace {
 
@@ -195,12 +195,21 @@ QString CaTasksWidget::stat_text(int index) const {
 void CaTasksWidget::set_api(rp::dashboard::ApiClient* api) { api_ = api; }
 
 void CaTasksWidget::refresh() {
-  if (!api_ || in_flight_) return;
+  if (!api_) return;
+  if (in_flight_) {  // one list GET at a time; run again when it lands
+    refresh_again_ = true;
+    return;
+  }
   in_flight_ = true;
   const std::string filter = status_filter_->currentData().toString().toStdString();
   api_->send(rp::dashboard::ApiRequest{"GET", q(list_path(filter)), {}, {}, {}, 10000, true}, this,
              [this](const rp::dashboard::ApiResponse& res) {
                in_flight_ = false;
+               if (refresh_again_) {  // a newer refresh was asked for: this reply is stale
+                 refresh_again_ = false;
+                 refresh();
+                 return;
+               }
                if (!res.ok) {
                  show_problem(res.status, server_error_of(res), res.transport_error);
                  return;
@@ -229,6 +238,9 @@ void CaTasksWidget::show_tasks(const std::vector<TaskRecord>& tasks) {
   for (size_t i = 0; i < stats_.size(); ++i) stats_[i].value->setText(QString::number(values[i]));
 
   if (wanted_id_.isEmpty() && selected_) wanted_id_ = q(selected_->id);
+  const bool listed = std::any_of(tasks_.begin(), tasks_.end(),
+                                  [this](const TaskRecord& t) { return q(t.id) == wanted_id_; });
+  if (!listed) wanted_id_.clear();  // gone or filtered out
   if (wanted_id_.isEmpty()) {  // first open task, else the newest
     for (const auto& t : tasks_) {
       if (!is_terminal(t.status)) {

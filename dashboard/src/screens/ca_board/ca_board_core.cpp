@@ -11,7 +11,7 @@ namespace rp::dashboard::ca_board {
 using json_util::JsonArray;
 using json_util::JsonObject;
 using json_util::JsonValue;
-using namespace rp::dashboard::ca_screens;
+using namespace rp::dashboard::ca_work;
 
 namespace {
 
@@ -47,7 +47,35 @@ bool parse_root(const std::string& body, JsonValue& out, std::string* error) {
   return true;
 }
 
+BoardCard card_of(const JsonValue& c) {
+  BoardCard card;
+  card.id = str_field(c, "id");
+  card.kind = str_field(c, "kind");
+  card.title = str_field(c, "title");
+  card.status = str_field(c, "status");
+  card.issue_number = opt_int_field(c, "issue_number");
+  card.url = str_field(c, "url");
+  card.labels = str_list_field(c, "labels");
+  card.github_assignees = str_list_field(c, "github_assignees");
+  card.roster_assignees = str_list_field(c, "roster_assignees");
+  card.deadline = str_field(c, "deadline");
+  card.linked_branches = str_list_field(c, "linked_branches");
+  card.size = str_field(c, "size");
+  return card;
+}
+
 }  // namespace
+
+bool parse_card_body(const std::string& body, BoardCard& out, std::string* error) {
+  JsonValue root;
+  if (!parse_root(body, root, error)) return false;
+  out = card_of(root);
+  if (out.id.empty() || out.kind.empty()) {
+    if (error) *error = "reply is not a board card";
+    return false;
+  }
+  return true;
+}
 
 bool parse_board(const std::string& body, ProjectBoard& out, std::string* error) {
   out = ProjectBoard{};
@@ -66,21 +94,7 @@ bool parse_board(const std::string& body, ProjectBoard& out, std::string* error)
     BoardColumn column{str_field(col, "name"), {}};
     if (const auto* cards = col.find("cards"); cards && cards->is_array()) {
       for (const auto& c : *cards->as_array()) {
-        if (!c.is_object()) continue;
-        BoardCard card;
-        card.id = str_field(c, "id");
-        card.kind = str_field(c, "kind");
-        card.title = str_field(c, "title");
-        card.status = str_field(c, "status");
-        card.issue_number = opt_int_field(c, "issue_number");
-        card.url = str_field(c, "url");
-        card.labels = str_list_field(c, "labels");
-        card.github_assignees = str_list_field(c, "github_assignees");
-        card.roster_assignees = str_list_field(c, "roster_assignees");
-        card.deadline = str_field(c, "deadline");
-        card.linked_branches = str_list_field(c, "linked_branches");
-        card.size = str_field(c, "size");
-        column.cards.push_back(std::move(card));
+        if (c.is_object()) column.cards.push_back(card_of(c));
       }
     }
     out.columns.push_back(std::move(column));
@@ -142,6 +156,16 @@ bool is_overdue(const std::string& deadline, const std::string& today) {
   return deadline.substr(0, 10) < today.substr(0, 10);
 }
 
+bool is_done_column(const std::string& column_name) {
+  const std::string name = lower(column_name);
+  return name.find("done") != std::string::npos || name.find("closed") != std::string::npos ||
+         name.find("complete") != std::string::npos;
+}
+
+bool card_overdue(const BoardCard& card, const std::string& column_name, const std::string& today) {
+  return !is_done_column(column_name) && is_overdue(card.deadline, today);
+}
+
 BoardCounts count_board(const ProjectBoard& board, const std::string& today) {
   BoardCounts c;
   for (const auto& col : board.columns) {
@@ -149,7 +173,7 @@ BoardCounts count_board(const ProjectBoard& board, const std::string& today) {
       ++c.cards;
       if (card.kind == "internal") ++c.internal;
       if (card.kind == "github") ++c.github;
-      if (is_overdue(card.deadline, today) && lower(col.name) != "done") ++c.overdue;
+      if (card_overdue(card, col.name, today)) ++c.overdue;
     }
   }
   return c;

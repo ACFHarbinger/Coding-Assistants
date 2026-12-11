@@ -15,7 +15,7 @@
 
 namespace rp::dashboard::ca_schedule {
 
-using namespace rp::dashboard::ca_screens;
+using namespace rp::dashboard::ca_work;
 
 namespace {
 
@@ -89,6 +89,9 @@ void CaScheduleWidget::build_ui() {
   install_btn_->setObjectName(QStringLiteral("caTriggerInstall"));
   remove_btn_ = new QPushButton(QStringLiteral("Remove"), trigger);
   remove_btn_->setObjectName(QStringLiteral("caTriggerRemove"));
+  remove_btn_->setEnabled(false);  // until the status says the units are installed
+  remove_btn_->setToolTip(QStringLiteral("Overseer only: stops and removes the timer units"));
+  install_btn_->setToolTip(QStringLiteral("Overseer only: writes and enables the timer units"));
   tl->addWidget(install_btn_, 3, 6);
   tl->addWidget(remove_btn_, 3, 7);
   tl->setColumnStretch(3, 2);
@@ -245,11 +248,20 @@ QString CaScheduleWidget::stat_text(int index) const {
 void CaScheduleWidget::set_api(rp::dashboard::ApiClient* api) { api_ = api; }
 
 void CaScheduleWidget::refresh() {
-  if (!api_ || in_flight_) return;
+  if (!api_) return;
+  if (in_flight_) {  // one list GET at a time; run again when it lands
+    refresh_again_ = true;
+    return;
+  }
   in_flight_ = true;
   api_->send(rp::dashboard::ApiRequest{"GET", QStringLiteral("/ca/schedule/tasks"), {}, {}, {}, 10000, true},
              this, [this](const rp::dashboard::ApiResponse& res) {
                in_flight_ = false;
+               if (refresh_again_) {  // a newer refresh was asked for: this reply is stale
+                 refresh_again_ = false;
+                 refresh();
+                 return;
+               }
                if (!res.ok) {
                  show_problem(res.status, server_error_of(res), res.transport_error);
                  return;
@@ -270,14 +282,14 @@ void CaScheduleWidget::load_trigger() {
   api_->send(rp::dashboard::ApiRequest{"GET", QStringLiteral("/ca/schedule/trigger"), {}, {}, {}, 30000, true},
              this, [this](const rp::dashboard::ApiResponse& res) {
                if (!res.ok) {
-                 set_pill(trigger_pill_, QStringLiteral("Unknown"), QStringLiteral("muted"));
-                 trigger_detail_->clear();
+                 show_trigger_unknown();
                  trigger_banner_.show_reply(res.status, server_error_of(res), res.transport_error);
                  return;
                }
                TriggerStatus status;
                std::string error;
                if (!parse_trigger(res.raw_body.toStdString(), status, &error)) {
+                 show_trigger_unknown();
                  trigger_banner_.show_text(QStringLiteral("Unexpected reply: ") + q(error));
                  return;
                }
@@ -289,6 +301,12 @@ void CaScheduleWidget::load_trigger() {
 void CaScheduleWidget::show_problem(int status, const QString& server_error,
                                     const QString& transport_error) {
   banner_.show_reply(status, server_error, transport_error);
+}
+
+void CaScheduleWidget::show_trigger_unknown() {
+  set_pill(trigger_pill_, QStringLiteral("Unknown"), QStringLiteral("muted"));
+  trigger_detail_->clear();
+  remove_btn_->setEnabled(false);  // nothing known to be installed
 }
 
 void CaScheduleWidget::show_trigger(const TriggerStatus& s) {

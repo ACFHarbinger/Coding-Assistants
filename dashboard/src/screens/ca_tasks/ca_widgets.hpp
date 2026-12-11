@@ -16,7 +16,7 @@
 
 #include "screens/ca_tasks/ca_reply.hpp"
 
-namespace rp::dashboard::ca_screens {
+namespace rp::dashboard::ca_work {
 
 // A banner for a failed reply. Hidden while empty; the text is selectable so a 403
 // message can be copied.
@@ -110,4 +110,4 @@ inline StatTile make_stat(QWidget* parent, const QString& caption) {
   return tile;
 }
 
-}  // namespace rp::dashboard::ca_screens
+}  // namespace rp::dashboard::ca_work

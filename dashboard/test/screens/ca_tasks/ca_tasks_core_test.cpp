@@ -30,7 +30,7 @@ std::string golden_output(const std::string& command, size_t index) {
 
 int main() {
   using namespace rp::dashboard::ca_tasks;
-  using namespace rp::dashboard::ca_screens;
+  using namespace rp::dashboard::ca_work;
 
   // --- hub_list_tasks (step 5): a parallel task and a linear one --------------------
   std::vector<TaskRecord> tasks;
@@ -116,6 +116,30 @@ int main() {
   check(status_label("input_required") == "Input required", "label");
   check(status_label("") == "All", "empty filter label");
   check(status_filters().size() == 8 && status_filters()[0].empty(), "filters start with all");
+
+  // --- Stage grouping: blank is Rust's str::trim (HubStore::workflow_stages) --------
+  auto steps_of = [](const std::vector<std::string>& groups) {
+    std::vector<TaskStep> steps;
+    for (const auto& g : groups) steps.push_back({"a", "x", g, "", 0});
+    return steps;
+  };
+  // Vertical tab and space are both blank: four single-step stages, as control's
+  // workflow_stages gives [[0],[1],[2],[3]].
+  check(stage_of_steps(steps_of({"\v", "\v", " ", " "})) == std::vector<int>({0, 1, 2, 3}),
+        "\\v and space groups are blank");
+  check(stage_of_steps(steps_of({"\xC2\xA0", "\xC2\xA0", "\xE3\x80\x80", "\xE2\x80\xA8"})) ==
+            std::vector<int>({0, 1, 2, 3}),
+        "U+00A0, U+3000 and U+2028 are blank");
+  // U+001C (Python isspace only), U+200B and U+FEFF are not White_Space: real groups.
+  check(stage_of_steps(steps_of({"\x1C", "\x1C", "\xE2\x80\x8B", "\xE2\x80\x8B", "\xEF\xBB\xBF",
+                                 "\xEF\xBB\xBF"})) == std::vector<int>({0, 0, 1, 1, 2, 2}),
+        "U+001C, U+200B and U+FEFF group");
+  // Groups match exactly (x == g), so " g" and "g" differ; "" is no group.
+  check(stage_of_steps(steps_of({"g", "g", " g", "", ""})) == std::vector<int>({0, 0, 1, 2, 3}),
+        "groups compare exactly");
+  check(is_rust_blank("") && is_rust_blank(" \t\r\n\v\f") && !is_rust_blank("a") &&
+            !is_rust_blank("\xC2") && !is_rust_blank("\xFF"),
+        "is_rust_blank edge cases");
 
   // --- Paths and bodies -------------------------------------------------------------
   check(list_path("") == "/ca/tasks", "list path");
