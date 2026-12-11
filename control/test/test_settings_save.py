@@ -359,6 +359,62 @@ class WorkspaceTest(SaveCase):
         self.assertNotIn("[[workspace]]", raw)
 
 
+class MoreStoreTest(SaveCase):
+    @unittest.skipUnless(hasattr(os, "symlink"), "needs symlinks")
+    def test_symlink_distinct_workspace_paths_keep_separate_overrides(self) -> None:
+        """``symlink_distinct_workspace_paths_keep_separate_overrides`` (tests/s7.rs)."""
+        real = self.home / "real-repo"
+        real.mkdir()
+        link = self.home / "link-repo"
+        try:
+            os.symlink(real, link)
+        except OSError as err:
+            self.skipTest(f"cannot create a symlink: {err}")
+        real_s, link_s = str(real), str(link)
+        self.assertEqual(real.resolve(), link.resolve())
+        store = self.open()
+        store.set_workspace_backup_retention(real_s, 4)
+        store.set_workspace_backup_retention(link_s, 8)
+        store.save()
+        for found in (store, self.open()):
+            via_real, via_link = found.effective(real_s), found.effective(link_s)
+            self.assertEqual((via_real.backup_retention, via_real.backup_retention_status, via_real.workspace), (4, "override", real_s))
+            self.assertEqual((via_link.backup_retention, via_link.backup_retention_status, via_link.workspace), (8, "override", link_s))
+        raw = self.path.read_text(encoding="utf-8")
+        self.assertIn(real_s, raw)
+        self.assertIn(link_s, raw)
+
+    def test_embedding_provider_defaults_to_local_and_round_trips(self) -> None:
+        """``embedding_provider_defaults_to_local_and_round_trips`` (tests/embeddings.rs)."""
+        store = self.open()
+        self.assertEqual(store.snapshot.embedding_provider, "local")
+        store.set_embedding_provider("openai")
+        store.save()
+        self.assertEqual(self.open().snapshot.embedding_provider, "openai")
+        self.assertIn('embedding_provider = "openai"', self.path.read_text(encoding="utf-8"))
+
+    def test_unknown_embedding_provider_is_invalid(self) -> None:
+        """``unknown_embedding_provider_is_invalid`` (tests/embeddings.rs)."""
+        self.write(
+            'schema_version = 1\n[storage]\nbackup_retention = 3\n[memory]\nembedding_provider = "remote"\n'
+        )
+        self.assertEqual(self.open().load.status, "invalid")
+
+    def test_kimi_mode_is_off_by_default_for_every_harness(self) -> None:
+        """``kimi_mode_is_off_by_default_for_every_harness`` (tests/kimi_mode.rs)."""
+        store = self.open()
+        with mock.patch.object(harness_ids, "kimi_executable", return_value="/opt/kimi/bin/kimi"):
+            kimi = store.effective_harness("/repo/ws", "kimi")
+            grok = store.effective_harness("/repo/ws", "grok")
+        self.assertEqual((kimi.selected_kimi_mode, kimi.selected_kimi_mode_status), (None, "inherited"))
+        self.assertIsNone(grok.selected_kimi_mode)
+
+    def test_invalid_kimi_mode_string_is_rejected_on_load(self) -> None:
+        """``invalid_kimi_mode_string_is_rejected_on_load`` (tests/kimi_mode.rs)."""
+        self.write('schema_version = 1\n\n[[workspace]]\npath = "/repo/ws"\nkimi_mode = "flock"\n')
+        self.assertEqual(self.open().load.status, "invalid")
+
+
 class OrchestrationTest(SaveCase):
     def test_orchestration_policy_defaults_are_safe(self) -> None:
         """``orchestration_policy_defaults_are_safe`` (tests/orchestration.rs)."""

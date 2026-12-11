@@ -483,6 +483,36 @@ class ConcurrentWritesTest(WriteRoutesCase):
             self.assertEqual(store.snapshot.default_session, "s1", round_)
             self.assertEqual(sorted(p.name for p in home.iterdir() if p.name.endswith(".tmp")), [])
 
+    def test_the_two_wake_flags_at_once_keep_both(self) -> None:
+        """Each flag route rewrites the whole wake policy; without the lock the second read
+        sees the policy before the first write, and one flag is lost."""
+        from src.agents.store import wakes
+
+        real_get, real_set = wakes.get_wake_policy, wakes.set_wake_policy
+        reads = []
+        second_read = threading.Event()
+
+        def get(hub):
+            found = real_get(hub)
+            reads.append(dict(found))
+            if len(reads) == 2:
+                second_read.set()
+            return found
+
+        def put(hub, policy):
+            second_read.wait(0.5)  # times out when the lock keeps the other route out
+            return real_set(hub, policy)
+
+        before = call("GET", "/ca/settings/standing-policy")
+        self.assertEqual((before["confirm_wakes"], before["allow_auto_wake"]), (True, True))
+        with mock.patch.object(wakes, "get_wake_policy", get), mock.patch.object(wakes, "set_wake_policy", put):
+            self.together(
+                ("PUT", "/ca/settings/standing-policy/confirm-wakes", {"value": False}),
+                ("PUT", "/ca/settings/standing-policy/allow-auto-wake", {"value": False}),
+            )
+        after = call("GET", "/ca/settings/standing-policy")
+        self.assertEqual((after["confirm_wakes"], after["allow_auto_wake"]), (False, False))
+
     def test_many_writers_lose_nothing(self) -> None:
         harnesses = ("grok", "chat", "claude", "gemini", "opencode", "deepseek", "vibe", "qwen")
         for turn in range(4):

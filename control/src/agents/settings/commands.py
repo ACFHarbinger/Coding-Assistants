@@ -380,8 +380,11 @@ def _set_wake_flag(request: Request, field: str, audit_field: str) -> dict:
         wakes.set_wake_policy(hub, policy)
         return policy
 
-    policy = b.with_hub(change)
-    _audit(audit_field, "global", "update")
+    # Read, change and write back the whole policy under the settings lock, so the two flag
+    # routes never undo each other (Tauri ran these sync commands one at a time).
+    with persist.SAVE_LOCK:
+        policy = b.with_hub(change)
+        _audit(audit_field, "global", "update")
     orchestration = SettingsStore.open().effective(None).orchestration
     return standing.snapshot(
         policy["default_requires_human_gate"], policy["allow_auto_wake"], orchestration
