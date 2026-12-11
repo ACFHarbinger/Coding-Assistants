@@ -1,7 +1,9 @@
 """The one outbound HTTP call the remote clients make (ureq 3 in Rust), with ``urllib``.
 
-``fetch`` returns ``(status, body)`` for every HTTP answer, 4xx and 5xx included, and raises
-``TransportError`` when there is no answer. Error texts follow ureq's ``Display``
+``fetch`` returns ``(status, body)`` for every HTTP answer, 3xx, 4xx and 5xx included, and
+raises ``TransportError`` when there is no answer. Redirects are not followed: urllib would
+copy the ``Authorization: Bot <token>`` header to wherever a 3xx points (ureq follows, but
+drops auth headers). Neither bot API redirects, so a 3xx is just a failed call here. Error texts follow ureq's ``Display``
 (``io: Connection refused (os error 111)``, ``timeout: global``, ``host not found``) and never
 hold the URL, which carries the Telegram bot token.
 """
@@ -16,6 +18,14 @@ import urllib.request
 from src.agents.store.journal import io_error
 
 USER_AGENT = "ureq/3.4.2"
+
+
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):  # noqa: ANN001, ANN201, PLR0913
+        return None  # urllib then raises HTTPError, answered below as the 3xx status
+
+
+_OPENER = urllib.request.build_opener(_NoRedirect)
 
 
 class RemoteError(Exception):
@@ -41,7 +51,7 @@ def fetch(method: str, url: str, timeout: float, headers: dict[str, str] | None 
     sent = {"User-Agent": USER_AGENT, **(headers or {})}
     request = urllib.request.Request(url, data=body, headers=sent, method=method)
     try:
-        with urllib.request.urlopen(request, timeout=timeout) as response:
+        with _OPENER.open(request, timeout=timeout) as response:
             return response.status, response.read()
     except urllib.error.HTTPError as err:
         try:

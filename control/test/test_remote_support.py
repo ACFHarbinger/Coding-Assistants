@@ -1,7 +1,8 @@
 """Shared fakes for the remote and V-Tuber tests (no test cases here).
 
 * ``ScriptedServer``: an HTTP server on 127.0.0.1, port 0, that answers from a script of
-  ``(status, body)`` pairs (the last one repeats) and records every request.
+  ``(status, body)`` or ``(status, body, headers)`` (the last one repeats) and records every
+  request.
 * ``FakeSecrets``: a dict-backed secret backend patched in as ``secret.active_backend``, with
   the bot-token variables removed from the environment. No keychain, no vault, no real token.
 * ``ScriptedTelegram`` / ``ScriptedDiscord``: transports that answer from queues and record sends.
@@ -27,7 +28,7 @@ TOKEN_VARS = ("TELEGRAM_BOT_TOKEN", "DISCORD_BOT_TOKEN")
 class ScriptedServer:
     """A loopback HTTP server answering from a script."""
 
-    def __init__(self, script: list[tuple[int, bytes | str]]) -> None:
+    def __init__(self, script: list[tuple]) -> None:
         self.script = list(script)
         self.requests: list[dict] = []
         owner = self
@@ -38,9 +39,11 @@ class ScriptedServer:
                 body = self.rfile.read(length) if length else b""
                 owner.requests.append({"method": self.command, "path": self.path,
                                        "headers": {k.lower(): v for k, v in self.headers.items()}, "body": body})
-                status, payload = owner.script.pop(0) if len(owner.script) > 1 else owner.script[0]
+                status, payload, *extra = owner.script.pop(0) if len(owner.script) > 1 else owner.script[0]
                 data = payload.encode() if isinstance(payload, str) else payload
                 self.send_response(status)
+                for name, value in (extra[0] if extra else {}).items():
+                    self.send_header(name, value)
                 self.send_header("Content-Length", str(len(data)))
                 self.send_header("Connection", "close")
                 self.end_headers()

@@ -188,6 +188,18 @@ class RestTest(unittest.TestCase):
         self.assertTrue(str(caught.exception).startswith("discord get messages: io: "))
         self.assertNotIn("SECRET", str(caught.exception))
 
+    def test_redirects_are_not_followed_so_the_token_stays_put(self) -> None:
+        elsewhere = ScriptedServer([(200, "[]")])
+        self.addCleanup(elsewhere.close)
+        server = ScriptedServer([(302, "", {"Location": f"{elsewhere.base}/steal"})])
+        self.addCleanup(server.close)
+        with self.assertRaises(discord.ApiError.Failed) as caught:
+            discord.fetch_messages("secret", 1, None, server.base)
+        self.assertEqual(str(caught.exception), "discord get messages: http 302")
+        with self.assertRaises(discord.ApiError.Failed):
+            discord.send_message("secret", 1, "x", server.base)
+        self.assertEqual((len(server.requests), elsewhere.requests), (2, []))
+
     def test_resolve_bot_token_reads_the_secret_store(self) -> None:
         seen: list[str] = []
         self.assertIsNone(discord.resolve_bot_token(lambda key: seen.append(key)))

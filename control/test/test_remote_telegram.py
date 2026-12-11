@@ -260,6 +260,16 @@ class TelegramWireTest(unittest.TestCase):
             telegram.get_updates("123:abc", 0, server.base)
         self.assertEqual(str(caught.exception), "telegram getUpdates: http status: 401")
 
+    def test_redirects_are_not_followed(self) -> None:
+        elsewhere = ScriptedServer([(200, '{"ok": true, "result": []}')])
+        self.addCleanup(elsewhere.close)
+        server = ScriptedServer([(307, "", {"Location": f"{elsewhere.base}/x"})])
+        self.addCleanup(server.close)
+        with self.assertRaises(RemoteError) as caught:
+            telegram.get_updates("123:abc", 0, server.base)
+        self.assertEqual(str(caught.exception), "telegram getUpdates: http status: 307")
+        self.assertEqual(elsewhere.requests, [])
+
     def test_transport_errors_never_show_the_token(self) -> None:
         base = f"http://127.0.0.1:{closed_port()}"
         for call in (lambda: telegram.get_updates("SECRET-TOKEN", 0, base),
