@@ -21,11 +21,17 @@
 | ``hub_related_memories`` | ``GET /ca/memory/{id}/related?depth`` |
 | ``hub_suggest_links_for_memory`` | ``GET /ca/memory/{id}/link-suggestions?limit`` |
 | ``hub_apply_link_suggestions`` | ``POST /ca/memory/{id}/link-suggestions`` ``{mode, limit?}`` |
+| (none: plan D3, lane S1) | ``GET /ca/memory/graph?memory_id&depth`` |
 
 Memory and link ids are UUIDs, so they go in the path. Bodies and query parameters use the
 Rust argument names. Results keep the Rust shapes; search hits are the record plus ``score``
 (an f32, written as Tauri wrote it). The defaults are Rust's: ``limit`` 20 for searches and
 10 for suggestions, ``depth`` 1, ``keep_newest`` 50.
+
+``/ca/memory/graph`` has no Tauri command: it replaces the GraphQL idea of plan D3 with one
+JSON reply for the dashboard's graph view. Its nodes are the memory plus what
+``hub_related_memories`` returns for the same ``depth`` (1 to 3, default 1), and its links are
+every link between two of those nodes. See ``memory_graph``.
 
 Reindex embeds every memory without a vector, and consolidation rewrites memories through an
 LLM, so both need the overseer. In Tauri none of these commands emitted an event or wrote an
@@ -39,10 +45,13 @@ from src.agents.memory.text import f32_shortest
 from src.agents.routes import ANY, OVERSEER, Route
 from src.agents.store import StoreError, open_hub
 from src.agents.store import memories, memory_links, memory_vectors
+from src.agents.store.errors import not_found
 from src.shared.errors import JobError
 from src.shared.request import Request
 
 U8_MAX = 255
+GRAPH_DEPTH_MAX = 3
+GRAPH_NODE_LIMIT = 200  # nodes in one /ca/memory/graph reply, the centre included
 USIZE_MAX = 2**64 - 1  # Tauri's deserializer refused anything larger
 
 
@@ -261,6 +270,82 @@ def hub_apply_link_suggestions(request: Request) -> list[dict]:
     return _store(lambda hub: memory_links.apply_link_suggestions(hub, request.args[0] or "", mode, limit))
 
 
+# ---------------------------------------------------------------------------- graph (plan D3)
+
+
+def _graph_depth(request: Request) -> int:
+    raw = request.q("depth", None)
+    if raw is None:
+        return 1
+    if not raw.isascii() or not raw.isdigit() or len(raw) > 1 or not 1 <= int(raw) <= GRAPH_DEPTH_MAX:
+        raise JobError(f"depth must be a whole number from 1 to {GRAPH_DEPTH_MAX}")
+    return int(raw)
+
+
+def memory_graph(hub, memory_id: str, depth: int, node_limit: int = GRAPH_NODE_LIMIT) -> dict:
+    """The memory, its related memories up to ``depth`` hops, and the links between them.
+
+    Built only from the store's queries: ``get_memory`` for the centre, ``related_memories``
+    for the other nodes (so stale memories are left out, as there; the centre is kept even
+    when stale) and ``list_memory_links`` for the edges and each node's ``hops``, the fewest
+    links from the centre in either direction. Nodes are the centre, then by hops, then in
+    ``related_memories`` order (newest first). Past ``node_limit`` nodes the farthest are
+    dropped and ``truncated`` is true; ``total_nodes`` is the count before the cut. A link is
+    kept when both ends are kept nodes, in node order, then newest first; duplicate edges
+    stay, as in the store. A node reached only through a stale memory has no link to the rest.
+    """
+    centre = memories.get_memory(hub, memory_id)
+    if centre is None:
+        raise not_found(memory_id)
+    related = memory_links.related_memories(hub, memory_id, depth)
+
+    links_of: dict[str, list[dict]] = {}
+
+    def links(node_id: str) -> list[dict]:
+        if node_id not in links_of:
+            links_of[node_id] = memory_links.list_memory_links(hub, node_id)
+        return links_of[node_id]
+
+    hops = {memory_id: 0}
+    frontier = [memory_id]
+    for hop in range(1, depth + 1):
+        reached = []
+        for node_id in frontier:
+            for link in links(node_id):
+                other = link["to_memory_id"] if link["from_memory_id"] == node_id else link["from_memory_id"]
+                if other not in hops:
+                    hops[other] = hop
+                    reached.append(other)
+        frontier = reached
+
+    order = {found["id"]: index for index, found in enumerate(related)}
+    ranked = sorted(related, key=lambda found: (hops.get(found["id"], depth), order[found["id"]]))
+    kept = [{**centre, "hops": 0}]
+    kept += [{**found, "hops": hops.get(found["id"], depth)} for found in ranked[:max(node_limit - 1, 0)]]
+    kept_ids = {node["id"] for node in kept}
+
+    edges: list[dict] = []
+    seen: set[str] = set()
+    for node in kept:
+        for link in links(node["id"]):
+            if link["id"] in seen or link["from_memory_id"] not in kept_ids or link["to_memory_id"] not in kept_ids:
+                continue
+            seen.add(link["id"])
+            edges.append(link)
+
+    total = 1 + len(related)
+    return {"memory_id": memory_id, "depth": depth, "nodes": kept, "links": edges,
+            "total_nodes": total, "node_limit": node_limit, "truncated": total > len(kept)}
+
+
+def hub_memory_graph(request: Request) -> dict:
+    memory_id = request.q("memory_id", None)
+    if not memory_id:
+        raise JobError("memory_id is required")
+    depth = _graph_depth(request)
+    return _store(lambda hub: memory_graph(hub, memory_id, depth, GRAPH_NODE_LIMIT))
+
+
 # Literal paths come before ``{id}`` rows: the table answers with the first row that matches.
 ROUTES = (
     Route("GET", "/ca/memory", ANY, hub_list_memories),
@@ -269,6 +354,7 @@ ROUTES = (
     Route("GET", "/ca/memory/search/semantic", ANY, hub_search_memories_semantic),
     Route("GET", "/ca/memory/search/hybrid", ANY, hub_search_memories_hybrid),
     Route("GET", "/ca/memory/topic", ANY, hub_memories_for_topic),
+    Route("GET", "/ca/memory/graph", ANY, hub_memory_graph),
     Route("POST", "/ca/memory/reindex", OVERSEER, hub_reindex_memory_vectors),
     Route("POST", "/ca/memory/compact", ANY, hub_compact_short_term),
     Route("POST", "/ca/memory/consolidate", OVERSEER, hub_consolidate_memories),

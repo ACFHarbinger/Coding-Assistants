@@ -54,7 +54,7 @@ class StdlibOnlyTest(unittest.TestCase):
 
 class RouteRowsTest(unittest.TestCase):
     def test_nineteen_rows_and_their_roles(self) -> None:
-        self.assertEqual(len(family.ROUTES), 19)
+        self.assertEqual(len(family.ROUTES), 20)
         overseer = {(row.method, row.path) for row in family.ROUTES if row.role == OVERSEER}
         self.assertEqual(overseer, {("POST", "/ca/memory/reindex"), ("POST", "/ca/memory/consolidate")})
         self.assertTrue(all(row.role in (ANY, OVERSEER) for row in family.ROUTES))
