@@ -12,7 +12,7 @@ from pathlib import Path
 
 from src.agents.providers import values as v
 from src.agents.providers.spend.turns import (
-    HarnessTurnUsage, _borrowed_disk_session_id, nonblank_str, read_text, tail_start,
+    HarnessTurnUsage, _borrowed_disk_session_id, nonblank_str, read_text, tail_start, utf8_name,
 )
 from src.agents.store.text import trim
 
@@ -30,7 +30,7 @@ def _session_dir_name(path: Path) -> str | None:
             return None
     else:
         session_dir = parent
-    return session_dir.name or None
+    return utf8_name(session_dir.name) or None
 
 
 def _usage_session(path: Path, capture_session_id: str | None) -> str:

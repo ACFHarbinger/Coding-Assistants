@@ -119,6 +119,10 @@ def _parse_float(text: str) -> float:
 _SURROGATE = re.compile("[\ud800-\udfff]")
 
 
+def has_surrogate(text: str) -> bool:
+    return _SURROGATE.search(text) is not None
+
+
 def _check_no_surrogates(value: object) -> None:
     """serde_json refuses a ``\\uXXXX`` escape that leaves a lone UTF-16 surrogate; Python's
     decoder keeps it in the ``str``."""

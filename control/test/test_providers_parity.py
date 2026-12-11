@@ -23,7 +23,7 @@ from src.agents.providers.deps import HttpRequest, HttpResponse, TransportError,
 from src.agents.providers.quota import claude, deepseek, grok, kimi
 from src.agents.providers.spend import hermes, qwen
 from src.agents.providers.spend.claude import claude_recent_assistant_turns
-from src.agents.providers.spend.turns import HarnessTurnUsage, record_harness_turn_usage
+from src.agents.providers.spend.turns import HarnessTurnUsage, file_stem, record_harness_turn_usage
 from src.agents.store import StoreError, audit, open_hub
 
 
@@ -60,6 +60,32 @@ class SpendErrorsDroppedTest(unittest.TestCase):
             (reports / "s1.json").write_text('{"session_id":"s1","input_tokens":3}', encoding="utf-8")
             hermes.record_hermes_session_usage(hub, "h", reports, "s1")
             self.assertEqual(_usage_rows(hub), [])
+
+    def test_an_unencodable_turn_is_dropped_and_the_hub_still_writes(self) -> None:
+        with open_hub() as hub:
+            self.assertIsNone(record_harness_turn_usage(
+                hub, "h", HarnessTurnUsage("claude", "claude", "", "\ud800", 1, None, None, "s:x")))
+            self.assertIsNotNone(record_harness_turn_usage(
+                hub, "h", HarnessTurnUsage("claude", "claude", "", "m", 1, None, None, "s:y")))
+            rows = _usage_rows(hub)
+            self.assertEqual([json.loads(r["process_json"])["model"] for r in rows], ["m"])
+            self.assertFalse(hub.conn.in_transaction)
+
+    def test_non_utf8_file_names_read_as_rust_to_str(self) -> None:
+        name = os.fsdecode(b"r\xff")  # not UTF-8: a surrogate escape in Python
+        self.assertIsNone(file_stem(Path(f"/x/{name}.jsonl")))
+        self.assertEqual(file_stem(Path("/x/abc.jsonl")), "abc")
+        reports = self.root / "hermes"
+        reports.mkdir()
+        try:
+            (reports / f"{name}.json").write_text('{"session_id":"s1","input_tokens":3}', encoding="utf-8")
+        except (OSError, UnicodeEncodeError):
+            self.skipTest("this file system refuses non-UTF-8 names")
+        [report] = hermes.hermes_usage_turns(reports, "s1")
+        self.assertTrue(report.turn.usage_key.startswith("s1:unknown:"))
+        with open_hub() as hub:
+            hermes.record_hermes_session_usage(hub, "h", reports, "s1")
+            self.assertEqual(len(_usage_rows(hub)), 1)
 
     def test_a_failed_turn_does_not_stop_the_next(self) -> None:
         turns = [HarnessTurnUsage("qwen", "qwen", "", None, 1, None, None, "s:a"),

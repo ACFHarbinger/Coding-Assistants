@@ -64,6 +64,12 @@ class GpuParseTest(unittest.TestCase):
         self.assertEqual(system.parse_gpu_line("0, G, 33.3, 8192.3, 1")["mem_used_bytes"],
                          round(8192.2998046875 * MIB))  # the reading is an f32 first
 
+    def test_f32_rounds_to_nearest_near_its_maximum(self) -> None:
+        # "3.40282350e38".parse::<f32>() is f32::MAX; "3.5e38" overflows to inf (0 bytes).
+        self.assertEqual(system.f32_value(3.40282350e38), 3.4028234663852886e38)
+        self.assertEqual(system.parse_gpu_line("0, X, 1, 3.40282350e38, 3.5e38")["mem_total_bytes"], 0)
+        self.assertEqual(system.parse_gpu_line("0, X, 1, 3e38, 1")["mem_used_bytes"], 2**64 - 1)
+
     def test_nvidia_status_degrades_honestly(self) -> None:
         missing = system.nvidia_status(runner(error=FileNotFoundError(2, "No such file or directory")))
         self.assertEqual(missing, {"available": False, "gpus": [], "detail":

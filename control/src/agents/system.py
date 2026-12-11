@@ -46,9 +46,10 @@ def f32_value(x: float) -> float:
     """``x as f32`` read back as f64 (the exact single-precision value)."""
     if math.isnan(x) or math.isinf(x):
         return x
-    if abs(x) > 3.4028234663852886e38:
+    try:
+        return struct.unpack("<f", struct.pack("<f", x))[0]  # round to nearest, as Rust
+    except OverflowError:  # rounds past f32::MAX
         return math.copysign(math.inf, x)
-    return struct.unpack("<f", struct.pack("<f", x))[0]
 
 
 def f32(x: float) -> float:

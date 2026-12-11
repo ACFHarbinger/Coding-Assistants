@@ -58,7 +58,7 @@ def record_usage_dropping_errors(hub, usage, usage_key: str | None) -> dict | No
         if usage_key is not None and trim(usage_key):
             return usage_store.record_provider_usage_once(hub, usage, usage_key)
         return usage_store.record_provider_usage(hub, usage)
-    except (StoreError, OSError, sqlite3.Error):
+    except (StoreError, OSError, sqlite3.Error, ValueError):  # ValueError: e.g. a str SQLite cannot encode
         return None
 
 
@@ -74,9 +74,15 @@ def tail_start(count: int, tail_lines: int) -> int:
     return max(count - tail_lines, 0)
 
 
+def utf8_name(name: str) -> str | None:
+    """``OsStr::to_str``: ``None`` for a name that is not valid UTF-8 (Python keeps those bytes
+    as surrogate escapes)."""
+    return None if v.has_surrogate(name) else name
+
+
 def file_stem(path: Path) -> str | None:
-    """``Path::file_stem`` as UTF-8 (``None`` for an empty name)."""
-    return path.stem if path.name else None
+    """``Path::file_stem().and_then(to_str)`` (``None`` for an empty or non-UTF-8 name)."""
+    return utf8_name(path.stem) if path.name else None
 
 
 def u32_field(usage: object, key: str) -> int | None:

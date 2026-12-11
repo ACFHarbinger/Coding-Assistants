@@ -15,6 +15,7 @@ from pathlib import Path
 from src.agents.providers import values as v
 from src.agents.providers.spend.turns import (
     HarnessTurnUsage, _borrowed_disk_session_id, nonblank_str, record_usage_dropping_errors,
+    utf8_name,
 )
 from src.agents.store.text import trim
 
@@ -86,7 +87,7 @@ def _report(path: Path, session_id: str | None) -> HermesUsageTurn | None:
         return None
     if not isinstance(value, dict):
         return None
-    stem = path.stem or "unknown"
+    stem = utf8_name(path.stem) or "unknown"
     if session_id is not None and not _belongs(value, stem, session_id):
         return None
     prompt = v.u32_of(value.get("input_tokens"))
