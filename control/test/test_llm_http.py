@@ -1,0 +1,334 @@
+"""``llm.http.complete`` and ``llm.http.error``: the Rust tests of ``complete_tests.rs`` and
+``error.rs``, then async-openai's retry and error rules (429, 5xx, connect), streaming edge cases
+and cancel, all against ``ScriptedServer`` on 127.0.0.1."""
+
+from __future__ import annotations
+
+import json
+import threading
+import time
+
+from src.agents.llm.http import complete
+from src.agents.llm.http.complete import (
+    OPENAI_DEFAULT_BASE,
+    OPENAI_DEFAULT_MODEL,
+    OPENAI_FALLBACK_MODELS,
+    ChatResult,
+    TokenUsage,
+    chat,
+    chat_stream,
+    normalize_api_base,
+)
+from src.agents.llm.http.error import DirectHttpError, OpenAIError, map_openai_error
+from src.agents.llm._wire import SseReader
+from test_llm_support import DANGEROUS, OFFLINE, LlmEnv, ScriptedServer, chunk, json_response, sse_response
+
+KEY = "presence-flag-not-a-secret"
+OK_JSON = ('{"id":"chatcmpl-1","object":"chat.completion","created":1,"model":"gpt-4o","choices":'
+           '[{"index":0,"message":{"role":"assistant","content":"working on P4"},"finish_reason":"stop"}],'
+           '"usage":{"prompt_tokens":3,"completion_tokens":4,"total_tokens":7}}')
+RATE_LIMITED = {"error": {"message": "Rate limit reached for gpt-4o", "type": "requests",
+                          "param": None, "code": "rate_limit_exceeded"}}
+NO_QUOTA = {"error": {"message": "You exceeded your current quota", "type": "insufficient_quota",
+                      "param": None, "code": "insufficient_quota"}}
+
+
+class ErrorTest(LlmEnv):
+    def test_codes_are_stable_and_display_is_secret_free(self) -> None:
+        # error.rs codes_are_stable_and_display_is_secret_free
+        unauth = DirectHttpError.unavailable("OpenAI unavailable: not authenticated.")
+        self.assertEqual(unauth.code(), "unauthenticated")
+        self.assertNotIn("sk-", str(unauth))
+        api = DirectHttpError.Api("invalid_request_error")
+        self.assertEqual(api.code(), "api")
+        self.assertIn("invalid_request_error", str(api))
+        self.assertEqual(DirectHttpError.Timeout().code(), "timeout")
+        self.assertEqual(DirectHttpError.Cancelled().code(), "cancelled")
+        self.assertTrue(DirectHttpError.Timeout().is_retryable())
+        self.assertFalse(DirectHttpError.Cancelled().is_retryable())
+        self.assertFalse(unauth.is_retryable())
+
+    def test_string_conversion_matches_display(self) -> None:
+        # error.rs string_conversion_matches_display
+        error = DirectHttpError.Timeout()
+        self.assertEqual(str(error), "OpenAI-compatible request timed out. Check connectivity and retry.")
+        self.assertEqual(error, DirectHttpError.Timeout())
+
+    def test_display_text_per_variant_and_status(self) -> None:
+        self.assertEqual(str(DirectHttpError.Transport("x")), "OpenAI-compatible request failed (x)")
+        self.assertEqual(str(DirectHttpError.Api("x")), "OpenAI-compatible API error: x")
+        self.assertEqual(str(DirectHttpError.InvalidResponse("x")), "OpenAI-compatible response was invalid (x)")
+        self.assertEqual(str(DirectHttpError.Cancelled()), "Task cancelled")
+        self.assertEqual(str(DirectHttpError.Unauthenticated("hint")), "hint")
+        self.assertEqual([e.status for e in (DirectHttpError.Unauthenticated("h"), DirectHttpError.Timeout(),
+                                             DirectHttpError.Cancelled(), DirectHttpError.Api("a"))],
+                         [503, 504, 409, 502])
+
+    def test_map_openai_error(self) -> None:
+        self.assertEqual(map_openai_error(OpenAIError("reqwest", "e", timeout=True)).code(), "timeout")
+        self.assertEqual(map_openai_error(OpenAIError("reqwest", "e")), DirectHttpError.Transport("e"))
+        self.assertEqual(map_openai_error(OpenAIError("api", "m")), DirectHttpError.Api("m"))
+        self.assertEqual(map_openai_error(OpenAIError("stream", "s")), DirectHttpError.Transport("s"))
+        for kind in ("json_deserialize", "invalid_argument", "file"):
+            self.assertEqual(map_openai_error(OpenAIError(kind, "j")), DirectHttpError.InvalidResponse("j"))
+
+
+class CompleteTest(LlmEnv):
+    def test_normalize_api_base_adds_v1_and_strips_slash(self) -> None:
+        # complete_tests.rs normalize_api_base_adds_v1_and_strips_slash
+        self.assertEqual(normalize_api_base("https://api.openai.com/v1"), "https://api.openai.com/v1")
+        self.assertEqual(normalize_api_base("https://api.openai.com/v1/"), "https://api.openai.com/v1")
+        self.assertEqual(normalize_api_base("http://127.0.0.1:1234"), "http://127.0.0.1:1234/v1")
+        self.assertEqual(normalize_api_base("  "), OPENAI_DEFAULT_BASE)
+        self.assertEqual(normalize_api_base(" http://h:1// "), "http://h:1/v1")
+
+    def test_token_usage_json_is_secret_free(self) -> None:
+        # complete_tests.rs token_usage_json_is_secret_free
+        usage = TokenUsage(3, 4, 7)
+        self.assertEqual(usage.to_json(), {"prompt_tokens": 3, "completion_tokens": 4, "total_tokens": 7})
+        self.assertEqual(usage.to_json_with_cost(0.5)["cost"], 0.5)
+        self.assertNotIn("cost", usage.to_json_with_cost(None))
+        self.assertEqual(ChatResult("t", usage, 0.25).usage_json()["cost"], 0.25)
+        self.assertIsNone(ChatResult("t").usage_json())
+
+    def test_constants(self) -> None:
+        # llm.rs openai_auth_is_presence_only (constants half)
+        self.assertEqual(OPENAI_DEFAULT_MODEL, "gpt-4o")
+        self.assertEqual(tuple(OPENAI_FALLBACK_MODELS), ("gpt-4o", "gpt-4o-mini"))
+        self.assertEqual(complete.OPENAI_REQUEST_TIMEOUT_SECS, 120)
+
+    def test_chat_reads_content_and_usage(self) -> None:
+        # complete_tests.rs chat_reads_content_and_usage
+        server = self.serve([json_response("200 OK", OK_JSON)])
+        result = chat(server.base, KEY, "gpt-4o", "hi", 5)
+        self.assertEqual(result.text, "working on P4")
+        self.assertEqual(result.usage, TokenUsage(3, 4, 7))
+        self.assertEqual(result.model, "gpt-4o")
+        seen = server.requests[0]
+        self.assertTrue(seen.head.startswith("POST /v1/chat/completions HTTP/1.1"))
+        self.assertEqual(seen.json(), {"messages": [{"role": "user", "content": "hi"}], "model": "gpt-4o"})
+
+    def test_chat_maps_api_error_without_retry(self) -> None:
+        # complete_tests.rs chat_maps_api_error_without_retry
+        body = ('{"error":{"message":"Incorrect API key provided","type":"invalid_request_error",'
+                '"param":null,"code":"invalid_api_key"}}')
+        server = self.serve([json_response("401 Unauthorized", body), json_response("200 OK", OK_JSON)])
+        with self.assertRaises(DirectHttpError) as ctx:
+            chat(server.base, KEY, "gpt-4o", "hi", 5)
+        self.assertEqual(ctx.exception.code(), "api")
+        self.assertIn("Incorrect API key provided", str(ctx.exception))
+        self.assertNotIn("sk-", str(ctx.exception))
+        self.assertEqual(len(server.requests), 1)
+
+    def test_chat_offline_host_fails_with_transport(self) -> None:
+        # complete_tests.rs chat_offline_host_fails_fast_without_retry. async-openai 0.42.3's
+        # retry layer does retry a refused connect three times (0.1 + 0.2 + 0.4 s) first.
+        started = time.monotonic()
+        with self.assertRaises(DirectHttpError) as ctx:
+            chat(OFFLINE, KEY, "gpt-4o", "hi", 5)
+        self.assertEqual(ctx.exception.code(), "transport")
+        self.assertEqual(str(ctx.exception), "OpenAI-compatible request failed (error sending request "
+                                             "for url (http://127.0.0.1:1/v1/chat/completions))")
+        self.assertLess(time.monotonic() - started, 3)
+
+    def test_chat_hung_host_hits_the_request_timeout(self) -> None:
+        # complete_tests.rs chat_hung_host_hits_the_request_timeout
+        server = self.serve([ScriptedServer.hang()])
+        started = time.monotonic()
+        with self.assertRaises(DirectHttpError) as ctx:
+            chat(server.base, KEY, "gpt-4o", "hi", 0.3)
+        elapsed = time.monotonic() - started
+        self.assertGreaterEqual(elapsed, 0.25)
+        self.assertLess(elapsed, 3)
+        self.assertEqual(ctx.exception.code(), "timeout")
+
+    def test_chat_stream_concatenates_deltas_and_reads_usage(self) -> None:
+        # complete_tests.rs chat_stream_concatenates_deltas_and_reads_usage
+        events = [chunk("hel", role="assistant"), chunk("lo", finish="stop"),
+                  chunk(choices=False, usage={"prompt_tokens": 3, "completion_tokens": 2, "total_tokens": 5}),
+                  "[DONE]"]
+        server = self.serve([sse_response(events)])
+        deltas: list[str] = []
+        result = chat_stream(server.base, KEY, "gpt-4o", DANGEROUS, 5, None, deltas.append)
+        self.assertEqual(deltas, ["hel", "lo"])
+        self.assertEqual(result.text, "hello")
+        self.assertEqual(result.usage.total_tokens, 5)
+        body = server.requests[0].json()
+        self.assertEqual(body["messages"][0]["content"], DANGEROUS)
+        self.assertEqual((body["stream"], body["stream_options"]), (True, {"include_usage": True}))
+
+    def test_empty_key_omits_the_authorization_header(self) -> None:
+        # complete_tests.rs empty_key_omits_the_authorization_header
+        server = self.serve([json_response("200 OK", OK_JSON)])
+        chat(server.base, "  ", "gpt-4o", "hi", 5)
+        self.assertNotIn("authorization:", server.requests[0].head.lower())
+
+    def test_saved_key_sends_a_bearer_token(self) -> None:
+        # complete_tests.rs saved_key_sends_a_bearer_token
+        server = self.serve([json_response("200 OK", OK_JSON)])
+        chat(server.base, "role-key", "gpt-4o", "hi", 5)
+        self.assertIn("authorization: bearer role-key", server.requests[0].head.lower())
+
+    def test_chat_stream_honours_cancel_token(self) -> None:
+        # complete_tests.rs chat_stream_honours_cancel_token
+        token = threading.Event()
+        token.set()
+        with self.assertRaises(DirectHttpError) as ctx:
+            chat_stream(OFFLINE, KEY, "gpt-4o", "hi", 5, token, lambda _d: None)
+        self.assertEqual(ctx.exception.code(), "cancelled")
+
+    def test_chat_without_content_is_invalid(self) -> None:
+        body = json.loads(OK_JSON)
+        body["choices"][0]["message"]["content"] = ""
+        server = self.serve([json_response("200 OK", body)])
+        with self.assertRaises(DirectHttpError) as ctx:
+            chat(server.base, KEY, "gpt-4o", "hi", 5)
+        self.assertEqual(str(ctx.exception), "OpenAI-compatible response was invalid (response had no "
+                                             "choices[0].message.content text)")
+
+
+class RetryTest(LlmEnv):
+    """async-openai 0.42.3 ``OpenAIRetry``: at most 3 retries on 429 / 5xx / connect."""
+
+    def test_rate_limit_is_retried_after_retry_after(self) -> None:
+        server = self.serve([json_response("429 Too Many Requests", RATE_LIMITED, {"Retry-After": "0"}),
+                             json_response("200 OK", OK_JSON)])
+        self.assertEqual(chat(server.base, KEY, "gpt-4o", "hi", 5).text, "working on P4")
+        self.assertEqual(len(server.requests), 2)
+
+    def test_rate_limit_gives_up_after_three_retries_with_the_api_message(self) -> None:
+        reply = json_response("429 Too Many Requests", RATE_LIMITED, {"Retry-After": "0"})
+        server = self.serve([reply] * 5)
+        with self.assertRaises(DirectHttpError) as ctx:
+            chat(server.base, KEY, "gpt-4o", "hi", 5)
+        self.assertEqual(str(ctx.exception), "OpenAI-compatible API error: Rate limit reached for gpt-4o")
+        self.assertEqual(len(server.requests), 4)
+
+    def test_insufficient_quota_is_not_retried(self) -> None:
+        server = self.serve([json_response("429 Too Many Requests", NO_QUOTA), json_response("200 OK", OK_JSON)])
+        with self.assertRaises(DirectHttpError) as ctx:
+            chat(server.base, KEY, "gpt-4o", "hi", 5)
+        self.assertEqual(str(ctx.exception), "OpenAI-compatible API error: You exceeded your current quota")
+        self.assertEqual(len(server.requests), 1)
+
+    def test_rate_limit_body_that_does_not_read_is_invalid_at_once(self) -> None:
+        server = self.serve([json_response("429 Too Many Requests", "slow down"), json_response("200 OK", OK_JSON)])
+        with self.assertRaises(DirectHttpError) as ctx:
+            chat(server.base, KEY, "gpt-4o", "hi", 5)
+        self.assertEqual(ctx.exception.code(), "invalid_response")
+        self.assertEqual(len(server.requests), 1)
+
+    def test_server_error_is_retried_then_its_body_is_the_message(self) -> None:
+        reply = json_response("503 Service Unavailable", "upstream overloaded", {"Retry-After": "0"})
+        server = self.serve([reply] * 4)
+        with self.assertRaises(DirectHttpError) as ctx:
+            chat(server.base, KEY, "gpt-4o", "hi", 5)
+        self.assertEqual(str(ctx.exception), "OpenAI-compatible API error: upstream overloaded")
+        self.assertEqual(len(server.requests), 4)
+
+    def test_server_error_then_success_streams(self) -> None:
+        server = self.serve([json_response("502 Bad Gateway", "{}", {"Retry-After": "0"}),
+                             sse_response([chunk("ok"), "[DONE]"])])
+        self.assertEqual(chat_stream(server.base, KEY, "m", "hi", 5, None, lambda _d: None).text, "ok")
+
+    def test_backoff_without_retry_after(self) -> None:
+        server = self.serve([json_response("500 Internal Server Error", "x")] * 2
+                            + [json_response("200 OK", OK_JSON)])
+        started = time.monotonic()
+        chat(server.base, KEY, "gpt-4o", "hi", 5)
+        self.assertGreaterEqual(time.monotonic() - started, 0.29)  # 0.1 s then 0.2 s
+
+    def test_cancel_stops_a_retry_wait(self) -> None:
+        token = threading.Event()
+        server = self.serve([json_response("429 Too Many Requests", RATE_LIMITED, {"Retry-After": "30"})])
+        threading.Timer(0.2, token.set).start()
+        started = time.monotonic()
+        with self.assertRaises(DirectHttpError) as ctx:
+            chat_stream(server.base, KEY, "gpt-4o", "hi", 5, token, lambda _d: None)
+        self.assertEqual(ctx.exception.code(), "cancelled")
+        self.assertLess(time.monotonic() - started, 3)
+
+    def test_other_error_body_that_does_not_read_is_invalid(self) -> None:
+        server = self.serve([json_response("404 Not Found", "<html>nope</html>")])
+        with self.assertRaises(DirectHttpError) as ctx:
+            chat_stream(server.base, KEY, "gpt-4o", "hi", 5, None, lambda _d: None)
+        self.assertEqual(ctx.exception.code(), "invalid_response")
+        self.assertNotIn("nope", str(ctx.exception))
+
+
+class StreamTest(LlmEnv):
+    def test_crlf_and_keepalive_are_handled(self) -> None:
+        raw = (": ping\r\n\r\nevent: keepalive\r\ndata: {}\r\n\r\n"
+               f"data: {chunk('a')}\r\n\r\n" f"data:{chunk('b')}\rdata: \r\r" "data: [DONE]\n\n"
+               f"data: {chunk('never')}\n\n")
+        server = self.serve([sse_response([], raw=raw)])
+        result = chat_stream(server.base, KEY, "m", "hi", 5, None, lambda _d: None)
+        self.assertEqual(result.text, "ab")
+
+    def test_stream_without_done_ends_at_eof_and_drops_an_unterminated_event(self) -> None:
+        raw = f"﻿data: {chunk('x')}\n\ndata: {chunk('y')}\n"
+        server = self.serve([sse_response([], raw=raw)])
+        self.assertEqual(chat_stream(server.base, KEY, "m", "hi", 5, None, lambda _d: None).text, "x")
+
+    def test_empty_stream_is_invalid(self) -> None:
+        server = self.serve([sse_response([chunk(choices=False), "[DONE]"])])
+        with self.assertRaises(DirectHttpError) as ctx:
+            chat_stream(server.base, KEY, "m", "hi", 5, None, lambda _d: None)
+        self.assertEqual(str(ctx.exception),
+                         "OpenAI-compatible response was invalid (stream produced no assistant text)")
+
+    def test_chunk_missing_a_required_field_is_invalid(self) -> None:
+        bad = json.loads(chunk("x"))
+        del bad["id"]
+        server = self.serve([sse_response([json.dumps(bad)])])
+        with self.assertRaises(DirectHttpError) as ctx:
+            chat_stream(server.base, KEY, "m", "hi", 5, None, lambda _d: None)
+        self.assertEqual(str(ctx.exception), "OpenAI-compatible response was invalid (missing field `id`)")
+
+    def test_unknown_finish_reason_is_invalid(self) -> None:
+        server = self.serve([sse_response([chunk("x", finish="eos")])])
+        with self.assertRaises(DirectHttpError) as ctx:
+            chat_stream(server.base, KEY, "m", "hi", 5, None, lambda _d: None)
+        self.assertIn("unknown variant `eos`", str(ctx.exception))
+
+    def test_cancel_mid_stream_stops_and_closes(self) -> None:
+        token = threading.Event()
+        parts = [b"HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\n\r\n",
+                 f"data: {chunk('one')}\n\n".encode()]
+        server = self.serve([ScriptedServer.slow_stream(parts, 0.05, then_hold=10)])
+        deltas: list[str] = []
+
+        def on_delta(delta: str) -> None:
+            deltas.append(delta)
+            token.set()
+
+        started = time.monotonic()
+        with self.assertRaises(DirectHttpError) as ctx:
+            chat_stream(server.base, KEY, "m", "hi", 5, token, on_delta)
+        self.assertEqual(ctx.exception.code(), "cancelled")
+        self.assertEqual(deltas, ["one"])
+        self.assertLess(time.monotonic() - started, 3)
+        self.assertTrue(server.closed_by_client.wait(3))
+
+    def test_deadline_mid_stream_is_a_transport_error(self) -> None:
+        # reqwest's total timeout fires inside the byte stream; async-openai reports it as a
+        # StreamError, which map_openai_error makes a transport error, not a timeout.
+        parts = [b"HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\n\r\n",
+                 f"data: {chunk('one')}\n\n".encode()]
+        server = self.serve([ScriptedServer.slow_stream(parts, 0.01, then_hold=10)])
+        deltas: list[str] = []
+        with self.assertRaises(DirectHttpError) as ctx:
+            chat_stream(server.base, KEY, "m", "hi", 0.5, None, deltas.append)
+        self.assertEqual(deltas, ["one"])
+        self.assertEqual(str(ctx.exception), "OpenAI-compatible request failed (EventStream error: "
+                                             "Transport error: error decoding response body)")
+
+    def test_sse_reader_matches_eventsource_stream(self) -> None:
+        reader = SseReader()
+        out = reader.feed(b"id: 7\nevent: x\ndata: a\ndata:b\n\n:c\n\ndata\n\nretry: 5\n")
+        # "data" with no colon adds an empty line, so that event dispatches with empty data.
+        self.assertEqual([(e.event, e.data, e.id) for e in out], [("x", "a\nb", "7"), ("message", "", "7")])
+        out = reader.feed(b"\r")
+        self.assertEqual(out, [])
+        out = reader.feed(b"\ndata: z\r\n\r\n")
+        self.assertEqual([(e.event, e.data, e.id) for e in out], [("message", "z", "7")])
