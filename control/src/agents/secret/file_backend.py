@@ -24,6 +24,7 @@ from src.agents.secret import file_crypto, typed_json
 from src.agents.secret.errors import FILE, SecretError, now_unix, validate_key
 from src.agents.secret.string import SecretString
 from src.agents.store.jsontext import string_text
+from src.agents.sync.errors import io_text
 
 FILE_VAULT_DOMAIN = "coding-assistants:file-vault:v1"
 VAULT_FILE = "secrets.vault"
@@ -34,13 +35,6 @@ MIN_SEED_LEN = 16
 _VAULT_IO_LOCK = threading.Lock()
 
 Entries = dict[str, tuple[str, int | None]]
-
-
-def io_text(err: OSError) -> str:
-    """Rust's ``io::Error`` display: ``<strerror> (os error <n>)``."""
-    if err.errno:
-        return f"{os.strerror(err.errno)} (os error {err.errno})"
-    return str(err)
 
 
 def with_extension(path: Path, extension: str) -> Path:

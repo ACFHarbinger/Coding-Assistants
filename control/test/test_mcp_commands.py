@@ -8,6 +8,9 @@ from __future__ import annotations
 
 import json
 import os
+import sys
+import types
+from unittest import mock
 
 from src.agents import routes
 from src.agents.mcp_config import creative, external, registry, seams
@@ -47,6 +50,13 @@ class SeamDefaultTest(SecretEnv):
         self.assertTrue(all(r.role == routes.OVERSEER for r in family.ROUTES))
         self.assertTrue(set(family.ROUTES) <= set(routes.all_routes()))
 
+    def setUp(self) -> None:
+        super().setUp()
+        # The owners' modules are absent here whether or not their lanes are merged.
+        patcher = mock.patch.dict(sys.modules, {seams.CHANNEL_WORKSPACES: None, seams.PROCESSES: None})
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
     def test_unported_seams_answer_501(self) -> None:
         ws = str(self.root)
         for call in (lambda: _get("/ca/mcp/creative", workspace=ws),
@@ -60,6 +70,45 @@ class SeamDefaultTest(SecretEnv):
 
     def test_a_failing_process_listing_means_nothing_running(self) -> None:
         self.assertEqual(creative.running_app_basenames(), set())
+
+
+class SeamOwnerTest(SecretEnv):
+    """The seams find the owners' functions by import, so merging those lanes wires the routes
+    (contract review, fix round 1: nothing else installs them)."""
+
+    def test_the_owner_modules_are_used_once_present(self) -> None:
+        channel = types.ModuleType(seams.CHANNEL_WORKSPACES)
+        channel.servers_dir = lambda hub: str(hub.data_dir / "servers")  # p8 returns a str
+        channel.workspace_server_name = lambda workspace: "ws-0badf00d"
+        processes = types.ModuleType(seams.PROCESSES)
+        processes.proc_process_lines = lambda: [(42, "/opt/blender/blender --background")]
+        with mock.patch.dict(sys.modules, {seams.CHANNEL_WORKSPACES: channel, seams.PROCESSES: processes}):
+            self.assertEqual(seams.workspace_server_name("/w"), "ws-0badf00d")
+            self.assertEqual(seams.list_process_lines(), [(42, "/opt/blender/blender --background")])
+            self.assertEqual(creative.running_app_basenames(), {"blender"})
+            status = _get("/ca/mcp/creative", workspace=str(self.root))
+        self.assertEqual(status["workspace"], str(self.root))
+        self.assertTrue(any(t["key"] == "coding-assistants-mcp-blender" and t["appRunning"] for t in status["tools"]))
+
+    def test_a_missing_function_or_a_failing_listing(self) -> None:
+        processes = types.ModuleType(seams.PROCESSES)
+
+        def broken() -> list:
+            raise JobError("failed to inspect local processes: Permission denied (os error 13)", 500)
+
+        processes.proc_process_lines = broken
+        with mock.patch.dict(sys.modules, {seams.CHANNEL_WORKSPACES: types.ModuleType("empty"),
+                                           seams.PROCESSES: processes}):
+            with self.assertRaises(JobError) as ctx:
+                seams.workspace_server_name("/w")
+            self.assertEqual((ctx.exception.status, str(ctx.exception)), (501, "not ported yet: workspace_server_name"))
+            self.assertEqual(creative.running_app_basenames(), set())
+
+    def test_an_owner_with_a_broken_import_is_not_hidden_as_501(self) -> None:
+        err = ModuleNotFoundError("No module named 'src.agents.harness.capture'", name="src.agents.harness.capture")
+        with mock.patch.object(seams.importlib, "import_module", side_effect=err):
+            with self.assertRaises(ModuleNotFoundError):
+                seams.workspace_server_name("/w")
 
 
 class CreativeCommandTest(McpEnv):

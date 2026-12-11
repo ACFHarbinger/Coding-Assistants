@@ -18,8 +18,9 @@ because it starts the server. The codex snippet is a JSON string, empty when not
 enabled and found. A relative workspace or a bad body is 400, an unknown or
 disabled key 404, an MCP failure 502 and an MCP timeout 504.
 
-**Until the Claude Channel registry's ``servers_dir`` and ``workspace_server_name`` are installed
-(``mcp_config.seams``) every row answers 501.**
+Every row needs the Claude Channel registry's ``servers_dir`` and ``workspace_server_name``
+(``mcp_config.seams`` imports them from ``src.agents.claude_channel.workspaces``); while that
+module is absent, every row answers 501.
 """
 
 from __future__ import annotations

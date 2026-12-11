@@ -21,8 +21,13 @@ from src.agents import events, secret, workers
 
 TEST_DIR = Path(__file__).resolve().parent
 FAKE_KEYRING_SOURCE = r'''"""A fake keyring backend (written by test_secret_support.SecretEnv). Entries live in the
-JSON file CA_FAKE_KEYRING_FILE; with CA_FAKE_KEYRING_LOCKED=1 every call fails as a locked
-keychain does. The real OS keychain is never touched."""
+JSON file CA_FAKE_KEYRING_FILE as ``{"<service>\\n<account>": [password, ...]}``: like Secret
+Service, one key can hold several items; get returns the first and delete removes the first.
+
+Modes (env): CA_FAKE_KEYRING_LOCKED=1 fails every call as a locked keychain does;
+CA_FAKE_KEYRING_APPEND=1 makes set add an item instead of replacing (Python over a Rust-written
+Secret Service item); CA_FAKE_KEYRING_LEAKY=get,set,delete (any of them) makes those calls
+raise RuntimeError quoting the password or the stored value. The real OS keychain is never touched."""
 
 from __future__ import annotations
 
@@ -49,19 +54,34 @@ class FakeKeyring(KeyringBackend):
     def _save(self, entries: dict) -> None:
         self._path().write_text(json.dumps(entries, sort_keys=True), encoding="utf-8")
 
+    def _leak(self, call: str, value: object) -> None:
+        if call in os.environ.get("CA_FAKE_KEYRING_LEAKY", "").split(","):
+            raise RuntimeError(f"backend rejected {value}")
+
     def get_password(self, service: str, username: str) -> str | None:
-        return self._load().get(f"{service}\n{username}")
+        items = self._load().get(f"{service}\n{username}") or [None]
+        self._leak("get", items[0])
+        return items[0]
 
     def set_password(self, service: str, username: str, password: str) -> None:
+        self._leak("set", password)
         entries = self._load()
-        entries[f"{service}\n{username}"] = password
+        key = f"{service}\n{username}"
+        if os.environ.get("CA_FAKE_KEYRING_APPEND") == "1":
+            entries[key] = [*entries.get(key, []), password]
+        else:
+            entries[key] = [password]
         self._save(entries)
 
     def delete_password(self, service: str, username: str) -> None:
         entries = self._load()
-        if f"{service}\n{username}" not in entries:
+        key = f"{service}\n{username}"
+        if not entries.get(key):
             raise PasswordDeleteError("no such password")
-        del entries[f"{service}\n{username}"]
+        self._leak("delete", entries[key][0])
+        entries[key] = entries[key][1:]
+        if not entries[key]:
+            del entries[key]
         self._save(entries)
 '''
 FAKE_BACKEND = "ca_fake_keyring.FakeKeyring"
@@ -69,7 +89,7 @@ GOLDEN = TEST_DIR.parents[1] / "fixtures" / "golden" / "keyring_settings"
 
 _SCRUB = (
     "CA_SECRET_BACKEND", "DBUS_SESSION_BUS_ADDRESS", "PYTHON_KEYRING_BACKEND",
-    "CA_FAKE_KEYRING_LOCKED", "KIMI_API_KEY", "STEAM_ID", "CA_GOLDEN_SYNTHETIC_KEY",
+    "CA_FAKE_KEYRING_LOCKED", "CA_FAKE_KEYRING_APPEND", "CA_FAKE_KEYRING_LEAKY", "KIMI_API_KEY", "STEAM_ID", "CA_GOLDEN_SYNTHETIC_KEY",
 )
 
 _ready: bool | None = None
@@ -150,6 +170,14 @@ class SecretEnv(unittest.TestCase):
         self.assertEqual(name, FAKE_BACKEND, "the keyring worker must use the fake backend")
 
     def fake_entries(self) -> dict:
+        """``{"<service>\\n<account>": password}``, or a list where a key holds several items."""
         if not self.keyring_file.exists():
             return {}
-        return json.loads(self.keyring_file.read_text(encoding="utf-8"))
+        raw = json.loads(self.keyring_file.read_text(encoding="utf-8"))
+        return {key: items[0] if len(items) == 1 else items for key, items in raw.items()}
+
+    def seed_fake_items(self, key: str, *passwords: str) -> None:
+        """Put items in the fake keychain directly, as another app (the Rust one) would."""
+        raw = json.loads(self.keyring_file.read_text(encoding="utf-8")) if self.keyring_file.exists() else {}
+        raw[key] = [*raw.get(key, []), *passwords]
+        self.keyring_file.write_text(json.dumps(raw, sort_keys=True), encoding="utf-8")

@@ -8,10 +8,15 @@ entry made by hand) is the bare secret with no timestamp.
 The keychain calls run in the ``keyring`` worker (Python ``keyring`` under the repo ``.venv``).
 A locked or unreachable keychain is ``unavailable``, which ``status`` reads as "not set".
 
-**Interop with Rust's entries.** Python ``keyring`` finds an entry by service and account, so it
-reads, replaces and deletes an entry the Rust app wrote. Rust's ``keyring`` 3.6 on Linux also
-searches by ``target = default``, which Python does not write: an entry written here is not
-seen by the Rust app.
+**Interop with Rust's entries (Linux Secret Service).** Rust's ``keyring`` 3.6 tags an item
+``{service, username, target=default, application=rust-keyring}``; Python's tags it ``{service,
+username, application=Python keyring library}``, so a Python write next to a Rust item adds a
+second item instead of replacing it. The worker's ``set`` and ``delete`` therefore remove every
+item for the key first. Python finds items by service and account, so it reads Rust's; Rust
+searches by ``target`` first and, when nothing matches, by service and account in the default
+collection, so it reads the one item a Python ``set`` leaves. Between the removal and the write
+of a ``set`` the key is briefly unset. Only a fake backend has run this; the real Secret
+Service has not.
 """
 
 from __future__ import annotations

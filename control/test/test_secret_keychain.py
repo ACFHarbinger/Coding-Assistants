@@ -53,3 +53,69 @@ class KeychainTest(SecretEnv):
         workers.stop_all()
         os.environ["CA_FAKE_KEYRING_LOCKED"] = "1"
         self.assertEqual(secret.active_backend().kind(), "file")
+
+
+LEAKED = "synthetic-leak-canary-7731"
+
+
+@needs_worker
+class KeychainSafetyTest(SecretEnv):
+    """Backend faults whose own text quotes the secret (fidelity review, fix round 1)."""
+
+    def _files_hold(self, value: str) -> list[str]:
+        workers.stop_all()  # flush and close the worker log
+        needle = value.encode("utf-8")
+        return [str(path) for path in self.home.rglob("*") if path.is_file() and needle in path.read_bytes()]
+
+    def test_a_backend_error_that_quotes_the_password_reaches_no_reply_and_no_file(self) -> None:
+        for call in ("set", "get", "delete"):
+            with self.subTest(call=call):
+                self.seed_fake_items(f"{KEYCHAIN_SERVICE}\nOPENAI_API_KEY", LEAKED)
+                os.environ["CA_FAKE_KEYRING_LEAKY"] = call
+                self.use_keychain()
+                with self.assertRaises(secret.SecretError) as ctx:
+                    if call == "get":
+                        secret.active_backend().get("OPENAI_API_KEY")
+                    elif call == "set":
+                        secret.set_secret("OPENAI_API_KEY", LEAKED)
+                    else:
+                        secret.clear_secret("OPENAI_API_KEY")
+                self.assertFalse(self._files_hold(LEAKED), f"the secret reached a file under CA_HOME ({call})")
+                self.assertFalse(LEAKED in str(ctx.exception), "the secret reached the reply")
+                self.assertEqual(str(ctx.exception),
+                                 "secret store unavailable: keychain refused the request (RuntimeError)")
+                os.environ.pop("CA_FAKE_KEYRING_LEAKY")
+                self.keyring_file.unlink(missing_ok=True)
+
+    def test_a_fault_below_keyring_reads_as_unavailable(self) -> None:
+        # keyring_backend.rs available(): only NoStorageAccess / PlatformFailure say "no".
+        self.seed_fake_items(f"{KEYCHAIN_SERVICE}\n__ca_probe__", LEAKED)
+        os.environ["CA_FAKE_KEYRING_LEAKY"] = "get"
+        self.use_keychain()
+        self.assertEqual(workers.call("keyring", "probe", {"service": KEYCHAIN_SERVICE, "account": "__ca_probe__"}),
+                         {"available": False})
+        self.assertEqual(secret.active_backend().status("OPENAI_API_KEY"), (False, None))
+        self.assertFalse(self._files_hold(LEAKED), "the probe value reached a file under CA_HOME")
+
+
+@needs_worker
+class KeychainDuplicateTest(SecretEnv):
+    """Secret Service can hold a Rust-written and a Python-written item for one key (fidelity
+    review, fix round 1): set must not leave the stale one, and clear must remove both."""
+
+    KEY = f"{KEYCHAIN_SERVICE}\nOPENAI_API_KEY"
+
+    def test_set_over_a_rust_written_item_leaves_one_item_with_the_new_value(self) -> None:
+        self.seed_fake_items(self.KEY, '{"secret":"synthetic-rust-old","updated_at":1}')
+        os.environ["CA_FAKE_KEYRING_APPEND"] = "1"  # a set adds an item, as Python over Rust's does
+        self.use_keychain()
+        secret.set_secret("OPENAI_API_KEY", SYNTHETIC)
+        self.assertEqual(secret.resolve("OPENAI_API_KEY").expose(), SYNTHETIC)
+        self.assertIsInstance(self.fake_entries()[self.KEY], str, "one item left for the key")
+
+    def test_clear_removes_every_item_for_the_key(self) -> None:
+        self.seed_fake_items(self.KEY, "synthetic-rust-old", "synthetic-python-old")
+        self.use_keychain()
+        cleared = secret.clear_secret("OPENAI_API_KEY")
+        self.assertEqual((cleared.source, cleared.is_set), ("none", False))
+        self.assertEqual(self.fake_entries(), {})

@@ -20,11 +20,11 @@ from src.agents import mcp_config
 from src.agents.mcp_config import McpServerEntry, seams
 from src.agents.providers.deps import path_which
 from src.agents.secret import typed_json
-from src.agents.secret.file_backend import io_text
 from src.agents.store.errors import StoreError
 from src.agents.store.hub import Hub
 from src.agents.store.jsontext import to_fixture_text
 from src.agents.store.text import is_absolute
+from src.agents.sync.errors import io_text
 from src.shared.errors import JobError
 
 T = TypeVar("T")

@@ -24,9 +24,9 @@ from typing import BinaryIO, NamedTuple, TypeVar
 
 from src.agents import serde_json
 from src.agents.mcp_config import McpServerEntry
-from src.agents.secret.file_backend import io_text
 from src.agents.store.jsontext import to_compact
 from src.agents.store.text import trim
+from src.agents.sync.errors import io_text
 from src.shared.errors import JobError
 
 T = TypeVar("T")

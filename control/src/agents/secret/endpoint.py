@@ -5,10 +5,9 @@ The vault slot is ``endpoint.`` plus the FNV-1a 64 hash of the validated address
 digits. Two roles on the same address share a key; another address is another slot. The key is
 never returned.
 
-**Seam.** The address check is ``validate_openai_compatible_endpoint``
-(``client/endpoint_link.rs``, WHATWG URL parsing), which the endpoint-link lane owns and has
-not ported. Until ``set_endpoint_validator`` installs it, every call here is a 501. A validator
-takes the raw text and returns the trimmed address, or raises ``JobError`` with
+The address check is ``validate_openai_compatible_endpoint`` (``secret.endpoint_url``). It
+sits behind a seam, ``set_endpoint_validator``, so a later endpoint-link port can replace it;
+a validator takes the raw text and returns the trimmed address, or raises ``JobError`` with
 ``ENDPOINT_URL_ERROR``.
 """
 
@@ -17,6 +16,9 @@ from __future__ import annotations
 from collections.abc import Callable
 
 from src.agents import secret
+from src.agents.providers.values import fnv1a64
+from src.agents.secret.endpoint_url import ENDPOINT_URL_ERROR  # noqa: F401  (re-exported)
+from src.agents.secret.endpoint_url import validate_openai_compatible_endpoint
 from src.agents.secret.string import SecretString
 from src.agents.store.text import trim
 from src.shared.errors import JobError
@@ -30,27 +32,14 @@ BAD_KEY = "Enter an API key without line breaks, or clear the saved key."
 Validator = Callable[[str], str]
 
 
-def _not_ported(raw: str) -> str:
-    del raw
-    raise JobError("not ported yet: validate_openai_compatible_endpoint", 501)
-
-
-_validator: Validator = _not_ported
+_validator: Validator = validate_openai_compatible_endpoint
 
 
 def set_endpoint_validator(validator: Validator | None) -> Validator:
-    """Install the endpoint-link lane's validator (``None`` restores the 501); returns the old one."""
+    """Install another validator (``None`` restores this port's); returns the old one."""
     global _validator
-    previous, _validator = _validator, validator or _not_ported
+    previous, _validator = _validator, validator or validate_openai_compatible_endpoint
     return previous
-
-
-def fnv1a64(data: bytes) -> int:
-    value = 0xCBF29CE484222325
-    for byte in data:
-        value ^= byte
-        value = (value * 0x100000001B3) & 0xFFFFFFFFFFFFFFFF
-    return value
 
 
 def endpoint_secret_key(endpoint: str) -> str:

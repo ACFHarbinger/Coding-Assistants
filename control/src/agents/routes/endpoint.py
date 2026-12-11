@@ -8,8 +8,7 @@
 
 All OVERSEER. Each answers ``{"is_set": bool}``; the key is never returned. A bad address is
 400 with ``ENDPOINT_URL_ERROR``, a bad key 400, a store failure 500 with a fixed message that
-never echoes the key. **Until the endpoint-link lane installs its URL validator
-(``secret.endpoint.set_endpoint_validator``) every row answers 501.**
+never echoes the key. The address check is ``secret.endpoint_url``.
 """
 
 from __future__ import annotations
