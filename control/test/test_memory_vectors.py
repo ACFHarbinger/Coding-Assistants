@@ -1,0 +1,195 @@
+"""MiniLM vectors and search against ``fixtures/golden/vectors/`` (real model, real vec0).
+
+* ``vectors.json``: every recorded vector, cosine >= 0.9999 (plan §7).
+* ``storage.json``: the vec0 layout, upsert row ids, the model marker.
+* ``search.json``: plain, semantic and hybrid results over 30 seeded memories.
+
+The stored rows are read back with sqlite-vec in the worker's interpreter (stdlib ``sqlite3``
+cannot read a vec0 table).
+"""
+
+from __future__ import annotations
+
+import json
+import math
+import sqlite3
+import subprocess
+import unittest
+
+import golden_support as g
+from src.agents import workers
+from src.agents.store import memories, memory_vectors, open_hub
+from test_memory_support import MemoryHome, needs_model
+
+AREA = "vectors"
+MIN_COSINE = 0.9999
+
+_READ_ROWS = """
+import json, sqlite3, sys, sqlite_vec
+conn = sqlite3.connect(sys.argv[1])
+conn.enable_load_extension(True)
+sqlite_vec.load(conn)
+rows = conn.execute("SELECT rowid, memory_id, hex(embedding) FROM memory_vectors ORDER BY rowid").fetchall()
+pair = None
+if len(sys.argv) > 3:
+    pair = conn.execute(
+        "SELECT vec_distance_cosine(a.embedding, b.embedding) FROM memory_vectors a, memory_vectors b "
+        "WHERE a.memory_id = ? AND b.memory_id = ?", (sys.argv[2], sys.argv[3])).fetchone()[0]
+print(json.dumps({"rows": rows, "distance": pair}))
+"""
+
+
+def read_vectors(db: str, pair: tuple[str, str] | None = None) -> dict:
+    """``{"rows": [[rowid, memory_id, hex], ...], "distance": cosine distance of ``pair``}``."""
+    done = subprocess.run([workers.python_command(), "-c", _READ_ROWS, db, *(pair or ())],
+                          capture_output=True, text=True, timeout=60, check=True)
+    return json.loads(done.stdout)
+
+
+def floats(hex_text: str) -> list[float]:
+    import struct
+
+    raw = bytes.fromhex(hex_text)
+    return list(struct.unpack(f"<{len(raw) // 4}f", raw))
+
+
+def cosine(a: list[float], b: list[float]) -> float:
+    dot = sum(x * y for x, y in zip(a, b))
+    return dot / (math.sqrt(sum(x * x for x in a)) * math.sqrt(sum(y * y for y in b)))
+
+
+def marker(home) -> str | None:
+    conn = sqlite3.connect(home / "hub.db")
+    try:
+        row = conn.execute("SELECT value FROM meta WHERE key = 'embedding_model'").fetchone()
+    finally:
+        conn.close()
+    return None if row is None else row[0]
+
+
+@needs_model
+class VectorFixtureTest(MemoryHome):
+    EMBEDDER = "minilm"
+
+    def test_every_recorded_vector_is_reproduced(self) -> None:
+        fixture = g.load_fixture(AREA, "vectors.json")
+        with open_hub() as hub:
+            for text in fixture["texts"]:
+                memory_vectors.upsert_memory_vector(hub, text["key"], None, text["text"], [])
+        stored = {memory_id: floats(blob) for _, memory_id, blob in read_vectors(str(self.home / "hub.db"))["rows"]}
+        self.assertEqual(len(stored), len(fixture["texts"]))
+        worst = 1.0
+        for text in fixture["texts"]:
+            mine = stored[text["key"]]
+            self.assertEqual(len(mine), fixture["dimension"])
+            similarity = cosine(mine, text["vector"])
+            worst = min(worst, similarity)
+            self.assertGreaterEqual(similarity, MIN_COSINE, text["key"])
+            self.assertAlmostEqual(math.sqrt(sum(x * x for x in mine)), text["l2_norm"], places=5)
+        self.assertGreaterEqual(worst, MIN_COSINE)
+        self.assertEqual(marker(self.home), fixture["model"]["hub_model_id"])
+
+    def test_storage_layout_and_upsert_row_ids(self) -> None:
+        fixture = g.load_fixture(AREA, "storage.json")
+        example = fixture["example_row"]
+        with open_hub() as hub:
+            memory_vectors.upsert_memory_vector(hub, "row-a", None, example["text"], [])
+            memory_vectors.upsert_memory_vector(
+                hub, "row-b", None, "SQLite stores memory vectors in a vec0 virtual table.", [])
+            memory_vectors.upsert_memory_vector(hub, "row-a", None, example["text"], [])
+        found = read_vectors(str(self.home / "hub.db"), ("row-a", "row-b"))
+        rows = found["rows"]
+        self.assertEqual([[rowid, memory_id] for rowid, memory_id, _ in rows], fixture["row_ids_in_order"])
+        self.assertEqual(len(rows), fixture["row_count_after_upserts"])
+        rowid, _, blob = next(row for row in rows if row[1] == "row-a")
+        self.assertEqual(rowid, example["rowid"])
+        self.assertEqual(len(blob) // 2, fixture["bytes_per_vector"])
+        self.assertGreaterEqual(cosine(floats(blob), floats(example["embedding_hex"])), MIN_COSINE)
+        for mine, recorded in zip(floats(blob)[:4], example["first_4_floats"]):
+            self.assertAlmostEqual(mine, recorded, places=4)
+        self.assertAlmostEqual(found["distance"], fixture["example_distance"]["vec_distance_cosine"], places=4)
+
+        conn = sqlite3.connect(self.home / "hub.db")
+        try:
+            schema = [{"type": t, "name": n, "sql": s} for t, n, s in conn.execute(
+                "SELECT type, name, sql FROM sqlite_master WHERE name LIKE 'memory_vectors%' ORDER BY name")]
+        finally:
+            conn.close()
+        self.assertEqual(schema, fixture["schema"])
+        self.assertEqual(marker(self.home), fixture["meta_embedding_model"])
+
+
+def _round6(value: float) -> float:
+    rounded = round(value * 1e6) / 1e6
+    return 0.0 if rounded == 0.0 else rounded
+
+
+@needs_model
+class SearchFixtureTest(MemoryHome):
+    """``search.json``: every leg and result. Similarities agree to 1e-5 (the vectors to 0.9999+)."""
+
+    EMBEDDER = "minilm"
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.fixture = g.load_fixture(AREA, "search.json")
+        self.keys: dict[str, str] = {}
+        with open_hub() as hub:
+            for seed in self.fixture["seeds"]["memories"]:
+                written = memories.write_memory(hub, seed["tier"], seed["scope"], seed["agent_id"],
+                                                seed["workspace_path"], seed["title"], seed["body"], seed["tags"])
+                self.keys[written["id"]] = seed["id"]
+            self.assertEqual(memory_vectors.reindex_memory_vectors(hub), 0, "every seed has a vector")
+
+    def semantic(self, case: dict) -> None:
+        with open_hub() as hub:
+            hits = memory_vectors.search_memories_semantic(hub, case["query"], case["limit"], None, case["tier"])
+        self.assertEqual([self.keys[r["id"]] for r, _ in hits], [hit["id"] for hit in case["results"]], case["query"])
+        for (_, similarity), hit in zip(hits, case["results"]):
+            self.assertAlmostEqual(similarity, hit["similarity"], delta=1e-5)
+
+    def hybrid(self, case: dict) -> None:
+        with open_hub() as hub:
+            hits = memory_vectors.search_memories_hybrid(hub, case["query"], case["limit"], case["scope"], None,
+                                                         case["workspace_path"])
+            semantic = memory_vectors.search_memories_semantic(hub, case["query"], case["limit"] * 2, case["scope"],
+                                                               None, case["workspace_path"])
+        self.assertEqual([self.keys[r["id"]] for r, _ in semantic], case["legs"]["semantic_top_2x_limit"])
+        self.assertIsNone(case["boundary_tie"])
+        # The recorder lists equal scores by seed key; this port orders them by body, then id.
+        canonical = sorted(((self.keys[r["id"]], _round6(score)) for r, score in hits), key=lambda p: (-p[1], p[0]))
+        self.assertEqual([{"id": key, "score": score} for key, score in canonical], case["results"], case["query"])
+        for (first, a), (second, b) in zip(hits, hits[1:]):
+            self.assertGreaterEqual(a, b)
+            if a == b:
+                self.assertLessEqual((first["body"], first["id"]), (second["body"], second["id"]))
+
+    def test_plain_semantic_and_hybrid_cases(self) -> None:
+        for case in self.fixture["cases"]:
+            with self.subTest(query=case["query"]):
+                with open_hub() as hub:
+                    plain = [self.keys[r["id"]] for r in memories.search_memories(hub, case["query"])]
+                self.assertEqual(plain, case["plain"]["results"])
+                self.semantic(case["semantic"])
+                self.hybrid(case["hybrid"])
+
+    def test_filtered_cases(self) -> None:
+        for case in self.fixture["filtered_cases"]:
+            with self.subTest(call=case["call"], query=case["query"]):
+                if case["call"] == "search_memories_hybrid":
+                    self.hybrid(case)
+                else:
+                    self.semantic(case)
+
+    def test_a_tie_is_ordered_by_body(self) -> None:
+        sqlite_case = next(c for c in self.fixture["cases"] if c["query"] == "sqlite")["hybrid"]
+        self.assertEqual(sqlite_case["results"][0]["score"], sqlite_case["results"][1]["score"])
+        with open_hub() as hub:
+            hits = memory_vectors.search_memories_hybrid(hub, "sqlite", 5)
+        tied = [r["body"] for r, score in hits if score == hits[0][1]]
+        self.assertEqual(len(tied), 2)
+        self.assertEqual(tied, sorted(tied))
+
+
+if __name__ == "__main__":
+    unittest.main()
