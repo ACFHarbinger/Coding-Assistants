@@ -92,6 +92,12 @@ Pinned RP commit: `bc8fe2c141b25e55d7570cf352880074c91ecbfc`
 | `src/screens/ca_schedule/ca_schedule_screen.hpp` | ca-only | |
 | `src/screens/ca_schedule/register.cpp` | ca-only | |
 | `src/screens/ca_schedule/register.hpp` | ca-only | |
+| `src/screens/ca_channels/ca_channels_core.cpp` | ca-only | Channel and post parsing, thread replies, paths and the create body. |
+| `src/screens/ca_channels/ca_channels_core.hpp` | ca-only | |
+| `src/screens/ca_channels/ca_channels_screen.cpp` | ca-only | The `ca-channels` screen (lane S2). |
+| `src/screens/ca_channels/ca_channels_screen.hpp` | ca-only | |
+| `src/screens/ca_channels/register.cpp` | ca-only | |
+| `src/screens/ca_channels/register.hpp` | ca-only | |
 | `src/screens/server/server_core.cpp` | adapted | Form persists host, port and auto-start only (CA control has no `--cpu-job-cap`/`--session-kind`). |
 | `src/screens/server/server_core.hpp` | adapted | Drops the cpu-cap and session-kind keys; comments name port 8878 and the 8877 refusal. |
 | `src/screens/server/server_screen.cpp` | adapted | Drops the cpu-cap and session-kind fields; port defaults to 8878; `CA_CONTROL_URL` note; CA wording. |
@@ -116,6 +122,8 @@ Pinned RP commit: `bc8fe2c141b25e55d7570cf352880074c91ecbfc`
 | `test/screens/ca_tasks/golden_output.hpp` | ca-only | Reads fixtures/golden outputs for the S2 core tests. |
 | `test/screens/ca_schedule/ca_schedule_core_test.cpp` | ca-only | |
 | `test/screens/ca_schedule/ca_schedule_gui_smoke_test.cpp` | ca-only | |
+| `test/screens/ca_channels/ca_channels_core_test.cpp` | ca-only | |
+| `test/screens/ca_channels/ca_channels_gui_smoke_test.cpp` | ca-only | |
 | `test/screens/server/server_core_test.cpp` | adapted | Drops cpu-cap and session-kind cases; port 8878; 8877 refused. |
 | `test/screens/server/server_gui_smoke_test.cpp` | adapted | Same, for the widget. |
 | `test/support/isolated_settings.hpp` | verbatim | |

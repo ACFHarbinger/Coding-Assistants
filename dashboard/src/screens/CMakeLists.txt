@@ -82,3 +82,17 @@ add_screen_test(NAME ca_schedule_gui_smoke_test DIR ca_schedule SOURCES ca_sched
 if(TARGET agents_qt AND TARGET ca_schedule_qt)
   target_link_libraries(agents_qt PUBLIC ca_schedule_qt)
 endif()
+
+# ---- ca_channels (CA, lane S2) -----------------------------------------------
+# Channels ("ca-channels"): the hub's chat channels and their posts.
+add_screen(ca_channels
+  CORE ca_channels_core.cpp ca_channels_core.hpp
+  CORE_LINK dashboard_core ca_tasks_core
+  QT register.cpp register.hpp ca_channels_screen.cpp ca_channels_screen.hpp)
+add_screen_test(NAME ca_channels_core_tests DIR ca_channels SOURCES ca_channels_core_test.cpp
+  LINK ca_channels_core DEFINES CA_GOLDEN_DIR="${PROJECT_SOURCE_DIR}/../fixtures/golden")
+add_screen_test(NAME ca_channels_gui_smoke_test DIR ca_channels SOURCES ca_channels_gui_smoke_test.cpp
+  LINK ca_channels_qt GUI)
+if(TARGET agents_qt AND TARGET ca_channels_qt)
+  target_link_libraries(agents_qt PUBLIC ca_channels_qt)
+endif()
