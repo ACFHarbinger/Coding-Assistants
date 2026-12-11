@@ -53,11 +53,18 @@ after the merge; these servers do not use `_common`. See
 the Rust schema dicts verbatim and answers `tools/call` itself, so an unknown
 tool is JSON-RPC error -32601 and a failed tool is a text result with
 `isError: true`, as in `crates/mcp/core`. Result text goes through
-`mcp_bridge.serde_text`, which parses and prints JSON the way `serde_json`
-1.0.151 does (sorted keys, `zmij` floats, big integers as floats, `-0` as
-`-0.0`, refusals for out-of-range numbers, lone surrogates and nesting past
-127) and OS errors as `… (os error N)`. Paths print lossily, as Rust's
-`Path::display` does.
+`mcp_bridge.serde_text`, which prints JSON the way `serde_json` 1.0.151 does
+(sorted keys, `zmij` floats) and OS errors as `… (os error N)`. Paths print
+lossily, as Rust's `Path::display` does.
+
+All JSON is read by `mcp_bridge.serde_de`, a port of `serde_json`'s
+`Deserializer` (default features, no `float_roundtrip`). It accepts what
+serde accepts, rounds floats the way serde's default build does (big
+integers become floats, `-0` is `-0.0`), and refuses with serde's message
+and its `at line L column C` (columns count UTF-8 bytes). That covers plugin
+replies, `parameters_json`, the clipstudio config (read as Rust's derived
+`RawConfig`: unknown fields are skipped unread, as serde skips them) and the
+request lines on stdin.
 
 `mcp_bridge.transport.Lockstep` sits between the pipes and the SDK so stdio
 behaves like Rust's loop: one request at a time, answered in order, all
@@ -83,9 +90,11 @@ stderr. Before comparing, `testing.comparable` drops or normalises:
 - `jsonrpc: "2.0"` on responses;
 - the SDK's extra `initialize` capabilities (`experimental`, `listChanged`);
 - `isError: false`, which Rust omits;
-- the `data` member of JSON-RPC errors, which Rust never sends;
-- the text of serde_json parse errors after their prefix
-  (`plugin sent invalid JSON: `, `parameters_json: `, `config json: `).
+- the `data` member of JSON-RPC errors, which Rust never sends.
+
+serde_json error text is compared in full. The `plugin_replies_prefixes`,
+`plugin_replies_malformed`, `preflight_serde_errors` and `config_serde_*`
+scenarios cover every serde error kind these servers can hit.
 
 Only stderr lines starting with `ignoring `, `--port needs` or
 `clipstudio config:` are recorded. Responses are compared as JSON values;
@@ -108,12 +117,11 @@ non-UTF-8 file names.
   skip requests whose `id` is not an integer or a string.
 - A tool that raises an exception it was not written for answers
   `internal error: …` with `isError: true`; Rust would panic and exit.
-- A clipstudio config whose unknown field nests deeper than Python's JSON
-  parser allows (about 1000 levels) is refused; Rust skips the field.
 - Aseprite runs are capped at 600 s (Rust waits forever), and the default
   `--script` is the checkout's `plugins/aseprite/dispatch.lua` (Rust looks
   beside its binary, then relative to the working directory).
-- The `ignoring non-absolute MCP workspace path` warning escapes unprintable
-  characters by Unicode category. This approximates Rust's `{:?}`. It
-  matches Rust for the characters in the `argv_unicode_workspace` scenario,
-  but Python's Unicode tables can differ from Rust's for other characters.
+- The `ignoring non-absolute MCP workspace path` warning, and the string
+  quoted in a clipstudio config `invalid type: string …` error, escape
+  unprintable characters by Unicode category. This approximates Rust's
+  `{:?}`. It matches Rust for the characters the scenarios use, but Python's
+  Unicode tables can differ from Rust's for other characters.

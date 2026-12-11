@@ -70,6 +70,45 @@ STRICT_REPLIES: list[str | None] = [
 ]
 
 
+# serde_json reading, byte for byte: every prefix of one rich reply, then
+# targeted refusals. Each line is one plugin reply.
+RICH_REPLY = (
+    r'{"ok":true,"result":{"a":[1,-2.5e+3,0.1E-2,true,false,null,-0,18446744073709551616],'
+    '"s":"x\\"\\\\\\/\\b\\f\\n\\r\\t\\u00e9\\ud83d\\ude00é","o":{"k":{}},"n":-12}}'
+)
+PREFIX_REPLIES: list[str | None] = [RICH_REPLY[:n] + "\n" for n in range(1, len(RICH_REPLY) + 1)]
+_MALFORMED_VALUES = [
+    "[1,]", "[1 2]", "[1]]", "[,1]", "[", "[1,", '{"a":1,}', '{"a" 1}', '{"a":1 "b":2}',
+    "{1:2}", '{"a":1,2}', '{"a":', '{"a"', "{", "{,}", "01", "-", "-a", "1.", "1.e5", "1e",
+    "1e+", "1ea", ".5", "+1", "tru", "trux", "nul", "nulx", "f", '"\x01"', '"\\q"',
+    '"\\u12"', '"\\u12G4"', '"\\uDC00"', '"\\uD800\\u0041"', '"\\uD800x"', '"\\uD800\\n"',
+    '"\\uD800\\', '"\\uD800', '"\\', '"abc', '"é\\x"', '{"é":1,}', "1e309", "1e-400",
+    "0e999999999999", "1e999999999999", "-1e999999999999", "1e-999999999999",
+    "123456789012345678901234567890", "1.7976931348623157e308", "1.7976931348623159e308",
+    "4.9e-324", "2.4703282292062328e-324", "56177372662379443e-3", "82030920993190390e24",
+    "4408480350015892e-29", "93609460865670842e4", "18446744073709551615.5",
+    "1844674407370955161.0", "18446744073709551616.25e-3", "0." + "1" * 40,
+    "1" + "0" * 30 + ".5e-10", "-9223372036854775808", "-9223372036854775809",
+    "-18446744073709551616", "1E400", "-0.0e5", "0.000001e-310", "1e-2147483648",
+    "1e2147483647", "1e2147483648", "0e2147483648", "1e-2147483649", "-0e+0",
+]
+MALFORMED_REPLIES: list[str | None] = [
+    *['{"ok":true,"result":' + value + "}\n" for value in _MALFORMED_VALUES],
+    *[value + "\n" for value in _MALFORMED_VALUES[:30]],
+    '{"ok":true} x\n',
+    '{"ok":true}}\n',
+    '{"ok":true},\n',
+    "{} {}\n",
+]
+# Arguments with floats serde rounds its own way; the plugin sees them re-serialised.
+FLOAT_ARGUMENTS = [
+    '{"f":56177372662379443e-3,"g":82030920993190390e24,"h":4408480350015892e-29}',
+    '{"big":184467440737095516161,"dec":1844674407370955161.5e1,"tiny":2.4703282292062328e-324}',
+    '{"neg":-93609460865670842e4,"z":-0.0e5,"e":0e999999999999}',
+]
+RESERVED_ID = '"ca-bridge-initialize"'
+
+
 def raw_call(name: str, arguments_json: str, reply: bool = True) -> dict[str, Any]:
     """A ``tools/call`` line written by hand (numbers JSON cannot round-trip)."""
     line = (
@@ -158,6 +197,45 @@ def link_scenarios(
             ],
             args=PORT_ARGS,
             plugin=['{"ok":true,"result":null}\n'] * 9,
+        ),
+        Scenario(
+            "plugin_replies_prefixes",
+            [call(first_tool, first_args) for _ in PREFIX_REPLIES],
+            args=PORT_ARGS,
+            plugin=PREFIX_REPLIES,
+        ),
+        Scenario(
+            "plugin_replies_malformed",
+            [call(first_tool, first_args) for _ in MALFORMED_REPLIES],
+            args=PORT_ARGS,
+            plugin=MALFORMED_REPLIES,
+        ),
+        Scenario(
+            "arguments_floats",
+            [raw_call(first_tool, arguments) for arguments in FLOAT_ARGUMENTS],
+            args=PORT_ARGS,
+            plugin=['{"ok":true,"result":null}\n'] * len(FLOAT_ARGUMENTS),
+        ),
+        Scenario(
+            "reserved_request_id",
+            [
+                {"raw": '{"jsonrpc":"2.0","id":' + RESERVED_ID + ',"method":"tools/call","params":{"name":"nope"}}'},
+                {"raw": '{"jsonrpc":"2.0","id":' + RESERVED_ID + ',"method":"tools/list"}'},
+                {"raw": '{"jsonrpc":"2.0","id":' + RESERVED_ID + ',"method":"initialize","params":{}}'},
+                call("no_such_tool", {}),
+            ],
+            args=PORT_ARGS,
+        ),
+        Scenario(
+            "reserved_request_id_first",
+            [
+                {"raw": '{"jsonrpc":"2.0","id":' + RESERVED_ID + ',"method":"tools/call","params":{"name":"nope"}}'},
+                {"raw": '{"jsonrpc":"2.0","id":' + RESERVED_ID + ',"method":"tools/call","params":{"name":"nope2"}}'},
+                INITIALIZE,
+                {"raw": '{"jsonrpc":"2.0","id":' + RESERVED_ID + ',"method":"tools/call","params":{"name":"nope3"}}'},
+            ],
+            args=PORT_ARGS,
+            initialize_first=False,
         ),
         Scenario(
             "pipelined_then_eof",

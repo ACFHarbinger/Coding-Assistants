@@ -11,7 +11,8 @@ requests concurrently and drops unanswered ones when stdin closes, so
 - a ``tools/call``'s ``arguments`` (any JSON value, as serde read it) are
   kept aside for ``BridgeServer`` and the SDK sees only the name;
 - a request before any ``initialize`` is preceded by a hidden one whose
-  reply is not written, since the SDK refuses requests before it;
+  reply is not written, since the SDK refuses requests before it (only that
+  one reply is dropped: a client may use the same id);
 - the next line, and EOF, wait until the reply to the last request is out.
 """
 
@@ -57,6 +58,7 @@ class Lockstep:
         self._answered: anyio.Event | None = None
         self._replied = False
         self._initialized = False
+        self._hidden = False  # the hidden initialize is in flight
 
     def forward(self, text: str) -> tuple[dict[str, Any], int | str] | None:
         """The message to hand the SDK and its request id, or ``None`` to skip it."""
@@ -99,8 +101,11 @@ class Lockstep:
             if not self._initialized and message["method"] != "initialize":
                 batch.insert(0, (_initialize(_HIDDEN_ID), _HIDDEN_ID))
             self._initialized = True
+            hidden = len(batch) == 2
             for message, request_id in batch:
                 self._pending = request_id
+                self._hidden = hidden
+                hidden = False
                 self._answered = anyio.Event()
                 yield json.dumps(message)
                 await self._answered.wait()
@@ -124,6 +129,7 @@ class Lockstep:
         if self._replied and self._answered is not None:
             self._replied = False
             self._pending = None
+            self._hidden = False
             self._answered.set()
 
 
@@ -136,7 +142,7 @@ class _WatchedStdout:
 
     async def write(self, text: str) -> None:
         reply = self.lockstep._is_reply(text)
-        if not (reply and self.lockstep._pending == _HIDDEN_ID):
+        if not (reply and self.lockstep._hidden):
             await self.stdout.write(text)
         self.lockstep._replied = self.lockstep._replied or reply
 

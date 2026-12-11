@@ -7,7 +7,7 @@
   "plugin_received": [],
   "scenario": "config_dup_field",
   "stderr": [
-    "clipstudio config: config json: duplicate field `input` at line 1 column 51"
+    "clipstudio config: config json: duplicate field `input` at line 1 column 21"
   ],
   "steps": [
     {

@@ -14,7 +14,7 @@ from pathlib import Path
 import anyio
 import pytest
 
-from mcp_bridge import app_link, serde_text
+from mcp_bridge import app_link, serde_de, serde_text
 from mcp_bridge.app_link import LinkError, TcpAppLink, parse_response, result_to_text
 from mcp_bridge.memory import Memory, MemoryTools, clean_workspace
 from mcp_bridge.server import parse_port
@@ -63,8 +63,22 @@ def test_loads_refuses_what_serde_refuses() -> None:
         with pytest.raises(ValueError):
             serde_text.loads(text)
     assert serde_text.loads('{"a":1,"a":2}') == {"a": 2}
-    lenient = serde_text.loads('{"x":1e400,"y":"\\ud800"}', checked=False)
-    assert lenient["x"] == float("inf")
+
+
+def test_loads_rounds_floats_like_serde_default_build() -> None:
+    """serde_json without float_roundtrip multiplies by a power of ten."""
+    assert serde_text.loads("56177372662379443e-3") == 56177372662379.44
+    assert serde_text.loads("82030920993190390e24") == 8.2030920993190385e40
+    assert serde_text.loads("184467440737095516161") == 1.844674407370955e20
+
+
+def test_struct_skips_unknown_fields_unread() -> None:
+    fields = [("a", serde_de.STRING), ("l", serde_de.STRING_LIST)]
+    deep = "[" * 5000 + "]" * 5000
+    text = '{"x":1e400,"y":"\\ud800","z":' + deep + ',"a":"v"}'
+    assert serde_de.from_str_struct(text, "S", fields) == {"a": "v", "l": []}
+    with pytest.raises(serde_de.SerdeError, match="missing field `a` at line 1 column 2"):
+        serde_de.from_str_struct("{}", "S", fields)
 
 
 def test_lossy_matches_path_display() -> None:

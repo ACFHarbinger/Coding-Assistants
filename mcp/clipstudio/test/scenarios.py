@@ -79,7 +79,9 @@ def build_roots(root: Path) -> None:
     _config(root, "symlink.json", input=str(roots / "input" / "linkdir"), working=str(roots / "working"), exports=str(roots / "exports"))
     _config(root, "file.json", input=str(roots / "notadir"), working=str(roots / "working"), exports=str(roots / "exports"))
     _config(root, "unc.json", input="//server/share", working=str(roots / "working"), exports=str(roots / "exports"))
-    _config(root, "noexports.json", input=str(roots / "input"), working=str(roots / "working"))
+    # serde refuses these before any path check; fixed values keep the column
+    # independent of the scratch directory's length.
+    _config(root, "noexports.json", input="/in", working="/work")
     (root / "broken.json").write_text("{", encoding="utf-8")
 
 
@@ -99,7 +101,7 @@ def build_odd_roots(root: Path) -> None:
     }
     body = ",".join(f"{json.dumps(k)}:{json.dumps(v)}" for k, v in fields.items())
     (root / "dup_field.json").write_text(
-        "{" + f'"input":{json.dumps(fields["input"])},' + body + "}", encoding="utf-8"
+        '{"input":"/a","input":"/b","working":"/c","exports":"/d"}', encoding="utf-8"
     )
     (root / "dup_unknown.json").write_text(
         '{"extra":1,"extra":2,' + body + "}", encoding="utf-8"
@@ -116,6 +118,85 @@ def build_odd_roots(root: Path) -> None:
         '{"commands":["\\ud800"],' + body + "}", encoding="utf-8"
     )
     _config(root, "nul_root.json", **{**fields, "input": str(roots / "in\u0000put")})
+
+
+# Config files serde_json refuses (or reads) in particular ways; each is one
+# scenario, since the config is read at start-up.
+_DEEP = "[" * 5000 + "]" * 5000
+SERDE_CONFIGS = {
+    "empty": "",
+    "blank": "  \n ",
+    "scalar_int": "5",
+    "scalar_null": "null",
+    "scalar_string": '"x\ty"',
+    "scalar_bool": "true",
+    "scalar_float": "-1.5e3",
+    "array_empty": "[]",
+    "array_short": '["/a"]',
+    "array_three": '["/a","/b","/c"]',
+    "array_long": '["/a","/b","/c",[],[],1]',
+    "array_trailing_comma": '["/a","/b","/c",[],[],]',
+    "array_bad_commands": '["/a","/b","/c",5]',
+    "object_empty": "{}",
+    "input_int": '{"input":5}',
+    "input_null": '{"input":null}',
+    "input_true": '{"input":true}',
+    "input_float": '{"input":1.5e3}',
+    "input_neg_zero": '{"input":-0}',
+    "input_object": '{"input":{}}',
+    "input_array": '{"input":[]}',
+    "input_bad_number": '{"input":01}',
+    "commands_string": '{"input":"/a","working":"/b","exports":"/c","commands":"x"}',
+    "commands_int_item": '{"commands":[1]}',
+    "commands_nested": '{"commands":[[]]}',
+    "commands_string_item": '{"commands":"tab\there \u00e9"}',
+    "commands_trailing_comma": '{"commands":["a",]}',
+    "commands_eof": '{"commands":["a"',
+    "commands_open": '{"commands":[',
+    "dup_spaced": '{"input" :"/a" , "input" : "/b"}',
+    "dup_multiline": '{\n  "input": "/a",\n  "w\u00e9": 1,\n  "input": "/b"\n}',
+    "unknown_bad_ident": '{"extra":[1,2,{"a":tru}]}',
+    "unknown_control": '{"extra":"\u0001"}',
+    "known_control": '{"input":"\u0001"}',
+    "unknown_bad_number": '{"extra":01}',
+    "unknown_bad_decimal": '{"extra":1.}',
+    "unknown_minus": '{"extra":-}',
+    "unknown_bad_exponent": '{"extra":1e}',
+    "unknown_list_no_comma": '{"extra":[1 2]}',
+    "unknown_object_no_colon": '{"extra":{"a" 1}}',
+    "unknown_object_int_key": '{"extra":{1:2}}',
+    "unknown_bad_escape": '{"extra":"\\q"}',
+    "unknown_short_hex": '{"extra":"\\u12"}',
+    "unknown_trailing_comma": '{"extra":[1,]}',
+    "unknown_eof": '{"extra":[1,{"a":',
+    "unknown_deep": '{"extra":' + _DEEP + ',"input":"/a","working":"/b","exports":"/c"}',
+    "trailing_characters": '{"input":"/a","working":"/b","exports":"/c"} x',
+    "trailing_comma": '{"input":"/a",}',
+    "object_eof": '{"input":"/a"',
+    "non_ascii_column": '{"input":"\u00e9\u00e9","x":1,}',
+}
+
+
+def build_serde_config(name: str):  # noqa: ANN201
+    def setup(root: Path) -> None:
+        (root / "serde.json").write_text(SERDE_CONFIGS[name], encoding="utf-8")
+
+    return setup
+
+
+# parameters_json texts serde refuses, over several lines and after non-ASCII.
+PREFLIGHT_JSON = [
+    "",
+    "   ",
+    '{\n"a":1,\n}',
+    '{"\u00e9":\n\n  x}',
+    '"\u00e9\n\u00fc',
+    "[1,\n2\n3]",
+    '\n\n  {"a":1} x',
+    '{"\u00fc":"\\uD800"}',
+    '{"a":[1,2,{"b":nul}]}',
+    "{\"a\":1}\n\n\n",
+]
 
 
 def _scenario(name: str, steps: list, args: list[str] | None = None, **kw: object) -> Scenario:
@@ -310,6 +391,19 @@ SCENARIOS = [
         ],
     ),
     _scenario(
+        "preflight_serde_errors",
+        [preflight("csp_scroll", text) for text in PREFLIGHT_JSON],
+    ),
+    _scenario(
+        "preflight_float_rounding",
+        [
+            preflight("csp_scroll", '{"steps":56177372662379443e-3}'),
+            {"raw": '{"jsonrpc":"2.0","id":$ID,"method":"tools/call","params":{"name":"csp_scroll","arguments":{"confirmToken":"$TOKEN","steps":56177372662379.44}}}'},
+            preflight("csp_scroll", '{"steps":56177372662379443e-3}'),
+            {"raw": '{"jsonrpc":"2.0","id":$ID,"method":"tools/call","params":{"name":"csp_scroll","arguments":{"confirmToken":"$TOKEN","steps":56177372662379.445}}}'},
+        ],
+    ),
+    _scenario(
         "non_object_arguments",
         [
             call("csp_health", [1, 2]),
@@ -355,6 +449,15 @@ SCENARIOS = [
             "broken",
             "absent",
         )
+    ],
+    *[
+        Scenario(
+            f"config_serde_{name}",
+            [call("csp_health", {})],
+            args=["--config", "$ROOT/serde.json"],
+            setup=build_serde_config(name),
+        )
+        for name in SERDE_CONFIGS
     ],
     _scenario(
         "config_from_env",

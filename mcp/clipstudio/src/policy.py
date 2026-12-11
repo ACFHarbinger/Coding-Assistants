@@ -15,7 +15,7 @@ from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath
 from typing import Any
 
-from mcp_bridge import serde_text
+from mcp_bridge import serde_de, serde_text
 
 from constants import TOKEN_TTL_SECS
 
@@ -38,30 +38,14 @@ class Config:
         return [(INPUT, self.input), (WORKING, self.working), (EXPORTS, self.exports)]
 
 
-_FIELDS = (INPUT, WORKING, EXPORTS, "commands", "auto_actions")
-
-
-class _Object(dict):
-    """A parsed JSON object that remembers which keys it saw twice."""
-
-    duplicates: list[str]
-
-
-def _pairs(pairs: list[tuple[str, Any]]) -> _Object:
-    obj = _Object()
-    obj.duplicates = []
-    for key, value in pairs:
-        if key in obj:
-            obj.duplicates.append(key)
-        obj[key] = value
-    return obj
-
-
-def _string_list(raw: dict[str, Any], key: str) -> list[str]:
-    value = raw.get(key, [])
-    if not isinstance(value, list) or not all(isinstance(v, str) for v in value):
-        raise PolicyError(f"config json: invalid type for `{key}`, expected a sequence of strings")
-    return list(value)
+# Rust ``RawConfig``: three required strings, two defaulted string lists.
+_RAW_CONFIG = [
+    (INPUT, serde_de.STRING),
+    (WORKING, serde_de.STRING),
+    (EXPORTS, serde_de.STRING),
+    ("commands", serde_de.STRING_LIST),
+    ("auto_actions", serde_de.STRING_LIST),
+]
 
 
 def load_config(path: str) -> Config:
@@ -73,34 +57,16 @@ def load_config(path: str) -> Config:
     except UnicodeDecodeError:
         raise PolicyError(f"read {serde_text.lossy(path)}: stream did not contain valid UTF-8") from None
     try:
-        # Unknown fields are skipped unread by derive(Deserialize), so only
-        # the known ones get serde's value checks.
-        raw = serde_text.loads(text, object_pairs_hook=_pairs, checked=False)
-        if isinstance(raw, dict):
-            for key in _FIELDS:
-                serde_text.check(raw.get(key))
-    except ValueError as exc:
+        raw = serde_de.from_str_struct(text, "RawConfig", _RAW_CONFIG)
+    except serde_de.SerdeError as exc:
         raise PolicyError(f"config json: {exc}") from None
-    if not isinstance(raw, dict):
-        raise PolicyError("config json: invalid type, expected struct RawConfig")
-    # derive(Deserialize) refuses a repeated field.
-    for key in raw.duplicates:
-        if key in _FIELDS:
-            raise PolicyError(f"config json: duplicate field `{key}`")
-    for key in (INPUT, WORKING, EXPORTS):
-        if key not in raw:
-            raise PolicyError(f"config json: missing field `{key}`")
-        if not isinstance(raw[key], str):
-            raise PolicyError(f"config json: invalid type for `{key}`, expected a string")
-    commands = _string_list(raw, "commands")
-    auto_actions = _string_list(raw, "auto_actions")
     input_root = _require_dir(INPUT, raw[INPUT])
     working = _require_dir(WORKING, raw[WORKING])
     exports = _require_dir(EXPORTS, raw[EXPORTS])
     for left, right in ((input_root, working), (input_root, exports), (working, exports)):
         if left.is_relative_to(right) or right.is_relative_to(left):
             raise PolicyError("asset roots must be separate directories")
-    return Config(input_root, working, exports, commands, auto_actions)
+    return Config(input_root, working, exports, raw["commands"], raw["auto_actions"])
 
 
 def _require_dir(label: str, raw: str) -> Path:

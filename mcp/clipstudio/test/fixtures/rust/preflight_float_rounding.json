@@ -1,0 +1,125 @@
+{
+  "args": [
+    "--config",
+    "$ROOT/config.json"
+  ],
+  "env": {},
+  "plugin_received": [],
+  "scenario": "preflight_float_rounding",
+  "stderr": [],
+  "steps": [
+    {
+      "request": {
+        "method": "initialize",
+        "params": {
+          "capabilities": {},
+          "clientInfo": {
+            "name": "ca-mcp-fixtures",
+            "version": "0"
+          },
+          "protocolVersion": "2024-11-05"
+        }
+      },
+      "response": {
+        "id": 1,
+        "jsonrpc": "2.0",
+        "result": {
+          "capabilities": {
+            "tools": {}
+          },
+          "protocolVersion": "2024-11-05",
+          "serverInfo": {
+            "name": "coding-assistants-mcp-clipstudio",
+            "version": "0.1.0"
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "identifier": "csp_scroll",
+            "operation": "input",
+            "parameters_json": "{\"steps\":56177372662379443e-3}"
+          },
+          "name": "csp_preflight"
+        }
+      },
+      "response": {
+        "id": 2,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "{\"confirmToken\":\"$TOKEN\",\"expires_in_secs\":45,\"focused\":false,\"identifier\":\"csp_scroll\"}",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "raw": "{\"jsonrpc\":\"2.0\",\"id\":$ID,\"method\":\"tools/call\",\"params\":{\"name\":\"csp_scroll\",\"arguments\":{\"confirmToken\":\"$TOKEN\",\"steps\":56177372662379.44}}}"
+      },
+      "response": {
+        "id": 3,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "no attested CLIP STUDIO PAINT 5.1.2.0 session; this bridge does not send pointer, key, or window input",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "identifier": "csp_scroll",
+            "operation": "input",
+            "parameters_json": "{\"steps\":56177372662379443e-3}"
+          },
+          "name": "csp_preflight"
+        }
+      },
+      "response": {
+        "id": 4,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "{\"confirmToken\":\"$TOKEN\",\"expires_in_secs\":45,\"focused\":false,\"identifier\":\"csp_scroll\"}",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "raw": "{\"jsonrpc\":\"2.0\",\"id\":$ID,\"method\":\"tools/call\",\"params\":{\"name\":\"csp_scroll\",\"arguments\":{\"confirmToken\":\"$TOKEN\",\"steps\":56177372662379.445}}}"
+      },
+      "response": {
+        "id": 5,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "confirmToken does not match this call",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      }
+    }
+  ]
+}

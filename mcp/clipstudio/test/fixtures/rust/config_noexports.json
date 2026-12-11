@@ -7,7 +7,7 @@
   "plugin_received": [],
   "scenario": "config_noexports",
   "stderr": [
-    "clipstudio config: config json: missing field `exports` at line 1 column 94"
+    "clipstudio config: config json: missing field `exports` at line 1 column 36"
   ],
   "steps": [
     {

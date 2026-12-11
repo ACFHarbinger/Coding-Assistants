@@ -266,19 +266,6 @@ def run_scenario(command: list[str], scenario: Scenario) -> dict[str, Any]:
         }
 
 
-_SERDE_SUFFIXES = (
-    re.compile(r"(plugin sent invalid JSON: ).+"),
-    re.compile(r"(parameters_json: ).+"),
-    re.compile(r"(config json: ).+"),
-)
-
-
-def _normalise_text(text: str) -> str:
-    for pattern in _SERDE_SUFFIXES:
-        text = pattern.sub(r"\1<serde error>", text)
-    return text
-
-
 def comparable(transcript: dict[str, Any]) -> dict[str, Any]:
     """Drop what the Python SDK and the Rust core legitimately differ on.
 
@@ -287,7 +274,6 @@ def comparable(transcript: dict[str, Any]) -> dict[str, Any]:
     - ``jsonrpc: "2.0"`` is dropped from responses (both always send it).
     - ``tools/call``: a missing ``isError`` equals ``false``.
     - JSON-RPC errors: ``data`` is dropped (the SDK adds it, Rust never does).
-    - serde_json parse messages keep only their prefix.
     - stderr: only lines with ``STDERR_PREFIXES`` were kept when recording.
     """
     out = json.loads(json.dumps(transcript))
@@ -303,13 +289,9 @@ def comparable(transcript: dict[str, Any]) -> dict[str, Any]:
                 result["capabilities"] = {"tools": {}}
             if result.get("isError") is False:
                 del result["isError"]
-            for block in result.get("content", []):
-                if isinstance(block, dict) and isinstance(block.get("text"), str):
-                    block["text"] = _normalise_text(block["text"])
         error = response.get("error")
         if isinstance(error, dict):
             error.pop("data", None)
-    out["stderr"] = [_normalise_text(line) for line in out["stderr"]]
     return out
 
 

@@ -24,7 +24,6 @@ WHITESPACE = (
     "         　"
 )
 
-_I64_MIN = -(2**63)
 _U64_MAX = 2**64 - 1
 
 
@@ -48,83 +47,19 @@ def rust_lines(text: str) -> list[str]:
     return [part[:-1] if part.endswith("\r") else part for part in parts]
 
 
-# serde_json's recursion limit: 128 levels of arrays/objects is an error.
-MAX_DEPTH = 127
 _SURROGATE = re.compile("[\ud800-\udfff]")
 
 
-def _parse_int(token: str) -> int | float:
-    if token == "-0":
-        return -0.0  # serde reads a negative zero integer as F64(-0.0)
-    value = int(token)
-    if _I64_MIN <= value <= _U64_MAX:
-        return value
-    return _parse_float(token)
+def loads(text: str) -> Any:
+    """``serde_json::from_str::<Value>`` (see ``serde_de``).
 
-
-def _parse_float(token: str) -> float:
-    value = float(token)
-    if math.isinf(value):
-        raise ValueError("number out of range")
-    return value
-
-
-def _reject_constant(token: str) -> Any:
-    raise ValueError(f"invalid number {token}")
-
-
-def _check(value: Any, depth: int) -> None:
-    """Refuse what serde's ``Value`` cannot hold: lone surrogates, deep nesting."""
-    if isinstance(value, str):
-        if _SURROGATE.search(value):
-            raise ValueError("lone surrogate in hex escape")
-    elif isinstance(value, dict):
-        if depth >= MAX_DEPTH:
-            raise ValueError("recursion limit exceeded")
-        for key, item in value.items():
-            _check(key, depth + 1)
-            _check(item, depth + 1)
-    elif isinstance(value, list):
-        if depth >= MAX_DEPTH:
-            raise ValueError("recursion limit exceeded")
-        for item in value:
-            _check(item, depth + 1)
-
-
-def loads(text: str, object_pairs_hook: Any = None, *, checked: bool = True) -> Any:
-    """Parse JSON the way ``serde_json::from_str`` reads a ``Value``.
-
-    Integers outside i64/u64 become floats, ``-0`` is ``-0.0``, and
-    ``NaN``/``Infinity``, out-of-range numbers, lone surrogate escapes and
-    nesting past 127 levels are refused. Duplicate keys keep the last value.
-    Raises ``ValueError`` on anything serde would refuse.
-
-    ``checked=False`` skips the range, surrogate and depth checks, for a
-    struct whose unknown fields serde skips unread; the caller then calls
-    ``check`` on the fields it uses.
+    Integers outside i64/u64 become floats, ``-0`` is ``-0.0``, and floats
+    round as serde's default build rounds them. Raises ``serde_de.SerdeError``
+    (a ``ValueError``) with serde's message on anything serde refuses.
     """
-    try:
-        value = json.loads(
-            text,
-            parse_int=_parse_int if checked else _parse_int_lenient,
-            parse_float=_parse_float if checked else float,
-            parse_constant=_reject_constant,
-            object_pairs_hook=object_pairs_hook,
-        )
-    except RecursionError:
-        raise ValueError("recursion limit exceeded") from None
-    if checked:
-        check(value)
-    return value
+    from .serde_de import from_str
 
-
-def _parse_int_lenient(token: str) -> int | float:
-    return -0.0 if token == "-0" else int(token)
-
-
-def check(value: Any) -> None:
-    """Raise ``ValueError`` where serde's ``Value`` could not hold ``value``."""
-    _check(value, 0)
+    return from_str(text)
 
 
 def lossy(text: str) -> str:
