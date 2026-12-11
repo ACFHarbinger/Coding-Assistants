@@ -75,6 +75,9 @@ class WorkflowRoutesTest(TempHome):
     def test_peer_steps_are_refused_not_skipped(self) -> None:
         body = {"args": {"title": "t", "steps": [step("claude", peer="remote-hub:7000")]}}
         self.assertIn("remote peer dispatch", self.refused(501, "POST", "/ca/tasks", body))
+        # Rust's own refusals for later steps come first.
+        body = {"args": {"title": "t", "steps": [step("claude", peer="remote-hub:7000"), step("gemini", "  ")]}}
+        self.assertEqual(self.refused(400, "POST", "/ca/tasks", body), "invalid argument: step 1: instruction required")
         self.assertEqual(call("GET", "/ca/tasks"), [])
 
     def test_bad_step_features_are_400_at_create(self) -> None:

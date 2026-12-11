@@ -30,6 +30,7 @@ _TOOL_TYPES = frozenset({
     "READ_URL_CONTENT", "SEARCH_WEB", "GREP_SEARCH", "INVOKE_SUBAGENT",
 })
 _USIZE = re.compile(r"\+?[0-9]+")
+SERDE_RECURSION_LIMIT = 128
 
 
 def rust_lines(text: str) -> list[str]:
@@ -133,9 +134,11 @@ def is_tool_noise(line: str) -> bool:
     lower = _ascii_lower(trimmed)
     if lower.startswith(_TOOL_PREFIXES) or any(needle in lower for needle in _TOOL_NEEDLES):
         return True
+    if _too_deep(trimmed):
+        return False
     try:
         value = json.loads(trimmed, parse_constant=_no_constant)
-    except ValueError:
+    except (ValueError, RecursionError):
         return False
     if not isinstance(value, dict):
         return False
@@ -143,6 +146,28 @@ def is_tool_noise(line: str) -> bool:
         return True
     kind = value.get("type")
     return isinstance(kind, str) and kind in _TOOL_TYPES
+
+
+def _too_deep(text: str) -> bool:
+    """serde_json refuses nesting 128 deep (its recursion limit); such a line is not noise."""
+    depth, in_string, escaped = 0, False, False
+    for ch in text:
+        if in_string:
+            if escaped:
+                escaped = False
+            elif ch == "\\":
+                escaped = True
+            elif ch == '"':
+                in_string = False
+        elif ch == '"':
+            in_string = True
+        elif ch in "[{":
+            depth += 1
+            if depth >= SERDE_RECURSION_LIMIT:
+                return True
+        elif ch in "]}":
+            depth -= 1
+    return False
 
 
 def _no_constant(name: str) -> object:

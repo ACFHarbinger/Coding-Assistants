@@ -16,7 +16,13 @@ from src.agents.store.audit import list_audit_events
 from src.agents.store.errors import StoreError
 from src.agents.store.tasks_borrowed import _borrowed_send_message, _borrowed_set_wake_policy
 from src.agents.store.tasks_guardrails import bounded, check, parse_spec, rust_debug_str, run_rules
-from src.agents.store.tasks_handoff import PriorLine, filter_attributed_prior, original_handoff_body, rust_lines
+from src.agents.store.tasks_handoff import (
+    PriorLine,
+    filter_attributed_prior,
+    is_tool_noise,
+    original_handoff_body,
+    rust_lines,
+)
 from src.agents.store.tasks_steps import parse_step, steps_from_json, steps_json
 from src.shared.errors import JobError
 
@@ -133,6 +139,13 @@ class FilterTest(unittest.TestCase):
             with self.subTest(spec=spec), self.assertRaises(StoreError):
                 filter_attributed_prior([body("x")], spec)
         self.assertEqual(filter_attributed_prior([body("a"), body("b")], "cap:+1"), "b")
+
+    def test_deeply_nested_json_is_not_noise_and_never_crashes(self) -> None:
+        typed = '{"type":"VIEW_FILE","x":%s}'
+        self.assertTrue(is_tool_noise(typed % ("[" * 120 + "]" * 120)))
+        self.assertFalse(is_tool_noise(typed % ("[" * 127 + "]" * 127)))  # serde_json's recursion limit
+        self.assertTrue(is_tool_noise('{"type":"VIEW_FILE","s":"%s"}' % ("[" * 200)))  # brackets in a string
+        self.assertFalse(is_tool_noise("[" * 200_000))
 
     def test_rust_lines_and_old_bodies(self) -> None:
         self.assertEqual(rust_lines("a\r\nb\n\nc\n"), ["a", "b", "", "c"])

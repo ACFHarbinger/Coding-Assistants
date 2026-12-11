@@ -160,9 +160,11 @@ def create_task(
         if not trim(step["instruction"]):
             raise invalid(f"step {i}: instruction required")
         validate_step_handoff(step, i)
-        _refuse_unported_step(step, i)
         upsert_agent(hub, step["agent"], step["agent"])
     tasks_branch.validate_branches(steps, workflow_stages(steps), workspace_path)
+    # After every refusal Rust makes (its roster upserts stay, as in Rust).
+    for i, step in enumerate(steps):
+        _refuse_unported_step(step, i)
     task_id = str(uuid.uuid4())
     now = now_rfc3339()
     hub.conn.execute(
