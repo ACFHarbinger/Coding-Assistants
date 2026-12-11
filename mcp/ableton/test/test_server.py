@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import json
+import os
 import socket
 import subprocess
+import tempfile
 import threading
 import time
 from pathlib import Path
@@ -71,7 +73,7 @@ def test_piped_requests_are_all_answered_in_order_before_eof() -> None:
         {"jsonrpc": "2.0", "id": 3, "method": "tools/call", "params": {"name": "nope"}},
         {"jsonrpc": "2.0", "id": 4, "method": "tools/call", "params": {"name": "remember", "arguments": {}}},
     ]
-    with plugin:
+    with plugin, tempfile.TemporaryDirectory(prefix="ca-mcp-") as tmp:
         proc = subprocess.run(
             [*python_command(SERVER_PY), "--port", str(plugin.getsockname()[1])],
             input="".join(json.dumps(line) + "\n" for line in lines),
@@ -79,6 +81,8 @@ def test_piped_requests_are_all_answered_in_order_before_eof() -> None:
             text=True,
             timeout=30,
             check=False,
+            env={"PATH": os.environ.get("PATH", "/usr/bin:/bin"), "HOME": tmp, "CA_HOME": f"{tmp}/ca"},
+            cwd=tmp,
         )
     replies = [json.loads(line) for line in proc.stdout.splitlines()]
     assert [reply["id"] for reply in replies] == [1, 2, 3, 4]

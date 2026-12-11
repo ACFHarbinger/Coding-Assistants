@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 import json
+import os
 import socket
 import subprocess
 import sys
+import tempfile
 import threading
 from pathlib import Path
 
@@ -322,14 +324,17 @@ def test_server_survives_provider_exceptions_and_unencodable_text() -> None:
         {"jsonrpc": "2.0", "id": 4, "method": "tools/call", "params": {"name": "echo", "arguments": [1, -0]}},
     ]
     payload = "".join(json.dumps(line) + "\n" for line in lines)
-    proc = subprocess.run(
-        [sys.executable, "-c", _RAISING_SERVER, src],
-        input=payload.replace("[1, 0]", "[1, -0]"),
-        capture_output=True,
-        text=True,
-        timeout=30,
-        check=False,
-    )
+    with tempfile.TemporaryDirectory(prefix="ca-mcp-") as tmp:
+        proc = subprocess.run(
+            [sys.executable, "-c", _RAISING_SERVER, src],
+            input=payload.replace("[1, 0]", "[1, -0]"),
+            capture_output=True,
+            text=True,
+            timeout=30,
+            check=False,
+            env={"PATH": os.environ.get("PATH", "/usr/bin:/bin"), "HOME": tmp, "CA_HOME": f"{tmp}/ca"},
+            cwd=tmp,
+        )
     replies = [json.loads(line) for line in proc.stdout.splitlines()]
     assert [reply["id"] for reply in replies] == [1, 2, 3, 4]
     texts = [reply["result"]["content"][0]["text"] for reply in replies[1:]]

@@ -114,4 +114,6 @@ non-UTF-8 file names.
   `--script` is the checkout's `plugins/aseprite/dispatch.lua` (Rust looks
   beside its binary, then relative to the working directory).
 - The `ignoring non-absolute MCP workspace path` warning escapes unprintable
-  characters by Unicode category, an approximation of Rust's `{:?}`.
+  characters by Unicode category. This approximates Rust's `{:?}`. It
+  matches Rust for the characters in the `argv_unicode_workspace` scenario,
+  but Python's Unicode tables can differ from Rust's for other characters.

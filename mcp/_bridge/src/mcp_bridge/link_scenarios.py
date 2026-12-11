@@ -244,6 +244,11 @@ def link_scenarios(
             plugin=['{"ok":true,"result":"plus"}\n'],
         ),
         Scenario(
+            "argv_unicode_workspace",
+            [TOOLS_LIST],
+            args=["--workspace", "rel\u200b\u0301\u00a0\u3000\u2028\ue000\u0378x\u00e9\u4f60"],
+        ),
+        Scenario(
             "argv_missing_port_value",
             [TOOLS_LIST],
             args=["--workspace", "", "--port"],
