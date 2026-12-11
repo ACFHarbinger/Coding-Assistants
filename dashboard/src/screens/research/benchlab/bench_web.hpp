@@ -43,7 +43,7 @@ class WebPanel : public QWidget {
  private:
   void ensure_engine();  // QWebEngineView starts Chromium; wait until the tab is shown
   QString page_;
-  QString base_url_ = QStringLiteral("http://127.0.0.1:8877");
+  QString base_url_ = QStringLiteral("http://127.0.0.1:8878");
   QString auth_header_;
   QWidget* view_ = nullptr;
   QLabel* fallback_ = nullptr;

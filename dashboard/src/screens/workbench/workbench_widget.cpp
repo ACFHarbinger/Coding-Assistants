@@ -878,7 +878,7 @@ bool WorkbenchWidget::run_graph(QString* error) {
   // Offline / detached fallback: deterministic local dry-run stepping every node in topo order.
   if (!dry_run) {
     const QString msg =
-        QStringLiteral("Control server not attached; enable Dry-Run or connect to :8877");
+        QStringLiteral("Control server not attached; enable Dry-Run or connect to the control server (default :8878)");
     if (error) *error = msg;
     apply_run_status("failed", {});
     set_status(msg, true);

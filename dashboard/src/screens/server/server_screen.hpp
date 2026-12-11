@@ -1,16 +1,13 @@
 #pragma once
 
-<<<<<<< CA
-// Qt 6 "Server" screen (TASKS lane 29): start/stop/restart the loopback CA
-=======
 // Qt 6 "Server" screen (TASKS lane 29): start/stop/restart the
->>>>>>> RP
 // control server as a dashboard child process, attach to an already-running
 // one, and watch its state — /health endpoint, PID, uptime and a live log
 // tail. All launcher access goes through the Qt-free ServerControl interface
 // (server_core.hpp), implemented by the shell over ServerLauncher.
 
 #include <QCheckBox>
+#include <QComboBox>
 #include <QLabel>
 #include <QLineEdit>
 #include <QPlainTextEdit>
@@ -60,6 +57,8 @@ class ServerWidget : public QWidget {
   QLineEdit* host_edit() const { return host_edit_; }
   QLabel* host_warning() const { return host_warning_; }
   QSpinBox* port_spin() const { return port_spin_; }
+  QSpinBox* cap_spin() const { return cap_spin_; }
+  QComboBox* session_combo() const { return session_combo_; }
   QCheckBox* autostart_check() const { return autostart_check_; }
   QPlainTextEdit* log_view() const { return log_view_; }
   QTimer* poll_timer() const { return poll_timer_; }
@@ -95,6 +94,8 @@ class ServerWidget : public QWidget {
   QLineEdit* host_edit_ = nullptr;
   QLabel* host_warning_ = nullptr;
   QSpinBox* port_spin_ = nullptr;
+  QSpinBox* cap_spin_ = nullptr;
+  QComboBox* session_combo_ = nullptr;
   QCheckBox* autostart_check_ = nullptr;
   QPlainTextEdit* log_view_ = nullptr;
   QTimer* poll_timer_ = nullptr;

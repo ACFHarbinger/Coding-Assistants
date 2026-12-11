@@ -1,15 +1,8 @@
-<<<<<<< CA
-// Server screen: start/stop/restart the loopback CA control server, attach to a
-// running one, and watch health, PID, uptime and the live log tail.
-=======
 // Server screen: start/stop/restart the control server, attach to a running
 // one, and watch health, PID, uptime and the live log tail. The host defaults
 // to loopback; any other host shows a warning under the field.
->>>>>>> RP
 
 #include "server_screen.hpp"
-
-#include "core/ca_control.hpp"
 
 #include <QFontDatabase>
 #include <QFormLayout>
@@ -18,6 +11,8 @@
 #include <QHBoxLayout>
 #include <QScrollBar>
 #include <QVBoxLayout>
+
+#include "core/ca_control.hpp"
 
 #if defined(RP_DASHBOARD_HAS_API_CLIENT) && RP_DASHBOARD_HAS_API_CLIENT
 #include "net/api_client.hpp"
@@ -65,7 +60,7 @@ void ServerWidget::build_ui() {
   auto* status_card = new QFrame(this);
   status_card->setObjectName("statCard");
   auto* status_grid = new QGridLayout(status_card);
-  status_grid->addWidget(card_title(status_card, QStringLiteral("CA control server")), 0, 0, 1, 4);
+  status_grid->addWidget(card_title(status_card, QStringLiteral("Control server")), 0, 0, 1, 4);
   status_grid->addWidget(muted(status_card, QStringLiteral("State")), 1, 0);
   state_value_ = value_label(status_card, "serverStateValue");
   status_grid->addWidget(state_value_, 1, 1);
@@ -104,10 +99,10 @@ void ServerWidget::build_ui() {
   layout->addLayout(actions);
 
   env_note_ = muted(this, QStringLiteral(
-      "CA_CONTROL_URL is set: the dashboard polls that URL. The form below "
+      "CA_CONTROL_URL (or ROGUE_PLAY_CONTROL_URL) is set: the dashboard polls that URL. The form below "
       "still controls which server this dashboard launches."));
   env_note_->setObjectName("serverEnvNote");
-  env_note_->setVisible(qEnvironmentVariableIsSet(rp::dashboard::ca::kControlUrlEnv));
+  env_note_->setVisible(rp::dashboard::ca::control_url_pinned_by_env());
   layout->addWidget(env_note_);
 
   // --- Launch options form ---------------------------------------------------
@@ -131,23 +126,28 @@ void ServerWidget::build_ui() {
   port_spin_->setObjectName("serverPortSpin");
   port_spin_->setRange(1, 65535);
   port_spin_->setValue(rp::dashboard::ca::kDefaultControlPort);
-  form->addRow(QStringLiteral("Port (8877 is Rogue Play's)"), port_spin_);
+  form->addRow(QStringLiteral("Port"), port_spin_);
+  cap_spin_ = new QSpinBox(form_card);
+  cap_spin_->setObjectName("serverCpuCapSpin");
+  cap_spin_->setRange(1, 64);
+  cap_spin_->setValue(2);
+  form->addRow(QStringLiteral("CPU job cap (--cpu-job-cap)"), cap_spin_);
+  session_combo_ = new QComboBox(form_card);
+  session_combo_->setObjectName("serverSessionKindCombo");
+  session_combo_->addItem(QStringLiteral("loopback"));
+  session_combo_->addItem(QStringLiteral("ssh-forwarded"));
+  form->addRow(QStringLiteral("Session kind (--session-kind)"), session_combo_);
   autostart_check_ = new QCheckBox(
       QStringLiteral("Start the control server when the dashboard opens"), form_card);
   autostart_check_->setObjectName("serverAutoStartCheck");
   autostart_check_->setChecked(false);
   form->addRow(QString(), autostart_check_);
   form->addRow(muted(form_card, QStringLiteral(
-<<<<<<< CA
-      "Runs python3 -m src.main serve in <repo>/control. Loopback only: the dashboard "
-      "never binds a non-loopback host, attaches only to CA control already on the port "
-      "(its /health says \"service\": \"ca-control\") instead of launching a second one, "
-      "and never stops a server it did not start.")));
-=======
-      "Loopback (127.0.0.1) is the default host. The dashboard attaches to a "
-      "healthy server already on the port instead of launching a second one, and "
-      "never stops a server it did not start.")));
->>>>>>> RP
+      "Runs python3 -m src.main serve in <repo>/control. Loopback (127.0.0.1) is the default "
+      "host; the port (default 8878) is shared by every screen. The dashboard attaches to a "
+      "healthy control server already on the port (its /health says \"service\": "
+      "\"ca-control\") instead of launching a second one, and never stops a server it did "
+      "not start.")));
   layout->addWidget(form_card);
 
   // --- Live log --------------------------------------------------------------
@@ -175,6 +175,10 @@ void ServerWidget::build_ui() {
   connect(host_edit_, &QLineEdit::textChanged, this, [this](const QString&) { update_host_warning(); });
   connect(port_spin_, QOverload<int>::of(&QSpinBox::valueChanged), this,
           [this](int) { persist_form(); });
+  connect(cap_spin_, QOverload<int>::of(&QSpinBox::valueChanged), this,
+          [this](int) { persist_form(); });
+  connect(session_combo_, &QComboBox::currentTextChanged, this,
+          [this](const QString&) { persist_form(); });
   connect(autostart_check_, &QCheckBox::toggled, this, [this](bool) { persist_form(); });
 }
 
@@ -195,6 +199,8 @@ ServerFormState ServerWidget::form_state() const {
   ServerFormState form;
   form.options.host = host_edit_->text().trimmed().toStdString();
   form.options.port = port_spin_->value();
+  form.options.cpu_job_cap = cap_spin_->value();
+  form.options.session_kind = session_combo_->currentText().toStdString();
   form.auto_start = autostart_check_->isChecked();
   return form;
 }
@@ -203,6 +209,9 @@ void ServerWidget::set_form_state(const ServerFormState& form) {
   loading_form_ = true;
   host_edit_->setText(QString::fromStdString(form.options.host));
   port_spin_->setValue(form.options.port);
+  cap_spin_->setValue(form.options.cpu_job_cap);
+  const int idx = session_combo_->findText(QString::fromStdString(form.options.session_kind));
+  session_combo_->setCurrentIndex(idx >= 0 ? idx : 0);
   autostart_check_->setChecked(form.auto_start);
   loading_form_ = false;
   update_host_warning();
@@ -212,7 +221,7 @@ void ServerWidget::update_host_warning() {
   const std::string host = host_edit_->text().trimmed().toStdString();
   std::string pinned;
 #if defined(RP_DASHBOARD_HAS_API_CLIENT) && RP_DASHBOARD_HAS_API_CLIENT
-  if (api_ && qEnvironmentVariableIsSet("ROGUE_PLAY_CONTROL_URL")) pinned = api_->base_url().host;
+  if (api_ && rp::dashboard::ca::control_url_pinned_by_env()) pinned = api_->base_url().host;
 #endif
   const std::string warning = host_warning_text(host, pinned);
   host_warning_->setText(QString::fromStdString(warning));
@@ -233,15 +242,10 @@ void ServerWidget::apply_endpoint_to_api(const ServerLaunchOptions& options) {
 #if defined(RP_DASHBOARD_HAS_API_CLIENT) && RP_DASHBOARD_HAS_API_CLIENT
   // Follow the server we just launched/attached so the shell health pill polls
   // the same endpoint. An explicit env override always wins.
-<<<<<<< CA
-  if (!api_ || qEnvironmentVariableIsSet(rp::dashboard::ca::kControlUrlEnv)) return;
-  api_->set_base_url("http://" + options.host + ":" + std::to_string(options.port));
-=======
-  if (!api_ || qEnvironmentVariableIsSet("ROGUE_PLAY_CONTROL_URL")) return;
+  if (!api_ || rp::dashboard::ca::control_url_pinned_by_env()) return;
   // A wildcard bind (0.0.0.0, ::) is dialled on loopback.
   api_->set_base_url("http://" + url_host(connect_host_for_bind(options.host)) + ":" +
                      std::to_string(options.port));
->>>>>>> RP
 #else
   (void)options;
 #endif
@@ -347,11 +351,7 @@ ServerScreen::ServerScreen(QWidget* parent, std::shared_ptr<ServerControl> contr
 
 rp::dashboard::ScreenDescriptor ServerScreen::descriptor() const {
   return {"server", "Server", "Command & Telemetry",
-<<<<<<< CA
-          "Start, stop and attach the loopback CA control server: health, PID, uptime, live log"};
-=======
           "Start, stop and attach the control server: health, PID, uptime, live log"};
->>>>>>> RP
 }
 
 void ServerScreen::attach(const rp::dashboard::ScreenContext& ctx) {

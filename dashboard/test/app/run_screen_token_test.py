@@ -144,9 +144,10 @@ def run_mode(binary: str, screen: str, with_accounts: bool, player: bool) -> int
     os.environ.pop("ROGUE_PLAY_DASHBOARD_TOKEN", None)
     os.environ.pop("ROGUE_PLAY_CONTROL_URL", None)
 
-    sys.path.insert(0, str(REPO / "control"))
-    from src.server import serve
-    from src.server.accounts import bootstrap_overseer
+    sys.path.insert(0, str(REPO / "dashboard" / "test" / "support"))
+    from control_gate import import_or_skip
+    serve = import_or_skip("src.server", REPO / "control").serve
+    bootstrap_overseer = import_or_skip("src.server.accounts", REPO / "control").bootstrap_overseer
 
     server = serve("127.0.0.1", 0)
     host, port = server.server_address[:2]
@@ -243,6 +244,8 @@ def main() -> int:
     codes = [subprocess.run([sys.executable, __file__, "--bin", binary, "--screen", args.screen,
                              "--mode", mode, *extra], check=False).returncode
              for mode in ("open", "accounts")]
+    if codes and all(code == 77 for code in codes):
+        return 77  # both modes skipped (control/ not importable); ctest shows it as skipped
     return 1 if any(codes) else 0
 
 

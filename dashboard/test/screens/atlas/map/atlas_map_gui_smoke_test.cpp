@@ -19,6 +19,7 @@
 #include <iostream>
 #include <sstream>
 #include "support/isolated_settings.hpp"
+#include "support/host_repo.hpp"
 
 using namespace rp::dashboard::atlas;
 
@@ -46,6 +47,10 @@ QByteArray make_png_bytes(const QColor& col) {
 
 int main(int argc, char** argv) {
   rp::dashboard::test::IsolatedSettings isolated_settings;
+  if (!rp::dashboard::test::host_has_world_map(RP_ATLAS_REPO_ROOT)) {
+    return rp::dashboard::test::skip_without_host_data(RP_ATLAS_REPO_ROOT);
+  }
+
   if (qEnvironmentVariableIsEmpty("QT_QPA_PLATFORM")) {
     qputenv("QT_QPA_PLATFORM", "offscreen");
   }

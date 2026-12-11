@@ -3,7 +3,30 @@
 # at the end. Demos and GUI tests that build a screen link screen_common_qt to isolate
 # LayoutStore (test/support/isolated_settings.hpp).
 
-get_filename_component(atlas_repo_dir "${PROJECT_SOURCE_DIR}/.." ABSOLUTE)
+# The shipped game data the Atlas reads (game/data/world_map) lives in the host Rogue Play
+# repository. Find it: -DRP_ATLAS_REPO_ROOT, $ROGUE_PLAY_HOST_ROOT, then the dashboard's
+# parent directories (1 up when dashboard/ is the repository's, 2 and 3 when this repository
+# is a submodule). Without it the tests that need that data skip (exit 77) with a message.
+set(RP_ATLAS_REPO_ROOT "" CACHE PATH "Rogue Play checkout holding game/data (Atlas tests read the shipped world map)")
+set(atlas_repo_dir "${RP_ATLAS_REPO_ROOT}")
+if(NOT atlas_repo_dir)
+  set(_atlas_candidates)
+  if(DEFINED ENV{ROGUE_PLAY_HOST_ROOT} AND NOT "$ENV{ROGUE_PLAY_HOST_ROOT}" STREQUAL "")
+    list(APPEND _atlas_candidates "$ENV{ROGUE_PLAY_HOST_ROOT}")
+  endif()
+  list(APPEND _atlas_candidates "${PROJECT_SOURCE_DIR}/.." "${PROJECT_SOURCE_DIR}/../.."
+       "${PROJECT_SOURCE_DIR}/../../..")
+  foreach(_c IN LISTS _atlas_candidates)
+    if(EXISTS "${_c}/game/data/world_map/world_map.json")
+      get_filename_component(atlas_repo_dir "${_c}" ABSOLUTE)
+      break()
+    endif()
+  endforeach()
+  if(NOT atlas_repo_dir)
+    get_filename_component(atlas_repo_dir "${PROJECT_SOURCE_DIR}/.." ABSOLUTE)
+    message(STATUS "Atlas: host game/data/world_map not found; its data tests will skip")
+  endif()
+endif()
 set(atlas_repo_define RP_ATLAS_REPO_ROOT="${atlas_repo_dir}")
 
 # ---- scene -------------------------------------------------------------------
@@ -18,12 +41,12 @@ add_screen(atlas_scene DIR scene
   QT_LINK atlas_scene_core Qt6::Widgets)
 
 add_screen_test(NAME atlas_scene_core_tests DIR scene SOURCES atlas_scene_core_test.cpp
-  LINK atlas_scene_core)
+  LINK atlas_scene_core DEFINES ${atlas_repo_define})
 # The world_map sites with the models on disk now (staged override, repo, data dir), through
 # the same resolver the viewport uses. Exits 77 (skipped) when no model folder exists.
 add_screen_test(NAME atlas_scene_live_models_tests DIR scene SOURCES atlas_scene_live_models_test.cpp
   LINK atlas_scene_core
-  DEFINES RP_SCENE_TEST_SOURCE_DIR="${DASHBOARD_TEST_ROOT}/screens/atlas/scene"
+  DEFINES RP_SCENE_TEST_SOURCE_DIR="${DASHBOARD_TEST_ROOT}/screens/atlas/scene" ${atlas_repo_define}
   SKIP_RETURN_CODE 77)
 add_screen_test(NAME atlas_scene_gui_smoke_test DIR scene SOURCES atlas_scene_gui_smoke_test.cpp
   LINK atlas_scene_qt screen_common_qt GUI)
@@ -47,7 +70,7 @@ if(TARGET atlas_map_qt)
 endif()
 
 add_screen_test(NAME atlas_core_tests DIR map SOURCES atlas_core_test.cpp
-  LINK atlas_core DEFINES ${atlas_repo_define})
+  LINK atlas_core DEFINES ${atlas_repo_define} SKIP_RETURN_CODE 77)
 add_screen_test(NAME atlas_change_highlight_core_tests DIR map SOURCES atlas_change_highlight_core_test.cpp
   LINK atlas_core)
 if(BUILD_TESTING)
@@ -63,7 +86,7 @@ if(TARGET atlas_map_qt)
     LINK atlas_map_qt screen_common_qt DEFINES ${atlas_repo_define})
 endif()
 add_screen_test(NAME atlas_map_gui_smoke DIR map SOURCES atlas_map_gui_smoke_test.cpp
-  LINK atlas_map_qt screen_common_qt DEFINES ${atlas_repo_define} GUI)
+  LINK atlas_map_qt screen_common_qt DEFINES ${atlas_repo_define} GUI SKIP_RETURN_CODE 77)
 
 # ---- tiles -------------------------------------------------------------------
 # Multi-scale plate pyramid and the pin-nudge workbench. Core: pyramid math, world_map.json
@@ -75,13 +98,13 @@ add_screen(atlas_tiles DIR tiles
   QT_LINK atlas_tiles_core atlas_map_qt Qt6::Widgets)
 
 add_screen_test(NAME atlas_tiles_core_tests DIR tiles SOURCES atlas_tiles_core_test.cpp
-  LINK atlas_tiles_core DEFINES ${atlas_repo_define})
+  LINK atlas_tiles_core DEFINES ${atlas_repo_define} SKIP_RETURN_CODE 77)
 add_screen_test(NAME atlas_poster_core_tests DIR tiles SOURCES atlas_poster_core_test.cpp
   LINK atlas_tiles_core DEFINES ${atlas_repo_define})
 add_screen_test(NAME atlas_tiles_gui_smoke DIR tiles SOURCES atlas_tiles_gui_smoke_test.cpp
-  LINK atlas_tiles_qt screen_common_qt DEFINES ${atlas_repo_define} GUI)
+  LINK atlas_tiles_qt screen_common_qt DEFINES ${atlas_repo_define} GUI SKIP_RETURN_CODE 77)
 add_screen_test(NAME atlas_poster_gui_smoke DIR tiles SOURCES atlas_poster_gui_smoke_test.cpp
-  LINK atlas_tiles_qt screen_common_qt DEFINES ${atlas_repo_define} GUI)
+  LINK atlas_tiles_qt screen_common_qt DEFINES ${atlas_repo_define} GUI SKIP_RETURN_CODE 77)
 
 # ---- shell -------------------------------------------------------------------
 # Core: /lore/index model + deep-link/source logic. Qt: the AtlasScreen widget that hosts
@@ -212,7 +235,7 @@ add_screen(atlas_buildings DIR buildings
   CORE atlas_building_model.cpp atlas_building_model.hpp atlas_building_mesh.cpp atlas_building_mesh.hpp)
 
 add_screen_test(NAME atlas_building_core_tests DIR buildings SOURCES atlas_building_core_test.cpp
-  LINK atlas_buildings_core atlas_scene_core DEFINES RP_BUILDING_TEST_HAS_SCENE=1)
+  LINK atlas_buildings_core atlas_scene_core DEFINES RP_BUILDING_TEST_HAS_SCENE=1 ${atlas_repo_define})
 if(RP_DASHBOARD_HAS_QT_QUICK3D)
   add_screen(atlas_buildings DIR buildings
     QT atlas_building_viewer.cpp atlas_building_viewer.hpp atlas_buildings.qrc

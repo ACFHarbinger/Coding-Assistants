@@ -104,6 +104,25 @@ class DriftCheckTest(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertIn("adapted but identical", out)
 
+    def test_merged_file_must_differ_and_carry_a_note(self) -> None:
+        upstream = self.root / "UPSTREAM.md"
+        text = upstream.read_text().replace(
+            "`src/core/adapted.cpp` | adapted | Returns 2.",
+            "`src/core/adapted.cpp` | merged | Both trees changed it; returns 2.")
+        upstream.write_text(text)
+        code, out = self.run_check()
+        self.assertEqual(code, 0, out)
+        self.assertIn("1 merged", out)
+        self.write("src/core/adapted.cpp", RP_FILES["src/core/adapted.cpp"])
+        code, out = self.run_check()
+        self.assertEqual(code, 1)
+        self.assertIn("merged but identical", out)
+        self.write("src/core/adapted.cpp", "int adapted() { return 2; }\n")
+        upstream.write_text(text.replace("Both trees changed it; returns 2.", ""))
+        code, out = self.run_check()
+        self.assertEqual(code, 1)
+        self.assertIn("merged without a note", out)
+
     def test_ca_only_file_present_in_rp_fails(self) -> None:
         text = (self.root / "UPSTREAM.md").read_text().replace(
             "`src/core/verbatim.cpp` | verbatim", "`src/core/verbatim.cpp` | ca-only")

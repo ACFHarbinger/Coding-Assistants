@@ -453,10 +453,11 @@ std::string validate_server_launch_options(const ServerLaunchOptions& options) {
   if (options.port < 1 || options.port > 65535) {
     return "Port must be in 1..65535, not " + std::to_string(options.port);
   }
-  if (options.port == ca::kRoguePlayControlPort) {
-    return "Port " + std::to_string(options.port) +
-           " is Rogue Play's control server; CA control uses " +
-           std::to_string(ca::kDefaultControlPort);
+  if (options.cpu_job_cap < 1 || options.cpu_job_cap > 64) {
+    return "CPU job cap must be in 1..64, not " + std::to_string(options.cpu_job_cap);
+  }
+  if (options.session_kind != "loopback" && options.session_kind != "ssh-forwarded") {
+    return "Session kind must be loopback or ssh-forwarded, not " + options.session_kind;
   }
   return {};
 }
@@ -474,18 +475,17 @@ ServerLaunchSpec build_server_launch_spec(const std::filesystem::path& repo_root
       options.host,
       "--port",
       std::to_string(options.port),
-<<<<<<< CA
-=======
       "--cpu-job-cap",
       std::to_string(options.cpu_job_cap),
       "--session-kind",
       server_session_kind_arg(options),
->>>>>>> RP
   };
   spec.working_directory = repo_root / "control";
   spec.pythonpath = ".";
   spec.host = options.host;
   spec.port = options.port;
+  spec.cpu_job_cap = options.cpu_job_cap;
+  spec.session_kind = options.session_kind;
   return spec;
 }
 

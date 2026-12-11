@@ -42,15 +42,6 @@ void test_validate_form() {
   localhost_form.options.host = "localhost";
   check(validate_server_form(localhost_form).empty(), "localhost is loopback");
 
-<<<<<<< CA
-  ServerFormState bad_host;
-  bad_host.options.host = "0.0.0.0";
-  check(!validate_server_form(bad_host).empty(), "0.0.0.0 is rejected (loopback only)");
-
-  ServerFormState lan_host;
-  lan_host.options.host = "192.168.1.20";
-  check(!validate_server_form(lan_host).empty(), "LAN host is rejected (loopback only)");
-=======
   ServerFormState ssh;
   ssh.options.session_kind = "ssh-forwarded";
   check(validate_server_form(ssh).empty(), "ssh-forwarded session kind is allowed");
@@ -67,7 +58,6 @@ void test_validate_form() {
     check(!validate_server_form(bad_host).empty(),
           std::string("malformed host rejected: '") + host + "'");
   }
->>>>>>> RP
 
   ServerFormState bad_port;
   bad_port.options.port = 0;
@@ -75,9 +65,15 @@ void test_validate_form() {
   bad_port.options.port = 70000;
   check(!validate_server_form(bad_port).empty(), "port 70000 rejected");
 
-  ServerFormState rp_port;
-  rp_port.options.port = 8877;
-  check(!validate_server_form(rp_port).empty(), "port 8877 (Rogue Play's control) rejected");
+  ServerFormState bad_cap;
+  bad_cap.options.cpu_job_cap = 0;
+  check(!validate_server_form(bad_cap).empty(), "cpu cap 0 rejected");
+  bad_cap.options.cpu_job_cap = 65;
+  check(!validate_server_form(bad_cap).empty(), "cpu cap 65 rejected");
+
+  ServerFormState bad_kind;
+  bad_kind.options.session_kind = "public";
+  check(!validate_server_form(bad_kind).empty(), "unknown session kind rejected");
 }
 
 void test_form_round_trip(const std::filesystem::path& tmp_root) {
@@ -88,6 +84,8 @@ void test_form_round_trip(const std::filesystem::path& tmp_root) {
   ServerFormState form;
   form.options.host = "localhost";
   form.options.port = 8890;
+  form.options.cpu_job_cap = 4;
+  form.options.session_kind = "ssh-forwarded";
   form.auto_start = true;
   save_server_form(&settings, form);
   check(settings.contains(kKeyHost) && settings.contains(kKeyAutoStart),
@@ -98,6 +96,8 @@ void test_form_round_trip(const std::filesystem::path& tmp_root) {
   const ServerFormState back = load_server_form(&loaded);
   check(back.options.host == "localhost", "host round-trips");
   check(back.options.port == 8890, "port round-trips");
+  check(back.options.cpu_job_cap == 4, "cpu cap round-trips");
+  check(back.options.session_kind == "ssh-forwarded", "session kind round-trips");
   check(back.auto_start, "auto-start round-trips");
 }
 
@@ -108,6 +108,7 @@ void test_load_defaults_and_garbage(const std::filesystem::path& tmp_root) {
   rp::dashboard::SettingsStore fresh(file);
   const ServerFormState defaults = load_server_form(&fresh);
   check(defaults.options.host == "127.0.0.1" && defaults.options.port == 8878 &&
+            defaults.options.cpu_job_cap == 2 && defaults.options.session_kind == "loopback" &&
             !defaults.auto_start,
         "missing file yields lane defaults (auto-start off)");
 
@@ -123,12 +124,16 @@ void test_load_defaults_and_garbage(const std::filesystem::path& tmp_root) {
             !cleaned.auto_start,
         "invalid persisted form falls back to defaults");
 
-<<<<<<< CA
-  // A form saved by Rogue Play's dashboard (port 8877) never carries over.
-  rp::dashboard::SettingsStore rp_form(tmp_root / "server_form_rp.json");
-  rp_form.set_int(kKeyPort, 8877);
-  check(load_server_form(&rp_form).options.port == 8878, "persisted port 8877 falls back to 8878");
-=======
+  // Port 8877 (Rogue Play's former default) is only a setting now: a persisted 8877 survives.
+  const auto legacy_file = tmp_root / "server_form_legacy_port.json";
+  rp::dashboard::SettingsStore legacy(legacy_file);
+  legacy.set_int(kKeyPort, 8877);
+  legacy.save();
+  rp::dashboard::SettingsStore legacy_reloaded(legacy_file);
+  legacy_reloaded.load();
+  check(load_server_form(&legacy_reloaded).options.port == 8877,
+        "a persisted port 8877 is a valid setting and survives a reload");
+
   // A persisted non-loopback host the overseer chose survives a reload.
   const auto open_file = tmp_root / "server_form_open.json";
   rp::dashboard::SettingsStore open(open_file);
@@ -155,7 +160,6 @@ void test_host_warning_text() {
         "pinned control URL warning points at the server's allowed_hosts");
   check(host_warning_text("0.0.0.0", "").find("allowed_hosts") != std::string::npos,
         "open form host warning points at allowed_hosts");
->>>>>>> RP
 }
 
 void test_state_labels() {

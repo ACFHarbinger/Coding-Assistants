@@ -28,12 +28,13 @@ def _repo_root() -> Path:
 
 
 def _load_sandbox_module():
-    ctrl = str(_repo_root() / "control")
-    if ctrl not in sys.path:
-        sys.path.insert(0, ctrl)
-    from src.dashboard import sandbox as sb  # type: ignore[import-not-found]
+    root = _repo_root()
+    sys.path.insert(0, str(root / "dashboard" / "test" / "support"))
+    from control_gate import import_or_skip
 
-    return sb
+    # control/ imports the repository's `common` package, so the repo root is on the path too.
+    import_or_skip("src.server", root / "control")  # the server the test starts must import too
+    return import_or_skip("src.dashboard.sandbox", root / "control")
 
 
 def _assert(cond: bool, msg: str) -> None:
@@ -195,7 +196,7 @@ def main(argv: list[str] | None = None) -> int:
     srv_env = dict(os.environ)
     ctrl_pp = str(repo / "control")
     existing_pp = srv_env.get("PYTHONPATH", "")
-    srv_env["PYTHONPATH"] = f"{ctrl_pp}:{existing_pp}" if existing_pp else ctrl_pp
+    srv_env["PYTHONPATH"] = f"{ctrl_pp}:{repo}:{existing_pp}" if existing_pp else f"{ctrl_pp}:{repo}"
     srv_env["ROGUE_PLAY_DATA"] = str(sandbox_root)
     srv_env["ROGUE_PLAY_PACKS"] = str(packs_dir)
     srv_env["ROGUE_PLAY_PIPELINE_PYTHON"] = sb.detect_pipeline_python()

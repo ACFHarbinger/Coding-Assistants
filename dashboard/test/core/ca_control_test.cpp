@@ -84,7 +84,7 @@ int main() {
   check(ca::http_body_if_complete(head + "\r\n{}", true) == std::optional<std::string>("{}"),
         "unframed body complete at EOF");
 
-  // Control URL: CA_CONTROL_URL never points the dashboard at Rogue Play's port 8877.
+  // Control URL: CA_CONTROL_URL wins when valid, on any port (8877 only through a setting).
   const std::string form_url = "http://127.0.0.1:8878";
   std::string warning;
   check(ca::choose_control_url("", form_url, &warning) == form_url && warning.empty(),
@@ -92,21 +92,23 @@ int main() {
   check(ca::choose_control_url("http://127.0.0.1:9100", form_url, &warning) ==
                 "http://127.0.0.1:9100" && warning.empty(),
         "loopback CA_CONTROL_URL used");
-  check(ca::choose_control_url("http://127.0.0.1:8877", form_url, &warning) == form_url &&
-            warning.find("8877") != std::string::npos,
-        "CA_CONTROL_URL on 8877 ignored");
-  warning.clear();
-  check(ca::choose_control_url("http://localhost:8877", form_url, &warning) == form_url &&
+  check(ca::choose_control_url("http://127.0.0.1:8877", form_url, &warning) ==
+                "http://127.0.0.1:8877" && warning.empty(),
+        "CA_CONTROL_URL on 8877 is a setting like any other");
+  check(ca::choose_control_url("http://example.com:9100", form_url, &warning) ==
+                "http://example.com:9100" && warning.empty(),
+        "non-loopback CA_CONTROL_URL used (the Server screen warns)");
+  check(ca::choose_control_url("ftp://127.0.0.1:9100", form_url, &warning) == form_url &&
             !warning.empty(),
-        "CA_CONTROL_URL localhost:8877 ignored");
-  warning.clear();
-  check(ca::choose_control_url("http://example.com:9100", form_url, &warning) == form_url &&
+        "invalid CA_CONTROL_URL ignored with a warning");
+  check(ca::choose_control_url("http://127.0.0.1:9100/api", form_url, &warning) == form_url &&
             !warning.empty(),
-        "non-loopback CA_CONTROL_URL ignored");
+        "CA_CONTROL_URL with a path ignored");
+  // Only the screenshot and live-test programs refuse the former Rogue Play port.
   check(!ca::control_port_refusal(8877).empty() && ca::control_port_refusal(8878).empty(),
-        "port refusal");
+        "screenshot programs refuse port 8877");
 
-  // Accounts: CA control's store and token variable, never Rogue Play's.
+  // Accounts: the control server's store and token variable.
   check(std::string(ca::kAccountsDir) == "control" &&
             std::string(ca::kAccountsFile) == "accounts.json",
         "accounts store is <root>/control/accounts.json");

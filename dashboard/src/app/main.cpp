@@ -73,10 +73,11 @@ int main(int argc, char* argv[]) {
   app.setWindowIcon(rp::dashboard::MainWindow::make_app_icon());
 
   QCommandLineParser parser;
-  parser.setApplicationDescription("Coding-Assistants Native Dashboard (Qt 6)");
+  parser.setApplicationDescription("Native Dashboard: Rogue Play art screens and Coding-Assistants Agents screens (Qt 6 + libmpv)");
   parser.addHelpOption();
-  QCommandLineOption no_autostart("no-autostart", "Do not spawn the local CA control server.");
-  QCommandLineOption screen_opt("screen", "Initial screen id or URI (e.g. ca-home).", "uri");
+  QCommandLineOption no_autostart("no-autostart", "Do not spawn the local Python control server.");
+  QCommandLineOption screen_opt("screen", "Initial screen id or URI (e.g. extract, ca-home).", "uri");
+  QCommandLineOption video_opt("video", "Open a local video directly in the Extract screen.", "path");
   QCommandLineOption new_instance("new-instance",
                                   "Start a separate window instead of focusing an existing one.");
   QCommandLineOption measure_startup("measure-startup",
@@ -92,22 +93,28 @@ int main(int argc, char* argv[]) {
                                           "ms", "1500");
   parser.addOption(no_autostart);
   parser.addOption(screen_opt);
+  parser.addOption(video_opt);
   parser.addOption(new_instance);
   parser.addOption(measure_startup);
   parser.addOption(reset_layout);
   parser.addOption(smoke_exit);
   parser.addOption(screenshot_opt);
   parser.addOption(screenshot_delay_opt);
+  parser.addPositionalArgument("video", "Optional local video path to open in Extract.", "[video]");
   parser.process(app);
 
+  QString requested_video = parser.value(video_opt);
+  if (requested_video.isEmpty() && !parser.positionalArguments().isEmpty()) {
+    requested_video = parser.positionalArguments().first();
+  }
   const QString requested_screen = parser.value(screen_opt);
   const QString screenshot_path = parser.value(screenshot_opt);
   // A one-shot run (smoke or screenshot) never talks to another window or starts a server.
   const bool one_shot = parser.isSet(smoke_exit) || !screenshot_path.isEmpty();
 
-  // CA data root (CA_HOME, else $ROGUE_PLAY_DATA/ca), as CA control resolves it. The
-  // dashboard keeps its settings, layout and PID file under <root>/dashboard/, apart
-  // from Rogue Play's.
+  // The dashboard's own root (CA_HOME, else $ROGUE_PLAY_DATA/ca), as the control server
+  // resolves it: settings, layout, PID file and the accounts store live under it. The art
+  // screens get $ROGUE_PLAY_DATA as their context root (see set_screen_data_root below).
   const std::filesystem::path data_root = rp::dashboard::ca::resolve_data_root();
   const std::filesystem::path exe_path =
       (argc > 0 && argv[0] != nullptr) ? std::filesystem::path(argv[0]) : std::filesystem::path{};
@@ -115,11 +122,12 @@ int main(int argc, char* argv[]) {
       rp::dashboard::resolve_repo_root(std::filesystem::current_path(), exe_path);
 
   // Single-instance handoff: unless a one-shot run or `--new-instance`, focus the
-  // already-running CA dashboard for this data root and forward `--screen`.
+  // already-running dashboard for this data root and forward `--video` / `--screen`.
   rp::dashboard::SingleInstanceGuard instance_guard(data_root);
   const bool use_single_instance = !one_shot && !parser.isSet(new_instance);
   if (use_single_instance) {
     rp::dashboard::SingleInstancePayload payload;
+    payload.video_path = requested_video;
     payload.screen_uri = requested_screen;
     if (instance_guard.try_send_to_existing(payload)) {
       return 0;
@@ -134,7 +142,7 @@ int main(int argc, char* argv[]) {
       rp::dashboard::common::LayoutStore::backing_file_for_data_root(data_root.string()));
   if (parser.isSet(reset_layout)) {
     rp::dashboard::common::LayoutStore::clear_all();
-    settings.set_string("ui.last_screen", rp::dashboard::ca::kHomeScreenId);
+    settings.set_string("ui.last_screen", "overview");
     settings.set_bool("window.has_pos", false);
     settings.set_bool("window.maximized", false);
     settings.set_int("window.width", 1360);
@@ -143,38 +151,31 @@ int main(int argc, char* argv[]) {
   }
 
   rp::dashboard::ApiClient api(data_root);
-<<<<<<< CA
   // The Server screen (lane 29) persists its launch form under server.*; aim the API
-  // client at the saved loopback endpoint (default 8878) unless the operator pinned
-  // one via CA_CONTROL_URL. Always set it: the client's own default is Rogue Play's
-  // (ROGUE_PLAY_CONTROL_URL or 127.0.0.1:8877), which this dashboard must not poll.
+  // client at the saved endpoint (a wildcard bind is dialled on loopback; default port
+  // 8878) unless the operator pinned one via CA_CONTROL_URL (or Rogue Play's older
+  // ROGUE_PLAY_CONTROL_URL). Always set it, so the client never falls back on its own
+  // environment lookup. One control server serves both screen groups.
   const rp::dashboard::server::ServerFormState server_form =
       rp::dashboard::server::load_server_form(&settings);
   const std::string form_url =
-      "http://" + server_form.options.host + ":" + std::to_string(server_form.options.port);
-  // CA_CONTROL_URL wins unless it is invalid or on Rogue Play's port 8877.
+      "http://" +
+      rp::dashboard::url_host(rp::dashboard::connect_host_for_bind(server_form.options.host)) +
+      ":" + std::to_string(server_form.options.port);
+  std::string pinned = qgetenv(rp::dashboard::ca::kControlUrlEnv).toStdString();
+  if (pinned.empty()) pinned = qgetenv("ROGUE_PLAY_CONTROL_URL").toStdString();
   std::string url_warning;
-  const std::string control_url = rp::dashboard::ca::choose_control_url(
-      qgetenv(rp::dashboard::ca::kControlUrlEnv).toStdString(), form_url, &url_warning);
+  const std::string control_url =
+      rp::dashboard::ca::choose_control_url(pinned, form_url, &url_warning);
   if (!url_warning.empty()) std::cerr << url_warning << "\n";
   api.set_base_url(control_url);
-=======
-  // The Server screen (lane 29) persists its launch form under server.*; aim
-  // the API client at the saved endpoint (a wildcard bind is dialled on
-  // loopback) unless the operator pinned one via ROGUE_PLAY_CONTROL_URL.
-  const rp::dashboard::server::ServerFormState server_form =
-      rp::dashboard::server::load_server_form(&settings);
-  if (!qEnvironmentVariableIsSet("ROGUE_PLAY_CONTROL_URL")) {
-    api.set_base_url(
-        "http://" +
-        rp::dashboard::url_host(rp::dashboard::connect_host_for_bind(server_form.options.host)) +
-        ":" + std::to_string(server_form.options.port));
-  }
->>>>>>> RP
   const auto& url = api.base_url();
 
   std::optional<rp::dashboard::NavigationRequest> initial_nav;
-  if (!requested_screen.isEmpty()) {
+  if (!requested_video.isEmpty()) {
+    initial_nav = rp::dashboard::NavigationRequest{
+        "extract", {{"video", requested_video.toStdString()}}};
+  } else if (!requested_screen.isEmpty()) {
     initial_nav = rp::dashboard::parse_navigation_uri(requested_screen.toStdString());
   }
 
@@ -182,6 +183,9 @@ int main(int argc, char* argv[]) {
   launcher.set_options(server_form.options);
   rp::dashboard::MainWindow window(&api, &settings, &launcher, data_root.string(), repo_root.string(),
                               initial_nav);
+  // The art screens read $ROGUE_PLAY_DATA through their context; the dashboard's own files
+  // (settings, layout, PID, accounts) stay under the CA root above.
+  window.set_screen_data_root(rp::dashboard::resolve_data_root().string());
 
   if (use_single_instance) {
     QObject::connect(&instance_guard, &rp::dashboard::SingleInstanceGuard::activation_requested,

@@ -8,6 +8,7 @@
 #include <iostream>
 #include <sstream>
 #include <string>
+#include "support/host_repo.hpp"
 
 using namespace rp::dashboard::atlas;
 
@@ -641,6 +642,10 @@ void test_building_layer_parse_zoom_fade_and_hittest() {
 }  // namespace
 
 int main() {
+  if (!rp::dashboard::test::host_has_world_map(RP_ATLAS_REPO_ROOT)) {
+    return rp::dashboard::test::skip_without_host_data(RP_ATLAS_REPO_ROOT);
+  }
+
   const std::filesystem::path repo_root(RP_ATLAS_REPO_ROOT);
   test_sha256_vectors();
   test_plate_hash_guard_real_and_tampered(repo_root);

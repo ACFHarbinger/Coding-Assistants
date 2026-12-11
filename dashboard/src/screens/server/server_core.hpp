@@ -1,7 +1,7 @@
 #pragma once
 
 // Qt-free core of the dashboard "Server" screen (TASKS lane 29): the persisted
-// launch form (host/port/auto-start; CA control takes no other options), uptime
+// launch form (host/port/cpu-job-cap/session-kind/auto-start), uptime
 // formatting, status snapshot model, and the ServerControl interface the app
 // shell implements over ServerLauncher. Kept Qt-free so the core tests and the
 // core-only build exercise everything except the widgets.
@@ -18,6 +18,8 @@ namespace rp::dashboard::server {
 // Settings keys in <data_root>/dashboard/native_settings.json.
 inline constexpr const char* kKeyHost = "server.host";
 inline constexpr const char* kKeyPort = "server.port";
+inline constexpr const char* kKeyCpuJobCap = "server.cpu_job_cap";
+inline constexpr const char* kKeySessionKind = "server.session_kind";
 inline constexpr const char* kKeyAutoStart = "server.auto_start";
 
 struct ServerFormState {
@@ -29,18 +31,13 @@ struct ServerFormState {
 ServerFormState load_server_form(const rp::dashboard::SettingsStore* settings);
 void save_server_form(rp::dashboard::SettingsStore* settings, const ServerFormState& form);
 
-<<<<<<< CA
-// Empty string when valid, else the human-readable reason (loopback-only host,
-// port range, Rogue Play's port 8877).
-=======
 // Empty string when valid, else the human-readable reason (host syntax, port
 // range, cpu cap range, session kind). Any valid host passes; a non-loopback
 // one only earns a warning (non_loopback_warning in core/server_config).
->>>>>>> RP
 std::string validate_server_form(const ServerFormState& form);
 
 // Text of the Server screen's host warning, empty when none is due. The form
-// host wins; otherwise a ROGUE_PLAY_CONTROL_URL pinned to a non-loopback host
+// host wins; otherwise a CA_CONTROL_URL (or ROGUE_PLAY_CONTROL_URL) pinned to a non-loopback host
 // (`pinned_api_host`, empty when not pinned) also warns, because the dashboard
 // then sends its bearer token there over plain HTTP.
 std::string host_warning_text(const std::string& form_host, const std::string& pinned_api_host);

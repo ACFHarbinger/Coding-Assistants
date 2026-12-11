@@ -29,6 +29,7 @@
 #include "support/isolated_settings.hpp"
 #include "screens/atlas/map/atlas_map_widget.hpp"
 #include "screens/atlas/tiles/atlas_tiles_widget.hpp"
+#include "support/host_repo.hpp"
 
 namespace {
 
@@ -215,6 +216,10 @@ int run_real_window_demo(int argc, char** argv, const std::filesystem::path& liv
 
 int main(int argc, char** argv) {
   rp::dashboard::test::IsolatedSettings isolated_settings;
+  if (!rp::dashboard::test::host_has_world_map(RP_ATLAS_REPO_ROOT)) {
+    return rp::dashboard::test::skip_without_host_data(RP_ATLAS_REPO_ROOT);
+  }
+
   for (int i = 1; i + 3 < argc; ++i) {
     if (std::string(argv[i]) == "--real-window-demo") {
       return run_real_window_demo(argc, argv, argv[i + 1], argv[i + 2],

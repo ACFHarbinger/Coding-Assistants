@@ -4,7 +4,9 @@
 UPSTREAM.md lists every file under dashboard/ with one class:
 
 - ``verbatim``: byte-identical to ``git -C $RP_REPO show <pin>:dashboard/<path>``;
-- ``adapted``: an RP file changed here, so it must exist at the pin and differ from it;
+- ``adapted``: an RP file changed here (only here), so it must exist at the pin and differ from it;
+- ``merged``: an RP file both trees changed and that was merged by hand, so it must exist at the
+  pin and differ from it, like ``adapted``; the note says what each side contributed;
 - ``ca-only``: new here, so it must not exist at the pin.
 
 Without the RP repo or the pinned commit, the comparisons are skipped (exit 0) and only
@@ -25,11 +27,11 @@ import sys
 from pathlib import Path
 
 DEFAULT_RP_REPO = "/home/pkhunter/Repositories/Repo/Project-Rogue-Play"
-CLASSES = ("verbatim", "adapted", "ca-only")
+CLASSES = ("verbatim", "adapted", "merged", "ca-only")
 CHECKED_DIRS = ("src", "test", "cmake", "tools")
 SKIP_DIRS = {"__pycache__"}
 PIN_RE = re.compile(r"^Pinned RP commit: `([0-9a-f]{40})`", re.MULTILINE)
-ROW_RE = re.compile(r"^\|\s*`([^`]+)`\s*\|\s*(verbatim|adapted|ca-only)\s*\|(.*)\|\s*$")
+ROW_RE = re.compile(r"^\|\s*`([^`]+)`\s*\|\s*(verbatim|adapted|merged|ca-only)\s*\|(.*)\|\s*$")
 
 
 def parse_upstream(text: str) -> tuple[str | None, dict[str, tuple[str, str]], list[str]]:
@@ -44,8 +46,8 @@ def parse_upstream(text: str) -> tuple[str | None, dict[str, tuple[str, str]], l
         path, cls, note = row.group(1), row.group(2), row.group(3).strip()
         if path in rows:
             errors.append(f"{path}: listed twice")
-        if cls == "adapted" and not note:
-            errors.append(f"{path}: adapted without a note saying what and why")
+        if cls in ("adapted", "merged") and not note:
+            errors.append(f"{path}: {cls} without a note saying what and why")
         rows[path] = (cls, note)
     return (match.group(1) if match else None), rows, errors
 
@@ -115,11 +117,11 @@ def check(root: Path, rp_repo: Path) -> int:
                     errors.append(f"{path}: verbatim but absent from RP at the pin")
                 elif (root / path).read_bytes() != upstream_bytes:
                     errors.append(f"{path}: verbatim but differs from RP at the pin (drift)")
-            elif cls == "adapted":
+            elif cls in ("adapted", "merged"):
                 if upstream_bytes is None:
-                    errors.append(f"{path}: adapted but absent from RP at the pin (ca-only?)")
+                    errors.append(f"{path}: {cls} but absent from RP at the pin (ca-only?)")
                 elif (root / path).read_bytes() == upstream_bytes:
-                    errors.append(f"{path}: adapted but identical to RP at the pin (verbatim?)")
+                    errors.append(f"{path}: {cls} but identical to RP at the pin (verbatim?)")
             elif upstream_bytes is not None:
                 errors.append(f"{path}: ca-only but RP has it at the pin (adapted or verbatim?)")
 
@@ -127,7 +129,8 @@ def check(root: Path, rp_repo: Path) -> int:
         print(f"FAIL: {error}")
     summary = (
         f"{len(rows)} files listed ({counts['verbatim']} verbatim, {counts['adapted']} adapted, "
-        f"{counts['ca-only']} ca-only); {compared} compared with RP at {pin or '?'}"
+        f"{counts['merged']} merged, {counts['ca-only']} ca-only); "
+        f"{compared} compared with RP at {pin or '?'}"
     )
     print(summary)
     if skipped:

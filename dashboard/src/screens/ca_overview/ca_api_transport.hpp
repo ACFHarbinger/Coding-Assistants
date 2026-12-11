@@ -2,7 +2,7 @@
 
 // The Qt side of the CA screens' seam (ca_common.hpp): sends through the dashboard's shared
 // ApiClient. With no client attached it sends nothing and answers "no API client", so a
-// screen never falls back to the default control URL (port 8877 is Rogue Play's).
+// screen never falls back to the default control URL (the default port is 8878).
 // Header-only; needs the `dashboard_api` library.
 
 #include <QObject>

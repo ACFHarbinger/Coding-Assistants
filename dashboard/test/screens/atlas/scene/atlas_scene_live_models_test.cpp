@@ -24,6 +24,7 @@
 #include "screens/atlas/scene/scene_models.hpp"
 #include "screens/atlas/scene/scene_nav_model.hpp"
 #include "screens/atlas/scene/scene_placement.hpp"
+#include "support/host_repo.hpp"
 
 using namespace rp::dashboard::atlas_scene;
 namespace ab = rp::dashboard::atlas_buildings;
@@ -47,10 +48,8 @@ bool dir_exists(const fs::path& p) {
   return !p.empty() && fs::is_directory(p, ec);
 }
 
-// <repo>/dashboard/test/screens/atlas/scene -> <repo>
-fs::path repo_root() {
-  return fs::weakly_canonical(fs::path(RP_SCENE_TEST_SOURCE_DIR) / ".." / ".." / ".." / ".." / "..");
-}
+// The host Rogue Play checkout (game/data lives there): CMake finds it.
+fs::path repo_root() { return fs::weakly_canonical(fs::path(RP_ATLAS_REPO_ROOT)); }
 
 // A worktree's `.git` file names <main>/.git/worktrees/<name>; temp/ lives in <main>.
 fs::path main_checkout(const fs::path& repo) {
@@ -208,6 +207,7 @@ void run_config(const std::string& name, const std::vector<BuildingSite>& loaded
 
 int main() {
   const fs::path repo = repo_root();
+  if (!rp::dashboard::test::host_has_world_map(repo)) return rp::dashboard::test::skip_without_host_data(repo);
   const fs::path wm = repo / "game" / "data" / "world_map" / "world_map.json";
   std::vector<BuildingSite> sites;
   if (!load_world_map_sites(wm, "", sites) || sites.empty()) {

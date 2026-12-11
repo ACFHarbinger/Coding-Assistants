@@ -35,8 +35,10 @@ def main() -> int:
                      ("ROGUE_PLAY_PLAYTESTS_DIR", "pt"), ("ROGUE_PLAY_TELEMETRY_DIR", "tele")):
         os.environ[key] = str(tmp / sub)
     (tmp / "tele").mkdir()
-    from src.server import serve
-    from src.server.accounts import bootstrap_overseer
+    sys.path.insert(0, str(ROOT / "dashboard" / "test" / "support"))
+    from control_gate import import_or_skip
+    serve = import_or_skip("src.server", ROOT / "control").serve
+    bootstrap_overseer = import_or_skip("src.server.accounts", ROOT / "control").bootstrap_overseer
 
     token = bootstrap_overseer("boss")
     server = serve("127.0.0.1", 0)

@@ -133,7 +133,9 @@ bool ServerLauncher::start_with_options(const ServerLaunchOptions& options) {
     emit server_error(QString::fromStdString(err));
     return false;
   }
-  const bool same = options.host == options_.host && options.port == options_.port;
+  const bool same = options.host == options_.host && options.port == options_.port &&
+                    options.cpu_job_cap == options_.cpu_job_cap &&
+                    options.session_kind == options_.session_kind;
   options_ = options;
   if (ownership_.started_by_us() && process_.state() != QProcess::NotRunning) {
     if (same) {
