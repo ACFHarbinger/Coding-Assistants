@@ -8,7 +8,6 @@ wakes and matching audit rows in timestamp order. Timestamps compare as strings,
 from __future__ import annotations
 
 import json
-import re
 from datetime import datetime, timezone
 from pathlib import PurePosixPath
 
@@ -39,8 +38,26 @@ def rust_lines(text: str) -> list[str]:
     return [p[:-1] if p.endswith("\r") else p for p in parts[:-1]] + parts[-1:]
 
 
+# char::is_whitespace (Unicode White_Space). Python's str.split() also splits on \x1c-\x1f.
+_RUST_WHITESPACE = frozenset(
+    "\t\n\x0b\x0c\r \x85\xa0\u1680\u2028\u2029\u202f\u205f\u3000"
+    + "".join(chr(c) for c in range(0x2000, 0x200B))
+)
+
+
 def _split_whitespace(text: str) -> list[str]:
-    return [part for part in re.split(r"[\s\x85\xa0  -     　]+", text) if part]
+    """``str::split_whitespace``."""
+    parts, current = [], []
+    for ch in text:
+        if ch in _RUST_WHITESPACE:
+            if current:
+                parts.append("".join(current))
+                current = []
+        else:
+            current.append(ch)
+    if current:
+        parts.append("".join(current))
+    return parts
 
 
 def parse_process_meta(process_json: str) -> dict:

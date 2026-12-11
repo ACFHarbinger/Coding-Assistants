@@ -360,8 +360,15 @@ class _Window:
 def _preflight_stage_inputs(hub: Hub, task: dict, idxs: list[int], note: str | None) -> list[str]:
     bodies = []
     for si in idxs:
-        body = _prepare_handoff(task["steps"][si], note)
+        step = task["steps"][si]
+        body = _prepare_handoff(step, note)
         enforce_input_guardrails(hub, task["workspace_path"])
+        if sub_task_ref(step) is None:
+            # Refuse what dispatch cannot send before a parallel stage stamps its watermark.
+            if step.get("handoff_metadata") is not None:
+                raise not_ported("handoff_metadata")
+            if trim(step.get("peer") or ""):
+                raise not_ported("remote peer dispatch")
         bodies.append(body)
     return bodies
 

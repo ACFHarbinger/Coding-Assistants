@@ -91,6 +91,11 @@ def first_str(value: object, *keys: str) -> str | None:
     return None
 
 
+def _or(value: str | None, default: str) -> str:
+    """``unwrap_or``: only a missing value takes the default; an empty string stays."""
+    return default if value is None else value
+
+
 def string_field(value: object, key: str) -> str | None:
     text = as_str(get(value, key))
     return (trim(text) or None) if text is not None else None
@@ -236,7 +241,7 @@ def probe_quota_vs_cost(hub: Hub) -> list[dict]:
         value = loads(raw)
         if value is _FAIL:
             continue
-        provider = as_str(get(value, "provider")) or "unknown"
+        provider = _or(as_str(get(value, "provider")), "unknown")
         balance = as_f64(get(value, "balance"))
         if balance is not None:
             snapshots.setdefault(provider, []).append((observed_at, balance, event_id))
@@ -247,7 +252,7 @@ def probe_quota_vs_cost(hub: Hub) -> list[dict]:
         value = loads(raw)
         if value is _FAIL:
             continue
-        provider = as_str(get(value, "provider")) or "unknown"
+        provider = _or(as_str(get(value, "provider")), "unknown")
         cost = as_f64(get(value, "cost"))
         if cost is not None and math.isfinite(cost) and cost >= 0.0:
             usage.append((provider, cost, observed_at, event_id))
@@ -510,7 +515,7 @@ def reviewer_signature(hub: Hub) -> list[dict]:
         value = loads(raw)
         if value is _FAIL:
             continue
-        reviewer = first_str(value, "reviewer", "agent") or "unattributed"
+        reviewer = _or(first_str(value, "reviewer", "agent"), "unattributed")
         recorded[reviewer] += 1
         finding_owner[event_id] = reviewer
         task = as_str(get(value, "task_id"))
@@ -798,7 +803,7 @@ def get_scorecard(hub: Hub, caller: str | None, visibility: str) -> dict:
             meta = None
         actor = first_str(meta, "actor_agent", "agent", "actor")
         if operation == "provider.usage":
-            provider = as_str(get(meta, "provider")) or "unknown"
+            provider = _or(as_str(get(meta, "provider")), "unknown")
             provider_usage[(provider, as_str(get(meta, "via_gateway")))].observe(meta)
             agent_usage[actor if actor is not None else "unattributed"].observe(meta)
         if is_security_class_op(operation) and is_open_security_event(status, operation):

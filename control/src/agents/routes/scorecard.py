@@ -8,7 +8,8 @@
 Rust treated a missing, blank or ``human`` caller as the owner, so any caller could claim the
 owner view. Here the owner view needs the overseer, and the agent view refuses an owner-like
 caller id. What an agent sees follows ``orchestration.scorecard_visibility`` in
-``settings.toml``. The owner view may write ``scorecard.disagreement`` audit rows.
+``settings.toml``. Both views may write ``scorecard.disagreement`` audit rows (the agent view
+too, unless visibility is ``owner_only``), as Rust's read did.
 """
 
 from __future__ import annotations
