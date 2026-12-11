@@ -81,7 +81,7 @@ void TerminalView::attach(PtyHub* hub, const std::string& session_id) {
   connect(hub_, &PtyHub::exited, this, [this](const QString& id, const QString& detail) {
     if (id.toStdString() == session_id_) emit exited(detail);
   });
-  apply_size();
+  apply_size(true);  // the new PTY started at the launch's size, not necessarily the view's
   update();
 }
 
@@ -89,12 +89,12 @@ void TerminalView::send(const std::string& bytes) {
   if (hub_ && !session_id_.empty()) (void)hub_->write(session_id_, bytes);
 }
 
-void TerminalView::apply_size() {
+void TerminalView::apply_size(bool force) {
   if (!screen_) return;
   const QSize cell = cell_size();
   const int rows = std::max(2, (height() - 4) / cell.height());
   const int cols = std::max(10, (width() - 4) / cell.width());
-  if (rows == screen_->rows() && cols == screen_->cols()) return;
+  if (!force && rows == screen_->rows() && cols == screen_->cols()) return;
   screen_->resize(rows, cols);
   if (hub_ && !session_id_.empty()) (void)hub_->resize(session_id_, rows, cols);
 }

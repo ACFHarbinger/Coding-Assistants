@@ -36,8 +36,10 @@ class TerminalPane : public QWidget {
 
   const std::string& leaf_id() const { return leaf_id_; }
   // Shows the leaf's state: a live session, a llama.cpp server, or a Connect prompt.
-  void show_state(const NodePtr& leaf, const std::string& session_id, PtyHub* hub, bool busy,
-                  bool maximized);
+  // `spawn_serial` (TerminalGridModel::spawn_serial) tells a restart into the same session id
+  // apart from the session already shown, so the view re-attaches and re-sizes the new PTY.
+  void show_state(const NodePtr& leaf, const std::string& session_id, unsigned spawn_serial, PtyHub* hub,
+                  bool busy, bool maximized);
   TerminalView* view() const { return view_; }
   QLabel* title_label() const { return title_; }
   QLabel* body_label() const { return body_; }
@@ -56,6 +58,7 @@ class TerminalPane : public QWidget {
  private:
   std::string leaf_id_;
   std::string attached_;
+  unsigned attached_serial_ = 0;
   QWidget* title_bar_ = nullptr;
   QLabel* title_ = nullptr;
   QLabel* state_ = nullptr;

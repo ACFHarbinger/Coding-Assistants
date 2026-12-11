@@ -70,8 +70,8 @@ TerminalPane::TerminalPane(const NodePtr& leaf, QWidget* parent) : QWidget(paren
   connect(close_btn_, &QPushButton::clicked, this, &TerminalPane::close_clicked);
 }
 
-void TerminalPane::show_state(const NodePtr& leaf, const std::string& session_id, PtyHub* hub, bool busy,
-                              bool maximized) {
+void TerminalPane::show_state(const NodePtr& leaf, const std::string& session_id, unsigned spawn_serial,
+                              PtyHub* hub, bool busy, bool maximized) {
   const std::string name = display_name(leaf->harness);
   QString title = q(name);
   if (leaf->cwd && !leaf->cwd->empty()) title += QStringLiteral(" · ") + q(base_name(*leaf->cwd));
@@ -106,8 +106,9 @@ void TerminalPane::show_state(const NodePtr& leaf, const std::string& session_id
         emit session_exited(detail);
       });
     }
-    if (attached_ != session_id) {
+    if (attached_ != session_id || attached_serial_ != spawn_serial) {
       attached_ = session_id;
+      attached_serial_ = spawn_serial;
       exit_detail_.clear();
       view_->attach(hub, session_id);
       const SessionStatus status = hub->status(session_id);
@@ -124,6 +125,7 @@ void TerminalPane::show_state(const NodePtr& leaf, const std::string& session_id
 
   if (view_) view_->hide();
   attached_.clear();
+  attached_serial_ = 0;
   body_->show();
   connect_btn_->show();
   connect_btn_->setText(QStringLiteral("Connect"));
@@ -241,7 +243,8 @@ void GridCanvas::sync() {
       }
     }
     if (auto* pane = terminal_pane(id)) {
-      pane->show_state(leaf, model_->session_for(id), hub_, model_->busy() == id, maximized);
+      pane->show_state(leaf, model_->session_for(id), model_->spawn_serial(id), hub_, model_->busy() == id,
+                       maximized);
     } else if (auto* bpane = browser_pane(id)) {
       bpane->set_maximized(maximized);
     }

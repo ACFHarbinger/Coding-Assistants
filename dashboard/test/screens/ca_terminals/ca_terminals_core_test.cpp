@@ -4,7 +4,8 @@
 //   - the libvterm screen;
 //   - the grid model against a fake CA control (layout save/load/list/delete/export/import,
 //     embedded relaunch into a real /bin/sh PTY, llama.cpp 404);
-//   - presence registration against a fake that keeps control's one row per (harness, workspace).
+//   - presence through the PresenceRegistrar seam (the default registers nothing), and the
+//     spawn serial a restart into the same leaf bumps.
 
 #include <poll.h>
 #include <unistd.h>
@@ -12,7 +13,6 @@
 #include <algorithm>
 #include <chrono>
 #include <cmath>
-#include <deque>
 #include <filesystem>
 #include <map>
 #include <functional>
@@ -436,7 +436,6 @@ void model_tests(const std::filesystem::path& tmp) {
                   R"(","rows":24,"cols":80})",
               ""};
     }
-    if (s.path == "/ca/harness/sessions/managed") return {200, "{}", ""};
     return {404, R"({"error":"not found"})", ""};
   };
   model.launch_harness("claude");
@@ -569,13 +568,12 @@ void model_tests(const std::filesystem::path& tmp) {
     return {403, R"({"error":"overseer only"})", ""};
   };
   model.launch_harness("gemini", "a");
-  check(parsed(control.sent[control.sent.size() - 2].body).find("cwd")->as_string() == "/p/a",
+  check(control.sent.back().path == "/ca/harness/relaunch/embedded" &&
+            parsed(control.sent.back().body).find("cwd")->as_string() == "/p/a",
         "Connect sends the leaf's cwd");
-  check(control.sent.back().verb == "GET" && control.sent.back().path == "/ca/harness/sessions",
-        "presence reads control's rows before registering");
-  check(model.session_for("a") == "sid-a", "the imported leaf is connected");
-  check(contains(model.message(), "Presence was not registered: Session registration needs the overseer role"),
-        "a failed registration is reported: " + model.message());
+  check(model.session_for("a") == "sid-a" && model.spawn_serial("a") == 1, "the imported leaf is connected");
+  check(model.message() == std::string("ok ") + kPresenceNotPorted,
+        "the default registrar registers nothing and says so: " + model.message());
 
   // Relaunch replies that cannot be used.
   control.handler = [](const Sent&) -> CaReply { return {200, R"({"detail":"no id"})", ""}; };
@@ -646,281 +644,131 @@ void model_tests(const std::filesystem::path& tmp) {
   check(changes > 10, "the model reports its changes");
 }
 
-// ---- presence against a control that keeps one row per (harness, workspace) -------------
-// fix round 1: the grid overwrote control's managed row with every pane, so two panes of one
-// harness lost presence when the second closed, and a live worker's row was taken over.
+// ---- presence through the registrar seam; restarts into the same leaf -------------------
+// fix round 2: POST /ca/harness/sessions/managed put the pane's pid in control's managed-worker
+// slot, whose managed start and stop kill that pid (verified against control). The grid now
+// registers nothing by default; an embedded register/unregister route plugs in as a registrar.
 
-// Control's pid_alive (harness_sessions.process_ids): any /proc entry counts, zombies included,
-// so a pane's pid reads as dead only once the PTY backend has reaped it.
-bool pid_running(long pid) { return pid > 0 && std::filesystem::exists("/proc/" + std::to_string(pid)); }
-
-// Reaps what the backend killed, as PtyHub's 50 ms timer does in the app.
-bool wait_reaped(SessionsBackend& backend, long pid) {
-  const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(10);
-  while (pid_running(pid) && std::chrono::steady_clock::now() < deadline) {
-    for (const std::string& id : backend.sessions.ids()) (void)backend.sessions.poll(id);
-    ::usleep(10000);
-  }
-  return !pid_running(pid);
-}
-
-class RowControl : public CaTransport {
+class FakeRegistrar : public PresenceRegistrar {
  public:
-  struct Row {
-    std::string harness, workspace, disk_session_id, mode, state;
-    long managed_pid = -1;  // -1: null
-  };
-  void send(const std::string& verb, const std::string& path, const std::string& body,
-            rp::dashboard::ca_overview_ops::CaReplyFn done) override {
-    sent.push_back({verb, path, body});
-    done(answer(verb, path, body));
+  std::string pane_started(const EmbeddedPane& pane) override {
+    started.push_back(pane);
+    return note;
   }
-  CaReply answer(const std::string& verb, const std::string& path, const std::string& body) {
-    if (path == "/ca/harness/relaunch/embedded") {
-      auto b = parsed(body);
-      const std::string harness = b.find("harness")->as_string();
-      const std::string ws = b.find("workspace")->as_string();
-      // (the reply runs `exec sleep 30`, so the pane's pid is the process presence checks)
-      const std::string sid = "harness-terminal:" + harness + ":" + ws + ":" + b.find("instance_key")->as_string();
-      return {200, R"({"sessionId":")" + sid + R"(","resumedSessionId":null,"detail":"ok","program":"/bin/sh",)"
-                   R"("args":["-c","exec sleep 30"],"cwd":")" + ws + R"(","rows":24,"cols":80})", ""};
-    }
-    if (verb == "GET" && path == "/ca/harness/sessions") {
-      json_util::JsonArray out;
-      for (const auto& [key, r] : rows) {
-        json_util::JsonObject o{{"harness", json_util::JsonValue(r.harness)},
-                                {"workspace", json_util::JsonValue(r.workspace)},
-                                {"disk_session_id", json_util::JsonValue(r.disk_session_id)},
-                                {"leader_socket", json_util::JsonValue(nullptr)},
-                                {"registered_at", json_util::JsonValue("2026-12-11T00:00:00Z")},
-                                {"mode", json_util::JsonValue(r.mode)},
-                                {"state", json_util::JsonValue(r.state)},
-                                {"writer_owner", json_util::JsonValue(nullptr)},
-                                {"writer_acquired_at", json_util::JsonValue(nullptr)}};
-        if (r.managed_pid > 0) {
-          o["managed_pid"] = json_util::JsonValue(static_cast<int64_t>(r.managed_pid));
-          o["pid_alive"] = json_util::JsonValue(pid_running(r.managed_pid));
-        } else {
-          o["managed_pid"] = json_util::JsonValue(nullptr);
-          o["pid_alive"] = json_util::JsonValue(nullptr);
-        }
-        out.emplace_back(std::move(o));
-      }
-      return {200, json_util::json_stringify(json_util::JsonValue(std::move(out))), ""};
-    }
-    if (verb == "POST" && path == "/ca/harness/sessions/managed") {
-      auto b = parsed(body);
-      Row r{b.find("harness")->as_string(), b.find("workspace")->as_string(),
-            b.find("disk_session_id")->as_string(), "managed", "ready", static_cast<long>(b.find("managed_pid")->as_int())};
-      rows[{r.harness, r.workspace}] = r;  // ON CONFLICT(harness, workspace) DO UPDATE
-      return {200, "{}", ""};
-    }
-    return {404, R"({"error":"not found"})", ""};
-  }
-  // presence.rs registered_session_is_present for one row.
-  bool present(const std::string& harness, const std::string& ws) const {
-    auto it = rows.find({harness, ws});
-    if (it == rows.end()) return false;
-    const Row& r = it->second;
-    if (r.state != "ready" && r.state != "busy" && r.state != "queued") return false;
-    if (r.mode != "managed") return true;
-    return r.managed_pid <= 0 || pid_running(r.managed_pid);
-  }
-  long row_pid(const std::string& harness, const std::string& ws) const {
-    auto it = rows.find({harness, ws});
-    return it == rows.end() ? 0 : it->second.managed_pid;
-  }
-  int posts() const {
-    int n = 0;
-    for (const Sent& s : sent) n += s.path == "/ca/harness/sessions/managed";
-    return n;
-  }
-  std::map<std::pair<std::string, std::string>, Row> rows;
-  std::vector<Sent> sent;
+  void pane_ended(const std::string& leaf_id) override { ended.push_back(leaf_id); }
+  std::vector<EmbeddedPane> started;
+  std::vector<std::string> ended;
+  std::string note;
 };
 
-// Ends a pane's process as if it exited by itself, then tells the model, as the widget does.
-void end_pane(TerminalGridModel& model, SessionsBackend& backend, const std::string& leaf) {
-  const long pid = backend.sessions.pid(model.session_for(leaf));
-  (void)backend.sessions.kill(model.session_for(leaf));
-  check(wait_reaped(backend, pid), "the ended pane's child is reaped");
-  model.note_exit(leaf, "exited (code 1)");
+// Control's embedded relaunch: the session id is fixed by (harness, workspace, instance_key),
+// so a restart into a leaf reuses it, as hub_relaunch_harness_embedded does.
+CaReply relaunch_reply(const Sent& s, const std::string& resumed) {
+  if (s.path != "/ca/harness/relaunch/embedded") return {404, R"({"error":"not found"})", ""};
+  auto b = parsed(s.body);
+  const std::string ws = b.find("workspace")->as_string();
+  const std::string sid = "harness-terminal:" + b.find("harness")->as_string() + ":" + ws + ":" +
+                          b.find("instance_key")->as_string();
+  return {200, R"({"sessionId":")" + sid + R"(","resumedSessionId":)" + resumed + R"(,"detail":"ok","program":"/bin/sh",)"
+               R"("args":["-c","exec sleep 30"],"cwd":")" + ws + R"(","rows":24,"cols":80})", ""};
 }
 
-// RowControl's answers, delivered only when the test says so (the real transport is async).
-class QueuedControl : public CaTransport {
- public:
-  explicit QueuedControl(RowControl* rows) : rows_(rows) {}
-  void send(const std::string& verb, const std::string& path, const std::string& body,
-            rp::dashboard::ca_overview_ops::CaReplyFn done) override {
-    queue.push_back({{verb, path, body}, std::move(done)});
-  }
-  // Delivers the oldest queued request to `path`; false when there is none.
-  bool deliver(const std::string& path) {
-    for (auto it = queue.begin(); it != queue.end(); ++it) {
-      if (it->first.path != path) continue;
-      auto item = std::move(*it);
-      queue.erase(it);
-      rows_->sent.push_back(item.first);
-      item.second(rows_->answer(item.first.verb, item.first.path, item.first.body));
-      return true;
-    }
-    return false;
-  }
-  std::deque<std::pair<Sent, rp::dashboard::ca_overview_ops::CaReplyFn>> queue;
-
- private:
-  RowControl* rows_;
-};
-
-std::vector<std::string> leaves_of(const TerminalGridModel& model, const std::string& harness) {
-  std::vector<std::string> out;
-  for (const NodePtr& l : collect_leaves(model.layout())) {
-    if (l->harness == harness) out.push_back(l->id);
-  }
-  return out;
+bool touches_registrations(const std::vector<Sent>& sent) {
+  return std::any_of(sent.begin(), sent.end(),
+                     [](const Sent& s) { return s.path.rfind("/ca/harness/sessions", 0) == 0; });
 }
 
 void presence_tests(const std::filesystem::path& tmp) {
   const std::string ws = tmp.string();
-  RowControl control;
+  {
+    // The default registers nothing: no GET or POST to /ca/harness/sessions*, for any harness.
+    FakeControl control;
+    control.handler = [](const Sent& s) { return relaunch_reply(s, "null"); };
+    SessionsBackend backend;
+    TerminalGridModel model(&control, &backend);
+    model.set_workspace(ws);
+    for (const char* h : {"codex", "gemini", "grok", "kimi", "qwen", "cursor", "claude", "hermes"}) {
+      model.launch_harness(h);
+    }
+    check(model.terminals().size() == 8, "eight panes started");
+    check(!touches_registrations(control.sent), "the default never calls /ca/harness/sessions*");
+    check(model.message() == "ok", "hermes has no presence field: no note");
+    model.launch_harness("codex");
+    check(model.message() == std::string("ok ") + kPresenceNotPorted, "a presence harness says it is not registered");
+    model.reset_grid();
+  }
+
+  FakeControl control;
+  control.handler = [](const Sent& s) { return relaunch_reply(s, R"("disk-1")"); };
   SessionsBackend backend;
   TerminalGridModel model(&control, &backend);
+  FakeRegistrar registrar;
+  model.set_presence_registrar(&registrar);
   model.set_workspace(ws);
 
-  // Two Gemini panes: one row, held by the first; the second pane does not take it over.
   model.launch_harness("gemini");
-  model.launch_harness("gemini");
-  auto gem = leaves_of(model, "gemini");
-  check(gem.size() == 2, "two gemini panes");
-  const long first_pid = backend.sessions.pid(model.session_for(gem[0]));
-  const long second_pid = backend.sessions.pid(model.session_for(gem[1]));
-  check(control.posts() == 1 && control.row_pid("gemini", ws) == first_pid, "one registration, the first pane's pid");
+  const std::string leaf = model.terminals().begin()->first;
+  const std::string sid = model.session_for(leaf);
+  check(registrar.started.size() == 1, "a gemini pane is reported");
   {
-    auto reg = parsed(control.sent[2].body);
-    check(control.sent[1].verb == "GET" && control.sent[1].path == "/ca/harness/sessions" &&
-              control.sent[2].path == "/ca/harness/sessions/managed" &&
-              reg.find("harness")->as_string() == "gemini" && reg.find("workspace")->as_string() == ws &&
-              reg.find("disk_session_id")->as_string() == model.session_for(gem[0]) &&
-              reg.find("managed_pid")->as_int() == first_pid,
-          "GET then POST {harness, workspace, disk_session_id, managed_pid}: " + control.sent[2].body);
+    const EmbeddedPane& p = registrar.started[0];
+    check(p.leaf_id == leaf && p.harness == "gemini" && p.workspace == ws && p.session_id == sid &&
+              p.disk_session_id == "disk-1" && p.pid > 0 && p.pid == backend.sessions.pid(sid),
+          "the registrar gets leaf, harness, workspace, session, resumed disk id and the pane's pid");
   }
-  check(control.present("gemini", ws), "gemini present");
-  // Closing the second pane leaves presence true (the first is still running).
-  model.close_pane(gem[1]);
-  check(control.present("gemini", ws) && control.posts() == 1, "closing the non-owner keeps presence");
+  check(model.message() == "ok" && !touches_registrations(control.sent), "an empty note adds nothing; no route called");
 
-  // Two panes again; closing the owner hands the row to the other live pane.
-  model.launch_harness("gemini");
-  gem = leaves_of(model, "gemini");
-  check(gem.size() == 2 && control.posts() == 1, "a new second pane does not register while the first runs");
-  const long third_pid = backend.sessions.pid(model.session_for(gem[1]));
-  model.close_pane(gem[0]);
-  check(wait_reaped(backend, first_pid), "the closed owner's child is reaped");
-  check(control.posts() == 2 && control.row_pid("gemini", ws) == third_pid, "closing the owner hands the row over");
-  check(control.present("gemini", ws), "gemini still present after the owner closed");
-  (void)second_pid;
-
-  // The owner exits by itself with another pane running: handed over as well.
-  model.launch_harness("gemini");
-  gem = leaves_of(model, "gemini");
-  const long fourth_pid = backend.sessions.pid(model.session_for(gem[1]));
-  end_pane(model, backend, gem[0]);
-  check(control.row_pid("gemini", ws) == fourth_pid && control.present("gemini", ws),
-        "an exited owner hands the row to the running pane");
-  // The last pane exits: the row names a dead pid, which control reports as not present.
-  end_pane(model, backend, gem[1]);
-  check(!control.present("gemini", ws), "no gemini pane running: not present");
-  // The last pane is closed (killed and reaped): not present either.
-  const auto ended = leaves_of(model, "gemini");  // exited panes stay in the grid
-  model.launch_harness("gemini");
-  std::string last;
-  for (const std::string& l : leaves_of(model, "gemini")) {
-    if (std::find(ended.begin(), ended.end(), l) == ended.end()) last = l;
-  }
-  const long last_pid = backend.sessions.pid(model.session_for(last));
-  check(control.row_pid("gemini", ws) == last_pid && control.present("gemini", ws), "a lone pane registers again");
-  model.close_pane(last);
-  check(wait_reaped(backend, last_pid) && !control.present("gemini", ws), "closing the last pane: not present");
-
-  // A live managed row that is not the grid's (a control worker) is never overwritten.
-  control.rows[{"kimi", ws}] = {"kimi", ws, "kimi-disk-session", "managed", "ready", static_cast<long>(::getpid())};
-  const int posts_before = control.posts();
-  model.launch_harness("kimi");
-  check(control.posts() == posts_before && control.row_pid("kimi", ws) == ::getpid() &&
-            control.rows[{"kimi", ws}].disk_session_id == "kimi-disk-session",
-        "a live managed worker's row is left alone");
-  // An observed row (discovery) is present already: left alone too.
-  control.rows[{"qwen", ws}] = {"qwen", ws, "qwen-disk", "observed", "ready", -1};
-  model.launch_harness("qwen");
-  check(control.posts() == posts_before && control.rows[{"qwen", ws}].mode == "observed",
-        "an observed row is left alone");
-  // A stopped row is free: the pane registers.
-  control.rows[{"cursor", ws}] = {"cursor", ws, "cursor-disk", "managed", "stopped", -1};
-  model.launch_harness("cursor");
-  check(control.posts() == posts_before + 1 && control.present("cursor", ws), "a stopped row is taken");
-
-  // Claude, Hermes and the shell never read or write the rows.
-  const std::size_t calls = control.sent.size();
+  // Claude (the Claude Channel), Hermes (no field) and the shell are not reported.
   model.launch_harness("claude");
   model.launch_harness("hermes");
   model.set_shell_program("/bin/sh");
   model.launch_harness(kShellHarness);
-  check(control.sent.size() == calls + 2 && control.sent[calls].path == "/ca/harness/relaunch/embedded" &&
-            control.sent[calls + 1].path == "/ca/harness/relaunch/embedded" && !control.rows.count({"claude", ws}),
-        "claude and hermes relaunch without touching registrations");
+  check(registrar.started.size() == 1, "claude, hermes and the shell are not reported");
+
+  // An exit ends it once.
+  (void)backend.sessions.kill(sid);
+  model.note_exit(leaf, "exited (code 1)");
+  model.note_exit(leaf, "exited (code 1)");
+  check(registrar.ended == std::vector<std::string>{leaf}, "an exit is reported once");
+
+  // Restart (Connect on the exited leaf): the same session id, a new spawn serial, a new pid.
+  check(model.spawn_serial(leaf) == 1, "one start so far");
+  const long old_pid = registrar.started[0].pid;
+  model.launch_harness("gemini", leaf);
+  check(model.session_for(leaf) == sid, "a restart reuses the leaf's session id");
+  check(model.spawn_serial(leaf) == 2, "a restart bumps the spawn serial");
+  check(registrar.started.size() == 2 && registrar.started[1].leaf_id == leaf &&
+            registrar.started[1].pid == backend.sessions.pid(sid) && registrar.started[1].pid != old_pid,
+        "the restarted process is reported with its own pid");
+  // A restart of a running pane ends the old registration before the new one starts.
+  model.launch_harness("gemini", leaf);
+  check(registrar.ended.size() == 2 && registrar.ended[1] == leaf && registrar.started.size() == 3,
+        "restarting a running pane ends, then starts");
+
+  // Close, load without the leaf, reset: each ends what is still registered.
+  model.launch_harness("codex");
+  model.launch_harness("kimi");
+  std::string codex, kimi;
+  for (const NodePtr& l : collect_leaves(model.layout())) {
+    if (l->harness == "codex") codex = l->id;
+    if (l->harness == "kimi") kimi = l->id;
+  }
+  model.close_pane(codex);
+  check(registrar.ended.back() == codex && model.spawn_serial(codex) == 0, "closing ends it and drops its serial");
+  model.apply_loaded(find_leaf(model.layout(), kimi), std::nullopt);  // a layout of the kimi leaf only
+  check(registrar.ended.back() == leaf, "a load without the gemini leaf ends it");
+  const std::size_t ended = registrar.ended.size();
   model.reset_grid();
-}
-
-// The same rules when control answers later, as the dashboard's HTTP client does.
-void presence_async_tests(const std::filesystem::path& tmp) {
-  const std::string ws = tmp.string();
-  const std::string relaunch = "/ca/harness/relaunch/embedded";
-  const std::string list = "/ca/harness/sessions";
-  const std::string reg = "/ca/harness/sessions/managed";
-
-  {
-    // A pane ends while its GET is pending; a second pane launched meanwhile was skipped
-    // (one registration per row at a time). The second pane must get the row.
-    RowControl rows;
-    QueuedControl control(&rows);
-    SessionsBackend backend;
-    TerminalGridModel model(&control, &backend);
-    model.set_workspace(ws);
-    model.launch_harness("vibe");
-    check(control.deliver(relaunch), "vibe A relaunched");
-    model.launch_harness("vibe");
-    check(control.deliver(relaunch), "vibe B relaunched");
-    const auto vibe = leaves_of(model, "vibe");
-    const long b_pid = backend.sessions.pid(model.session_for(vibe[1]));
-    check(control.queue.size() == 1 && control.queue.front().first.path == list, "only A's GET is in flight");
-    end_pane(model, backend, vibe[0]);
-    check(control.deliver(list), "A's GET answered after A ended");
-    check(control.deliver(list) && control.deliver(reg), "B reads the rows and registers");
-    check(rows.row_pid("vibe", ws) == b_pid && rows.present("vibe", ws), "the running pane holds the row");
-    model.reset_grid();
-  }
-  {
-    // A pane ends while its POST is pending: the row lands on a dead pid, then goes to the
-    // other running pane.
-    RowControl rows;
-    QueuedControl control(&rows);
-    SessionsBackend backend;
-    TerminalGridModel model(&control, &backend);
-    model.set_workspace(ws);
-    model.launch_harness("muse");
-    check(control.deliver(relaunch) && control.deliver(list), "muse A relaunched, rows read");
-    model.launch_harness("muse");
-    check(control.deliver(relaunch), "muse B relaunched");
-    const auto muse = leaves_of(model, "muse");
-    const long b_pid = backend.sessions.pid(model.session_for(muse[1]));
-    end_pane(model, backend, muse[0]);
-    check(control.deliver(reg), "A's registration lands after A ended");
-    check(control.deliver(list) && control.deliver(reg), "the row is handed to B");
-    check(rows.row_pid("muse", ws) == b_pid && rows.present("muse", ws), "the running pane holds the row");
-    check(control.queue.empty(), "nothing else is sent");
-    model.reset_grid();
-  }
+  check(registrar.ended.size() == ended + 1 && registrar.ended.back() == kimi, "reset ends the rest");
+  model.reset_grid();
+  check(registrar.ended.size() == ended + 1, "nothing is ended twice");
+  // Every started pane was ended exactly once.
+  std::map<std::string, int> balance;
+  for (const EmbeddedPane& p : registrar.started) ++balance[p.leaf_id];
+  for (const std::string& l : registrar.ended) --balance[l];
+  check(std::all_of(balance.begin(), balance.end(), [](const auto& kv) { return kv.second == 0; }),
+        "starts and ends balance");
+  check(!touches_registrations(control.sent), "the grid itself never calls /ca/harness/sessions*");
 }
 
 }  // namespace
@@ -949,7 +797,6 @@ int main() {
   }
   model_tests(tmp);
   presence_tests(tmp);
-  presence_async_tests(tmp);
   std::filesystem::remove_all(tmp);
   if (g_failures == 0) {
     std::cout << "ca_terminals_core_tests: all tests passed\n";

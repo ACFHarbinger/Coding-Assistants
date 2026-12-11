@@ -85,6 +85,10 @@ CaTerminalsWidget::CaTerminalsWidget(QWidget* parent, CaTransport* transport) : 
 }
 
 CaTerminalsWidget::~CaTerminalsWidget() {
+  // ~QWidget closes a still-visible window after the members are gone, and the focus moving
+  // out of a child then emits signals (the workspace edit's editingFinished) into handlers
+  // that use model_. Cut every child's connections to this widget first.
+  for (QObject* child : findChildren<QObject*>()) disconnect(child, nullptr, this, nullptr);
   model_->set_on_changed({});
   delete canvas_;  // panes and their web pages first
   canvas_ = nullptr;

@@ -104,15 +104,6 @@ std::optional<EmbeddedLaunch> parse_embedded_launch(const std::string& body) {
   return out;
 }
 
-std::string register_session_body(const std::string& harness, const std::string& workspace,
-                                  const std::string& disk_session_id, long managed_pid) {
-  return json_util::json_stringify(JsonValue(JsonObject{
-      {"harness", JsonValue(harness)},
-      {"workspace", JsonValue(workspace)},
-      {"disk_session_id", JsonValue(disk_session_id)},
-      {"managed_pid", JsonValue(static_cast<int64_t>(managed_pid))}}));
-}
-
 std::string llamacpp_launch_body(const std::string& session_id, const std::string& model_path,
                                  int port, const std::string& workspace) {
   JsonArray args;
@@ -153,37 +144,6 @@ bool registers_presence(const std::string& harness) {
   return kRowBacked.count(harness) > 0;
 }
 
-namespace {
-
-std::string trimmed(const std::string& text) {
-  const auto begin = text.find_first_not_of(" \t\r\n");
-  if (begin == std::string::npos) return {};
-  return text.substr(begin, text.find_last_not_of(" \t\r\n") - begin + 1);
-}
-
-std::string presence_key(const std::string& harness, const std::string& workspace) {
-  return harness + "\n" + workspace;
-}
-
-}  // namespace
-
-bool presence_row_free(const JsonValue& sessions, const std::string& harness, const std::string& workspace,
-                       const std::set<long>& own_pids) {
-  if (!sessions.is_array()) return false;  // unreadable: leave control's rows alone
-  const std::string ws = trimmed(workspace);
-  for (const JsonValue& row : *sessions.as_array()) {
-    if (!row.is_object() || ov::str_at(row, "harness") != harness || ov::str_at(row, "workspace") != ws) continue;
-    const JsonValue* pid = row.find("managed_pid");
-    if (pid && pid->is_int() && own_pids.count(static_cast<long>(pid->as_int()))) return true;
-    const std::string state = ov::str_at(row, "state");
-    if (state != "ready" && state != "busy" && state != "queued") return true;
-    if (ov::str_at(row, "mode") != "managed") return false;  // an observed row is present
-    if (auto alive = ov::opt_bool_at(row, "pid_alive")) return !*alive;
-    return false;  // no pid, or control could not read its process table: present
-  }
-  return true;
-}
-
 // ---- the model --------------------------------------------------------------------------
 
 TerminalGridModel::TerminalGridModel(CaTransport* transport, PtyBackend* pty)
@@ -201,6 +161,11 @@ void TerminalGridModel::set_message(const std::string& text, Tone tone) {
 std::string TerminalGridModel::session_for(const std::string& leaf_id) const {
   auto it = terminals_.find(leaf_id);
   return it == terminals_.end() ? std::string() : it->second;
+}
+
+unsigned TerminalGridModel::spawn_serial(const std::string& leaf_id) const {
+  auto it = spawn_serial_.find(leaf_id);
+  return it == spawn_serial_.end() ? 0 : it->second;
 }
 
 std::map<std::string, int> TerminalGridModel::harness_counts() const {
@@ -236,7 +201,7 @@ void TerminalGridModel::launch_harness(const std::string& harness,
                                              : std::string("/bin/sh");
     launch.cwd = cwd.value_or(workspace_);
     launch.detail = display_name(harness) + " connected.";
-    spawn_and_attach(harness, leaf_id, new_leaf, launch);
+    spawn_and_attach(harness, leaf_id, new_leaf, launch, workspace_);
     return;
   }
 
@@ -264,99 +229,19 @@ void TerminalGridModel::launch_harness(const std::string& harness,
           return;
         }
         if (launch->detail.empty()) launch->detail = display_name(harness) + " connected.";
-        spawn_and_attach(harness, leaf_id, new_leaf, *launch);
-        // Presence (plan §3): register the pane's process, so it counts while it runs.
-        if (session_for(leaf_id) != launch->session_id || !registers_presence(harness)) return;
-        presence_panes_[leaf_id] = {harness, workspace,
-                                    launch->resumed_session_id.value_or(launch->session_id)};
-        register_presence(leaf_id);
+        spawn_and_attach(harness, leaf_id, new_leaf, *launch, workspace);
       });
 }
 
-bool TerminalGridModel::pane_alive(const std::string& leaf_id) const {
-  const std::string session = session_for(leaf_id);
-  return !session.empty() && pid_of_(session) > 0 && !exited_.count(session);
-}
-
-std::set<long> TerminalGridModel::own_pids() const {
-  std::set<long> out;
-  for (const auto& [session, pid] : pids_) out.insert(pid);
-  return out;
-}
-
-void TerminalGridModel::register_presence(const std::string& leaf_id) {
-  const auto info = presence_panes_.find(leaf_id);
-  if (info == presence_panes_.end() || !pane_alive(leaf_id)) return;
-  const PresencePane pane = info->second;
-  const std::string key = presence_key(pane.harness, pane.workspace);
-  if (presence_pending_.count(key)) return;
-  const auto owner = presence_owner_.find(key);
-  if (owner != presence_owner_.end() && owner->second != leaf_id && pane_alive(owner->second)) {
-    return;  // another live pane of this harness already holds the row
-  }
-  const std::string session = session_for(leaf_id);
-  const long pid = pid_of_(session);
-  presence_pending_.insert(key);
-  auto failed = [this, key](const CaReply& reply) {
-    presence_pending_.erase(key);
-    set_message(message_ + " Presence was not registered: " + reply_failure(reply, "Session registration"),
-                tone_);
-    changed();
-  };
-  transport_->send("GET", "/ca/harness/sessions", {}, [=](const CaReply& list) {
-    if (!list.ok()) return failed(list);
-    JsonValue rows;
-    // Control's row for this harness and workspace is its managed slot: take it only when it
-    // is free, and only for a pane that still runs the pid we are about to name.
-    if (!ov::parse_json(list.body, rows) ||
-        !presence_row_free(rows, pane.harness, pane.workspace, own_pids())) {
-      presence_pending_.erase(key);
-      return;
-    }
-    if (session_for(leaf_id) != session || !pane_alive(leaf_id)) {
-      presence_pending_.erase(key);
-      register_other(leaf_id);  // the pane ended while its registration was pending
-      return;
-    }
-    transport_->send("POST", "/ca/harness/sessions/managed",
-                     register_session_body(pane.harness, pane.workspace, pane.disk_session_id, pid),
-                     [=](const CaReply& reg) {
-                       if (!reg.ok()) return failed(reg);
-                       presence_pending_.erase(key);
-                       presence_owner_[key] = leaf_id;
-                       if (!pane_alive(leaf_id)) release_presence(leaf_id);  // it ended meanwhile
-                     });
-  });
-}
-
-void TerminalGridModel::release_presence(const std::string& leaf_id) {
-  // The entry stays (reset_grid clears them): a registration still in flight for this pane
-  // must find it to hand the row on when it lands.
-  const auto info = presence_panes_.find(leaf_id);
-  if (info == presence_panes_.end()) return;
-  const std::string key = presence_key(info->second.harness, info->second.workspace);
-  const auto owner = presence_owner_.find(key);
-  if (owner == presence_owner_.end() || owner->second != leaf_id) return;
-  presence_owner_.erase(owner);
-  register_other(leaf_id);  // the row now names a dead pid, which control reports as not present
-}
-
-void TerminalGridModel::register_other(const std::string& leaf_id) {
-  const auto info = presence_panes_.find(leaf_id);
-  if (info == presence_panes_.end()) return;
-  const PresencePane pane = info->second;
-  for (const auto& [other, other_pane] : presence_panes_) {
-    if (other != leaf_id && other_pane.harness == pane.harness && other_pane.workspace == pane.workspace &&
-        pane_alive(other)) {
-      register_presence(other);
-      return;
-    }
-  }
+void TerminalGridModel::end_presence(const std::string& leaf_id) {
+  if (registered_.erase(leaf_id)) registrar_->pane_ended(leaf_id);
 }
 
 void TerminalGridModel::spawn_and_attach(const std::string& harness, const std::string& leaf_id,
-                                         bool new_leaf, const EmbeddedLaunch& launch) {
+                                         bool new_leaf, const EmbeddedLaunch& launch,
+                                         const std::string& workspace) {
   SpawnSpec spec{launch.program, launch.args, launch.cwd, launch.rows, launch.cols};
+  end_presence(leaf_id);  // a restart replaces the leaf's process (spawn kills the old one)
   const SpawnResult spawned = pty_->spawn(launch.session_id, spec);
   busy_.clear();
   if (!spawned.ok) {
@@ -364,19 +249,22 @@ void TerminalGridModel::spawn_and_attach(const std::string& harness, const std::
     changed();
     return;
   }
-  pids_[launch.session_id] = spawned.pid;
-  exited_.erase(launch.session_id);  // a reconnected leaf reuses its session id
   terminals_[leaf_id] = launch.session_id;
+  ++spawn_serial_[leaf_id];
   if (new_leaf || !find_leaf(layout_, leaf_id)) {
     layout_ = insert_leaf(layout_, harness, {}, {}, leaf_id).tree;
   }
-  set_message(launch.detail, Tone::kOk);
+  std::string message = launch.detail;
+  if (registers_presence(harness)) {
+    // Presence (plan §3): the registrar decides; the default registers nothing and says so.
+    registered_.insert(leaf_id);
+    const std::string note = registrar_->pane_started(
+        {leaf_id, harness, workspace, launch.session_id,
+         launch.resumed_session_id.value_or(launch.session_id), static_cast<long>(spawned.pid)});
+    if (!note.empty()) message += " " + note;
+  }
+  set_message(message, Tone::kOk);
   changed();
-}
-
-long TerminalGridModel::pid_of_(const std::string& session_id) const {
-  auto it = pids_.find(session_id);
-  return it == pids_.end() ? -1 : static_cast<long>(it->second);
 }
 
 void TerminalGridModel::launch_llamacpp(const std::string& model_path_raw,
@@ -467,7 +355,8 @@ void TerminalGridModel::close_pane(const std::string& leaf_id) {
     }
     terminals_.erase(it);
   }
-  release_presence(leaf_id);
+  end_presence(leaf_id);
+  spawn_serial_.erase(leaf_id);
   layout_ = remove_leaf(layout_, leaf_id);
   if (maximized_ == leaf_id) maximized_.clear();
   changed();
@@ -479,8 +368,8 @@ void TerminalGridModel::reset_grid() {
     if (it != terminals_.end() && leaf->harness != kLlamaCppHarness) pty_->kill(it->second);
   }
   terminals_.clear();
-  presence_panes_.clear();  // every pane was killed: the rows name dead pids
-  presence_owner_.clear();
+  spawn_serial_.clear();
+  for (const std::string& leaf_id : std::set<std::string>(registered_)) end_presence(leaf_id);
   layout_.reset();
   maximized_.clear();
   set_message("All grid panes closed.", Tone::kOk);
@@ -511,8 +400,7 @@ void TerminalGridModel::drop(const std::string& source, const std::string& targe
 }
 
 void TerminalGridModel::note_exit(const std::string& leaf_id, const std::string& detail) {
-  if (const std::string session = session_for(leaf_id); !session.empty()) exited_.insert(session);
-  release_presence(leaf_id);
+  end_presence(leaf_id);
   NodePtr leaf = find_leaf(layout_, leaf_id);
   const std::string name = display_name(leaf ? leaf->harness : leaf_id);
   set_message(name + " exit: " + detail, Tone::kMuted);
@@ -579,7 +467,10 @@ void TerminalGridModel::apply_loaded(const NodePtr& layout, const std::optional<
     closed.push_back(it->first);
     it = terminals_.erase(it);
   }
-  for (const std::string& leaf_id : closed) release_presence(leaf_id);
+  for (const std::string& leaf_id : closed) {
+    end_presence(leaf_id);
+    spawn_serial_.erase(leaf_id);
+  }
   layout_ = layout;
   canvas_ = canvas;
   maximized_.clear();

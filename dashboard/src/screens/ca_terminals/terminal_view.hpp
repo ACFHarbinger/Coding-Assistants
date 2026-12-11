@@ -45,7 +45,7 @@ class TerminalView : public QWidget {
   bool focusNextPrevChild(bool) override { return false; }  // Tab goes to the program
 
  private:
-  void apply_size();
+  void apply_size(bool force = false);  // force: tell the PTY even when the grid is unchanged
   void send(const std::string& bytes);
 
   QPointer<PtyHub> hub_;

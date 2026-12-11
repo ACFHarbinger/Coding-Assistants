@@ -1,19 +1,23 @@
 // Offscreen smoke test for the ca-terminals screen (lane S4). A fake CA control answers the
 // routes; its embedded relaunch names /bin/sh, so the panes run a real shell in a real PTY
 // and never a harness CLI. Covers: the screen renders in every theme, Connect -> relaunch ->
-// PTY -> libvterm -> pixels, typing into the pane, presence registration, layout
-// save/list/load/delete/export/import through the panel, maximize/close, and the llama.cpp
-// form's "not available" message.
+// PTY -> libvterm -> pixels, typing into the pane, no presence registration by default,
+// Restart of an exited pane (re-attach and re-size), the view sizing a PTY that started at
+// another size, layout save/list/load/delete/export/import through the panel,
+// maximize/close, the llama.cpp form's "not available" message, and deleting the visible
+// screen while the workspace field has focus.
 
 #include <QApplication>
 #include <QElapsedTimer>
 #include <QImage>
 #include <QKeyEvent>
+#include <QLineEdit>
 #include <QTest>
 #include <QTreeWidget>
 
 #include <unistd.h>
 
+#include <algorithm>
 #include <filesystem>
 #include <functional>
 #include <iostream>
@@ -81,8 +85,6 @@ class FakeControl : public CaTransport {
                   b.find("workspace")->as_string() + R"(","rows":24,"cols":80})",
               ""};
     }
-    if (path == "/ca/harness/sessions" && verb == "GET") return {200, "[]", ""};
-    if (path == "/ca/harness/sessions/managed") return {200, "{}", ""};
     if (path == "/ca/terminal-layouts" && verb == "POST") {
       auto b = parsed(body);
       saved_name = b.find("name")->as_string();
@@ -156,6 +158,26 @@ int main(int argc, char* argv[]) {
     delete screen->widget();
   }
 
+  {
+    // A view whose grid is exactly 24x80 still tells a PTY that started at another size: attach
+    // always sends the view's size (fix round 2; control's relaunch names its own rows/cols).
+    PtyHub hub;
+    TerminalView view;
+    const QSize cell = view.cell_size();
+    view.resize(80 * cell.width() + 4, 24 * cell.height() + 4);
+    view.show();
+    QApplication::processEvents();
+    const SpawnResult r = hub.spawn(
+        "size-probe", SpawnSpec{"/bin/sh", {"-c", "sleep 0.5; stty size; exec sleep 5"}, tmp.string(), 10, 40});
+    check(r.ok, "size probe spawned: " + r.error);
+    view.attach(&hub, "size-probe");
+    check(view.rows() == 24 && view.cols() == 80, "the probe view is 24x80");
+    check(wait_for([&] { return hub.status("size-probe").output_tail.find("24 80") != std::string::npos; }),
+          "a PTY started at 10x40 is told 24 80: " + hub.status("size-probe").output_tail);
+    hub.kill("size-probe");
+    check(wait_for([&] { return !hub.status("size-probe").running; }), "size probe ended");
+  }
+
   FakeControl control;
   auto* w = new CaTerminalsWidget(nullptr, &control);
   w->set_confirm([](const QString&) { return true; });
@@ -180,9 +202,9 @@ int main(int argc, char* argv[]) {
   check(pane && pane->view() && pane->view()->isVisible(), "the pane shows a terminal view");
   check(wait_for([&] { return pane->view()->screen()->text().find("pane-ready") != std::string::npos; }),
         "the relaunched program's output reaches the view");
-  check(control.calls.size() == 3 && control.calls[1].path == "/ca/harness/sessions" &&
-            control.calls[2].path == "/ca/harness/sessions/managed",
-        "the free row is read, then the session is registered for presence");
+  check(control.calls.size() == 1 && control.calls[0].path == "/ca/harness/relaunch/embedded",
+        "only the relaunch is sent: presence is not registered (no control route fits yet)");
+  const long pane_pid = static_cast<long>(w->hub().pid(sid));
   check(pane->view()->rows() > 10 && pane->view()->cols() > 60, "the view sized the PTY to the pane");
 
   // Type into the pane: keys go through libvterm to the PTY.
@@ -198,6 +220,31 @@ int main(int argc, char* argv[]) {
       std::to_string(pane->view()->rows()) + " " + std::to_string(pane->view()->cols());
   check(wait_for([&] { return pane->view()->screen()->text().find(size_line) != std::string::npos; }),
         "stty size in the pane reports " + size_line);
+
+  // Restart an exited pane (fix round 2): control's relaunch reuses the leaf's session id, so the
+  // pane must still re-attach, drop the exit label, and size the new PTY to the view.
+  QTest::keyClicks(pane->view(), "exit 3");
+  QTest::keyClick(pane->view(), Qt::Key_Return);
+  check(wait_for([&] { return !pane->exit_detail().isEmpty(); }), "the pane shows its exit");
+  check(pane->connect_button()->isVisible() && pane->connect_button()->text() == "Restart",
+        "an exited pane offers Restart");
+  pane->connect_button()->click();
+  check(wait_for([&] { return w->hub().status(sid).running && pane->exit_detail().isEmpty(); }),
+        "Restart clears the exit label: '" + pane->exit_detail().toStdString() + "'");
+  check(w->model().session_for(leaf) == sid, "the restarted pane keeps its session id");
+  check(wait_for([&] { return !pane->connect_button()->isVisible(); }), "a running pane hides Restart");
+  check(wait_for([&] { return pane->view()->screen()->text().find("pane-ready") != std::string::npos; }),
+        "the view shows the new process");
+  pane->view()->setFocus();
+  QTest::keyClicks(pane->view(), "stty size");
+  QTest::keyClick(pane->view(), Qt::Key_Return);
+  const std::string restarted_size =
+      std::to_string(pane->view()->rows()) + " " + std::to_string(pane->view()->cols());
+  check(wait_for([&] { return pane->view()->screen()->text().find(restarted_size) != std::string::npos; }),
+        "stty size in the restarted pane reports " + restarted_size + ", not 24 80: " +
+            pane->view()->screen()->text().substr(0, 400));
+  const long restarted_pid = static_cast<long>(w->hub().pid(sid));
+  check(restarted_pid > 0 && restarted_pid != pane_pid, "the restart runs a new process");
 
   // Render: every theme paints text over the theme background.
   for (const char* theme : {"velvet", "obsidian", "parchment"}) {
@@ -294,20 +341,33 @@ int main(int argc, char* argv[]) {
   check(wait_for([&] { return w->canvas()->pane_count() == 1; }), "import shows the imported pane");
   check(w->model().terminals().empty(), "the old panes' sessions were closed");
   check(wait_for([&] { return !w->hub().status(sid).running; }), "the closed pane's shell exited");
-  // Control's pid_alive counts any /proc entry, zombies too: the hub must reap the closed pane's
-  // child, or presence would stay true after the pane is gone.
-  const long registered_pid = static_cast<long>(parsed(control.calls[2].body).find("managed_pid")->as_int());
-  check(registered_pid > 0 && wait_for([&] {
-          return !std::filesystem::exists("/proc/" + std::to_string(registered_pid));
+  // The hub reaps a closed pane's child (no zombie left behind).
+  check(restarted_pid > 0 && wait_for([&] {
+          return !std::filesystem::exists("/proc/" + std::to_string(restarted_pid));
         }),
-        "the registered pane's pid is reaped once the pane is closed");
+        "the closed pane's pid is reaped");
+  check(std::none_of(control.calls.begin(), control.calls.end(),
+                     [](const FakeControl::Call& c) { return c.path.rfind("/ca/harness/sessions", 0) == 0; }),
+        "nothing ever called /ca/harness/sessions*");
 
   // Reset.
   w->reset_button()->click();
   check(wait_for([&] { return w->canvas()->pane_count() == 0 && w->canvas()->empty_label()->isVisible(); }),
         "reset empties the grid");
 
-  delete w;  // reaps every PTY child
+  // Delete the screen while it is visible and the workspace field has focus (fix round 2):
+  // ~QWidget closes the window after the members are gone, and the focus leaving the field
+  // emits editingFinished. That used to reach a destroyed model and crash.
+  w->model().set_shell_program("/bin/sh");
+  w->add_button(kShellHarness)->click();
+  check(wait_for([&] { return w->canvas()->pane_count() == 1; }), "a pane is running at delete");
+  auto* ws_edit = w->findChild<QLineEdit*>("caTerminalsWorkspace");
+  w->activateWindow();
+  check(QTest::qWaitForWindowActive(w), "the screen window is active");
+  ws_edit->setFocus();
+  ws_edit->setText(ws_edit->text() + "/");
+  check(wait_for([&] { return ws_edit->hasFocus(); }), "the workspace field has focus");
+  delete w;  // shown, focused: reaps every PTY child and must not crash
   std::filesystem::remove_all(tmp);
   if (g_failures == 0) {
     std::cout << "ca_terminals_gui_smoke_test: all tests passed\n";

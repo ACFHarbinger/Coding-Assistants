@@ -14,14 +14,9 @@
 //   POST   /ca/terminal-layouts/import              {path}                      (overseer)
 //   POST   /ca/harness/relaunch/embedded            {harness, workspace, instance_key, cwd?}
 //          -> the PTY launch (program, args, cwd, rows, cols); the dashboard spawns it
-//   GET    /ca/harness/sessions                     the registrations, read before registering
-//   POST   /ca/harness/sessions/managed             {harness, workspace, disk_session_id,
-//                                                    managed_pid} so presence sees the pane
-//          Control keeps one row per (harness, workspace), the slot its own managed worker
-//          uses. So the grid registers one live pane per harness, only when that row is free
-//          (missing, already the grid's, or not present to control), never for claude
-//          (presence reads the Claude Channel) or harnesses presence has no field for, and
-//          hands the row to another live pane of that harness when its pane closes or exits.
+//   Presence (plan §3) goes through PresenceRegistrar below. Control has no route yet that
+//   registers an interactive pane and takes it back when the pane ends, so by default the
+//   grid registers nothing (as Rust's embedded panes never did).
 //   POST   /ca/llamacpp/launch                      Rust's launch_llamacpp_server parameters
 //          (lane P11 part 2; a 404 shows "not available from control yet")
 
@@ -91,8 +86,6 @@ std::optional<LayoutFile> parse_layout_file(const std::string& body);
 std::string relaunch_body(const std::string& harness, const std::string& workspace,
                           const std::string& instance_key, const std::optional<std::string>& cwd);
 std::optional<EmbeddedLaunch> parse_embedded_launch(const std::string& body);
-std::string register_session_body(const std::string& harness, const std::string& workspace,
-                                  const std::string& disk_session_id, long managed_pid);
 std::string llamacpp_launch_body(const std::string& session_id, const std::string& model_path,
                                  int port, const std::string& workspace);
 // {sessionId|session_id, baseUrl|base_url}
@@ -106,11 +99,39 @@ bool is_absolute_path(const std::string& path);
 
 // Harnesses whose presence comes from a registration row (presence.rs's pid-backed fields).
 bool registers_presence(const std::string& harness);
-// Whether the grid may write the (harness, workspace) row of GET /ca/harness/sessions: no
-// row, a row holding one of the grid's own pids, or a row control would not count as present
-// (presence.rs registered_session_is_present). A live row of someone else is left alone.
-bool presence_row_free(const json_util::JsonValue& sessions, const std::string& harness,
-                       const std::string& workspace, const std::set<long>& own_pids);
+
+// An embedded pane whose process would count for workspace presence.
+struct EmbeddedPane {
+  std::string leaf_id;
+  std::string harness;
+  std::string workspace;
+  std::string session_id;       // the dashboard's PTY session id
+  std::string disk_session_id;  // relaunch's resumedSessionId, else session_id
+  long pid = -1;
+};
+
+// Where embedded panes are registered for workspace presence. Neither control route fits:
+// POST /ca/harness/sessions/managed puts the pid in control's managed-worker slot, whose
+// managed start and stop kill it, and POST /ca/harness/sessions leaves an observed row that
+// counts as present for ever (there is no unregister). Until control has an embedded
+// register/unregister route, the default (NoPresenceRegistrar) registers nothing.
+class PresenceRegistrar {
+ public:
+  virtual ~PresenceRegistrar() = default;
+  // A pane of a registers_presence() harness started. Returns a note for the status line, or "".
+  virtual std::string pane_started(const EmbeddedPane& pane) = 0;
+  // That pane's process ended (exit, close, reset, a load without it, or a restart).
+  virtual void pane_ended(const std::string& leaf_id) = 0;
+};
+
+inline constexpr const char* kPresenceNotPorted =
+    "Workspace presence does not count in-app panes yet (not ported yet: embedded session registration).";
+
+class NoPresenceRegistrar : public PresenceRegistrar {
+ public:
+  std::string pane_started(const EmbeddedPane&) override { return kPresenceNotPorted; }
+  void pane_ended(const std::string&) override {}
+};
 
 enum class Tone { kNormal, kOk, kError, kMuted };
 
@@ -123,12 +144,20 @@ class TerminalGridModel {
   // The shell for "+ Shell" panes ($SHELL, else /bin/sh when empty).
   void set_shell_program(std::string program) { shell_program_ = std::move(program); }
 
+  // nullptr restores the default, which registers nothing. The registrar must outlive the model.
+  void set_presence_registrar(PresenceRegistrar* registrar) {
+    registrar_ = registrar ? registrar : &no_registrar_;
+  }
+
   void set_workspace(const std::string& workspace) { workspace_ = workspace; }
   const std::string& workspace() const { return workspace_; }
 
   const NodePtr& layout() const { return layout_; }
   const std::map<std::string, std::string>& terminals() const { return terminals_; }
   std::string session_for(const std::string& leaf_id) const;
+  // Bumped each time a PTY starts in the leaf. A restart reuses the leaf's session id, so the
+  // pane re-attaches when this changes.
+  unsigned spawn_serial(const std::string& leaf_id) const;
   const std::string& maximized() const { return maximized_; }
   const std::string& busy() const { return busy_; }
   const std::string& message() const { return message_; }
@@ -167,16 +196,8 @@ class TerminalGridModel {
   void set_message(const std::string& text, Tone tone);
   void changed();
   void spawn_and_attach(const std::string& harness, const std::string& leaf_id, bool new_leaf,
-                        const EmbeddedLaunch& launch);
-  long pid_of_(const std::string& session_id) const;
-  bool pane_alive(const std::string& leaf_id) const;
-  std::set<long> own_pids() const;
-  void register_presence(const std::string& leaf_id);
-  // After `leaf_id` closed or exited: if it held its harness's row, give the row to another
-  // live pane of that harness and workspace.
-  void release_presence(const std::string& leaf_id);
-  // Registers another live pane of `leaf_id`'s harness and workspace, if there is one.
-  void register_other(const std::string& leaf_id);
+                        const EmbeddedLaunch& launch, const std::string& workspace);
+  void end_presence(const std::string& leaf_id);
 
   CaTransport* transport_;
   PtyBackend* pty_;
@@ -185,16 +206,10 @@ class TerminalGridModel {
   std::string workspace_;
   NodePtr layout_;
   std::map<std::string, std::string> terminals_;  // leaf id -> PTY (or llama.cpp) session id
-  std::map<std::string, long> pids_;              // PTY session id -> child pid
-  std::set<std::string> exited_;                  // PTY session ids that exited
-  // Presence: what each embedded pane would register, and which pane holds each
-  // (harness, workspace) row; a key is "<harness>\n<workspace>".
-  struct PresencePane {
-    std::string harness, workspace, disk_session_id;
-  };
-  std::map<std::string, PresencePane> presence_panes_;  // leaf id -> registration
-  std::map<std::string, std::string> presence_owner_;   // key -> leaf whose pid control holds
-  std::set<std::string> presence_pending_;              // keys with a registration in flight
+  std::map<std::string, unsigned> spawn_serial_;  // leaf id -> PTY starts in it
+  NoPresenceRegistrar no_registrar_;
+  PresenceRegistrar* registrar_ = &no_registrar_;
+  std::set<std::string> registered_;  // leaf ids the registrar was told started
   std::string maximized_;
   std::string busy_;
   std::string message_;
