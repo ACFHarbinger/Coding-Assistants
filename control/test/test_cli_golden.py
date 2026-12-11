@@ -11,7 +11,9 @@ a listed case must still differ in exactly those fields, with exactly the pinned
 
 from __future__ import annotations
 
+import functools
 import re
+import subprocess
 import unittest
 from pathlib import Path
 
@@ -33,6 +35,26 @@ Known = tuple[tuple[str, ...], str, dict]
 _PY_EMBED = ("local MiniLM embedding unavailable: model files not found, need model.onnx, tokenizer.json, "
              "tokenizer_config.json (set CA_MEMORY_MODEL_DIR)")
 _SEARCH_WARNING = f"Semantic search embedding unavailable, returning no vector matches: {_PY_EMBED}\n"
+
+
+@functools.cache
+def _worker_can_embed() -> bool:
+    """True when the memory worker's interpreter has the embedding libraries.
+
+    The pinned memory stderr is what that worker prints; any other interpreter fails earlier with
+    different text, so the pin is checked only when it can hold. Exit codes and stdout are always
+    checked."""
+    import sys
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+    from src.agents.workers import python_command
+    probe = "import onnxruntime, tokenizers, sqlite_vec"
+    try:
+        return subprocess.run([python_command(), "-c", probe], capture_output=True, timeout=60).returncode == 0
+    except (OSError, subprocess.SubprocessError):
+        return False
+
+
+_PIN_NEEDS_WORKER = {"memory"}  # families whose pinned text comes from the memory worker
 
 
 def _cases(indices, produced: dict, reason) -> dict[int, Known]:
@@ -124,7 +146,9 @@ class CliGoldenTest(unittest.TestCase):
                     fields = _differing(m.expected, m.produced)
                     allowed = known.get(m.index)
                     pinned = None if allowed is None else {k: m.produced.get(k) for k in allowed[0]}
-                    if allowed is None or tuple(sorted(fields)) != allowed[0] or pinned != allowed[2]:
+                    check_pin = family not in _PIN_NEEDS_WORKER or _worker_can_embed()
+                    if (allowed is None or tuple(sorted(fields)) != allowed[0]
+                            or (check_pin and pinned != allowed[2])):
                         diff = {k: (m.expected.get(k), m.produced.get(k)) for k in sorted(fields)}
                         self.fail(f"{family}[{m.index}] {m.expected.get('argv')} differs: {diff}"
                                   + ("" if allowed is None else f" (known fields {allowed[0]})"))
