@@ -45,7 +45,7 @@
     "@vitejs/plugin-react": "^4.3.4",
     "autoprefixer": "^10.4.20",
     "cypress": "^15.20.1",
-    "eslint": "^9.33.0",
+    "eslint": "^10.16.0",
     "globals": "^16.3.0",
     "postcss": "^8.4.49",
     "tailwindcss": "^3.4.17",
