@@ -50,6 +50,7 @@ SERVER_VERSION = "0.1.0"  # crates/claude CARGO_PKG_VERSION
 MCP_PROTOCOL_VERSION = "2024-11-05"
 POLL_INTERVAL = 2.0
 POLL_INTERVAL_ENV = "CA_CLAUDE_CHANNEL_POLL_SECONDS"  # not in Rust: tests poll faster
+SHUTDOWN_WAIT = 5.0  # seconds to let a poll pass that is under way finish at EOF
 CLI_COMMANDS = ("--setup", "--list", "--rename", "--delete")
 
 CHANNEL_NOTIFICATION = "notifications/claude/channel"
@@ -63,10 +64,19 @@ class Emitter:
     def __init__(self, out: BinaryIO) -> None:
         self._out = out
         self._lock = threading.Lock()
+        self._closed = False
+
+    def close(self) -> None:
+        """No more writes: a write already under way finishes first. Called at stdin EOF so the
+        poll thread never holds stdout while the interpreter shuts down."""
+        with self._lock:
+            self._closed = True
 
     def write_value(self, message: dict) -> None:
         line = (to_compact(message) + "\n").encode("utf-8")
         with self._lock:
+            if self._closed:
+                return
             try:  # Rust ignores write errors (`let _ = writeln!`)
                 self._out.write(line)
                 self._out.flush()
@@ -301,7 +311,11 @@ def run_server(_args: list[str]) -> int:
     try:
         server.run(sys.stdin.buffer)
     finally:
+        # Rust's process exit ends its poll thread. Here the thread is stopped and stdout is
+        # closed to it first, so a push racing EOF cannot abort interpreter shutdown.
         stop.set()
+        server.emitter.close()
+        poller.join(SHUTDOWN_WAIT)
     return 0
 
 

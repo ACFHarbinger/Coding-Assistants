@@ -30,6 +30,7 @@ thread and handles Claude-specific notifications.
   on the hub audit chain (root `claude_channel_permission`). When a person approves
   or quarantines that row, the verdict is sent once as
   `notifications/claude/channel/permission`. The bridge never decides a verdict.
+  Control's `POST /ca/audit/{id}/approve` and `/quarantine` are that human action.
 
 ## Hub
 
@@ -53,6 +54,14 @@ writes this launcher into the workspace's `.mcp.json`. Set
 `CA_CLAUDE_CHANNEL_BRIDGE=rust` to use the Rust binary on `PATH` until R2 deletes
 it. `CA_CLAUDE_CHANNEL_POLL_SECONDS` changes the poll interval. It is not in
 Rust; the tests use it.
+
+A workspace that was set up earlier is moved on its next connect. If its Channel
+entry names the bridge executable, and that file is gone or is the other kind
+(Rust binary or Python launcher), control rewrites only `command`. It does this
+in `.mcp.json` and in the workspace's canonical config. Args, other servers and
+the display name stay. A hand-written command is left alone. So is a working
+launcher of the chosen kind from another checkout. A workspace that is never
+connected again through control keeps the old path.
 
 ## Tests
 
@@ -81,5 +90,7 @@ source. No Rust transcript was recorded: the expected lines are what
 - **`--setup`.** It goes through control's seams, so it fails with
   `not ported yet: register_managed_harness_session` until lane P8 part 1 ports
   that function.
+- **Shutdown.** At stdin EOF the poll thread is stopped and joined (up to 5 s),
+  and pushes after EOF are dropped. Rust's process exit just ends its thread.
 - **Relay order.** Permission verdicts are relayed in the order the requests
   arrived. Rust walks a `HashSet`, so its order is arbitrary.

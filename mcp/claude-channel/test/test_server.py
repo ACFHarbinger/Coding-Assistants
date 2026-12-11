@@ -6,6 +6,10 @@ from __future__ import annotations
 import io
 import json
 import re
+import sys
+import threading
+from types import SimpleNamespace
+from unittest import mock
 
 from channel_support import Bridge, TempHub, run_transcript
 from scenarios import SCENARIOS
@@ -13,6 +17,7 @@ from scenarios import SCENARIOS
 import server
 from events import CLAUDE_AGENT_ID, ChannelEvent
 from permissions import PENDING, get_permission_request, resolve_permission_request
+from src.agents.routes import audit as audit_routes
 from src.agents.store import audit
 from src.agents.store.messages import get_message, list_read_markers, send_message
 from src.agents.store.sessions import create_work_session
@@ -48,6 +53,17 @@ class TranscriptTest(TempHub):
         code, out, _err = run_transcript(self.ca_home, self.home, stdin)
         self.assertEqual(code, 0)
         self.assertEqual([json.loads(line)["id"] for line in out.splitlines()], [1])
+
+    def test_numeric_ids_are_echoed_as_serde_json_reads_and_writes_them(self) -> None:
+        """``McpServer`` echoes ``id`` as a ``Value``: ``-0`` and integers past u64 parse as f64;
+        u64 and i64 bounds stay integers (``src.agents.serde_json`` / ``store.jsontext``)."""
+        cases = (("-0", "-0.0"), ("18446744073709551615", "18446744073709551615"),
+                 ("18446744073709551616", "1.8446744073709552e+19"),
+                 ("-9223372036854775808", "-9223372036854775808"), ("1e2", "100.0"), ("1.5", "1.5"))
+        stdin = "".join(f'{{"jsonrpc":"2.0","id":{sent},"method":"initialize"}}\n' for sent, _ in cases)
+        _code, out, _err = run_transcript(self.ca_home, self.home, stdin.encode("utf-8"))
+        self.assertEqual([line[:line.index(b',"jsonrpc"')] for line in out.splitlines()],
+                         [f'{{"id":{echoed}'.encode("utf-8") for _, echoed in cases])
 
     def test_non_ascii_is_written_raw(self) -> None:
         """serde_json writes non-ASCII unescaped (``⚡`` and the body below)."""
@@ -247,6 +263,54 @@ class DispatchTest(TempHub):
         self.assertEqual(self.out.getvalue(), b'{"jsonrpc":"2.0","method":"notifications/tick","params":{"n":1}}\n'
                                               b'{"jsonrpc":"2.0","method":"notifications/tick","params":{"n":2}}\n')
 
+    def test_a_closed_emitter_writes_nothing(self) -> None:
+        """Not Rust: at stdin EOF the poll thread loses stdout (see ``ShutdownTest``)."""
+        self.server.emitter.notify("notifications/tick", {"n": 1})
+        self.server.emitter.close()
+        self.server.emitter.notify("notifications/tick", {"n": 2})
+        self.assertEqual(self.out.getvalue(), b'{"jsonrpc":"2.0","method":"notifications/tick","params":{"n":1}}\n')
+
+
+class ShutdownTest(TempHub):
+    """Not Rust (its process exit ends the poll thread): stdin EOF while a poll pass is pushing."""
+
+    def test_eof_during_a_push_waits_for_the_poll_thread_and_drops_its_late_write(self) -> None:
+        polling = threading.Event()
+        finish = threading.Event()
+
+        def slow_poll(_provider, emitter, _relayed):  # noqa: ANN001, ANN202
+            polling.set()
+            finish.wait(10)
+            emitter.notify("notifications/late", {})
+
+        class EofOnceTheFirstPollRuns(io.BytesIO):
+            def readline(self, *_args) -> bytes:  # noqa: ANN002
+                polling.wait(10)
+                threading.Timer(0.2, finish.set).start()  # the push lands after EOF
+                return b""
+
+        stdout = io.BytesIO()
+        stdin = EofOnceTheFirstPollRuns()
+        with mock.patch.object(server, "poll_once", slow_poll), \
+                mock.patch.dict("os.environ", {server.POLL_INTERVAL_ENV: "0.01"}), \
+                mock.patch.object(sys, "stdin", SimpleNamespace(buffer=stdin)), \
+                mock.patch.object(sys, "stdout", SimpleNamespace(buffer=stdout)):
+            self.assertEqual(server.run_server([]), 0)
+        self.assertFalse([t for t in threading.enumerate() if t.name == "channel-poll" and t.is_alive()])
+        self.assertEqual(stdout.getvalue(), b"")
+
+    def test_a_bridge_closed_while_pushing_exits_cleanly(self) -> None:
+        """Many wakes are pushed while stdin closes; the exit is 0 with nothing on stderr."""
+        with self.hub() as hub:
+            enroll(hub, "grok")
+            for n in range(200):
+                send_message(hub, "grok", CLAUDE_AGENT_ID, "wake", f"wake {n}")
+        bridge = Bridge(self.ca_home, self.home, 0.001)
+        self.addCleanup(lambda: bridge.proc.poll() is None and bridge.proc.kill())
+        bridge.lines.get(timeout=10)  # the first push is out
+        code, _rest, err = bridge.close()
+        self.assertEqual((code, err), (0, b""))
+
 
 class ProviderTest(TempHub):
     """``crates/claude/src/main/server.rs`` tests and one ``poll_loop`` pass at a time."""
@@ -313,6 +377,27 @@ class ProviderTest(TempHub):
                          b'{"jsonrpc":"2.0","method":"notifications/claude/channel/permission",'
                          b'"params":{"behavior":"deny","request_id":"c"}}\n')
         self.assertEqual(relayed, {"a", "c"})
+
+    def test_the_audit_routes_resolve_a_permission_request(self) -> None:
+        """Not a Rust test: ``POST /ca/audit/{id}/approve`` and ``/quarantine`` (control's
+        ``routes/audit.py``) are the human action; the bridge relays each verdict once."""
+        relayed: set[str] = set()
+        self.provider.on_notification(server.PERMISSION_REQUEST, {"request_id": "q1", "tool_name": "Bash"},
+                                      self.emitter)
+        self.provider.on_notification(server.PERMISSION_REQUEST, {"request_id": "q2"}, self.emitter)
+        with self.hub() as hub:
+            rows = {row["path"]: row["id"] for row in audit.list_audit_events(hub.conn)}
+        server.poll_once(self.provider, self.emitter, relayed)
+        self.assertEqual(self.out.getvalue(), b"")
+        audit_routes.hub_approve_audit(SimpleNamespace(args=[rows["q1"]]))
+        audit_routes.hub_quarantine_audit(SimpleNamespace(args=[rows["q2"]]))
+        server.poll_once(self.provider, self.emitter, relayed)
+        server.poll_once(self.provider, self.emitter, relayed)
+        self.assertEqual(self.out.getvalue(),
+                         b'{"jsonrpc":"2.0","method":"notifications/claude/channel/permission",'
+                         b'"params":{"behavior":"allow","request_id":"q1"}}\n'
+                         b'{"jsonrpc":"2.0","method":"notifications/claude/channel/permission",'
+                         b'"params":{"behavior":"deny","request_id":"q2"}}\n')
 
     def test_check_inbox_drains_the_disturb_buffer_once(self) -> None:
         """protocol.rs check_inbox_outcome_shows_buffered_disturb_events_first, through the provider."""

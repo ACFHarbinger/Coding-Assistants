@@ -8,7 +8,9 @@ running ``claude`` with the Channel loaded. The ``--setup`` step is done here in
 
 The bridge written into ``.mcp.json`` is the Python port, ``mcp/claude-channel`` (its launcher
 has the Rust binary's name). ``CA_CLAUDE_CHANNEL_BRIDGE=rust`` picks the Rust binary on
-``PATH`` instead, until ``crates/claude`` is removed.
+``PATH`` instead, until ``crates/claude`` is removed. A workspace already set up keeps its
+entry, except that a bridge entry of the other kind, or one whose file is gone, is pointed at
+the chosen bridge (``retarget_channel_bridge``).
 """
 
 from __future__ import annotations
@@ -20,7 +22,8 @@ from pathlib import Path
 from src.agents.claude_channel.context import Channel
 from src.agents.claude_channel.sessions import find_active_claude_session, list_active_claude_sessions
 from src.agents.claude_channel.workspaces import (
-    CHANNEL_SERVER_KEY, _io, _write, merge_workspace_mcp_config, setup_claude_channel,
+    CHANNEL_SERVER_KEY, _io, _write, merge_workspace_mcp_config, read_mcp_config, setup_claude_channel,
+    workspace_servers_path,
 )
 from src.agents.harness.capture import files
 from src.agents.providers import values as v
@@ -55,17 +58,22 @@ def workspace_mcp_json_has_channel_server(workspace: str) -> bool:
     return isinstance(servers, dict) and CHANNEL_SERVER_KEY in servers
 
 
+def bridge_choice(ch: Channel) -> str:
+    """``python`` (the default) or ``rust``, from ``CA_CLAUDE_CHANNEL_BRIDGE``."""
+    choice = ch.deps.env.get(BRIDGE_CHOICE_ENV, "").strip() or "python"
+    if choice not in ("python", "rust"):
+        raise JobError(f"{BRIDGE_CHOICE_ENV} must be python or rust, not {choice}", 400)
+    return choice
+
+
 def bridge_binary(ch: Channel) -> str:
     """The bridge ``.mcp.json`` launches: the Python port's launcher, or with
     ``CA_CLAUDE_CHANNEL_BRIDGE=rust`` the Rust executable on ``PATH`` (Rust looks beside the
     desktop binary)."""
-    choice = ch.deps.env.get(BRIDGE_CHOICE_ENV, "").strip() or "python"
-    if choice == "python":
+    if bridge_choice(ch) == "python":
         if not PYTHON_BRIDGE.is_file():
             raise JobError(f"Claude Channel bridge not found at {PYTHON_BRIDGE}", 400)
         return str(PYTHON_BRIDGE)
-    if choice != "rust":
-        raise JobError(f"{BRIDGE_CHOICE_ENV} must be python or rust, not {choice}", 400)
     found = ch.deps.which(CHANNEL_BRIDGE_EXECUTABLE)
     if found is None:
         raise JobError(f"Claude Channel bridge binary {CHANNEL_BRIDGE_EXECUTABLE} not found on PATH — "
@@ -87,8 +95,50 @@ def setup_channel_workspace(hub: Hub, ch: Channel, workspace: str, bridge: str) 
 
 def ensure_claude_channel_setup(hub: Hub, ch: Channel, workspace: str) -> None:
     if workspace_mcp_json_has_channel_server(workspace):
+        retarget_channel_bridge(hub, ch, workspace)
         return
     setup_channel_workspace(hub, ch, workspace, bridge_binary(ch))
+
+
+def _bridge_command(config: object) -> str | None:
+    """The Channel entry's ``command`` when it names the bridge executable, else None."""
+    entry = v.get(v.get(config, "mcpServers"), CHANNEL_SERVER_KEY)
+    command = v.as_str(v.get(entry, "command"))
+    if command is None or files.lossy(files.file_name(command) or "") != CHANNEL_BRIDGE_EXECUTABLE:
+        return None
+    return command
+
+
+def _is_python_bridge(command: str) -> bool:
+    return Path(command).parts[-3:] == ("claude-channel", "bin", CHANNEL_BRIDGE_EXECUTABLE)
+
+
+def retarget_channel_bridge(hub: Hub, ch: Channel, workspace: str) -> None:
+    """Not in Rust (lane P8 part 3): move an existing workspace to the chosen bridge.
+
+    Only the Channel entry's ``command`` changes, in ``<ws>/.mcp.json`` and in the workspace's
+    canonical config, and only when it names the bridge executable and either its file is gone
+    or it is the other kind (Rust binary vs Python launcher). Args, other servers and the
+    display name stay. A hand-written command, or a working bridge of the chosen kind (from
+    another checkout, say), is left alone.
+    """
+    mcp_path = os.path.join(workspace, ".mcp.json")
+    current = _bridge_command(read_mcp_config(mcp_path))
+    if current is None:
+        return
+    wants_python = bridge_choice(ch) == "python"
+    if os.path.isfile(current) and _is_python_bridge(current) == wants_python:
+        return
+    bridge = bridge_binary(ch)
+    canonical = workspace_servers_path(hub, files.canonicalize(workspace))
+    for path in (mcp_path, canonical):
+        config = read_mcp_config(path)
+        command = _bridge_command(config)
+        if command is None or command == bridge:
+            continue
+        config["mcpServers"][CHANNEL_SERVER_KEY]["command"] = files.lossy(bridge)
+        with _io():
+            _write(path, config)
 
 
 def command_is_channel_bridge_for(command: str, workspace: str) -> bool:
