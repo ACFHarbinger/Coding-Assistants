@@ -24,6 +24,10 @@
 
 namespace rp::dashboard::ca_overview_ops {
 
+// Sizes a table to its header and rows (at most `max_rows`, at least one), so a short list
+// leaves no empty pane under it. Call after filling it.
+void fit_table_rows(QTableWidget* table, int max_rows);
+
 // The notice line every tab has: muted text, or an error in the theme's error colour.
 class OpsTabBase : public QWidget {
   Q_OBJECT

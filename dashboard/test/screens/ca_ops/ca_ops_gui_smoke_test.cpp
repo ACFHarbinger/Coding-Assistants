@@ -8,6 +8,7 @@
 
 #include <QApplication>
 #include <QCheckBox>
+#include <QHeaderView>
 #include <QImage>
 #include <QStyleOptionButton>
 
@@ -253,6 +254,15 @@ int main(int argc, char* argv[]) {
   check(w->tools_tab()->external_table()->item(0, 1)->text() == "API key (set)", "auth state");
   check(w->tools_tab()->external_table()->item(0, 2)->text().contains("PERPLEXITY_API_KEY"),
         "the sign-in hint names auth.env_var");
+  check(w->tools_tab()->creative_table()->item(0, 2)->toolTip() == "/usr/bin/blender-mcp" &&
+            w->tools_tab()->external_table()->item(0, 3)->toolTip() == "/usr/bin/npx",
+        "an elided bridge or launcher path is whole in its tooltip");
+  {
+    const QTableWidget* ext = w->tools_tab()->external_table();
+    check(ext->maximumHeight() == ext->minimumHeight() &&
+              ext->maximumHeight() < ext->horizontalHeader()->sizeHint().height() + 3 * ext->rowHeight(0),
+          "a one-server table is as tall as its row, with no empty pane under it");
+  }
   const auto* list = fake.last("GET", "/ca/mcp/client/tools");
   check(list && list->path == "/ca/mcp/client/tools?workspace=%2Fhome%2Fme%2Fws&key=blender" && list->body.empty(),
         "tools/list is a GET with ?workspace=&key=: " + (list ? list->path : std::string("none")));

@@ -62,7 +62,7 @@ OpsToolsTab::OpsToolsTab(CaTransport* transport, QWidget* parent) : OpsTabBase(t
                                 QStringLiteral("App running"), QStringLiteral("Enabled"),
                                 QStringLiteral("Gated flag")},
                                "caOpsCreative");
-  creative_table_->setMinimumHeight(150);
+  creative_table_->setTextElideMode(Qt::ElideMiddle);  // paths keep both ends; the tooltip has it all
   creative_layout->addWidget(creative_table_);
   layout->addWidget(creative_card);
 
@@ -76,7 +76,7 @@ OpsToolsTab::OpsToolsTab(CaTransport* transport, QWidget* parent) : OpsTabBase(t
                                {QStringLiteral("Server"), QStringLiteral("Auth"), QStringLiteral("Sign-in hint"),
                                 QStringLiteral("Launcher"), QStringLiteral("Enabled"), QStringLiteral("Notes")},
                                "caOpsExternal");
-  external_table_->setMinimumHeight(150);
+  external_table_->setTextElideMode(Qt::ElideMiddle);  // paths keep both ends; the tooltip has it all
   external_layout->addWidget(external_table_);
   layout->addWidget(external_card);
 
@@ -175,6 +175,7 @@ void OpsToolsTab::load() {
       creative_table_->setItem(row, 0, cell(t.display_name));
       creative_table_->setItem(row, 1, cell(t.transport + (t.port ? ":" + std::to_string(*t.port) : "")));
       auto* bridge = cell(t.binary_found ? (t.binary_path.empty() ? "found" : t.binary_path) : "missing");
+      bridge->setToolTip(bridge->text());
       set_item_tone(bridge, this, t.binary_found ? Tone::kOk : Tone::kError);
       creative_table_->setItem(row, 2, bridge);
       creative_table_->setItem(row, 3, cell(yes_no(t.app_running)));
@@ -183,7 +184,8 @@ void OpsToolsTab::load() {
       creative_table_->setItem(row, 4, on);
       creative_table_->setItem(row, 5, cell(t.gated_flag.empty() ? "-" : t.gated_flag));
     }
-    fit_columns(creative_table_);
+    fit_columns(creative_table_, 420);
+    fit_table_rows(creative_table_, 10);
     set_section_notice(creative_notice_,
                        std::to_string(status.tools.size()) + " bridges, " + std::to_string(enabled) +
                            " enabled for " + status.workspace + ".",
@@ -210,16 +212,22 @@ void OpsToolsTab::load() {
       external_table_->setItem(row, 0, name);
       external_table_->setItem(row, 1, cell(external_auth_text(s)));
       const std::string hint = external_auth_hint(s);
-      external_table_->setItem(row, 2, cell(hint.empty() ? "-" : hint));
+      auto* hint_cell = cell(hint.empty() ? "-" : hint);
+      hint_cell->setToolTip(hint_cell->text());
+      external_table_->setItem(row, 2, hint_cell);
       auto* launcher = cell(s.launcher_found ? (s.launcher_path.empty() ? "found" : s.launcher_path) : "not on PATH");
+      launcher->setToolTip(launcher->text());
       set_item_tone(launcher, this, s.launcher_found ? Tone::kOk : Tone::kWarn);
       external_table_->setItem(row, 3, launcher);
       auto* on = cell(yes_no(s.enabled));
       set_item_tone(on, this, s.enabled ? Tone::kOk : Tone::kMuted);
       external_table_->setItem(row, 4, on);
-      external_table_->setItem(row, 5, cell(s.notes));
+      auto* notes = cell(s.notes);
+      notes->setToolTip(notes->text());
+      external_table_->setItem(row, 5, notes);
     }
     fit_columns(external_table_);
+    fit_table_rows(external_table_, 10);
     set_section_notice(external_notice_, std::to_string(status.servers.size()) + " servers.", Tone::kMuted);
   });
 

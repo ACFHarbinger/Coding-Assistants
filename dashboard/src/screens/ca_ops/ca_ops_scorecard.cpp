@@ -13,19 +13,16 @@
 
 namespace rp::dashboard::ca_overview_ops {
 
-namespace {
-
-// As tall as its header and rows (at most `max_rows`), so a short list leaves no empty pane.
-void fit_rows(QTableWidget* table, int max_rows) {
+void fit_table_rows(QTableWidget* table, int max_rows) {
   const int rows = std::min(std::max(table->rowCount(), 1), max_rows);
   int height = table->horizontalHeader()->sizeHint().height() + 2 * table->frameWidth() + 4;
-  for (int r = 0; r < rows; ++r) height += r < table->rowCount() ? table->rowHeight(r) : table->verticalHeader()->defaultSectionSize();
+  for (int r = 0; r < rows; ++r) {
+    height += r < table->rowCount() ? table->rowHeight(r) : table->verticalHeader()->defaultSectionSize();
+  }
   if (table->horizontalScrollBar()->isVisible()) height += table->horizontalScrollBar()->sizeHint().height();
   table->setMinimumHeight(height);
   table->setMaximumHeight(height);
 }
-
-}  // namespace
 
 OpsScorecardTab::OpsScorecardTab(CaTransport* transport, QWidget* parent) : OpsTabBase(transport, parent) {
   auto* outer = new QVBoxLayout(this);
@@ -193,7 +190,7 @@ void OpsScorecardTab::show_scorecard(const Scorecard& card) {
     probes_table_->setItem(row, 4, cell(p.reason));
   }
   fit_columns(probes_table_, 260);
-  fit_rows(probes_table_, 6);
+  fit_table_rows(probes_table_, 6);
 
   harness_table_->setRowCount(static_cast<int>(card.harnesses.size()));
   for (int row = 0; row < static_cast<int>(card.harnesses.size()); ++row) {
@@ -227,7 +224,7 @@ void OpsScorecardTab::show_scorecard(const Scorecard& card) {
     }
   }
   fit_columns(reviewers_table_, 220);
-  fit_rows(reviewers_table_, 6);
+  fit_table_rows(reviewers_table_, 6);
 
   // Providers (ScorecardTab.tsx section 3): one row per provider and gateway.
   providers_table_->setVisible(!card.providers.empty());
@@ -255,7 +252,7 @@ void OpsScorecardTab::show_scorecard(const Scorecard& card) {
     providers_table_->setItem(row, 5, coverage);
   }
   fit_columns(providers_table_, 340);
-  fit_rows(providers_table_, 8);
+  fit_table_rows(providers_table_, 8);
 }
 
 }  // namespace rp::dashboard::ca_overview_ops
