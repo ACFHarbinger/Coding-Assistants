@@ -25,8 +25,8 @@ void check(bool cond, const std::string& label) {
 }  // namespace
 
 int main() {
-  using namespace rp::dashboard::ca_screens;
-  using rp::dashboard::ca_screens::test::golden_outputs;
+  using namespace rp::dashboard::ca_overview_ops;
+  using rp::dashboard::ca_overview_ops::test::golden_outputs;
 
   // ---- failures -----------------------------------------------------------------------------
   check(describe_failure({0, "", "Connection refused"}, "X") == "CA control is not reachable (Connection refused)",
@@ -36,7 +36,26 @@ int main() {
         "403 says the overseer role is needed");
   check(describe_failure({404, R"({"error": "not found"})", ""}, "Creative tools") ==
             "Creative tools is not available from control yet",
-        "404 says not available from control yet");
+        "an unknown-route 404 says not available from control yet");
+  check(describe_failure({404, "", ""}, "Creative tools") == "Creative tools is not available from control yet",
+        "a 404 with no body is an unknown route too");
+  // Domain 404s from routes that exist carry the server's text (control/src/agents/store:
+  // budgets.py record_budget_usage and resume_agent, wakes.py resolve, activity.py timeline;
+  // golden store_work/hub_get_task_timeline.json records "not found: task not found: ...").
+  check(describe_failure({404, R"({"error": "not found: no budget set for chat"})", ""}, "The budget change") ==
+            "The budget change failed: HTTP 404: not found: no budget set for chat",
+        "no-budget 404 shows the server text");
+  check(describe_failure({404, R"({"error": "not found: w9"})", ""}, "Resolving the wake") ==
+            "Resolving the wake failed: HTTP 404: not found: w9",
+        "unknown-wake 404 shows the server text");
+  check(describe_failure({404, R"({"error": "not found: task not found: missing-task"})", ""}, "The task timeline") ==
+            "The task timeline failed: HTTP 404: not found: task not found: missing-task",
+        "missing-task 404 shows the server text");
+  check(is_unknown_route({404, R"({"error": "not found"})", ""}) &&
+            !is_unknown_route({404, R"({"error": "not found: chat"})", ""}) &&
+            !is_unknown_route({500, R"({"error": "not found"})", ""}) &&
+            !is_unknown_route({0, "", "Connection refused"}),
+        "is_unknown_route only for control's bare 404");
   check(describe_failure({400, R"({"error": "limit must be a non-negative integer"})", ""}, "Activity") ==
             "Activity failed: HTTP 400: limit must be a non-negative integer",
         "other statuses carry the server's error text");

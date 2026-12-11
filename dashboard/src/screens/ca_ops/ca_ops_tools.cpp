@@ -1,6 +1,7 @@
 // ca-ops Tools tab: creative-tool bridges, external MCP servers and the MCP client.
-// Their routes come with lane P10 part 2; until then control answers 404 and each section
-// says "not available from control yet".
+// Their routes come with lane P10 part 2; until then control answers 404 "not found" (no
+// such route) and each section says "not available from control yet". A 404 with any other
+// text (a missing record on a route that exists) shows the server's text as an error.
 
 #include <QHBoxLayout>
 #include <QScrollArea>
@@ -11,7 +12,7 @@
 #include "screens/ca_overview/ca_widgets.hpp"
 #include "screens/ca_ops/ca_ops_tabs.hpp"
 
-namespace rp::dashboard::ca_screens {
+namespace rp::dashboard::ca_overview_ops {
 
 namespace {
 
@@ -155,7 +156,7 @@ void OpsToolsTab::load() {
       set_section_notice(creative_notice_,
                          reply.ok() ? std::string("Creative tools sent a reply this screen cannot read.")
                                     : describe_failure(reply, "Creative tools"),
-                         reply.status == 404 ? Tone::kMuted : Tone::kError);
+                         is_unknown_route(reply) ? Tone::kMuted : Tone::kError);
       return;
     }
     creative_table_->setRowCount(static_cast<int>(status.tools.size()));
@@ -189,7 +190,7 @@ void OpsToolsTab::load() {
       set_section_notice(external_notice_,
                          reply.ok() ? std::string("External MCP sent a reply this screen cannot read.")
                                     : describe_failure(reply, "External MCP"),
-                         reply.status == 404 ? Tone::kMuted : Tone::kError);
+                         is_unknown_route(reply) ? Tone::kMuted : Tone::kError);
       return;
     }
     external_table_->setRowCount(static_cast<int>(status.servers.size()));
@@ -222,7 +223,7 @@ void OpsToolsTab::load() {
       set_section_notice(client_notice_,
                          reply.ok() ? std::string("The MCP client sent a reply this screen cannot read.")
                                     : describe_failure(reply, "The MCP client"),
-                         reply.status == 404 ? Tone::kMuted : Tone::kError);
+                         is_unknown_route(reply) ? Tone::kMuted : Tone::kError);
       return;
     }
     servers_ = std::move(servers);
@@ -258,7 +259,7 @@ void OpsToolsTab::load_tools() {
       set_section_notice(client_notice_,
                          reply.ok() ? std::string("tools/list sent a reply this screen cannot read.")
                                     : describe_failure(reply, "tools/list for " + key),
-                         reply.status == 404 ? Tone::kMuted : Tone::kError);
+                         is_unknown_route(reply) ? Tone::kMuted : Tone::kError);
       return;
     }
     tools_ = std::move(tools);
@@ -312,4 +313,4 @@ void OpsToolsTab::run_tool() {
   });
 }
 
-}  // namespace rp::dashboard::ca_screens
+}  // namespace rp::dashboard::ca_overview_ops

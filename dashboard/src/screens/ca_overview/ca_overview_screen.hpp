@@ -28,7 +28,7 @@ namespace rp::dashboard {
 class ApiClient;
 }
 
-namespace rp::dashboard::ca_screens {
+namespace rp::dashboard::ca_overview_ops {
 
 class ApiTransport;
 
@@ -140,4 +140,4 @@ class CaOverviewScreen : public rp::dashboard::Screen {
   CaOverviewWidget* widget_ = nullptr;
 };
 
-}  // namespace rp::dashboard::ca_screens
+}  // namespace rp::dashboard::ca_overview_ops

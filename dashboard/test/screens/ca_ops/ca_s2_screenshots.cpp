@@ -4,7 +4,7 @@
 //   QT_QPA_PLATFORM=offscreen ./ca_s2_screenshots --port <control port> --out <dir>
 //
 // Writes <dir>/ca-overview/<tab>-<theme>.png and <dir>/ca-ops/<tab>-<theme>.png for the
-// themes velvet, obsidian and parchment. Port 8877 (Rogue Play's control) is refused.
+// themes velvet, obsidian and parchment. Ports 8877, 8878 and 5555 (live servers) are refused.
 
 #include <QApplication>
 #include <QDir>
@@ -47,7 +47,7 @@ bool grab(QWidget* frame, const QString& path) {
 int main(int argc, char* argv[]) {
   rp::dashboard::test::IsolatedSettings isolated_settings;
   QApplication app(argc, argv);
-  using namespace rp::dashboard::ca_screens;
+  using namespace rp::dashboard::ca_overview_ops;
 
   int port = 0;
   QString out;
@@ -60,6 +60,10 @@ int main(int argc, char* argv[]) {
   }
   if (port <= 0 || out.isEmpty()) {
     std::cerr << "usage: ca_s2_screenshots --port <control port> --out <dir> [--wait-ms N]\n";
+    return 2;
+  }
+  if (port == 8878 || port == 5555) {
+    std::cerr << "port " << port << " belongs to a live server on this machine; use a scratch control\n";
     return 2;
   }
   if (const std::string refusal = rp::dashboard::ca::control_port_refusal(port); !refusal.empty()) {

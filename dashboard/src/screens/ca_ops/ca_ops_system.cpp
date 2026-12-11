@@ -13,7 +13,7 @@
 #include "screens/ca_overview/ca_widgets.hpp"
 #include "screens/ca_ops/ca_ops_tabs.hpp"
 
-namespace rp::dashboard::ca_screens {
+namespace rp::dashboard::ca_overview_ops {
 
 OpsTabBase::OpsTabBase(CaTransport* transport, QWidget* parent) : QWidget(parent), transport_(transport) {
   notice_ = new QLabel(this);
@@ -256,4 +256,4 @@ void OpsSystemTab::show_snapshot(const SystemSnapshot& s) {
   previous_ = s;
 }
 
-}  // namespace rp::dashboard::ca_screens
+}  // namespace rp::dashboard::ca_overview_ops

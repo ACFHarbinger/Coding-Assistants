@@ -15,7 +15,7 @@
 #include "net/api_client.hpp"
 #include "screens/ca_overview/ca_common.hpp"
 
-namespace rp::dashboard::ca_screens {
+namespace rp::dashboard::ca_overview_ops {
 
 class ApiTransport : public CaTransport {
  public:
@@ -54,4 +54,4 @@ class ApiTransport : public CaTransport {
   int timeout_ms_ = 30000;
 };
 
-}  // namespace rp::dashboard::ca_screens
+}  // namespace rp::dashboard::ca_overview_ops

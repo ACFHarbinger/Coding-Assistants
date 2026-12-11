@@ -8,7 +8,7 @@
 #include "screens/ca_overview/ca_widgets.hpp"
 #include "screens/ca_ops/ca_ops_tabs.hpp"
 
-namespace rp::dashboard::ca_screens {
+namespace rp::dashboard::ca_overview_ops {
 
 OpsWakesTab::OpsWakesTab(CaTransport* transport, QWidget* parent) : OpsTabBase(transport, parent) {
   auto* layout = new QVBoxLayout(this);
@@ -194,4 +194,4 @@ void OpsWakesTab::save_policy() {
   });
 }
 
-}  // namespace rp::dashboard::ca_screens
+}  // namespace rp::dashboard::ca_overview_ops

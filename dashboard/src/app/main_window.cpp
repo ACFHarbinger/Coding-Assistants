@@ -268,10 +268,10 @@ void MainWindow::register_default_screens() {
       [this]() { return agents::create_ca_home_screen(stack_); });
   reg(desc_or("ca-overview", "Overview", "Agents",
               "Work dashboard: usage KPIs, collaboration counts, task timeline and activity"),
-      [this]() { return ca_screens::create_ca_overview_screen(stack_); });
+      [this]() { return ca_overview_ops::create_ca_overview_screen(stack_); });
   reg(desc_or("ca-ops", "Operations", "Agents",
               "System, usage, tools, wakes and the team scorecard"),
-      [this]() { return ca_screens::create_ca_ops_screen(stack_); });
+      [this]() { return ca_overview_ops::create_ca_ops_screen(stack_); });
   reg(desc_or("server", "Server", "Command & Telemetry",
               "Start, stop and attach the loopback CA control server: health, PID, uptime, live log"),
       [this]() { return server::create_server_screen(stack_, server_control_); });

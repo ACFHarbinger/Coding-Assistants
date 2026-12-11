@@ -3,7 +3,7 @@
 #include <algorithm>
 #include <cmath>
 
-namespace rp::dashboard::ca_screens {
+namespace rp::dashboard::ca_overview_ops {
 
 using json_util::JsonArray;
 using json_util::JsonObject;
@@ -472,11 +472,9 @@ Tone wake_tone(const std::string& status) {
 }
 
 std::string request_wake_body(const std::string& target, const std::string& reason) {
-  std::string trimmed = reason;
-  const auto first = trimmed.find_first_not_of(" \t\r\n");
-  trimmed = first == std::string::npos ? std::string() : trimmed;
+  // React sends `wakeReason || null`: only an empty reason becomes null.
   return json_util::json_stringify(JsonValue(JsonObject{{"target", target},
-                                                        {"reason", text_or_null(trimmed)},
+                                                        {"reason", text_or_null(reason)},
                                                         {"message_id", nullptr},
                                                         {"human_gate", true}}));
 }
@@ -581,4 +579,4 @@ Tone probe_tone(const std::string& state) {
   return Tone::kMuted;
 }
 
-}  // namespace rp::dashboard::ca_screens
+}  // namespace rp::dashboard::ca_overview_ops

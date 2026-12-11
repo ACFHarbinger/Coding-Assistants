@@ -22,7 +22,7 @@
 
 #include "screens/ca_ops/ca_ops_core.hpp"
 
-namespace rp::dashboard::ca_screens {
+namespace rp::dashboard::ca_overview_ops {
 
 // The notice line every tab has: muted text, or an error in the theme's error colour.
 class OpsTabBase : public QWidget {
@@ -231,4 +231,4 @@ class OpsScorecardTab : public OpsTabBase {
   QTableWidget* harness_table_ = nullptr;
 };
 
-}  // namespace rp::dashboard::ca_screens
+}  // namespace rp::dashboard::ca_overview_ops

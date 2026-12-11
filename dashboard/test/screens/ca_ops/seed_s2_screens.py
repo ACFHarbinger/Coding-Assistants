@@ -35,8 +35,9 @@ def main(argv: list[str]) -> int:
         print(__doc__)
         return 2
     base, workspace = argv[1].rstrip("/"), argv[2]
-    if base.endswith(":8877"):
-        raise SystemExit("port 8877 is Rogue Play's control server")
+    port = base.rsplit(":", 1)[1]
+    if port in {"8877", "8878", "5555"}:
+        raise SystemExit(f"port {port} belongs to a live server on this machine; use a scratch control")
 
     # Hand-offs open approval gates under the default policy; the Rust golden script turns the
     # gate off first as well. The policy goes back to the default at the end.

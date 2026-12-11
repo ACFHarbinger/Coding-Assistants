@@ -15,7 +15,7 @@
 
 #include "screens/ca_overview/ca_common.hpp"
 
-namespace rp::dashboard::ca_screens {
+namespace rp::dashboard::ca_overview_ops {
 
 inline constexpr const char* kOverviewScreenId = "ca-overview";
 
@@ -174,4 +174,4 @@ std::string format_duration(int64_t seconds);
 // Timeline event colour: failed/error red, paused/pending warn, completed ok.
 Tone timeline_status_tone(const std::string& status);
 
-}  // namespace rp::dashboard::ca_screens
+}  // namespace rp::dashboard::ca_overview_ops

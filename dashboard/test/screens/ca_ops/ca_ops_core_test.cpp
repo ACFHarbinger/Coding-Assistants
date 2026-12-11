@@ -2,7 +2,9 @@
 // them, else on the serde shapes of the Rust structs), tones, bodies and paths.
 
 #include <iostream>
+#include <optional>
 #include <string>
+#include <vector>
 
 #include "core/json/json_util.hpp"
 #include "screens/ca_ops/ca_ops_core.hpp"
@@ -38,11 +40,25 @@ const char* kSnapshot = R"({"fetched_at":1000,"cpu_total_percent":37.5,
   "processes":[{"pid":42,"name":"claude","cpu_percent":12.5,"mem_bytes":1048576,"harness":"claude","workspace":"/w"},
                {"pid":7,"name":"Xorg","cpu_percent":1.0,"mem_bytes":2048,"harness":null,"workspace":null}]})";
 
+// Every object under `v` that has all of `keys` (a ProviderQuota or a ProviderHealth inside
+// a recorded parser output), in document order.
+void collect(const rp::dashboard::json_util::JsonValue& v, const std::vector<std::string>& keys,
+             std::vector<const rp::dashboard::json_util::JsonValue*>& out) {
+  if (const auto* obj = v.as_object()) {
+    bool all = true;
+    for (const auto& k : keys) all = all && obj->count(k) > 0;
+    if (all) out.push_back(&v);
+    for (const auto& [k, child] : *obj) collect(child, keys, out);
+  } else if (const auto* arr = v.as_array()) {
+    for (const auto& child : *arr) collect(child, keys, out);
+  }
+}
+
 }  // namespace
 
 int main() {
-  using namespace rp::dashboard::ca_screens;
-  using rp::dashboard::ca_screens::test::golden_outputs;
+  using namespace rp::dashboard::ca_overview_ops;
+  using rp::dashboard::ca_overview_ops::test::golden_outputs;
 
   check(ops_tabs().size() == 5 && ops_tabs()[0].first == "system" && ops_tabs()[4].first == "scorecard",
         "five tabs in React's order");
@@ -114,6 +130,55 @@ int main() {
   check(health_tone(health[0]) == Tone::kOk && health_tone(health[2]) == Tone::kError &&
             health_tone(health[3]) == Tone::kMuted,
         "health tones");
+
+  // ---- Usage: quotas and health on the Rust parser goldens (fixtures/golden/parsers) ----------
+  {
+    namespace ju = rp::dashboard::json_util;
+    size_t quota_seen = 0;
+    for (const char* file : {"quota_cursor.json", "quota_gemini.json", "quota_grok.json", "quota_hermes.json",
+                             "quota_kimi.json", "quota_kimi_usage.json", "quota_mistral.json", "quota_muse.json",
+                             "quota_opencode.json", "quota_qwen.json", "quota_vibe_usage.json"}) {
+      for (const auto& output : golden_outputs(std::string("parsers/") + file)) {
+        const auto root = parsed(output);
+        std::vector<const ju::JsonValue*> found;
+        collect(root, {"agent_id", "windows", "status"}, found);
+        for (const auto* q : found) {
+          ++quota_seen;
+          QuotaRow row;
+          const bool ok = parse_quota(ju::json_stringify(*q), row);
+          const auto* windows = q->find("windows")->as_array();
+          bool same = ok && row.agent_id == q->find("agent_id")->as_string() &&
+                      row.status == q->find("status")->as_string() && windows &&
+                      row.windows.size() == windows->size();
+          for (size_t i = 0; same && i < windows->size(); ++i) {
+            same = row.windows[i].label == (*windows)[i].find("label")->as_string() &&
+                   row.windows[i].used_percent == (*windows)[i].find("used_percent")->as_int(-1);
+          }
+          check(same, std::string("golden ProviderQuota parses: ") + file + " " + row.agent_id);
+        }
+      }
+    }
+    check(quota_seen == 32, "32 ProviderQuota objects in the quota goldens, saw " + std::to_string(quota_seen));
+    size_t health_seen = 0;
+    for (const auto& output : golden_outputs("parsers/health.json")) {
+      const auto root = parsed(output);
+      std::vector<const ju::JsonValue*> found;
+      collect(root, {"agentId", "harnessTitle"}, found);
+      for (const auto* h : found) {
+        ++health_seen;
+        std::vector<HealthRow> rows;
+        const bool ok = parse_health("[" + ju::json_stringify(*h) + "]", rows);
+        const auto* auth = h->find("authenticated");
+        check(ok && rows.size() == 1 && rows[0].agent_id == h->find("agentId")->as_string() &&
+                  rows[0].harness_title == h->find("harnessTitle")->as_string() &&
+                  rows[0].installed == h->find("installed")->as_bool(!rows[0].installed) &&
+                  rows[0].authenticated == ((auth && auth->is_bool()) ? std::optional<bool>(auth->as_bool())
+                                                                      : std::nullopt),
+              "golden ProviderHealth parses: " + (rows.empty() ? std::string("?") : rows[0].agent_id));
+      }
+    }
+    check(health_seen == 65, "65 ProviderHealth objects in health.json, saw " + std::to_string(health_seen));
+  }
 
   // ---- Usage: budgets (golden hub_get_budget) -----------------------------------------------
   const auto budget_out = golden_outputs("store_work/hub_get_budget.json");
@@ -248,10 +313,13 @@ int main() {
             wake_tone("cancelled") == Tone::kMuted,
         "wake tones");
   {
-    const auto req = parsed(request_wake_body("claude", "  "));
+    const auto req = parsed(request_wake_body("claude", ""));
     check(req.find("target")->as_string() == "claude" && req.find("reason")->is_null() &&
               req.find("message_id")->is_null() && req.find("human_gate")->as_bool(),
-          "a blank reason is null; the human gate is asked for");
+          "an empty reason is null; the human gate is asked for");
+    // React sends `wakeReason || null`: spaces are not empty, so they go as typed.
+    check(parsed(request_wake_body("claude", "  ")).find("reason")->as_string() == "  ",
+          "a whitespace reason is sent as typed, as React does");
     check(parsed(request_wake_body("claude", "look")).find("reason")->as_string() == "look", "reason kept");
     check(resolve_wake_path("abc-1") == "/ca/wakes/abc-1/resolve", "resolve path");
     check(parsed(resolve_wake_body("delivered")).find("status")->as_string() == "delivered", "resolve body");

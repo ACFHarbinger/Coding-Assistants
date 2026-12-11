@@ -1,6 +1,6 @@
 #pragma once
 
-// Small widget builders shared by the CA screens of lane S2. They use the object names the
+// Small widget builders shared by the ca-overview and ca-ops screens. They use the object names the
 // theme stylesheet already styles (statCard, statValue, statCaption, statSub, mutedLabel),
 // so nothing here sets a colour. Header-only Qt.
 
@@ -17,7 +17,7 @@
 
 #include <string>
 
-namespace rp::dashboard::ca_screens {
+namespace rp::dashboard::ca_overview_ops {
 
 inline QString qs(const std::string& text) { return QString::fromStdString(text); }
 
@@ -83,4 +83,4 @@ inline void fit_columns(QTableWidget* table, int max_width = 320) {
   }
 }
 
-}  // namespace rp::dashboard::ca_screens
+}  // namespace rp::dashboard::ca_overview_ops

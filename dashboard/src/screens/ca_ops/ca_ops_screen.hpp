@@ -22,7 +22,7 @@ namespace rp::dashboard {
 class ApiClient;
 }
 
-namespace rp::dashboard::ca_screens {
+namespace rp::dashboard::ca_overview_ops {
 
 class ApiTransport;
 
@@ -81,4 +81,4 @@ class CaOpsScreen : public rp::dashboard::Screen {
   CaOpsWidget* widget_ = nullptr;
 };
 
-}  // namespace rp::dashboard::ca_screens
+}  // namespace rp::dashboard::ca_overview_ops

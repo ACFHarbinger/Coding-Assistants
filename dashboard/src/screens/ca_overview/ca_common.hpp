@@ -1,6 +1,6 @@
 #pragma once
 
-// Qt-free pieces shared by the CA screens of lane S2 (ca-overview, ca-ops): the seam to
+// Qt-free pieces shared by the ca-overview and ca-ops screens: the seam to
 // CA control, how a failed reply is described, tones, and small JSON and number helpers.
 // The Qt side of the seam is ca_api_transport.hpp, which sends through the dashboard's
 // ApiClient. Tests hand a screen a fake CaTransport instead.
@@ -13,7 +13,7 @@
 
 #include "core/json/json_util.hpp"
 
-namespace rp::dashboard::ca_screens {
+namespace rp::dashboard::ca_overview_ops {
 
 // One reply from CA control. `status` is 0 when no HTTP reply arrived; `transport_error`
 // then says why.
@@ -40,11 +40,16 @@ class CaTransport {
 // text_muted), so no screen hard-codes a colour.
 enum class Tone { kNormal, kOk, kWarn, kError, kMuted };
 
+// True when control has no such route: a 404 whose error text is exactly "not found" (or
+// empty), as control's handler answers an unknown path. A 404 for a missing record on a
+// route that exists ("not found: no budget set for chat") is not one.
+bool is_unknown_route(const CaReply& reply);
+
 // What a failed reply means for the user, in one line:
 //   no reply            "CA control is not reachable (<reason>)"
 //   403                 "<what> needs the overseer role (<server text>)"
-//   404                 "<what> is not available from control yet"
-//   other               "<what> failed: HTTP <n>: <server error text>"
+//   unknown route 404   "<what> is not available from control yet"
+//   other (and 404s)    "<what> failed: HTTP <n>: <server error text>"
 std::string describe_failure(const CaReply& reply, const std::string& what);
 
 // The "error" text of a `{"error": ...}` body, else the body itself (trimmed, at most
@@ -80,4 +85,4 @@ std::string format_percent(double percent);
 // A query-string value, percent-encoded.
 std::string query_value(const std::string& raw);
 
-}  // namespace rp::dashboard::ca_screens
+}  // namespace rp::dashboard::ca_overview_ops

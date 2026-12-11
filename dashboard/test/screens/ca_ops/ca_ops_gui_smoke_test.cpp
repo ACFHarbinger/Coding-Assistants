@@ -11,6 +11,7 @@
 #include "core/json/json_util.hpp"
 #include "screens/ca_ops/ca_ops_screen.hpp"
 #include "screens/ca_overview/ca_test_support.hpp"
+#include "screens/ca_overview/ca_tone.hpp"
 #include "support/isolated_settings.hpp"
 
 namespace {
@@ -46,8 +47,8 @@ const char* kAgents = R"([{"id":"claude","display_name":"Claude"},{"id":"grok","
 int main(int argc, char* argv[]) {
   rp::dashboard::test::IsolatedSettings isolated_settings;
   QApplication app(argc, argv);
-  using namespace rp::dashboard::ca_screens;
-  using rp::dashboard::ca_screens::test::FakeTransport;
+  using namespace rp::dashboard::ca_overview_ops;
+  using rp::dashboard::ca_overview_ops::test::FakeTransport;
 
   FakeTransport fake;
   fake.reply("GET", "/ca/system/snapshot", 200, kSnapshot);
@@ -135,6 +136,18 @@ int main(int argc, char* argv[]) {
   w->usage_tab()->resume_selected();
   app.processEvents();
   check(w->usage_tab()->notice()->text().contains("needs the overseer role"), "resume refusal shown");
+  // Domain 404s (control/src/agents/store/budgets.py): the server's text, not "not available".
+  fake.reply("POST", "/ca/budget/usage", 404, R"({"error": "not found: no budget set for grok"})");
+  w->usage_tab()->record_usage();
+  app.processEvents();
+  check(w->usage_tab()->notice()->text() ==
+            "The budget change failed: HTTP 404: not found: no budget set for grok",
+        "record usage without a budget: " + w->usage_tab()->notice()->text().toStdString());
+  fake.reply("POST", "/ca/budget/resume", 404, R"({"error": "not found: grok"})");
+  w->usage_tab()->resume_selected();
+  app.processEvents();
+  check(w->usage_tab()->notice()->text() == "The budget change failed: HTTP 404: not found: grok",
+        "resume without a budget: " + w->usage_tab()->notice()->text().toStdString());
   fake.reply("GET", "/ca/providers/quotas", 200,
              R"([{"agent_id":"chat","provider":"openai","harness_title":"Codex","status":"ok","detail":null,
                   "windows":[{"label":"5h","used_percent":95,"remaining_percent":5}],"fetched_at":0}])");
@@ -198,6 +211,16 @@ int main(int argc, char* argv[]) {
             field(call->body, "workspace") == "/home/me/ws" && field(call->body, "arguments") == R"({"frame":3})",
         "tools/call body");
   check(w->tools_tab()->result_view()->toPlainText() == "rendered frame 3", "call result shown");
+  // A domain 404 from a /ca/mcp route that exists: the server's text, in the error tone.
+  fake.reply("GET", "/ca/mcp/client/tools", 404, R"({"error": "not found: unknown MCP server: blender"})");
+  w->tools_tab()->load();
+  app.processEvents();
+  check(w->tools_tab()->client_notice()->text().contains("HTTP 404: not found: unknown MCP server: blender") &&
+            !w->tools_tab()->client_notice()->text().contains("not available"),
+        "an MCP domain 404 shows the server text: " + w->tools_tab()->client_notice()->text().toStdString());
+  check(w->tools_tab()->client_notice()->styleSheet().contains(
+            tone_color(w->tools_tab()->client_notice(), Tone::kError).name()),
+        "an MCP domain 404 is in the error tone, not muted");
 
   // Wakes.
   w->select_tab("wakes");
@@ -216,6 +239,13 @@ int main(int argc, char* argv[]) {
   w->wakes_tab()->resolve_selected("delivered");
   app.processEvents();
   check(field(fake.last("POST", "/ca/wakes/w1/resolve")->body, "status") == "delivered", "resolve body");
+  // An unknown wake id (control/src/agents/store/wakes.py resolve): the server's text.
+  fake.reply("POST", "/ca/wakes/w1/resolve", 404, R"({"error": "not found: w1"})");
+  w->wakes_tab()->wakes_table()->selectRow(0);
+  w->wakes_tab()->resolve_selected("cancelled");
+  app.processEvents();
+  check(w->wakes_tab()->notice()->text() == "Resolving the wake failed: HTTP 404: not found: w1",
+        "resolving an unknown wake: " + w->wakes_tab()->notice()->text().toStdString());
   w->wakes_tab()->wakes_table()->selectRow(1);
   const size_t before = fake.sent.size();
   w->wakes_tab()->resolve_selected("cancelled");

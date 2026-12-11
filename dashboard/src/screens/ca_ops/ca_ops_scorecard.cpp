@@ -7,7 +7,7 @@
 #include "screens/ca_overview/ca_widgets.hpp"
 #include "screens/ca_ops/ca_ops_tabs.hpp"
 
-namespace rp::dashboard::ca_screens {
+namespace rp::dashboard::ca_overview_ops {
 
 OpsScorecardTab::OpsScorecardTab(CaTransport* transport, QWidget* parent) : OpsTabBase(transport, parent) {
   auto* outer = new QVBoxLayout(this);
@@ -159,4 +159,4 @@ void OpsScorecardTab::show_scorecard(const Scorecard& card) {
   fit_columns(harness_table_);
 }
 
-}  // namespace rp::dashboard::ca_screens
+}  // namespace rp::dashboard::ca_overview_ops

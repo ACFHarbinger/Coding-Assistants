@@ -3,7 +3,7 @@
 #include <charconv>
 #include <cmath>
 
-namespace rp::dashboard::ca_screens {
+namespace rp::dashboard::ca_overview_ops {
 
 namespace {
 
@@ -39,6 +39,12 @@ std::string error_text(const std::string& body) {
   return text;
 }
 
+bool is_unknown_route(const CaReply& reply) {
+  if (reply.status != 404) return false;
+  const std::string server = error_text(reply.body);
+  return server.empty() || server == "not found";
+}
+
 std::string describe_failure(const CaReply& reply, const std::string& what) {
   if (reply.status <= 0) {
     return "CA control is not reachable" +
@@ -48,7 +54,7 @@ std::string describe_failure(const CaReply& reply, const std::string& what) {
   if (reply.status == 403) {
     return what + " needs the overseer role" + (server.empty() ? "" : " (" + server + ")");
   }
-  if (reply.status == 404) return what + " is not available from control yet";
+  if (is_unknown_route(reply)) return what + " is not available from control yet";
   return what + " failed: HTTP " + std::to_string(reply.status) +
          (server.empty() ? "" : ": " + server);
 }
@@ -154,4 +160,4 @@ std::string format_percent(double percent) {
 
 std::string query_value(const std::string& raw) { return json_util::url_encode(raw); }
 
-}  // namespace rp::dashboard::ca_screens
+}  // namespace rp::dashboard::ca_overview_ops

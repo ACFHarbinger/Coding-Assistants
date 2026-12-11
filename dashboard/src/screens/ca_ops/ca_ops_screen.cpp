@@ -8,7 +8,7 @@
 #include "screens/ca_overview/ca_api_transport.hpp"
 #include "screens/ca_overview/ca_widgets.hpp"
 
-namespace rp::dashboard::ca_screens {
+namespace rp::dashboard::ca_overview_ops {
 
 CaOpsWidget::CaOpsWidget(QWidget* parent, CaTransport* transport) : QWidget(parent) {
   if (transport) {
@@ -112,4 +112,4 @@ std::vector<rp::dashboard::ScreenCommand> CaOpsScreen::commands() {
   return out;
 }
 
-}  // namespace rp::dashboard::ca_screens
+}  // namespace rp::dashboard::ca_overview_ops

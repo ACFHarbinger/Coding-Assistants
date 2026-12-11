@@ -21,7 +21,7 @@
 
 #include "screens/ca_overview/ca_common.hpp"
 
-namespace rp::dashboard::ca_screens {
+namespace rp::dashboard::ca_overview_ops {
 
 inline constexpr const char* kOpsScreenId = "ca-ops";
 
@@ -264,8 +264,8 @@ struct WakePolicy {
 bool parse_wakes(const std::string& body, std::vector<WakeRow>& out);
 bool parse_wake_policy(const std::string& body, WakePolicy& out);
 Tone wake_tone(const std::string& status);
-// {"target","reason"(null when blank),"message_id":null,"human_gate":true}, as the React
-// form sends.
+// {"target","reason"(null when empty, else as typed),"message_id":null,"human_gate":true},
+// as the React form sends (OperationsPanel.tsx requestWake).
 std::string request_wake_body(const std::string& target, const std::string& reason);
 std::string resolve_wake_path(const std::string& wake_id);
 std::string resolve_wake_body(const std::string& status);  // delivered or cancelled
@@ -337,4 +337,4 @@ std::string figure_text(const Figure& figure);
 std::string scorecard_budget_text(const ScorecardAgent& agent);
 Tone probe_tone(const std::string& state);  // disagreement error, unknown muted, ok ok
 
-}  // namespace rp::dashboard::ca_screens
+}  // namespace rp::dashboard::ca_overview_ops

@@ -47,8 +47,8 @@ const char* kActivity = R"([{"id":"t-2","kind":"task","title":"Review the plan",
 int main(int argc, char* argv[]) {
   rp::dashboard::test::IsolatedSettings isolated_settings;
   QApplication app(argc, argv);
-  using namespace rp::dashboard::ca_screens;
-  using rp::dashboard::ca_screens::test::FakeTransport;
+  using namespace rp::dashboard::ca_overview_ops;
+  using rp::dashboard::ca_overview_ops::test::FakeTransport;
 
   // Without an API client nothing is sent and the failure is shown.
   {
@@ -130,9 +130,15 @@ int main(int argc, char* argv[]) {
   fake.reply("GET", "/ca/activity/timeline", 404, R"({"error": "not found: task not found: t-9"})");
   w->show_timeline("t-9");
   app.processEvents();
-  check(w->timeline_header()->text().contains("not available from control yet") ||
-            w->timeline_header()->text().contains("not found"),
-        "timeline failure shown");
+  // A missing task on a route that exists: the server's text, not "not available yet".
+  check(w->timeline_header()->text().contains("HTTP 404: not found: task not found: t-9") &&
+            !w->timeline_header()->text().contains("not available"),
+        "timeline missing-task failure shows the server text: " + w->timeline_header()->text().toStdString());
+  fake.reply("GET", "/ca/activity/timeline", 404, R"({"error": "not found"})");
+  w->show_timeline("t-9");
+  app.processEvents();
+  check(w->timeline_header()->text().contains("not available from control yet"),
+        "an unknown timeline route says not available yet");
   fake.unreachable("GET", "/ca/tasks");
   w->refresh_overview();
   app.processEvents();

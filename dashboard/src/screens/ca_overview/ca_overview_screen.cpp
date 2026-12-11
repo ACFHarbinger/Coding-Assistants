@@ -16,7 +16,7 @@
 #include "screens/ca_overview/ca_tone.hpp"
 #include "screens/ca_overview/ca_widgets.hpp"
 
-namespace rp::dashboard::ca_screens {
+namespace rp::dashboard::ca_overview_ops {
 
 struct CaOverviewWidget::Batch {
   int remaining = 0;
@@ -619,4 +619,4 @@ std::vector<rp::dashboard::ScreenCommand> CaOverviewScreen::commands() {
   };
 }
 
-}  // namespace rp::dashboard::ca_screens
+}  // namespace rp::dashboard::ca_overview_ops

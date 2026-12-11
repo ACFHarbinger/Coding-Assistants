@@ -118,8 +118,9 @@ int main(int argc, char* argv[]) {
   check(!groups.isEmpty() && groups.first() == "Agents", "Agents is the first nav group");
   check(window.nav_item_text("ca-home") == "Agents Home", "nav lists Agents Home");
   check(window.nav_item_text("server") == "Server", "nav lists Server");
-  // Lanes S1-S5 add their Agents screens next to ca-home.
-  check(window.visible_nav_item_count() >= 2, "the shell has at least its two screens");
+  check(window.nav_item_text("ca-overview") == "Overview", "nav lists Overview");
+  check(window.nav_item_text("ca-ops") == "Operations", "nav lists Operations");
+  check(window.visible_nav_item_count() == 4, "the shell has four screens (ca-home, ca-overview, ca-ops, server)");
   check(window.screen_by_id("overview") == nullptr && window.screen_by_id("extract") == nullptr &&
             window.screen_by_id("tasks") == nullptr,
         "no Rogue Play screen is registered");
@@ -247,7 +248,7 @@ int main(int argc, char* argv[]) {
       if (e.id == "ca-home.refresh") has_home_refresh = true;
       check(e.id != "global.tray.collapse", "no Rogue Play task tray action");
     }
-    check(jump_count >= 2, "Ctrl+K palette jumps to the shell screens (and the S-lane screens)");
+    check(jump_count == 4, "Ctrl+K palette jumps to the four shell screens");
     check(has_home_refresh, "Ctrl+K palette surfaces ca-home's refresh action");
 
     auto* pal = window.open_command_palette();

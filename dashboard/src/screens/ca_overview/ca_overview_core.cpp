@@ -4,7 +4,7 @@
 #include <cstdio>
 #include <ctime>
 
-namespace rp::dashboard::ca_screens {
+namespace rp::dashboard::ca_overview_ops {
 
 using json_util::JsonValue;
 
@@ -287,4 +287,4 @@ Tone timeline_status_tone(const std::string& status) {
   return Tone::kNormal;
 }
 
-}  // namespace rp::dashboard::ca_screens
+}  // namespace rp::dashboard::ca_overview_ops

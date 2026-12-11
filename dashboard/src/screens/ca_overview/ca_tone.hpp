@@ -15,7 +15,7 @@
 #include "core/theme.hpp"
 #include "screens/ca_overview/ca_common.hpp"
 
-namespace rp::dashboard::ca_screens {
+namespace rp::dashboard::ca_overview_ops {
 
 inline const rp::dashboard::ThemePalette& active_palette(const QWidget* widget) {
   std::string id;
@@ -59,4 +59,4 @@ inline void set_label_tone(QLabel* label, Tone tone) {
                            : QString());
 }
 
-}  // namespace rp::dashboard::ca_screens
+}  // namespace rp::dashboard::ca_overview_ops

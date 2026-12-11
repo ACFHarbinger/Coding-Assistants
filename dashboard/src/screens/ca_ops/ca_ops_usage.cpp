@@ -15,7 +15,7 @@
 #include "screens/ca_overview/ca_widgets.hpp"
 #include "screens/ca_ops/ca_ops_tabs.hpp"
 
-namespace rp::dashboard::ca_screens {
+namespace rp::dashboard::ca_overview_ops {
 
 namespace {
 
@@ -408,4 +408,4 @@ void OpsUsageTab::resume_selected() {
   post_budget("/ca/budget/resume", resume_body(agent), agent + " resumed.");
 }
 
-}  // namespace rp::dashboard::ca_screens
+}  // namespace rp::dashboard::ca_overview_ops

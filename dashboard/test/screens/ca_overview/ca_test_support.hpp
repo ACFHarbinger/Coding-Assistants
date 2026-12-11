@@ -15,7 +15,7 @@
 #include "core/json/json_util.hpp"
 #include "screens/ca_overview/ca_common.hpp"
 
-namespace rp::dashboard::ca_screens::test {
+namespace rp::dashboard::ca_overview_ops::test {
 
 // Answers each request from a table keyed "VERB path" (exact), then "VERB path-without-query";
 // anything else is a 404 `{"error": "not found"}`, as CA control answers an unknown path.
@@ -110,4 +110,4 @@ inline std::vector<std::string> golden_outputs(const std::string& relative) {
   return out;
 }
 
-}  // namespace rp::dashboard::ca_screens::test
+}  // namespace rp::dashboard::ca_overview_ops::test
