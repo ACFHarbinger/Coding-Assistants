@@ -175,6 +175,8 @@ class TerminalGridModel {
   // After `leaf_id` closed or exited: if it held its harness's row, give the row to another
   // live pane of that harness and workspace.
   void release_presence(const std::string& leaf_id);
+  // Registers another live pane of `leaf_id`'s harness and workspace, if there is one.
+  void register_other(const std::string& leaf_id);
 
   CaTransport* transport_;
   PtyBackend* pty_;

@@ -9,11 +9,11 @@
 #include <poll.h>
 #include <unistd.h>
 
+#include <algorithm>
 #include <chrono>
 #include <cmath>
 #include <deque>
 #include <filesystem>
-#include <fstream>
 #include <map>
 #include <functional>
 #include <iostream>
@@ -650,14 +650,18 @@ void model_tests(const std::filesystem::path& tmp) {
 // fix round 1: the grid overwrote control's managed row with every pane, so two panes of one
 // harness lost presence when the second closed, and a live worker's row was taken over.
 
-bool pid_running(long pid) {
-  // A zombie has exited: control's process table check would still list it, but the PTY
-  // backend reaps its children, so the state letter is what matters here.
-  std::ifstream stat("/proc/" + std::to_string(pid) + "/stat");
-  std::string line;
-  if (!std::getline(stat, line)) return false;
-  const auto close = line.rfind(')');
-  return close != std::string::npos && close + 2 < line.size() && line[close + 2] != 'Z';
+// Control's pid_alive (harness_sessions.process_ids): any /proc entry counts, zombies included,
+// so a pane's pid reads as dead only once the PTY backend has reaped it.
+bool pid_running(long pid) { return pid > 0 && std::filesystem::exists("/proc/" + std::to_string(pid)); }
+
+// Reaps what the backend killed, as PtyHub's 50 ms timer does in the app.
+bool wait_reaped(SessionsBackend& backend, long pid) {
+  const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(10);
+  while (pid_running(pid) && std::chrono::steady_clock::now() < deadline) {
+    for (const std::string& id : backend.sessions.ids()) (void)backend.sessions.poll(id);
+    ::usleep(10000);
+  }
+  return !pid_running(pid);
 }
 
 class RowControl : public CaTransport {
@@ -676,6 +680,7 @@ class RowControl : public CaTransport {
       auto b = parsed(body);
       const std::string harness = b.find("harness")->as_string();
       const std::string ws = b.find("workspace")->as_string();
+      // (the reply runs `exec sleep 30`, so the pane's pid is the process presence checks)
       const std::string sid = "harness-terminal:" + harness + ":" + ws + ":" + b.find("instance_key")->as_string();
       return {200, R"({"sessionId":")" + sid + R"(","resumedSessionId":null,"detail":"ok","program":"/bin/sh",)"
                    R"("args":["-c","exec sleep 30"],"cwd":")" + ws + R"(","rows":24,"cols":80})", ""};
@@ -736,16 +741,37 @@ class RowControl : public CaTransport {
 
 // Ends a pane's process as if it exited by itself, then tells the model, as the widget does.
 void end_pane(TerminalGridModel& model, SessionsBackend& backend, const std::string& leaf) {
-  const std::string sid = model.session_for(leaf);
-  const long pid = backend.sessions.pid(sid);
-  (void)backend.sessions.kill(sid);
-  const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(10);
-  while (pid_running(pid) && std::chrono::steady_clock::now() < deadline) {
-    (void)backend.sessions.poll(sid);
-    ::usleep(10000);
-  }
+  const long pid = backend.sessions.pid(model.session_for(leaf));
+  (void)backend.sessions.kill(model.session_for(leaf));
+  check(wait_reaped(backend, pid), "the ended pane's child is reaped");
   model.note_exit(leaf, "exited (code 1)");
 }
+
+// RowControl's answers, delivered only when the test says so (the real transport is async).
+class QueuedControl : public CaTransport {
+ public:
+  explicit QueuedControl(RowControl* rows) : rows_(rows) {}
+  void send(const std::string& verb, const std::string& path, const std::string& body,
+            rp::dashboard::ca_overview_ops::CaReplyFn done) override {
+    queue.push_back({{verb, path, body}, std::move(done)});
+  }
+  // Delivers the oldest queued request to `path`; false when there is none.
+  bool deliver(const std::string& path) {
+    for (auto it = queue.begin(); it != queue.end(); ++it) {
+      if (it->first.path != path) continue;
+      auto item = std::move(*it);
+      queue.erase(it);
+      rows_->sent.push_back(item.first);
+      item.second(rows_->answer(item.first.verb, item.first.path, item.first.body));
+      return true;
+    }
+    return false;
+  }
+  std::deque<std::pair<Sent, rp::dashboard::ca_overview_ops::CaReplyFn>> queue;
+
+ private:
+  RowControl* rows_;
+};
 
 std::vector<std::string> leaves_of(const TerminalGridModel& model, const std::string& harness) {
   std::vector<std::string> out;
@@ -790,7 +816,7 @@ void presence_tests(const std::filesystem::path& tmp) {
   check(gem.size() == 2 && control.posts() == 1, "a new second pane does not register while the first runs");
   const long third_pid = backend.sessions.pid(model.session_for(gem[1]));
   model.close_pane(gem[0]);
-  for (int i = 0; i < 500 && pid_running(first_pid); ++i) ::usleep(10000);
+  check(wait_reaped(backend, first_pid), "the closed owner's child is reaped");
   check(control.posts() == 2 && control.row_pid("gemini", ws) == third_pid, "closing the owner hands the row over");
   check(control.present("gemini", ws), "gemini still present after the owner closed");
   (void)second_pid;
@@ -805,6 +831,17 @@ void presence_tests(const std::filesystem::path& tmp) {
   // The last pane exits: the row names a dead pid, which control reports as not present.
   end_pane(model, backend, gem[1]);
   check(!control.present("gemini", ws), "no gemini pane running: not present");
+  // The last pane is closed (killed and reaped): not present either.
+  const auto ended = leaves_of(model, "gemini");  // exited panes stay in the grid
+  model.launch_harness("gemini");
+  std::string last;
+  for (const std::string& l : leaves_of(model, "gemini")) {
+    if (std::find(ended.begin(), ended.end(), l) == ended.end()) last = l;
+  }
+  const long last_pid = backend.sessions.pid(model.session_for(last));
+  check(control.row_pid("gemini", ws) == last_pid && control.present("gemini", ws), "a lone pane registers again");
+  model.close_pane(last);
+  check(wait_reaped(backend, last_pid) && !control.present("gemini", ws), "closing the last pane: not present");
 
   // A live managed row that is not the grid's (a control worker) is never overwritten.
   control.rows[{"kimi", ws}] = {"kimi", ws, "kimi-disk-session", "managed", "ready", static_cast<long>(::getpid())};
@@ -835,6 +872,57 @@ void presence_tests(const std::filesystem::path& tmp) {
   model.reset_grid();
 }
 
+// The same rules when control answers later, as the dashboard's HTTP client does.
+void presence_async_tests(const std::filesystem::path& tmp) {
+  const std::string ws = tmp.string();
+  const std::string relaunch = "/ca/harness/relaunch/embedded";
+  const std::string list = "/ca/harness/sessions";
+  const std::string reg = "/ca/harness/sessions/managed";
+
+  {
+    // A pane ends while its GET is pending; a second pane launched meanwhile was skipped
+    // (one registration per row at a time). The second pane must get the row.
+    RowControl rows;
+    QueuedControl control(&rows);
+    SessionsBackend backend;
+    TerminalGridModel model(&control, &backend);
+    model.set_workspace(ws);
+    model.launch_harness("vibe");
+    check(control.deliver(relaunch), "vibe A relaunched");
+    model.launch_harness("vibe");
+    check(control.deliver(relaunch), "vibe B relaunched");
+    const auto vibe = leaves_of(model, "vibe");
+    const long b_pid = backend.sessions.pid(model.session_for(vibe[1]));
+    check(control.queue.size() == 1 && control.queue.front().first.path == list, "only A's GET is in flight");
+    end_pane(model, backend, vibe[0]);
+    check(control.deliver(list), "A's GET answered after A ended");
+    check(control.deliver(list) && control.deliver(reg), "B reads the rows and registers");
+    check(rows.row_pid("vibe", ws) == b_pid && rows.present("vibe", ws), "the running pane holds the row");
+    model.reset_grid();
+  }
+  {
+    // A pane ends while its POST is pending: the row lands on a dead pid, then goes to the
+    // other running pane.
+    RowControl rows;
+    QueuedControl control(&rows);
+    SessionsBackend backend;
+    TerminalGridModel model(&control, &backend);
+    model.set_workspace(ws);
+    model.launch_harness("muse");
+    check(control.deliver(relaunch) && control.deliver(list), "muse A relaunched, rows read");
+    model.launch_harness("muse");
+    check(control.deliver(relaunch), "muse B relaunched");
+    const auto muse = leaves_of(model, "muse");
+    const long b_pid = backend.sessions.pid(model.session_for(muse[1]));
+    end_pane(model, backend, muse[0]);
+    check(control.deliver(reg), "A's registration lands after A ended");
+    check(control.deliver(list) && control.deliver(reg), "the row is handed to B");
+    check(rows.row_pid("muse", ws) == b_pid && rows.present("muse", ws), "the running pane holds the row");
+    check(control.queue.empty(), "nothing else is sent");
+    model.reset_grid();
+  }
+}
+
 }  // namespace
 
 int main() {
@@ -861,6 +949,7 @@ int main() {
   }
   model_tests(tmp);
   presence_tests(tmp);
+  presence_async_tests(tmp);
   std::filesystem::remove_all(tmp);
   if (g_failures == 0) {
     std::cout << "ca_terminals_core_tests: all tests passed\n";

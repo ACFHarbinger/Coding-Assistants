@@ -309,9 +309,13 @@ void TerminalGridModel::register_presence(const std::string& leaf_id) {
     // Control's row for this harness and workspace is its managed slot: take it only when it
     // is free, and only for a pane that still runs the pid we are about to name.
     if (!ov::parse_json(list.body, rows) ||
-        !presence_row_free(rows, pane.harness, pane.workspace, own_pids()) ||
-        session_for(leaf_id) != session || !pane_alive(leaf_id)) {
+        !presence_row_free(rows, pane.harness, pane.workspace, own_pids())) {
       presence_pending_.erase(key);
+      return;
+    }
+    if (session_for(leaf_id) != session || !pane_alive(leaf_id)) {
+      presence_pending_.erase(key);
+      register_other(leaf_id);  // the pane ended while its registration was pending
       return;
     }
     transport_->send("POST", "/ca/harness/sessions/managed",
@@ -326,15 +330,21 @@ void TerminalGridModel::register_presence(const std::string& leaf_id) {
 }
 
 void TerminalGridModel::release_presence(const std::string& leaf_id) {
+  // The entry stays (reset_grid clears them): a registration still in flight for this pane
+  // must find it to hand the row on when it lands.
   const auto info = presence_panes_.find(leaf_id);
   if (info == presence_panes_.end()) return;
-  const PresencePane pane = info->second;
-  if (!pane_alive(leaf_id)) presence_panes_.erase(info);
-  const std::string key = presence_key(pane.harness, pane.workspace);
+  const std::string key = presence_key(info->second.harness, info->second.workspace);
   const auto owner = presence_owner_.find(key);
   if (owner == presence_owner_.end() || owner->second != leaf_id) return;
   presence_owner_.erase(owner);
-  // The row now names a dead pid, which control reports as not present. Hand it on.
+  register_other(leaf_id);  // the row now names a dead pid, which control reports as not present
+}
+
+void TerminalGridModel::register_other(const std::string& leaf_id) {
+  const auto info = presence_panes_.find(leaf_id);
+  if (info == presence_panes_.end()) return;
+  const PresencePane pane = info->second;
   for (const auto& [other, other_pane] : presence_panes_) {
     if (other != leaf_id && other_pane.harness == pane.harness && other_pane.workspace == pane.workspace &&
         pane_alive(other)) {

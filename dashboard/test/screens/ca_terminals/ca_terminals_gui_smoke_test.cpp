@@ -294,6 +294,13 @@ int main(int argc, char* argv[]) {
   check(wait_for([&] { return w->canvas()->pane_count() == 1; }), "import shows the imported pane");
   check(w->model().terminals().empty(), "the old panes' sessions were closed");
   check(wait_for([&] { return !w->hub().status(sid).running; }), "the closed pane's shell exited");
+  // Control's pid_alive counts any /proc entry, zombies too: the hub must reap the closed pane's
+  // child, or presence would stay true after the pane is gone.
+  const long registered_pid = static_cast<long>(parsed(control.calls[2].body).find("managed_pid")->as_int());
+  check(registered_pid > 0 && wait_for([&] {
+          return !std::filesystem::exists("/proc/" + std::to_string(registered_pid));
+        }),
+        "the registered pane's pid is reaped once the pane is closed");
 
   // Reset.
   w->reset_button()->click();
