@@ -242,10 +242,11 @@ void OrchestrationTab::show_budgets(const std::vector<BudgetStatus>& budgets) {
   fit_rows(budgets_table_, 8);
 }
 
+// The write's reply is not shown: a global-only row writes the global scope while the tab may
+// show a workspace, so the tab reads its scope again instead.
 void OrchestrationTab::apply_snapshot_write(const Request& request, const std::string& what) {
-  write(request, what, [this](const std::string& body) {
-    EffectiveSettings effective;
-    if (parse_effective(body, effective)) show(effective);
+  write(request, what, [this](const std::string&) {
+    refresh();
     set_notice("Saved.", Tone::kOk);
   });
 }
@@ -274,12 +275,8 @@ void OrchestrationTab::set_wake_flag(bool confirm_wakes, bool value) {
     box->setChecked(!value);
   }
   write(confirm_wakes ? set_confirm_wakes(value) : set_allow_auto_wake(value),
-        confirm_wakes ? "Saving the wake human gate" : "Saving auto-wake", [this](const std::string& body) {
-          StandingPolicy policy;
-          if (parse_standing_policy(body, policy)) {
-            confirm_wakes_->setChecked(policy.confirm_wakes);
-            auto_wake_->setChecked(policy.allow_auto_wake);
-          }
+        confirm_wakes ? "Saving the wake human gate" : "Saving auto-wake", [this](const std::string&) {
+          refresh();
           set_notice("Saved.", Tone::kOk);
         });
 }

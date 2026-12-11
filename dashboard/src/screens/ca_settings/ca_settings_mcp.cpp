@@ -213,8 +213,8 @@ void McpTab::set_enabled(int row, bool enabled) {
   transport_->send(request.verb, request.path, request.body,
                    [this, key, enabled](const CaReply& reply) {
                      if (!reply.ok()) {
+                       refresh();  // put the box back as control has it (this clears the notice)
                        fail(reply, (enabled ? "Enabling " : "Disabling ") + key);
-                       refresh();  // put the box back as control has it
                        return;
                      }
                      set_notice({});

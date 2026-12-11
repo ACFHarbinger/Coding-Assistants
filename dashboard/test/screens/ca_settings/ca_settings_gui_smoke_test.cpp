@@ -229,6 +229,20 @@ int main(int argc, char* argv[]) {
   const auto* sent = fake.last("PATCH", "/ca/settings/orchestration");
   check(sent && sent->body == R"({"patch":{"confirm_broadcast":false},"workspace":null})",
         "orchestration toggle body (global scope)");
+  // The tab shows what control reads back, not the write's reply (a global write in a
+  // workspace view answers with the global snapshot).
+  fake.reply("PATCH", "/ca/settings/orchestration", 200,
+             R"({"schema_version":1,"orchestration":{"sandbox_strictness":"permissive","confirm_broadcast":false}})");
+  orch->toggle("confirm_broadcast");
+  check(orch->sandbox_button("strict")->isChecked() && !orch->sandbox_button("permissive")->isChecked(),
+        "after a write the tab shows the GET, not the write's reply");
+  check(orch->notice_text() == "Saved." && orch->notice_tone() == Tone::kOk, "a write that worked says Saved.");
+  fake.reply("PATCH", "/ca/settings/orchestration", 200, kEffective);
+  fake.reply("PUT", "/ca/settings/standing-policy/allow-auto-wake", 200, R"({"confirm_wakes":true,"allow_auto_wake":true})");
+  const size_t policy_gets = fake.count("GET", "/ca/settings/standing-policy");
+  orch->set_wake_flag(false, true);
+  check(fake.count("GET", "/ca/settings/standing-policy") > policy_gets && !orch->auto_wake_box()->isChecked(),
+        "a wake-policy write reads the policy back (control still says off)");
   orch->retention_edit()->setText("abc");
   const size_t puts = fake.count("PUT", "/ca/settings/retention-days");
   orch->save_retention_days();
@@ -289,6 +303,12 @@ int main(int argc, char* argv[]) {
   check(sent && sent->body == R"({"enabled":true,"key":"blender","workspace":"/home/me/proj"})", "set-enabled body");
   check(creative->written_notice()->isVisible() && creative->written_notice()->text().contains(".mcp.json"),
         "written configs shown");
+  fake.reply("POST", "/ca/mcp/creative/set-enabled", 500, R"({"error":"could not write .mcp.json"})");
+  creative->table()->item(0, 4)->setCheckState(Qt::Unchecked);
+  app.processEvents();
+  check(creative->notice_text().find("could not write .mcp.json") != std::string::npos &&
+            creative->notice_tone() == Tone::kError,
+        "a refused toggle keeps control's error in view (" + creative->notice_text() + ")");
   creative->copy_codex_snippet();
   check(creative->snippet_view()->toPlainText().contains("[mcp_servers.blender]"), "codex snippet shown");
 

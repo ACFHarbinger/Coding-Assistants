@@ -5,7 +5,8 @@
 //
 // Writes <dir>/<tab>-<theme>.png for the eleven tabs in the themes velvet, obsidian and
 // parchment, <tab>-end-<theme>.png for the long tabs scrolled to the end, and a few states:
-// the workspace scope, an open danger confirmation and the open audit drawer. Ports 8877, 8878
+// the workspace scope, an open danger confirmation and the open audit drawer. With --writes it
+// then drives the tabs' write paths against that control and prints each tab's notice. Ports 8877, 8878
 // and 5555 (live servers) are refused. Start that control with a temp CA_HOME, HOME and XDG
 // dirs, a fake keyring backend, and a PATH without agent CLIs: GET /ca/settings/harness-models
 // runs the opencode, agy and grok CLIs it finds on PATH. Nothing here types a credential.
@@ -49,6 +50,128 @@ bool grab(QWidget* frame, const QString& path) {
 
 QScrollArea* scroll_of(QWidget* tab) { return tab ? tab->findChild<QScrollArea*>() : nullptr; }
 
+// --writes: after the screenshots, drive the tabs' own write paths against the scratch control
+// and print each tab's notice (never a credential value). Returns the number of writes that
+// ended in an error notice.
+int exercise_writes(rp::dashboard::ApiClient& api, const std::string& workspace, int wait_ms) {
+  using namespace rp::dashboard::ca_settings;
+  using rp::dashboard::ca_overview_ops::Tone;
+  QWidget frame;
+  frame.setProperty("theme_id", QStringLiteral("velvet"));
+  auto* layout = new QVBoxLayout(&frame);
+  CaSettingsScreen screen(&frame);
+  layout->addWidget(screen.widget());
+  rp::dashboard::ScreenContext ctx;
+  ctx.api = &api;
+  screen.attach(ctx);
+  frame.resize(1400, 900);
+  frame.show();
+  screen.on_activated({kSettingsScreenId, {{"workspace", workspace}}});
+  pump(wait_ms);
+  CaSettingsWidget* w = screen.settings_widget();
+  int errors = 0;
+  auto report = [&](const char* label, SettingsTabBase* tab) {
+    pump(wait_ms);
+    const bool error = tab->notice_tone() == Tone::kError;
+    errors += error ? 1 : 0;
+    std::cout << "write " << label << ": " << (error ? "ERROR " : "") << tab->notice_text() << "\n";
+  };
+  auto open = [&](const char* id) {
+    w->select_tab(id);
+    pump(wait_ms);
+    return w->tab(id);
+  };
+
+  w->set_workspace_scope(true);
+  auto* orch = static_cast<OrchestrationTab*>(open("orchestration"));
+  orch->toggle("export_enabled");
+  report("orchestration scoped toggle (workspace)", orch);
+  const bool export_after = orch->toggle_box("export_enabled")->isChecked();
+  std::cout << "  export_enabled now " << export_after << ", pill "
+            << orch->toggle_pill("export_enabled")->text().toStdString() << "\n";
+  orch->toggle("allow_metered_quota_probes");
+  report("orchestration global-only toggle from workspace scope", orch);
+  orch->retention_edit()->setText(QStringLiteral("45"));
+  orch->save_retention_days();
+  report("retention days (workspace)", orch);
+  orch->reset("sandbox_strictness");
+  report("reset-field sandbox_strictness", orch);
+  orch->set_wake_flag(false, true);
+  report("standing policy allow-auto-wake", orch);
+  std::cout << "  allow_auto_wake now " << orch->auto_wake_box()->isChecked() << "\n";
+  orch->budget_agent_box()->setEditText(QStringLiteral("gemini"));
+  orch->budget_limit_edit()->setText(QStringLiteral("3"));
+  orch->save_budget();
+  report("agent budget", orch);
+  std::cout << "  budget rows " << orch->budgets_table()->rowCount() << "\n";
+
+  auto* ws = static_cast<WorkspaceTab*>(open("workspace"));
+  ws->session_edit()->setText(QStringLiteral("live-check"));
+  ws->save();
+  report("default session (workspace)", ws);
+  auto* mem = static_cast<MemoryTab*>(open("memory"));
+  mem->retention_spin()->setValue(6);
+  mem->save();
+  report("backup retention (workspace)", mem);
+  w->set_workspace_scope(false);
+
+  auto* agents = static_cast<AgentsTab*>(open("agents"));
+  agents->profile_name_edit()->setText(QStringLiteral("live-check"));
+  agents->profile_provider_box()->setCurrentIndex(agents->profile_provider_box()->findData(QStringLiteral("codex")));
+  agents->profile_secret_param_edit()->setText(QStringLiteral("OPENAI_API_KEY"));
+  agents->save_profile();
+  report("provider profile save", agents);
+  std::cout << "  profiles " << agents->profiles_table()->rowCount() << "\n";
+
+  auto* creds = static_cast<CredentialsTab*>(open("credentials"));
+  if (QLineEdit* box = creds->value_edit("provider.deepseek.api_key")) {
+    box->setText(QStringLiteral("sk-test-fake-dashboard-write"));  // a made-up value for the fake keyring
+    creds->set_credential("provider.deepseek.api_key");
+    report("credential set", creds);
+    std::cout << "  box empty " << box->text().isEmpty() << ", echo password "
+              << (box->echoMode() == QLineEdit::Password) << ", pill "
+              << creds->source_pill("provider.deepseek.api_key")->text().toStdString() << "\n";
+  }
+
+  auto* creative = static_cast<McpTab*>(open("creative"));
+  creative->set_enabled(0, false);
+  report("creative set-enabled off", creative);
+  creative->reapply();
+  report("creative reapply", creative);
+
+  auto* danger = static_cast<DangerTab*>(open("danger"));
+  const QString base = QString::fromStdString(workspace_basename(workspace));
+  danger->start_confirm("purge_transcript");
+  danger->confirm_edit("purge_transcript")->setText(base);
+  danger->confirm();
+  pump(wait_ms);
+  std::cout << "write purge transcript: " << danger->result_label()->text().toStdString() << " "
+            << danger->notice_text() << "\n";
+  danger->start_confirm("reset_workspace");
+  danger->confirm_edit("reset_workspace")->setText(base);
+  danger->confirm();
+  pump(wait_ms);
+  std::cout << "write reset overrides: " << danger->result_label()->text().toStdString() << " "
+            << danger->notice_text() << "\n";
+  errors += danger->notice_tone() == Tone::kError ? 1 : 0;
+  danger->profile_box()->setCurrentIndex(danger->profile_box()->findData(QStringLiteral("live-check")));
+  danger->start_confirm("delete_profile");
+  danger->confirm_edit("delete_profile")->setText(QStringLiteral("live-check"));
+  danger->confirm();
+  pump(wait_ms);
+  std::cout << "write delete profile: " << danger->result_label()->text().toStdString() << " "
+            << danger->notice_text() << "\n";
+  errors += danger->notice_tone() == Tone::kError ? 1 : 0;
+
+  // After the reset: the workspace view has no overrides left.
+  w->set_workspace_scope(true);
+  orch = static_cast<OrchestrationTab*>(open("orchestration"));
+  std::cout << "  after reset: sandbox reset visible " << orch->reset_button("sandbox_strictness")->isVisible()
+            << ", export reset visible " << orch->reset_button("export_enabled")->isVisible() << "\n";
+  screen.on_deactivated();
+  return errors;
+}
+
 }  // namespace
 
 int main(int argc, char* argv[]) {
@@ -67,6 +190,7 @@ int main(int argc, char* argv[]) {
     else if (args[i] == "--workspace") workspace = args[++i].toStdString();
     else if (args[i] == "--wait-ms") wait_ms = args[++i].toInt();
   }
+  const bool writes = args.contains(QStringLiteral("--writes"));
   if (port <= 0 || out.isEmpty() || workspace.empty()) {
     std::cerr << "usage: ca_settings_screenshots --port <control port> --out <dir> --workspace <path> [--wait-ms N]\n";
     return 2;
@@ -127,6 +251,14 @@ int main(int argc, char* argv[]) {
       w->select_tab(id);
       pump(wait_ms);
       if (!grab(&frame, name(std::string(id) + "-scoped"))) ++failures;
+      // The harness cards (pills, resets, the workspace profile) are at the end of Agents.
+      if (std::string(id) == "agents") {
+        if (auto* scroll = scroll_of(w->tab(id)); scroll && scroll->verticalScrollBar()->maximum() > 0) {
+          scroll->verticalScrollBar()->setValue(scroll->verticalScrollBar()->maximum());
+          if (!grab(&frame, name("agents-scoped-end"))) ++failures;
+          scroll->verticalScrollBar()->setValue(0);
+        }
+      }
     }
     w->set_workspace_scope(false);
 
@@ -151,5 +283,6 @@ int main(int argc, char* argv[]) {
     w->set_audit_open(false);
     screen.on_deactivated();
   }
+  if (writes) failures += exercise_writes(api, workspace, wait_ms);
   return failures == 0 ? 0 : 1;
 }

@@ -131,6 +131,10 @@ CaSettingsWidget::CaSettingsWidget(QWidget* parent, CaTransport* transport) : QW
       show_banner();
     });
     connect(tab, &SettingsTabBase::changed, this, [this] {
+      // A write can change what other tabs show (a new profile in the danger zone): they
+      // load again when next shown.
+      loaded_.clear();
+      loaded_.insert(nav_->currentRow());
       load_audit();
       load_header();
     });
