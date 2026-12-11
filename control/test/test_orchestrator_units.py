@@ -276,6 +276,21 @@ class TaskStateRustTest(unittest.TestCase):
             channel.send("late")
 
 
+    def test_channel_cancel_wakes_recv_and_sticks(self) -> None:
+        # Not in Rust (B2-FIX-CONTROL 2): cancel wakes a waiting recv and every later one.
+        channel = InputChannel()
+        got: list[object] = []
+        waiter = threading.Thread(target=lambda: got.append(channel.recv()))
+        waiter.start()
+        waiter.join(0.1)
+        self.assertTrue(waiter.is_alive())
+        channel.cancel()
+        waiter.join(2)
+        self.assertEqual(got, [None])
+        self.assertIsNone(channel.recv())  # no wait after a cancel
+        channel.send("queued")  # the sender side still works until close
+        self.assertEqual(channel.recv(), "queued")
+
 class MemoryFormatRustTest(unittest.TestCase):
     @staticmethod
     def hit(title, body):

@@ -201,8 +201,10 @@ def _execute_response(url: str, api_key: str, body: dict, timeout: float, token:
             status = exchange.status
             if status == 429:
                 retry_after = _retry_after(exchange)
-                raw = _read(exchange)
-                exchange.close()
+                try:
+                    raw = _read(exchange)
+                finally:  # a body that fails to read must not leak the socket or the watcher
+                    exchange.close()
                 exchange = None
                 error_obj = _wrapped_error(raw)
                 pending_error = OpenAIError("api", error_obj["message"], status=429)

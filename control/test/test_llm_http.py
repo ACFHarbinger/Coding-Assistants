@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import json
 import socket
+import struct
 import threading
 import time
 from unittest import mock
@@ -22,8 +23,9 @@ from src.agents.llm.http.complete import (
     normalize_api_base,
 )
 from src.agents.llm.http.error import DirectHttpError, OpenAIError, map_openai_error
-from src.agents.llm._wire import SseReader
+from src.agents.llm._wire import SseReader, WireError
 from test_llm_support import DANGEROUS, OFFLINE, LlmEnv, ScriptedServer, chunk, json_response, sse_response
+from test_llm_support import read_request as read_request_for
 
 KEY = "presence-flag-not-a-secret"
 OK_JSON = ('{"id":"chatcmpl-1","object":"chat.completion","created":1,"model":"gpt-4o","choices":'
@@ -504,3 +506,102 @@ class ConnectTest(LlmEnv):
                 chat("http://slow-dns.invalid:9", KEY, "m", "hi", 0.3)
             self.assertEqual(ctx.exception.code(), "timeout")
             self.assertLess(time.monotonic() - started, 3)
+
+
+def _cut_body(status: str, declared: int, sent: bytes, *, reset: bool):  # noqa: ANN202
+    """A scripted reply that declares ``declared`` body bytes, sends ``sent``, then resets the
+    connection (``reset``, an RST through ``SO_LINGER`` 0) or closes it cleanly."""
+    def reply(conn: socket.socket, server: ScriptedServer) -> None:
+        seen = read_request_for(conn)
+        if seen is not None:
+            server.requests.append(seen)
+        conn.sendall((f"HTTP/1.1 {status}\r\nContent-Type: application/json\r\n"
+                      f"Content-Length: {declared}\r\n\r\n").encode() + sent)
+        time.sleep(0.05)
+        if reset:
+            conn.setsockopt(socket.SOL_SOCKET, socket.SO_LINGER, struct.pack("ii", 1, 0))
+        conn.close()
+    return reply
+
+
+class _Typed:
+    """A connection whose first ``sendall`` swaps in another response head (``_cut_body``
+    writes a JSON head; the SSE test needs ``text/event-stream``)."""
+
+    def __init__(self, conn: socket.socket, head: str) -> None:
+        self._conn, self._head = conn, head
+
+    def sendall(self, data: bytes) -> None:
+        self._conn.sendall(self._head.encode() + data.partition(b"\r\n\r\n")[2])
+
+    def __getattr__(self, name: str) -> object:
+        return getattr(self._conn, name)
+
+
+def _new_watchers(before: set[threading.Thread]) -> list[threading.Thread]:
+    """``llm-http-watch`` threads started since ``before`` that are still alive after a grace
+    of a few polls (a closed exchange's watcher exits one poll after ``close``)."""
+    deadline = time.monotonic() + 2
+    while True:
+        live = [t for t in threading.enumerate() if t.name == "llm-http-watch" and t not in before]
+        if not live or time.monotonic() > deadline:
+            return live
+        time.sleep(0.02)
+
+
+class ExchangeClosedTest(LlmEnv):
+    """B2-FIX-CONTROL 1a: a 429 whose body fails to read still closes its exchange."""
+
+    def test_rate_limit_body_reset_mid_body_leaks_no_watcher(self) -> None:
+        server = self.serve([_cut_body("429 Too Many Requests", 200, b'{"error":{"mess', reset=True)])
+        before = set(threading.enumerate())
+        with self.assertRaises(DirectHttpError) as ctx:
+            chat(server.base, KEY, "gpt-4o", "hi", 5)
+        self.assertEqual(ctx.exception.code(), "transport")
+        self.assertEqual(str(ctx.exception), "OpenAI-compatible request failed (error decoding response body "
+                                             f"for url ({server.base}/v1/chat/completions))")
+        self.assertEqual(_new_watchers(before), [])
+
+    def test_rate_limit_body_cut_on_the_stream_path_leaks_no_watcher(self) -> None:
+        server = self.serve([_cut_body("429 Too Many Requests", 200, b'{"error"', reset=False)])
+        before = set(threading.enumerate())
+        with self.assertRaises(DirectHttpError):
+            chat_stream(server.base, KEY, "gpt-4o", "hi", 5, threading.Event(), lambda _d: None)
+        self.assertEqual(_new_watchers(before), [])
+
+
+class BodyErrorUrlTest(LlmEnv):
+    """B2-FIX-CONTROL 1b: reqwest 0.13 ``do_bytes`` adds `` for url (<url>)`` to a body error;
+    ``bytes_stream`` (the SSE path) does not."""
+
+    def test_non_streaming_body_error_names_the_url(self) -> None:
+        server = self.serve([_cut_body("200 OK", 500, OK_JSON[:20].encode(), reset=False)])
+        with self.assertRaises(DirectHttpError) as ctx:
+            chat(server.base, KEY, "gpt-4o", "hi", 5)
+        self.assertEqual(str(ctx.exception), "OpenAI-compatible request failed (error decoding response body "
+                                             f"for url ({server.base}/v1/chat/completions))")
+
+    def test_stream_error_status_body_is_read_whole_and_names_the_url(self) -> None:
+        # The error body of a streaming request is read with bytes()/text(), not the stream.
+        server = self.serve([_cut_body("400 Bad Request", 500, b'{"error"', reset=False)])
+        with self.assertRaises(DirectHttpError) as ctx:
+            chat_stream(server.base, KEY, "gpt-4o", "hi", 5, None, lambda _d: None)
+        self.assertIn(f"for url ({server.base}/v1/chat/completions)", str(ctx.exception))
+
+    def test_sse_body_error_has_no_url(self) -> None:
+        head = "HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\nContent-Length: 4000\r\n\r\n"
+        body = f"data: {chunk('one')}\n\n".encode()
+        reply = _cut_body("200 OK", 4000, body, reset=True)
+        server = self.serve([lambda conn, srv: reply(_Typed(conn, head), srv)])
+        deltas: list[str] = []
+        with self.assertRaises(DirectHttpError) as ctx:
+            chat_stream(server.base, KEY, "gpt-4o", "hi", 5, None, deltas.append)
+        self.assertEqual(deltas, ["one"])
+        self.assertEqual(str(ctx.exception), "OpenAI-compatible request failed (EventStream error: "
+                                             "Transport error: error decoding response body)")
+
+    def test_wire_error_display(self) -> None:
+        url = "http://127.0.0.1:9/v1/chat/completions"
+        self.assertEqual(WireError("body", url).display(), f"error decoding response body for url ({url})")
+        self.assertEqual(WireError("body", url, with_url=False).display(), "error decoding response body")
+        self.assertEqual(WireError("request", url).display(), f"error sending request for url ({url})")

@@ -107,8 +107,11 @@ def submit_user_input(task_id: str, input_text: str) -> None:
 
 
 def cancel_task(task_id: str) -> None:
-    """Idempotent: an unknown or finished id is already in the wanted state."""
+    """Idempotent: an unknown or finished id is already in the wanted state. Sets the token,
+    publishes ``cancelled``, then wakes an input wait (not in Rust; see ``agent.orchestrator``),
+    so a woken task's ``failed`` always follows ``cancelled``."""
     handles = TASKS.get(task_id)
     if handles is not None:
         handles.cancellation.set()
         _lifecycle(task_id, "cancelled")
+        handles.inputs.cancel()

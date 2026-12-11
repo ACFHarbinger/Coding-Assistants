@@ -7,7 +7,7 @@ kinds sit here:
 - Adapters to P8 part 2 (``src.agents.claude_channel``): the Claude Channel and Grok leader
   functions. Each imports its owner when called, builds a ``Channel`` per call (so the environment
   of the moment applies) with ``list_process_lines`` wired to P16's ``proc_process_lines`` and its
-  terminal spawn tracked by ``processes``, and turns the owner's shapes into the ones below
+  spawn tracked by ``processes`` (a terminal window is kept open at shutdown, a daemon stopped), and turns the owner's shapes into the ones below
   (``(ch, ws)`` to ``(ws)``, dataclasses to dicts). An owner module that is not there yet answers
   ``NotPorted``.
 - Stubs: the rest. They answer ``JobError("not ported yet: <rust name>", 501)`` until a lane
@@ -45,6 +45,7 @@ a port should not raise; if one does, the error is the answer.
 from __future__ import annotations
 
 import importlib
+import os
 import subprocess
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import asdict, is_dataclass
@@ -117,12 +118,22 @@ def list_process_lines() -> list[tuple[int, str]]:
     return _attr(*PROCESS_LINES, "list_process_lines")()  # type: ignore[return-value]
 
 
+def is_terminal_window(argv: Sequence[str]) -> bool:
+    """True when ``argv`` opens a terminal emulator (the Claude Channel terminal), not a daemon
+    (the Grok leader). Part 2 has one ``spawn`` for both, so the program name tells them apart."""
+    from src.agents.harness.relaunch import TERMINAL_CANDIDATES  # relaunch imports this module
+
+    return bool(argv) and os.path.basename(argv[0]) in TERMINAL_CANDIDATES
+
+
 def _tracked_spawn(argv: Sequence[str], cwd: str | None, env: Mapping[str, str]) -> int:
-    """Part 2's detached terminal spawn, but tracked so server shutdown stops it, as every other
-    process control starts is."""
+    """Part 2's detached spawn, tracked by ``processes``. A daemon is stopped with the server, as
+    every background process control starts is; a terminal window is kept open (Cross,
+    2026-12-11)."""
     popen = subprocess.Popen(list(argv), cwd=cwd, env=dict(env), stdin=subprocess.DEVNULL,
                              stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
-    processes.track(popen, "terminal")
+    terminal = is_terminal_window(argv)
+    processes.track(popen, "terminal" if terminal else "daemon", keep=terminal)
     return popen.pid
 
 

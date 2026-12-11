@@ -82,7 +82,7 @@ class HarnessHome(TempHome):
                 p = mock.patch.object(name, attr, short)
                 p.start()
                 self.addCleanup(p.stop)
-        self.addCleanup(processes.stop_all, 1.0)
+        self.addCleanup(processes.stop_all, 1.0, kept=True)  # kept windows too: no fake outlives a test
         # The adapters' owners (P8 part 2, P16) answer as missing, so a test gives the same result
         # before and after those lanes merge. ``use_real_owners`` lifts it.
         self._owners = mock.patch.multiple(bridges, **MISSING_OWNERS)
@@ -234,6 +234,18 @@ print(child.pid, flush=True)
 time.sleep(30)
 """
 
+KEPT_WINDOW_PARENT = """
+import os, sys, time
+from src.agents.harness import bridges, processes
+window = bridges._tracked_spawn([os.path.join(sys.argv[1], "x-terminal-emulator"), "-e", "claude"], ".",
+                                {**os.environ, "FAKE_SLEEP": "30"})
+daemon = bridges._tracked_spawn([os.path.join(sys.argv[1], "grok"), "--leader-daemon"], None,
+                                {**os.environ, "FAKE_SLEEP": "30"})
+child = processes.spawn_explicit_owned(sys.executable, ".", ["-c", "import time; time.sleep(30)"])
+print(window, daemon, child.pid, flush=True)
+time.sleep(30)
+"""
+
 
 class ShutdownTest(HarnessHome):
     """Children are stopped when the process that started them is told to stop."""
@@ -267,6 +279,20 @@ class ShutdownTest(HarnessHome):
                 else:
                     self.assertEqual(parent.wait(10), 0)
                 self._assert_gone(pid)
+
+    def test_sigterm_keeps_terminal_windows_and_stops_background_children(self) -> None:
+        # Cross, 2026-12-11: control's shutdown leaves the user's terminal windows open.
+        self.fake("x-terminal-emulator", "grok")
+        parent = subprocess.Popen([sys.executable, "-c", KEPT_WINDOW_PARENT, str(self.bin)], cwd=self.ws,
+                                  env=self._child_env(), stdout=subprocess.PIPE, text=True)
+        self.addCleanup(lambda: (parent.kill(), parent.wait(), parent.stdout.close()))
+        window, daemon, child = map(int, parent.stdout.readline().split())
+        self.addCleanup(lambda: processes.is_pid_running(window) and os.kill(window, signal.SIGKILL))
+        parent.send_signal(signal.SIGTERM)
+        self.assertEqual(parent.wait(10), 128 + signal.SIGTERM)
+        self._assert_gone(daemon)
+        self._assert_gone(child)
+        self.assertTrue(processes.is_pid_running(window), "the terminal window was closed with control")
 
     def test_an_existing_sigterm_handler_is_left_alone(self) -> None:
         previous = signal.getsignal(signal.SIGTERM)

@@ -15,7 +15,8 @@
 | ``hub_workspace_agent_presence`` | ``GET /ca/harness/presence?workspace=`` | ANY |
 
 Processes are started on plain pipes and stopped when the server exits
-(``agents.harness.processes``). The embedded relaunch starts nothing: it answers the program,
+(``agents.harness.processes``), except a terminal window (the terminal relaunch, the Claude
+Channel terminal), which stays open. The embedded relaunch starts nothing: it answers the program,
 args, cwd and size for the dashboard's own PTY. Vibe, Qwen and Hermes bypass approval and are
 refused under a workspace's strict sandbox policy. None of these commands emitted a Tauri event.
 A provider bridge another lane owns answers 501 until that lane is merged (adapters) or wires it
