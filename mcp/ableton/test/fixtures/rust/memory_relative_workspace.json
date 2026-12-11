@@ -1,0 +1,89 @@
+{
+  "args": [
+    "--workspace",
+    "rel"
+  ],
+  "env": {
+    "HF_HUB_OFFLINE": "1"
+  },
+  "plugin_received": [],
+  "scenario": "memory_relative_workspace",
+  "stderr": [
+    "ignoring non-absolute MCP workspace path \"rel\""
+  ],
+  "steps": [
+    {
+      "request": {
+        "method": "initialize",
+        "params": {
+          "capabilities": {},
+          "clientInfo": {
+            "name": "ca-mcp-fixtures",
+            "version": "0"
+          },
+          "protocolVersion": "2024-11-05"
+        }
+      },
+      "response": {
+        "id": 1,
+        "jsonrpc": "2.0",
+        "result": {
+          "capabilities": {
+            "tools": {}
+          },
+          "protocolVersion": "2024-11-05",
+          "serverInfo": {
+            "name": "coding-assistants-mcp-ableton",
+            "version": "0.1.0"
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "body": "Relative workspace is dropped"
+          },
+          "name": "remember"
+        }
+      },
+      "response": {
+        "id": 2,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "Remembered 7e90758c-9ae1-4aff-9e21-fdb45565ad5a (global)",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "query": "dropped"
+          },
+          "name": "recall"
+        }
+      },
+      "response": {
+        "id": 3,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "7e90758c-9ae1-4aff-9e21-fdb45565ad5a | (untitled) | 0.016\nRelative workspace is dropped",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

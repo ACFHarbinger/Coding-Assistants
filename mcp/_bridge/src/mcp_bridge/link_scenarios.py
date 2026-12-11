@@ -2,8 +2,7 @@
 
 Every scenario talks to a fake plugin on 127.0.0.1 port 0 or to a released
 port, never to a default app port. Memory tools are driven only through
-their argument checks: past those, Rust opens ``hub.db`` and loads the
-embedding model, which would download it.
+their argument checks here; ``memory_scenarios`` runs them through the store.
 """
 
 from __future__ import annotations

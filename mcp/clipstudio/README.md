@@ -50,8 +50,8 @@ uv run --offline --directory mcp/clipstudio python src/server.py [--config roots
 | `csp_wait_for_file` | Wait until a working or exports file is non-empty and unchanged. timeout_ms is capped at 15000. |
 | `csp_open_document` | Validate an input-root file. Does not launch CSP. |
 | `csp_native_file_dialog` | Fill a verified native file dialog. Requires a preflight token, then refuses without a session. |
-| `remember` | Save a short-term memory scoped to this tool and workspace. Store not wired in yet (lane P5). |
-| `recall` | Search this tool's memories. Store not wired in yet (lane P5). |
+| `remember` | Save a short-term memory scoped to this tool and workspace. Stored in hub.db (`CA_HOME`). |
+| `recall` | Search this tool's memories. Stored in hub.db (`CA_HOME`). |
 
 ## Tests
 

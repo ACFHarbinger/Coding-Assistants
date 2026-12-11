@@ -1,9 +1,8 @@
 """Shared ``remember`` / ``recall`` tools (Rust ``mcp_core::MemoryTools``).
 
 Argument checks and result text follow the Rust code. The store behind them
-is a seam: hub memory (rows, vectors, hybrid search) is ported by lane P5,
-so until a backend is wired in, both tools report the store as unavailable,
-the same way Rust does when ``hub.db`` cannot be opened.
+is the ``MemoryBackend`` seam: ``hub_memory.HubMemoryBackend`` (hub.db, as Rust
+opened it) by default, a fake in tests.
 """
 
 from __future__ import annotations
@@ -45,8 +44,6 @@ RECALL_SCHEMA: dict[str, Any] = {
     },
 }
 
-STORE_NOT_PORTED = "the Python hub memory store is not ported yet (lane P5)"
-
 
 class MemoryStoreError(Exception):
     """A store failure; the text follows ``could not remember:`` / ``could not recall:``."""
@@ -70,20 +67,6 @@ class MemoryBackend(Protocol):
         self, tool: str, workspace: str | None, query: str, limit: int
     ) -> list[Memory]:
         """Hybrid search over this tool's memories, best first."""
-
-
-class UnavailableBackend:
-    """Default until P5: every call fails as an unopenable store does in Rust."""
-
-    def remember(
-        self, tool: str, scope: str, workspace: str | None, body: str, tags: list[str]
-    ) -> str:
-        raise MemoryStoreError(f"memory store unavailable: {STORE_NOT_PORTED}")
-
-    def recall(
-        self, tool: str, workspace: str | None, query: str, limit: int
-    ) -> list[Memory]:
-        raise MemoryStoreError(f"memory store unavailable: {STORE_NOT_PORTED}")
 
 
 def clean_workspace(path: str | None) -> str | None:
@@ -110,7 +93,11 @@ class MemoryTools:
     ) -> None:
         self.tool = tool
         self.workspace = clean_workspace(workspace)
-        self.backend: MemoryBackend = backend or UnavailableBackend()
+        if backend is None:
+            from .hub_memory import HubMemoryBackend
+
+            backend = HubMemoryBackend()
+        self.backend: MemoryBackend = backend
 
     def tools(self) -> list[dict[str, Any]]:
         return [REMEMBER_SCHEMA, RECALL_SCHEMA]

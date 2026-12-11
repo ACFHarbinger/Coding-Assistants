@@ -26,8 +26,8 @@ uv run --offline --directory mcp/aseprite python src/server.py [--aseprite BIN] 
 | `export_spritesheet` | Pack every frame of a sprite into a single sheet image at `out`, plus a JSON metadata file alongside it. |
 | `get_palette` | The sprite's palette as an array of #RRGGBBAA strings. |
 | `apply_script` (gated) | Run an arbitrary Aseprite Lua snippet with the sprite open as `spr` (a Sprite). Set `result` to return a string. Saves the sprite afterwards unless the snippet sets `no_save = true`. |
-| `remember` | Save a short-term memory scoped to this tool and workspace. Store not wired in yet (lane P5). |
-| `recall` | Search this tool's memories. Store not wired in yet (lane P5). |
+| `remember` | Save a short-term memory scoped to this tool and workspace. Stored in hub.db (`CA_HOME`). |
+| `recall` | Search this tool's memories. Stored in hub.db (`CA_HOME`). |
 
 ## Tests
 

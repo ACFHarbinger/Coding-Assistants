@@ -41,7 +41,7 @@ source is held in `crates/mcp` and the launcher refuses them.
 
 ```text
 mcp/
-├── _bridge/src/mcp_bridge/   # shared: stdio server, app link, memory tools, serde-style text, test harness
+├── _bridge/src/mcp_bridge/   # shared: stdio server, app link, memory tools + hub backend, serde-style text, test harness
 └── <name>/
     ├── pyproject.toml
     ├── README.md
@@ -109,6 +109,12 @@ Only stderr lines starting with `ignoring `, `--port needs` or
 `clipstudio config:` are recorded. Responses are compared as JSON values;
 the SDK writes keys in its own order.
 
+`memory_*` scenarios (`mcp_bridge.memory_scenarios`) run `remember` and `recall`
+through the store on a scratch `CA_HOME` with no model. They were recorded from
+the Rust binary (`python -m mcp_bridge.memory_scenarios <rust binary>`, inside
+`unshare -rn`), and memory ids, random in both, are renamed by first appearance
+before comparing.
+
 Scenarios use a fake plugin on 127.0.0.1 port 0, a fake `aseprite` script
 and scratch asset roots. They never contact a real app. Byte-for-byte
 plugin lines and results hold for the inputs the scenarios cover, which
@@ -117,11 +123,15 @@ non-UTF-8 file names.
 
 ## Known differences from Rust
 
-- **Memory.** `remember` and `recall` check their arguments exactly as Rust
-  does, but no hub store is wired in yet: past the checks they answer
-  `could not remember: memory store unavailable: …`. Hub memory is ported in
-  lane P5; `mcp_bridge.memory.MemoryBackend` is the seam for it. Until then
-  these two tools fail in client configs; the app tools work.
+- **Memory.** `remember` and `recall` use `hub.db` in-process, as the Rust
+  bundle did (`mcp_bridge.hub_memory.HubMemoryBackend` over the checkout's
+  `control/src/agents/store`; no control server needed). The data dir is
+  `CA_HOME`, else `$ROGUE_PLAY_DATA/ca`, not Rust's `~/.coding-assistants`.
+  Vectors come from the memory worker (`CA_WORKER_PYTHON`, else the repo `.venv`)
+  and the MiniLM model (`CA_MEMORY_MODEL_DIR`). Where either is missing, as in Rust
+  without a model, a write keeps its row without a vector and recall is keyword-only
+  (scores `0.016`). Rust's OpenAI embedding override is not ported. The Python
+  needs 3.12 (control's floor): on 3.11 both tools answer `memory store unavailable`.
 - Rust echoes any JSON `id` (`null`, a float, an object); the Python servers
   skip requests whose `id` is not an integer or a string.
 - A tool that raises an exception it was not written for answers

@@ -26,8 +26,8 @@ uv run --offline --directory mcp/unity python src/server.py [--port 9769] [--all
 | `list_assets` | Asset paths under a project folder (e.g. "Assets/Prefabs"), via AssetDatabase. |
 | `save_scene` | Save the active scene. |
 | `execute_menu_item` (gated) | Run an editor menu command by its full path, e.g. "GameObject/Align With View" or "Assets/Refresh". Returns whether Unity found the item. |
-| `remember` | Save a short-term memory scoped to this tool and workspace. Store not wired in yet (lane P5). |
-| `recall` | Search this tool's memories. Store not wired in yet (lane P5). |
+| `remember` | Save a short-term memory scoped to this tool and workspace. Stored in hub.db (`CA_HOME`). |
+| `recall` | Search this tool's memories. Stored in hub.db (`CA_HOME`). |
 
 ## Tests
 
