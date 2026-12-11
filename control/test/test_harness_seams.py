@@ -36,7 +36,8 @@ class HelperTest(HarnessHome):
         # Holds no reference to the stubs, so each one is freed when replaced and its memory can
         # go to the next new function (an id-keyed registry then mistook a port for a stub).
         names = [n for n in vars(bridges) if n.startswith(("latest_", "deliver_")) and callable(getattr(bridges, n))]
-        self.addCleanup(lambda: [setattr(bridges, n, bridges._not_ported(n)) for n in names])
+        saved = {n: getattr(bridges, n) for n in names}
+        self.addCleanup(lambda: [setattr(bridges, n, f) for n, f in saved.items()])
         for name in names:
             setattr(bridges, name, lambda *a: None)  # wired by assignment, as a lane does
         bridges.require(*names)
@@ -185,6 +186,7 @@ class WorkspaceMatchTest(HarnessHome):
         self.assertTrue(stop.same_workspace("/abs/repo/", "/abs/repo"))
         self.assertTrue(stop.same_workspace("/abs/./repo", "/abs/repo"))
         self.assertTrue(stop.same_workspace("/abs//repo", "/abs/repo"))
+        self.assertTrue(stop.same_workspace("//abs/repo", "/abs/repo"))  # Rust: one RootDir component
         self.assertFalse(stop.same_workspace("/abs/../repo", "/abs/repo"))
         self.assertFalse(stop.same_workspace("/abs/repo2", "/abs/repo"))
 

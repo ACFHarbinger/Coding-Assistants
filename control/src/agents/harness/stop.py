@@ -28,8 +28,15 @@ def aliases(harness: str) -> tuple[str, ...]:
 
 def same_workspace(registered: str, requested: str) -> bool:
     """Rust's ``PathBuf`` equality after ``canonicalize().unwrap_or(path)``: by components, so a
-    trailing slash or a ``.`` does not matter for a path that does not exist."""
-    return PurePosixPath(canonical(registered)) == PurePosixPath(canonical(requested))
+    trailing slash, a ``.`` or a doubled leading slash does not matter for a path that does not
+    exist."""
+    return _components(canonical(registered)) == _components(canonical(requested))
+
+
+def _components(path: str) -> tuple[str, ...]:
+    """``Path::components``: like ``PurePosixPath.parts``, but a leading ``//`` is one root."""
+    parts = PurePosixPath(path).parts
+    return ("/", *parts[1:]) if parts and parts[0] == "//" else parts
 
 
 def matching_rows(sessions: list[dict], harness: str, workspace: str) -> list[dict]:

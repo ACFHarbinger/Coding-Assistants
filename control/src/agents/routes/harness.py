@@ -18,8 +18,8 @@ Processes are started on plain pipes and stopped when the server exits
 (``agents.harness.processes``). The embedded relaunch starts nothing: it answers the program,
 args, cwd and size for the dashboard's own PTY. Vibe, Qwen and Hermes bypass approval and are
 refused under a workspace's strict sandbox policy. None of these commands emitted a Tauri event.
-Functions owned by provider bridges answer 501 until their lane wires them
-(``agents.harness.bridges``).
+A provider bridge another lane owns answers 501 until that lane is merged (adapters) or wires it
+(stubs); see ``agents.harness.bridges``.
 """
 
 from __future__ import annotations

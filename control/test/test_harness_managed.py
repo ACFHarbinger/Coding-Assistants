@@ -156,7 +156,7 @@ class ClaudeChannelTest(HarnessHome):
         launched = []
         with open_hub() as hub, mock.patch.object(bridges, "is_channel_session_live", lambda ws: False), \
                 mock.patch.object(bridges, "active_claude_session", lambda ws: None), \
-                mock.patch.object(bridges, "launch_claude_channel_session", lambda ws: launched.append(ws) or 777):
+                mock.patch.object(bridges, "launch_claude_channel_session", lambda hub, ws: launched.append(ws) or 777):
             started, registration = managed.start_managed_claude_channel(hub, "/abs/repo")
         self.assertEqual(launched, ["/abs/repo"])
         self.assertEqual((started["status"], started["pid"]), ("queued", 777))

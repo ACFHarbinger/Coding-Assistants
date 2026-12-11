@@ -1,26 +1,37 @@
 """Seam to the provider bridges (``crates/hub/src/bridge/<harness>.rs`` and ``bridge/channels/*``).
 
-The harness core (start, inject, relaunch, stop, presence) calls these per-harness functions, but
-they belong to other lanes: transcript discovery and task delivery (P8 part 2 and later), the
-Claude Channel and the Grok leader. Until a lane ports one, it answers
-``JobError("not ported yet: <rust name>", 501)``; the core never turns that into a "not live" or
-"no session" answer. Callers look the functions up on this module at call time, so a lane wires
-its port by assigning it here (``bridges.latest_kimi_session_id = capture.kimi.latest_session_id``)
-and tests patch them with ``mock.patch.object``.
+The harness core (start, inject, relaunch, stop, presence) calls these per-harness functions. Three
+kinds sit here:
 
-Errors. An unported function raises ``NotPorted`` (a ``JobError`` 501), which the core always
-lets through, and it checks with ``require`` before it kills anything, so a 501 never follows a
-kill. A wired bridge raises its own errors and does not fold them: the core folds them where Rust
-does (``unwrap_or(false)``, ``.ok()?``, ``if let Ok``) through ``fold``, and lets them through
-where Rust uses ``?``. Functions marked "never fails" cannot fail in Rust (they return a value or
-an Option), so a port should not raise; if one does, the error is the answer.
+- Ported in this lane (``discovery``): ``default_leader_socket``, ``latest_gemini_session_id``.
+- Adapters to P8 part 2 (``src.agents.claude_channel``): the Claude Channel and Grok leader
+  functions. Each imports its owner when called, builds a ``Channel`` per call (so the environment
+  of the moment applies) with ``list_process_lines`` wired to P16's ``proc_process_lines`` and its
+  terminal spawn tracked by ``processes``, and turns the owner's shapes into the ones below
+  (``(ch, ws)`` to ``(ws)``, dataclasses to dicts). An owner module that is not there yet answers
+  ``NotPorted``.
+- Stubs: the rest. They answer ``JobError("not ported yet: <rust name>", 501)`` until a lane
+  ports them; a lane wires its port by assigning it here
+  (``bridges.latest_kimi_session_id = kimi.latest_session_id``). Tests patch them with
+  ``mock.patch.object``.
+
+Callers look the functions up on this module at call time. The core never turns a 501 into a
+"not live" or "no session" answer.
+
+Errors. ``require`` runs before the first kill and raises ``NotPorted`` for a stub, and for an
+adapter whose owner (or a seam the owner needs) is missing, so a 501 never follows a kill. A wired
+bridge raises its own errors: the core folds them where Rust does (``unwrap_or(false)``,
+``.ok()?``, ``if let Ok``) through ``fold``, and lets them through where Rust uses ``?``. ``fold``
+never folds a 501 (``NotPorted``, or another lane's plain ``JobError`` 501 for its own unported
+seam). Functions marked "never fails" cannot fail in Rust (they return a value or an Option), so
+a port should not raise; if one does, the error is the answer.
 
 | Function | Returns | An error is |
 | --- | --- | --- |
 | ``active_claude_session(ws)`` | ``{"session_id", "pid"}`` of the live interactive Claude in ``ws``, or None | folded to None |
 | ``is_channel_session_live(ws)`` | bool | folded to False |
 | ``channel_bridge_pids(ws)`` | list of pids | folded to no pids |
-| ``launch_claude_channel_session(ws)`` | the terminal pid | the answer (Rust ``?``) |
+| ``launch_claude_channel_session(hub, ws)`` | the terminal pid | the answer (Rust ``?``) |
 | ``grok_leader_status(ws)`` | ``GrokConnectResult`` dict (``leader_live``, ``live_standalone``, ...) | never fails |
 | ``active_grok_session_for(ws)`` | ``{"session_id", "pid", "cwd", "opened_at"}`` or None | never fails |
 | ``default_leader_socket()`` | path string | never fails |
@@ -33,8 +44,13 @@ an Option), so a port should not raise; if one does, the error is the answer.
 
 from __future__ import annotations
 
-from collections.abc import Callable
+import importlib
+import subprocess
+from collections.abc import Callable, Mapping, Sequence
+from dataclasses import asdict, is_dataclass
+from types import ModuleType
 
+from src.agents.harness import discovery, processes
 from src.shared.errors import JobError
 
 
@@ -45,9 +61,16 @@ class NotPorted(JobError):
         super().__init__(f"not ported yet: {name}", 501)
 
 
+def is_not_ported(err: BaseException) -> bool:
+    """A 501 from any lane's unported seam (``NotPorted`` or a plain ``JobError`` 501)."""
+    return isinstance(err, JobError) and err.status == 501
+
+
 # Each stub, kept alive here, to the Rust name it stands for. Keyed by the object, not its id: a
 # stub replaced by a port is freed otherwise, and a new function could reuse its id.
 _STUBS: dict[Callable[..., object], str] = {}
+# Each adapter to its probe: raises ``NotPorted`` when the owner, or a seam it needs, is missing.
+_ADAPTERS: dict[Callable[..., object], Callable[[], object]] = {}
 
 
 def _not_ported(name: str) -> Callable[..., object]:
@@ -60,24 +83,140 @@ def _not_ported(name: str) -> Callable[..., object]:
     return missing
 
 
+# ------------------------------------------------------------------ adapters to other lanes' ports
+
+CHANNEL_CONTEXT = "src.agents.claude_channel.context"
+CHANNEL_GROK = "src.agents.claude_channel.grok"
+CHANNEL_SESSIONS = "src.agents.claude_channel.sessions"
+CHANNEL_TERMINAL = "src.agents.claude_channel.terminal"
+CAPTURE_CONTEXT = "src.agents.harness.capture.context"
+CAPTURE_SEAMS = "src.agents.harness.capture.seams"
+PROCESS_LINES = ("src.agents.workspace.processes", "proc_process_lines")  # lane P16
+
+
+def _module(path: str, name: str) -> ModuleType:
+    """Import an owner's module, or ``NotPorted(name)`` when it is not there. A missing module
+    inside an owner that is there is a real error and is raised as is."""
+    try:
+        return importlib.import_module(path)
+    except ModuleNotFoundError as err:
+        if err.name is None or not (path == err.name or path.startswith(f"{err.name}.")):
+            raise
+        raise NotPorted(name) from None
+
+
+def _attr(path: str, attr: str, name: str) -> Callable[..., object]:
+    func = getattr(_module(path, name), attr, None)
+    if func is None:
+        raise NotPorted(name)
+    return func
+
+
+def list_process_lines() -> list[tuple[int, str]]:
+    """``hub::proc::list_process_lines``, through its owner (P16)."""
+    return _attr(*PROCESS_LINES, "list_process_lines")()  # type: ignore[return-value]
+
+
+def _tracked_spawn(argv: Sequence[str], cwd: str | None, env: Mapping[str, str]) -> int:
+    """Part 2's detached terminal spawn, but tracked so server shutdown stops it, as every other
+    process control starts is."""
+    popen = subprocess.Popen(list(argv), cwd=cwd, env=dict(env), stdin=subprocess.DEVNULL,
+                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+    processes.track(popen, "terminal")
+    return popen.pid
+
+
+def channel(name: str) -> object:
+    """A fresh part 2 ``Channel`` with this lane's wiring, or ``NotPorted(name)``."""
+    context = _module(CHANNEL_CONTEXT, name)
+    capture = _module(CAPTURE_CONTEXT, name)
+    seams = _module(CAPTURE_SEAMS, name)
+    wired = seams.Seams(list_process_lines=list_process_lines)
+    return context.Channel(capture=capture.Capture(seams=wired), spawn=_tracked_spawn)
+
+
+def _plain(value: object) -> object:
+    """A part 2 dataclass as the dict this seam returns."""
+    return asdict(value) if is_dataclass(value) and not isinstance(value, type) else value
+
+
+def _adapter(probe: Callable[[], object]) -> Callable[[Callable[..., object]], Callable[..., object]]:
+    def register(func: Callable[..., object]) -> Callable[..., object]:
+        _ADAPTERS[func] = probe
+        return func
+
+    return register
+
+
+def _needs(name: str, *modules: str, process_lines: bool = False) -> Callable[[], object]:
+    """A probe for the owner modules named by these constants, read when it runs."""
+
+    def probe() -> None:
+        for constant in modules:
+            _module(globals()[constant], name)
+        channel(name)
+        if process_lines:
+            _attr(*PROCESS_LINES, "list_process_lines")
+
+    return probe
+
+
 # Claude (bridge/claude.rs, bridge/channels/claude/terminal.rs)
-active_claude_session = _not_ported("list_active_claude_sessions")
-is_channel_session_live = _not_ported("is_channel_session_live")
-channel_bridge_pids = _not_ported("channel_bridge_pids")
-launch_claude_channel_session = _not_ported("launch_claude_channel_session")
+@_adapter(_needs("list_active_claude_sessions", "CHANNEL_SESSIONS"))
+def active_claude_session(workspace: str) -> dict | None:
+    sessions = _module(CHANNEL_SESSIONS, "list_active_claude_sessions")
+    ch = channel("list_active_claude_sessions")
+    found = sessions.find_active_claude_session(sessions.list_active_claude_sessions(ch.deps), workspace)
+    return None if found is None else {"session_id": found.session_id, "pid": found.pid}
+
+
+@_adapter(_needs("is_channel_session_live", "CHANNEL_TERMINAL", process_lines=True))
+def is_channel_session_live(workspace: str) -> bool:
+    terminal = _module(CHANNEL_TERMINAL, "is_channel_session_live")
+    return bool(terminal.is_channel_session_live(channel("is_channel_session_live"), workspace))
+
+
+@_adapter(_needs("channel_bridge_pids", "CHANNEL_TERMINAL", process_lines=True))
+def channel_bridge_pids(workspace: str) -> list[int]:
+    terminal = _module(CHANNEL_TERMINAL, "channel_bridge_pids")
+    return list(terminal.channel_bridge_pids(channel("channel_bridge_pids"), workspace))
+
+
+@_adapter(_needs("launch_claude_channel_session", "CHANNEL_TERMINAL"))
+def launch_claude_channel_session(hub: object, workspace: str) -> int:
+    terminal = _module(CHANNEL_TERMINAL, "launch_claude_channel_session")
+    return terminal.launch_claude_channel_session(hub, channel("launch_claude_channel_session"), workspace)
+
 
 # Grok (bridge/grok.rs, bridge/channels/grok/leader.rs)
-grok_leader_status = _not_ported("grok_leader_status")
-active_grok_session_for = _not_ported("active_grok_session_for")
-default_leader_socket = _not_ported("default_leader_socket")
+@_adapter(_needs("grok_leader_status", "CHANNEL_GROK"))
+def grok_leader_status(workspace: str | None) -> dict:
+    grok = _module(CHANNEL_GROK, "grok_leader_status")
+    status = dict(grok.grok_leader_status(channel("grok_leader_status"), workspace))
+    status["live_standalone"] = _plain(status.get("live_standalone"))
+    return status
+
+
+@_adapter(_needs("active_grok_session_for", "CHANNEL_GROK"))
+def active_grok_session_for(workspace: str) -> dict | None:
+    grok = _module(CHANNEL_GROK, "active_grok_session_for")
+    return _plain(grok.active_grok_session_for(channel("active_grok_session_for"), workspace))  # type: ignore[return-value]
+
+
+@_adapter(_needs("latest_grok_session_id", "CHANNEL_GROK"))
+def latest_grok_session_id(workspace: str) -> str | None:
+    grok = _module(CHANNEL_GROK, "latest_grok_session_id")
+    return grok.latest_grok_session_id(channel("latest_grok_session_id"), workspace)
+
+
+default_leader_socket = discovery.default_leader_socket
 
 # Gemini (bridge/channels/gemini/relaunch.rs)
 kill_managed_agy_process = _not_ported("kill_managed_agy_process")
 
 # Session discovery, one per harness (relaunch::latest_session_id's branches)
-latest_grok_session_id = _not_ported("latest_grok_session_id")
 latest_codex_thread_id = _not_ported("latest_codex_thread_id")
-latest_gemini_session_id = _not_ported("latest_gemini_session_id")
+latest_gemini_session_id = discovery.latest_gemini_session_id
 latest_muse_session_id = _not_ported("latest_muse_session_id")
 latest_cursor_session_id = _not_ported("latest_cursor_session_id")
 latest_vibe_session_id = _not_ported("latest_vibe_session_id")
@@ -129,20 +268,25 @@ def call(name: str, *args: object) -> object:
 
 
 def require(*names: str) -> None:
-    """Raise ``NotPorted`` if any of these functions is still unported. Callers run it before the
-    first kill, so an unported bridge refuses the request without side effects."""
+    """Raise ``NotPorted`` if any of these functions is still unported, or is an adapter whose
+    owner is missing. Callers run it before the first kill, so an unported bridge refuses the
+    request without side effects."""
     for name in names:
-        rust_name = _STUBS.get(globals()[name])
+        func = globals()[name]
+        rust_name = _STUBS.get(func)
         if rust_name is not None:
             raise NotPorted(rust_name)
+        probe = _ADAPTERS.get(func)
+        if probe is not None:
+            probe()
 
 
 def fold(name: str, default: object, *args: object) -> object:
     """Rust's ``unwrap_or(default)`` / ``.ok()?`` / ``if let Ok``: any error becomes ``default``,
-    except ``NotPorted``, which still answers 501."""
+    except a 501 for an unported function (here or in the owner's own seams), which still answers."""
     try:
         return globals()[name](*args)
-    except NotPorted:
-        raise
-    except Exception:  # noqa: BLE001  (Rust folds every error here)
+    except Exception as err:  # noqa: BLE001  (Rust folds every error here)
+        if is_not_ported(err):
+            raise
         return default

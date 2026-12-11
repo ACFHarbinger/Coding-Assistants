@@ -13,7 +13,8 @@ relaunch/stop/presence). Lane P8 owns this package; the routes are ``routes/harn
 | ``stop`` | ``bridge/stop.rs`` |
 | ``presence`` | ``bridge/presence.rs`` |
 | ``relaunch`` | ``bridge/relaunch/mod.rs`` and the embedded relaunch of ``src-tauri`` |
-| ``bridges`` | seam to the provider bridges other lanes port (501 until wired) |
+| ``discovery`` | ``bridge/grok.rs`` ``default_leader_socket``, ``bridge/gemini.rs`` ``latest_gemini_session_id`` |
+| ``bridges`` | the provider bridges: this lane's ports, adapters to P8 part 2 and P16, 501 stubs for the rest |
 
 Capture (``harness/capture``) is P8 part 2.
 """

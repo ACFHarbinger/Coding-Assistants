@@ -4,7 +4,10 @@ tests)."""
 
 from __future__ import annotations
 
+import importlib.util
+import json
 import os
+import unittest
 import urllib.parse
 from unittest import mock
 
@@ -123,19 +126,42 @@ class CommandTest(HarnessServer):
         self.assertEqual((status, out["error"]), (400, "is_task must be a boolean"))
 
     def test_hub_register_managed_session_is_distinct_from_observed(self) -> None:  # commands/mod.rs
-        status, _, out = self.post("/ca/harness/sessions", {"harness": "chat", "workspace": "/abs/repo",
-                                                            "disk_session_id": "thread-obs"})
-        self.assertEqual((status, out["error"]), (501, "not ported yet: default_leader_socket"))
+        # Rust registers with leader_socket None and expects success; nothing is mocked here.
         status, _, observed = self.post("/ca/harness/sessions", {"harness": "chat", "workspace": "/abs/repo",
-                                                                  "disk_session_id": "thread-obs",
-                                                                  "leader_socket": "/run/grok.sock"})
+                                                                  "disk_session_id": "thread-observed"})
         self.assertEqual(status, 200, observed)
-        self.assertEqual((status, observed["mode"], observed["managed_pid"]), (200, "observed", None))
+        self.assertEqual((observed["mode"], observed["managed_pid"], observed["leader_socket"]),
+                         ("observed", None, None))
         status, _, owned = self.post("/ca/harness/sessions/managed", {"harness": "gemini", "workspace": "/abs/repo",
-                                                                       "disk_session_id": "conv-1", "managed_pid": 4242})
+                                                                       "disk_session_id": "conv-owned",
+                                                                       "managed_pid": 4242})
         self.assertEqual((status, owned["mode"], owned["managed_pid"], owned["state"]), (200, "managed", 4242, "ready"))
         status, _, rows = self.call("GET", "/ca/harness/sessions", token=self.overseer)
-        self.assertEqual(sorted(r["harness"] for r in rows), ["chat", "gemini"])
+        self.assertTrue(any(r["harness"] == "chat" and r["mode"] == "observed" for r in rows))
+        self.assertTrue(any(r["harness"] == "gemini" and r["mode"] == "managed" and r["managed_pid"] == 4242
+                            for r in rows))
+
+    def test_register_without_a_socket_stores_the_default_one_only_when_it_exists(self) -> None:
+        # commands/mod.rs: default_leader_socket(), kept only if the path exists. Not mocked.
+        body = {"harness": "chat", "workspace": "/abs/repo", "disk_session_id": "t-1"}
+        default = self.user_home / ".grok" / "leader.sock"
+        self.assertEqual(self.post("/ca/harness/sessions", body)[2]["leader_socket"], None)
+        default.parent.mkdir()
+        default.write_text("")
+        self.assertEqual(self.post("/ca/harness/sessions", body)[2]["leader_socket"], str(default))
+        grok_home = self.tmp / "grok-home"
+        grok_home.mkdir()
+        (grok_home / "leader.sock").write_text("")
+        with mock.patch.dict(os.environ, {"GROK_HOME": str(grok_home)}):
+            self.assertEqual(self.post("/ca/harness/sessions", body)[2]["leader_socket"],
+                             str(grok_home / "leader.sock"))
+        explicit = self.tmp / "explicit.sock"
+        with mock.patch.dict(os.environ, {"GROK_LEADER_SOCKET": str(explicit)}):
+            self.assertEqual(self.post("/ca/harness/sessions", body)[2]["leader_socket"], None)
+            explicit.write_text("")
+            self.assertEqual(self.post("/ca/harness/sessions", body)[2]["leader_socket"], str(explicit))
+        status, _, out = self.post("/ca/harness/sessions", {**body, "leader_socket": "/run/given.sock"})
+        self.assertEqual((status, out["leader_socket"]), (200, "/run/given.sock"))
 
     def test_hub_register_managed_session_rejects_relative_workspace(self) -> None:  # commands/mod.rs
         status, _, out = self.post("/ca/harness/sessions/managed", {"harness": "chat", "workspace": "relative/repo",
@@ -151,6 +177,24 @@ class CommandTest(HarnessServer):
             _, _, owned = self.post("/ca/harness/sessions/managed", {"harness": "agy", "workspace": "/abs/repo",
                                                                       "disk_session_id": "general", "managed_pid": 7})
         self.assertEqual(owned["disk_session_id"], "conv-9")
+
+    def test_gemini_blank_or_general_id_without_a_conversation_is_kept(self) -> None:
+        # commands/mod.rs: `if let Some(inferred) = latest_gemini_session_id(..)`; None keeps the id.
+        status, _, owned = self.post("/ca/harness/sessions/managed", {"harness": "agy", "workspace": "/abs/repo",
+                                                                       "disk_session_id": "general", "managed_pid": 7})
+        self.assertEqual((status, owned["disk_session_id"]), (200, "general"))
+        for given in (" ", ""):  # a blank id is then refused by the store, as in Rust (not a 501)
+            with self.subTest(given=given):
+                status, _, out = self.post("/ca/harness/sessions/managed", {
+                    "harness": "gemini", "workspace": "/abs/repo", "disk_session_id": given, "managed_pid": 7})
+                self.assertEqual((status, out["error"]), (400, "invalid argument: harness session registration "
+                                                               "requires harness, absolute workspace, and disk "
+                                                               "session id"))
+        conversation = self.user_home / ".gemini" / "antigravity-cli" / "brain" / "conv-tui-1" / "conversation"
+        conversation.mkdir(parents=True)
+        status, _, owned = self.post("/ca/harness/sessions/managed", {"harness": "agy", "workspace": "/abs/repo",
+                                                                       "disk_session_id": "general", "managed_pid": 7})
+        self.assertEqual((status, owned["disk_session_id"]), (200, "conv-tui-1"))
 
     def test_register_needs_a_disk_id_unless_grok_infers_one(self) -> None:
         status, _, out = self.post("/ca/harness/sessions", {"harness": "chat", "workspace": "/abs/repo",
@@ -202,6 +246,34 @@ class CommandTest(HarnessServer):
         query = urllib.parse.urlencode({"workspace": "/abs/repo"})
         status, _, out = self.call("GET", f"/ca/harness/presence?{query}", token=self.overseer)
         self.assertEqual(status, 501)
+
+
+
+def _present(name: str) -> bool:
+    try:
+        return importlib.util.find_spec(name) is not None
+    except ModuleNotFoundError:
+        return False
+
+
+@unittest.skipUnless(_present("src.agents.claude_channel") and _present("src.agents.workspace.processes"),
+                     "P8 part 2 and P16 are not merged into this tree")
+class RealOwnerRouteTest(HarnessServer):
+    """The two routes the dashboard polls and posts without ids, unmocked, once the owners merge."""
+
+    def test_presence_and_grok_registration_answer_200(self) -> None:
+        self.use_real_owners()
+        grok_home = self.tmp / "grok"
+        sessions = grok_home / "sessions"
+        sessions.mkdir(parents=True)
+        ws = str(self.ws)
+        (grok_home / "active_sessions.json").write_text(json.dumps([{"session_id": "g-7", "pid": 1, "cwd": ws}]))
+        with mock.patch.dict(os.environ, {"GROK_HOME": str(grok_home)}):
+            query = urllib.parse.urlencode({"workspace": ws})
+            status, _, out = self.call("GET", f"/ca/harness/presence?{query}", token=self.overseer)
+            self.assertEqual((status, out["grok"]), (200, False))  # no leader socket
+            status, _, out = self.post("/ca/harness/sessions", {"harness": "grok", "workspace": ws})
+        self.assertEqual((status, out["disk_session_id"], out["leader_socket"]), (200, "g-7", None))
 
 
 if __name__ == "__main__":

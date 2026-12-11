@@ -21,7 +21,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from src.agents.harness import managed, processes, relaunch
+from src.agents.harness import bridges, managed, processes, relaunch
 from src.agents.settings import harness_ids
 from support import TempHome
 
@@ -38,6 +38,15 @@ if "--version" in sys.argv[1:]:
 time.sleep(float(os.environ.get("FAKE_SLEEP", "0")))
 sys.exit(int(os.environ.get("FAKE_EXIT", "0")))
 """
+
+
+MISSING = "src.agents._owner_not_merged"
+MISSING_OWNERS = {
+    "CHANNEL_CONTEXT": f"{MISSING}.context", "CHANNEL_GROK": f"{MISSING}.grok",
+    "CHANNEL_SESSIONS": f"{MISSING}.sessions", "CHANNEL_TERMINAL": f"{MISSING}.terminal",
+    "CAPTURE_CONTEXT": f"{MISSING}.capture_context", "CAPTURE_SEAMS": f"{MISSING}.capture_seams",
+    "PROCESS_LINES": (f"{MISSING}.processes", "proc_process_lines"),
+}
 
 
 class HarnessHome(TempHome):
@@ -62,6 +71,7 @@ class HarnessHome(TempHome):
         self.addCleanup(patcher.stop)
         os.environ.pop("KIMI_CODE_HOME", None)
         os.environ.pop("GROK_LEADER_SOCKET", None)
+        os.environ.pop("GROK_HOME", None)
         harness_ids.cursor_executable.cache_clear()
         self.addCleanup(harness_ids.cursor_executable.cache_clear)
         for name, value in ((processes, {"KILL_GRACE": 0.05, "KILL_SETTLE": 0.01, "STOP_GRACE": 1.0}),
@@ -73,6 +83,20 @@ class HarnessHome(TempHome):
                 p.start()
                 self.addCleanup(p.stop)
         self.addCleanup(processes.stop_all, 1.0)
+        # The adapters' owners (P8 part 2, P16) answer as missing, so a test gives the same result
+        # before and after those lanes merge. ``use_real_owners`` lifts it.
+        self._owners = mock.patch.multiple(bridges, **MISSING_OWNERS)
+        self._owners.start()
+        self.addCleanup(self._stop_owners)
+
+    def _stop_owners(self) -> None:
+        if self._owners is not None:
+            self._owners.stop()
+            self._owners = None
+
+    def use_real_owners(self) -> None:
+        """Let the bridge adapters import their real owners (where they are merged)."""
+        self._stop_owners()
 
     def fake(self, *names: str) -> None:
         """Put a recording fake for each program name on PATH."""

@@ -208,7 +208,7 @@ def start_managed_claude_channel(hub: Hub, workspace: str) -> tuple[dict, dict]:
     if (pid := _claude_live_pid(workspace)) is not None and pid != os.getpid():
         processes.kill_pid(pid)
         time.sleep(CLAUDE_KILL_SETTLE)
-    terminal_pid = bridges.launch_claude_channel_session(workspace)
+    terminal_pid = bridges.launch_claude_channel_session(hub, workspace)
     live = False
     for _ in range(CLAUDE_CHANNEL_WAIT_ATTEMPTS):
         if _channel_live(workspace):
