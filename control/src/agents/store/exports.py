@@ -18,6 +18,8 @@ from src.agents.settings import SettingsStore
 from src.agents.store.clock import now_rfc3339
 from src.agents.store.hub import Hub
 from src.agents.store.journal import io_error
+from src.agents.store.memories import EPISODIC, SEMANTIC, list_memories
+from src.agents.store.messages import list_messages
 from src.agents.store.text import trim
 
 FILE_NAME = "shared_memory.md"
@@ -27,38 +29,10 @@ DISABLED = "export is disabled by orchestration policy"
 # a request thread forever here, so each git call gets this long.
 GIT_TIMEOUT_SECONDS = 120.0
 
-_MEMORY_COLUMNS = (
-    "id, scope, workspace_path, tier, agent_id, title, body, tags_json, created_at, updated_at, "
-    "stale, source_event_id, tool"
-)
-_MESSAGE_COLUMNS = (
-    "id, from_agent, to_agent, workspace_path, task_id, kind, status, subject, body, created_at, acked_at"
-)
-
 
 def export_enabled() -> bool:
     """The global ``orchestration.export_enabled`` (default true; a broken file gives true)."""
     return SettingsStore.open().snapshot.orchestration.export_enabled
-
-
-def _borrowed_list_memories(hub: Hub, tier: str) -> list[dict]:
-    """``list_memories(None, Some(tier), None, false)`` (lane P5 owns memories)."""
-    rows = hub.conn.execute(
-        f"SELECT {_MEMORY_COLUMNS} FROM memories WHERE 1=1 AND stale = 0 AND tier = ?"
-        " ORDER BY created_at DESC LIMIT 200",
-        (tier,),
-    ).fetchall()
-    names = [c.strip() for c in _MEMORY_COLUMNS.split(",")]
-    return [dict(zip(names, row)) for row in rows]
-
-
-def _borrowed_list_messages(hub: Hub) -> list[dict]:
-    """``list_messages(None, None)`` (the messaging lane owns messages): newest 200."""
-    rows = hub.conn.execute(
-        f"SELECT {_MESSAGE_COLUMNS} FROM messages WHERE 1=1 ORDER BY created_at DESC LIMIT 200"
-    ).fetchall()
-    names = [c.strip() for c in _MESSAGE_COLUMNS.split(",")]
-    return [dict(zip(names, row)) for row in rows]
 
 
 def _memory_block(m: dict) -> str:
@@ -76,9 +50,9 @@ def export_markdown(hub: Hub, out_dir: Path | None = None) -> Path:
         out.mkdir(parents=True, exist_ok=True)
     except OSError as exc:
         raise io_error(exc) from exc
-    episodic = _borrowed_list_memories(hub, "episodic")
-    semantic = _borrowed_list_memories(hub, "semantic")
-    handoffs = [m for m in _borrowed_list_messages(hub) if m["kind"] == "handoff"]
+    episodic = list_memories(hub, None, EPISODIC, None, False)
+    semantic = list_memories(hub, None, SEMANTIC, None, False)
+    handoffs = [m for m in list_messages(hub, None, None) if m["kind"] == "handoff"]
 
     parts = ["# Coding-Assistants Shared Memory Export\n\n", f"Generated: {now_rfc3339()}\n\n"]
     parts.append("## Episodic\n\n")

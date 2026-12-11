@@ -17,6 +17,7 @@ from src.agents.store import agents as store_agents
 from src.agents.store import audit
 from src.agents.store import schedule as store
 from src.agents.store import schedule_gate as gate
+from src.agents.store import team
 
 AGENT = {"kind": "agent", "agent_id": "cursor"}
 TEAM = {"kind": "team"}
@@ -106,7 +107,7 @@ class ScheduleCrudTest(StoreCase):
     def test_team_token_baseline_omits_human_system_and_missing_metrics(self) -> None:
         for agent_id, name in (("human", "Human"), ("cursor", "Cursor"), ("grok", "Grok")):
             store_agents.upsert_agent(self.hub, agent_id, name)
-            store._borrowed_set_team_member(self.hub, agent_id, True)
+            team.set_team_member(self.hub, agent_id, True)
         record_metrics(self.hub, "cursor", 50)
         self.assertEqual(make(self.hub)["token_baseline"], {"cursor": 50})
 

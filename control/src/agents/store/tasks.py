@@ -24,12 +24,9 @@ from src.agents.store.clock import now_rfc3339
 from src.agents.store.errors import invalid, not_found
 from src.agents.store.hub import Hub
 from src.agents.store.jsontext import to_compact
+from src.agents.store.messages import send_message
+from src.agents.store.oversight import sweep_oversight_exceptions
 from src.agents.store import tasks_branch, tasks_guardrails
-from src.agents.store.tasks_borrowed import (
-    _borrowed_request_wake,
-    _borrowed_send_message,
-    _borrowed_sweep_oversight_exceptions,
-)
 from src.agents.store.tasks_handoff import (
     PreparedHandoff,
     prepare_handoff,
@@ -52,6 +49,7 @@ from src.agents.store.tasks_steps import (
     workflow_stages,
 )
 from src.agents.store.text import trim
+from src.agents.store.wakes import request_wake
 from src.shared.errors import JobError
 
 NOT_PORTED = 501
@@ -329,7 +327,7 @@ def dispatch_prepared_step(
     if trim(step.get("peer") or ""):
         raise not_ported("remote peer dispatch")
     record_handoff_audit(hub, task, step, label, prepared)
-    message = _borrowed_send_message(
+    message = send_message(
         hub,
         from_agent,
         step["agent"],
@@ -340,7 +338,7 @@ def dispatch_prepared_step(
         task_id,
         step_dispatch_body(step, note),
     )
-    _borrowed_request_wake(hub, step["agent"], f"task {task_id} {label}", message["id"], task["require_human_approval"])
+    request_wake(hub, step["agent"], f"task {task_id} {label}", message["id"], task["require_human_approval"])
     return message["id"]
 
 
@@ -433,7 +431,7 @@ def _fill_parallel_window(
 
 
 def _stamp_stage_watermark(hub: Hub, task_id: str, workspace: str | None, stage_label: str) -> str:
-    message = _borrowed_send_message(
+    message = send_message(
         hub, "system", "system", "system", f"stage {stage_label} output watermark", f"[{stage_label}]", workspace, task_id
     )
     return message["id"]
@@ -480,7 +478,7 @@ def _finish_task(hub: Hub, task_id: str, task: dict, status: str) -> dict:
         hub, task_id, status, task["step_index"], task["last_message_id"], task["output_watermark_id"],
         task["attempts"], [], [],
     )
-    _borrowed_sweep_oversight_exceptions(hub)
+    sweep_oversight_exceptions(hub)
     return must_get_task(hub, task_id)
 
 

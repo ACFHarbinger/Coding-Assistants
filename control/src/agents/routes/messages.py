@@ -32,7 +32,7 @@ from typing import TypeVar
 
 from src.agents.routes import ANY, Route
 from src.agents.store import StoreError, open_hub
-from src.agents.store import messages, tagged
+from src.agents.store import messages, roles, tagged
 from src.agents.store.hub import Hub
 from src.shared.errors import JobError
 from src.shared.request import Request
@@ -156,7 +156,7 @@ def hub_send_tagged_message(request: Request) -> list[dict]:
         opt_text(body, "task"),
         opt_text(body, "session_id"),
     )
-    return with_hub(lambda hub: tagged.send_tagged_message_gated(hub, *args))
+    return with_hub(lambda hub: roles.send_tagged_message_gated(hub, *args))
 
 
 def hub_list_tagged_send_outcomes(request: Request) -> list[dict]:

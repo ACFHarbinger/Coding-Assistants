@@ -11,6 +11,7 @@ from __future__ import annotations
 import json
 import math
 import re
+from decimal import Decimal
 
 
 def _float_text(value: float) -> str:
@@ -27,6 +28,17 @@ def _float_text(value: float) -> str:
         return f"{sign}0.0000{lead}{rest}"
     mantissa = f"{lead}.{rest}" if rest else lead
     return f"{sign}{mantissa}e{'+' if exp >= 0 else '-'}{abs(exp)}"
+
+
+def f64_display(value: float) -> str:
+    """Rust's ``Display`` for ``f64`` (``format!("{}", x)``): shortest digits, never an
+    exponent, ``5`` not ``5.0``, ``NaN``, ``inf``, ``-inf``."""
+    if math.isnan(value):
+        return "NaN"
+    if math.isinf(value):
+        return "inf" if value > 0 else "-inf"
+    text = format(Decimal(repr(float(value))), "f")
+    return text.rstrip("0").rstrip(".") if "." in text else text
 
 
 def string_text(value: str) -> str:

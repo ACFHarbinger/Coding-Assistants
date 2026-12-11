@@ -19,15 +19,17 @@ import uuid
 from pathlib import Path
 
 from src.agents.store import sync_lock
-from src.agents.store.agents import list_agents, upsert_agent
+from src.agents.store.agents import upsert_agent
 from src.agents.store.audit import insert_audit_event
+from src.agents.store.budgets import get_budget
 from src.agents.store.clock import now_rfc3339
 from src.agents.store.errors import invalid, not_found
 from src.agents.store.hub import Hub
 from src.agents.store.journal import io_error
-from src.agents.store.jsontext import string_text, to_compact, to_fixture_text
+from src.agents.store.jsontext import f64_display, string_text, to_compact, to_fixture_text
+from src.agents.store.team import list_team_members
 from src.agents.store.text import trim
-from src.agents.store.wakes_serde import SerdeError, f64_display, parse_bool_struct
+from src.agents.store.wakes_serde import SerdeError, parse_bool_struct
 
 PENDING, DELIVERED, CANCELLED = "pending", "delivered", "cancelled"
 STATUSES = (PENDING, DELIVERED, CANCELLED)
@@ -93,23 +95,6 @@ def set_wake_policy(hub: Hub, policy: dict) -> dict:
 # ---------------------------------------------------------------------------- requests
 
 
-def _borrowed_get_budget(hub: Hub, agent_id: str) -> dict | None:
-    """``get_budget`` (lane P7 owns budgets): the agent's budget row, or None."""
-    row = hub.conn.execute(
-        "SELECT agent_id, limit_units, spent_units, paused, updated_at FROM agent_budgets WHERE agent_id = ?",
-        (agent_id,),
-    ).fetchone()
-    if row is None:
-        return None
-    return {"agent_id": row[0], "limit_units": float(row[1]), "spent_units": float(row[2]),
-            "paused": row[3] != 0, "updated_at": row[4]}
-
-
-def _borrowed_list_team_members(hub: Hub) -> list[dict]:
-    """``list_team_members`` (the messaging lane owns the team): enrolled agents by id."""
-    return [agent for agent in list_agents(hub) if agent["team_member"]]
-
-
 def request_wake(
     hub: Hub,
     target_agent: str,
@@ -120,7 +105,7 @@ def request_wake(
     """``request_wake``: a pending wake for ``target_agent``, or the matching pending one."""
     sync_lock.ensure_mutable(hub.data_dir)
     upsert_agent(hub, target_agent, target_agent)
-    budget = _borrowed_get_budget(hub, target_agent)
+    budget = get_budget(hub, target_agent)
     if budget is not None and budget["paused"]:
         raise invalid(
             f"{target_agent} is budget-paused ({f64_display(budget['spent_units'])}/"
@@ -175,7 +160,7 @@ def request_team_wakes(
     """Wake every enrolled teammate except the sender and ``system``, in id order."""
     return [
         request_wake(hub, member["id"], reason, message_id, requires_human_gate)
-        for member in _borrowed_list_team_members(hub)
+        for member in list_team_members(hub)
         if member["id"] not in (from_agent, "system")
     ]
 

@@ -17,6 +17,7 @@ from src.agents.store.clock import now_rfc3339
 from src.agents.store.errors import invalid, not_found
 from src.agents.store.hub import Hub
 from src.agents.store.jsontext import to_compact
+from src.agents.store.memories import COLUMNS as MEMORY_COLUMNS, get_memory, record as memory_record
 from src.agents.store.sessions import get_work_session, is_session_member
 from src.agents.store.team import list_team_members
 from src.agents.store.text import trim
@@ -31,11 +32,6 @@ _MESSAGE_COLUMNS = (
     "id, from_agent, to_agent, workspace_path, task_id, kind, status, subject, body, created_at, acked_at"
 )
 _MESSAGE_FIELDS = tuple(c.strip() for c in _MESSAGE_COLUMNS.split(","))
-_MEMORY_COLUMNS = (
-    "id, scope, workspace_path, tier, agent_id, title, body, "
-    "tags_json, created_at, updated_at, stale, source_event_id, tool"
-)
-_MEMORY_FIELDS = tuple(c.strip() for c in _MEMORY_COLUMNS.split(","))
 
 
 def parse_kind(raw: str) -> str:
@@ -353,18 +349,6 @@ def parse_memory_references(body: str) -> list[str]:
     return references
 
 
-def _memory(row: tuple) -> dict:
-    record = dict(zip(_MEMORY_FIELDS, row))
-    record["stale"] = record["stale"] != 0
-    return record
-
-
-def _borrowed_get_memory(hub: Hub, memory_id: str) -> dict | None:
-    """``get_memory`` (lane P5 owns memories)."""
-    row = hub.conn.execute(f"SELECT {_MEMORY_COLUMNS} FROM memories WHERE id = ?", (memory_id,)).fetchone()
-    return None if row is None else _memory(row)
-
-
 def list_message_memories(hub: Hub, message_id: str) -> list[dict]:
     """The memories a message references. A prefix resolves only when it matches one memory."""
     message = get_message(hub, message_id)
@@ -372,14 +356,14 @@ def list_message_memories(hub: Hub, message_id: str) -> list[dict]:
         raise not_found(message_id)
     resolved: list[dict] = []
     for reference in parse_memory_references(message["body"]):
-        exact = _borrowed_get_memory(hub, reference)
+        exact = get_memory(hub, reference)
         if exact is not None:
             resolved.append(exact)
             continue
         matches = hub.conn.execute(
-            f"SELECT {_MEMORY_COLUMNS} FROM memories WHERE id LIKE ? ORDER BY id ASC LIMIT 2",
+            f"SELECT {MEMORY_COLUMNS} FROM memories WHERE id LIKE ? ORDER BY id ASC LIMIT 2",
             (f"{reference}%",),
         ).fetchall()
         if len(matches) == 1:
-            resolved.append(_memory(matches[0]))
+            resolved.append(memory_record(matches[0]))
     return resolved

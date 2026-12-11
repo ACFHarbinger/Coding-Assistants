@@ -16,7 +16,7 @@ from src.agents.routes import tasks as task_routes
 from src.agents.store import open_hub
 from src.agents.store import activity, scorecard
 from src.agents.store.audit import record_audit_event
-from src.agents.store.budgets import apply_stamp, registered_stamp
+from src.agents.store.slice_stamp import apply as apply_stamp, registered as registered_stamp
 
 
 class HubCase(TempHome):

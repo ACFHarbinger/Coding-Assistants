@@ -24,6 +24,20 @@ def split_whitespace(text: str) -> list[str]:
     return [part for part in _SPLIT.split(text) if part]
 
 
+def rust_lines(text: str) -> list[str]:
+    """``str::lines``: split on ``\\n``; a ``\\r`` goes only with the ``\\n`` after it.
+
+    A bare ``\\r`` ending the text stays on the last line (``"baz\\r"`` -> ``["baz\\r"]``).
+    """
+    if not text:
+        return []
+    parts = text.split("\n")
+    if text.endswith("\n"):
+        parts.pop()
+        return [p[:-1] if p.endswith("\r") else p for p in parts]
+    return [p[:-1] if p.endswith("\r") else p for p in parts[:-1]] + parts[-1:]
+
+
 def eq_ignore_ascii_case(a: str, b: str) -> bool:
     """``str::eq_ignore_ascii_case``: only ASCII letters fold."""
     return a.encode("utf-8").lower() == b.encode("utf-8").lower()

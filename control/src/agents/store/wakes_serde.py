@@ -8,24 +8,7 @@ serde_json's ``StrRead``: ``error`` points at the last byte read, ``peek_error``
 
 from __future__ import annotations
 
-import math
-from decimal import Decimal
-
-from src.agents.store.jsontext import string_text
-
-
-def f64_display(value: float) -> str:
-    """Rust's ``Display`` for ``f64``: shortest digits, never an exponent, ``5`` not ``5.0``."""
-    if math.isnan(value):
-        return "NaN"
-    if math.isinf(value):
-        return "inf" if value > 0 else "-inf"
-    text = repr(value)
-    if "e" in text or "E" in text:
-        text = format(Decimal(text), "f")
-    if text.endswith(".0"):
-        text = text[:-2]
-    return text
+from src.agents.store.jsontext import f64_display, string_text  # noqa: F401  (f64_display re-exported)
 
 
 class SerdeError(Exception):

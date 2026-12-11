@@ -15,7 +15,7 @@ from pathlib import Path
 from src.agents.store import audit, open_hub, sync_lock
 from src.agents.store.errors import StoreError
 from src.agents.store.hub import BUSY_TIMEOUT_MS, Hub
-from src.agents.sync.audit import _borrowed_record_audit_for_sync
+from src.agents.sync.audit import record_sync_audit
 from src.agents.sync.errors import invalid
 
 REPLAY_PROCESS_JSON = '{"kind":"sync-rebase-replay"}'
@@ -73,10 +73,10 @@ def rebase_onto_local(hub: Hub, remote_after: list[AuditObservation], local_head
     if not sync_lock.is_held(hub.data_dir):
         raise invalid("sync lock is required for rebase")
     for row in remote_after:
-        _borrowed_record_audit_for_sync(hub, row.path, row.operation, REPLAY_PROCESS_JSON, row.content_hash)
+        record_sync_audit(hub, row.path, row.operation, REPLAY_PROCESS_JSON, row.content_hash)
     # Rust formats this text by hand (not serde), in this field order.
     payload = f'{{"kind":"sync-resolution","local_head":"{local_head}","remote_head":"{remote_head}"}}'
-    return _borrowed_record_audit_for_sync(hub, "sync-resolution", "sync-resolution", payload, None)
+    return record_sync_audit(hub, "sync-resolution", "sync-resolution", payload, None)
 
 
 def _looks_like_sqlite(path: Path) -> bool:

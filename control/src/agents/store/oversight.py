@@ -106,15 +106,17 @@ def lapse_reason(hub: Hub, fact: ExceptionFact, now: int) -> str | None:
             raise invalid(f"stored expires_at is invalid: {err}") from err
         if when <= now:
             return "deadline"
-    if fact.task_id is not None and _borrowed_task_status(hub, fact.task_id) == "done":
+    if fact.task_id is not None and _task_status(hub, fact.task_id) == "done":
         return "task completed"
     return None
 
 
-def _borrowed_task_status(hub: Hub, task_id: str) -> str | None:
-    """``get_task(id).status`` (lane P7 workflow owns tasks); None when there is no task."""
-    row = hub.conn.execute("SELECT status FROM tasks WHERE id = ?", (task_id,)).fetchone()
-    return None if row is None else row[0]
+def _task_status(hub: Hub, task_id: str) -> str | None:
+    """``get_task(id).map(|task| task.status)``; None when there is no task."""
+    from src.agents.store.tasks import get_task  # tasks imports this module
+
+    task = get_task(hub, task_id)
+    return None if task is None else task["status"]
 
 
 def closed_ids(facts: list[ExceptionFact]) -> set[str]:
@@ -321,7 +323,7 @@ def grant_oversight_exception(hub: Hub, granted_by: str, request: dict) -> dict:
     scope = clean_scope(request["scope"])
     reason = clean_reason(request["reason"])
     expires_at = clean_expiry(request.get("expires_at"), now_ns())
-    if scope["task_id"] is not None and _borrowed_task_status(hub, scope["task_id"]) is None:
+    if scope["task_id"] is not None and _task_status(hub, scope["task_id"]) is None:
         raise not_found(f"task {scope['task_id']}")
     from_role = effective_oversight_role(hub, agent_id)
     fact = ExceptionFact(

@@ -24,6 +24,7 @@ from unittest import mock
 import golden_support as g
 from src.agents import routes
 from src.agents.store import channels, messages, open_hub, sessions, team, workspaces
+from src.agents.store.memories import get_memory
 from src.agents.store.clock import now_rfc3339
 from src.agents.store.jsontext import to_compact
 from src.shared.errors import JobError
@@ -202,7 +203,7 @@ class Rec:
             )
             channel = channels.create_channel(hub, "Design Review", "UI reviews")
             session = sessions.create_work_session(hub, "Release sync", ["claude", "grok"], None)
-            memory_records = [messages._borrowed_get_memory(hub, i) for i in ids]
+            memory_records = [get_memory(hub, i) for i in ids]
         self.syms.update({
             "ws.alpha": workspace["id"], "link.gd": link1["id"], "link.de": link2["id"], "msg.dm": dm["id"],
             "msg.post": post["id"], "msg.handoff": handoff["id"], "session": session["id"],

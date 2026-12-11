@@ -13,8 +13,7 @@ import unittest
 from pathlib import Path
 
 import golden_support as g
-from src.agents.store import open_hub, oversight, roles
-from src.agents.store import roles_borrowed as borrowed
+from src.agents.store import open_hub, oversight, roles, tagged, team
 from src.agents.store.agents import upsert_agent
 from src.agents.store.audit import list_audit_events, verify_audit_chain
 from src.agents.store.clock import now_ns, rfc3339
@@ -52,7 +51,7 @@ class GateTest(RoleCase):
     def _capped_grok(self) -> None:
         self.role("capped", 0, 10)
         roles.assign_agent_role(self.hub, "grok", "capped")
-        borrowed._borrowed_set_team_member(self.hub, "claude", True)
+        team.set_team_member(self.hub, "claude", True)
 
     def test_queued_send_dedupes_and_sorts_recipients(self) -> None:
         self._capped_grok()
@@ -138,7 +137,7 @@ class GateTest(RoleCase):
     def test_allowed_sends_use_quota_until_it_runs_out(self) -> None:
         self.role("pair", 2, 1)
         roles.assign_agent_role(self.hub, "grok", "pair")
-        borrowed._borrowed_set_team_member(self.hub, "claude", True)
+        team.set_team_member(self.hub, "claude", True)
         for n in (1, 2):
             outcomes = roles.send_tagged_message_gated(self.hub, "grok", ["claude"], True, False, "[GOAL] ship it")
             self.assertEqual([o["policy_decision"] for o in outcomes], ["accepted"])
@@ -151,13 +150,13 @@ class GateTest(RoleCase):
         self.assertEqual(wide[0]["reason"], "broadcast targets 2 agents, exceeding grok's role limit of 1")
 
     def test_an_unlimited_sender_records_no_quota(self) -> None:
-        borrowed._borrowed_set_team_member(self.hub, "claude", True)
+        team.set_team_member(self.hub, "claude", True)
         upsert_agent(self.hub, "nobody", "nobody")
         roles.send_tagged_message_gated(self.hub, "nobody", ["claude"], True, False, "go")
         self.assertEqual(roles.gate_quota_used_today(self.hub, "nobody"), 0)
 
     def test_task_to_an_absent_agent_is_refused_per_recipient(self) -> None:
-        outcomes = borrowed._borrowed_send_tagged_message(
+        outcomes = tagged.send_tagged_message(
             self.hub, "grok", ["claude"], True, False, "work", None, None, None, None
         )
         self.assertEqual(
@@ -167,7 +166,7 @@ class GateTest(RoleCase):
         self.assertEqual(_rows(self.hub, "SELECT COUNT(*) AS n FROM messages")[0]["n"], 0)
 
     def test_wake_enrolls_a_new_member_unless_settings_forbid_it(self) -> None:
-        outcomes = borrowed._borrowed_send_tagged_message(
+        outcomes = tagged.send_tagged_message(
             self.hub, "grok", ["kimi"], False, True, "wake up", None, None, None, None
         )
         self.assertEqual([(o["enrolled"], o["policy_decision"]) for o in outcomes], [(True, "wake_enrolled")])
@@ -176,7 +175,7 @@ class GateTest(RoleCase):
         (Path(self.hub.data_dir) / "settings.toml").write_text(
             SETTINGS_HEAD + "[orchestration]\nauto_enrollment_allowed = false\n", encoding="utf-8"
         )
-        outcomes = borrowed._borrowed_send_tagged_message(
+        outcomes = tagged.send_tagged_message(
             self.hub, "grok", ["qwen"], False, True, "wake up", None, None, None, None
         )
         self.assertEqual(
@@ -185,12 +184,12 @@ class GateTest(RoleCase):
         )
 
     def test_wake_denials_keep_the_message(self) -> None:
-        borrowed._borrowed_set_team_member(self.hub, "claude", True)
+        team.set_team_member(self.hub, "claude", True)
         self.hub.conn.execute(
             "INSERT INTO agent_budgets(agent_id, limit_units, spent_units, paused, updated_at) "
             "VALUES ('claude', 2.0, 2.5, 1, 'x')"
         )
-        outcomes = borrowed._borrowed_send_tagged_message(
+        outcomes = tagged.send_tagged_message(
             self.hub, "grok", ["claude"], False, True, "wake", None, None, None, None
         )
         self.assertEqual(outcomes[0]["policy_decision"], "wake_denied_budget")
@@ -205,7 +204,7 @@ class GateTest(RoleCase):
             "INSERT INTO meta(key, value) VALUES ('wake_policy', "
             "'{\"default_requires_human_gate\":false,\"allow_auto_wake\":false}')"
         )
-        outcomes = borrowed._borrowed_send_tagged_message(
+        outcomes = tagged.send_tagged_message(
             self.hub, "grok", ["claude"], False, True, "wake", None, None, None, None
         )
         self.assertEqual(
@@ -216,8 +215,8 @@ class GateTest(RoleCase):
         self.assertEqual(_rows(self.hub, "SELECT COUNT(*) AS n FROM messages")[0]["n"], 2)
 
     def test_repeated_subject_gets_a_suffix(self) -> None:
-        borrowed._borrowed_set_team_member(self.hub, "claude", True)
-        send = borrowed._borrowed_send_tagged_message
+        team.set_team_member(self.hub, "claude", True)
+        send = tagged.send_tagged_message
         first = send(self.hub, "grok", ["claude"], True, False, "a", "s1", None, None, None)
         second = send(self.hub, "grok", ["claude"], True, False, "b", "s1", None, None, None)
         self.assertEqual(first[0]["subject"], "s1")

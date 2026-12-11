@@ -447,10 +447,10 @@ class RebaseTest(SyncCase):
                              ("sync", "markdown/b.md", '{"kind":"sync-rebase-replay"}', "hash-b"))
 
     def test_audit_for_sync_requires_the_lock(self) -> None:
-        from src.agents.sync.audit import _borrowed_record_audit_for_sync
+        from src.agents.sync.audit import record_sync_audit
         with open_hub(self.root) as hub:
             with self.assertRaises(SyncError) as caught:
-                _borrowed_record_audit_for_sync(hub, "p", "op", "{}")
+                record_sync_audit(hub, "p", "op", "{}")
             self.assertEqual(str(caught.exception), "invalid argument: sync lock is required to record sync audit")
 
 

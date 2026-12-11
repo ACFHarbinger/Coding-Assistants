@@ -10,7 +10,7 @@ from support import TempHome
 from src.agents import routes
 from src.agents.routes import ANY, OVERSEER
 from src.agents.store import open_hub
-from src.agents.store.tasks_borrowed import _borrowed_set_wake_policy
+from src.agents.store.wakes import set_wake_policy
 from src.shared.errors import JobError
 from src.shared.request import Request
 
@@ -60,7 +60,7 @@ class WorkflowRoutesTest(TempHome):
     def setUp(self) -> None:
         super().setUp()
         with open_hub() as hub:
-            _borrowed_set_wake_policy(hub, {"default_requires_human_gate": False, "allow_auto_wake": True})
+            set_wake_policy(hub, {"default_requires_human_gate": False, "allow_auto_wake": True})
 
     def create(self, steps: list[dict], title: str = "t") -> dict:
         args = {"title": title, "workspace": None, "steps": steps, "require_human_approval": False}

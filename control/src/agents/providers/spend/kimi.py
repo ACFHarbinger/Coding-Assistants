@@ -10,9 +10,10 @@ from __future__ import annotations
 import math
 from pathlib import Path
 
+from src.agents.harness.kimi_spawn import kimi_disk_session_id
 from src.agents.providers import values as v
 from src.agents.providers.spend.turns import (
-    HarnessTurnUsage, _borrowed_disk_session_id, nonblank_str, read_text, tail_start, utf8_name,
+    HarnessTurnUsage, nonblank_str, read_text, tail_start, utf8_name,
 )
 from src.agents.store.text import trim
 
@@ -36,7 +37,7 @@ def _session_dir_name(path: Path) -> str | None:
 def _usage_session(path: Path, capture_session_id: str | None) -> str:
     found = _session_dir_name(path)
     if found is None and capture_session_id is not None:
-        found = _borrowed_disk_session_id(capture_session_id)
+        found = kimi_disk_session_id(capture_session_id)
     return found if found is not None else "unknown"
 
 

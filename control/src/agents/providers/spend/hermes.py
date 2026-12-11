@@ -12,9 +12,10 @@ import os
 from dataclasses import dataclass
 from pathlib import Path
 
+from src.agents.harness.hermes_spawn import hermes_disk_session_id
 from src.agents.providers import values as v
 from src.agents.providers.spend.turns import (
-    HarnessTurnUsage, _borrowed_disk_session_id, file_stem, nonblank_str,
+    HarnessTurnUsage, file_stem, nonblank_str,
     record_usage_dropping_errors,
 )
 from src.agents.store.text import trim
@@ -27,9 +28,6 @@ class HermesUsageTurn:
 
     def to_json(self) -> dict:
         return {**self.turn.to_json(), "via_gateway": self.via_gateway}
-
-
-hermes_disk_session_id = _borrowed_disk_session_id
 
 
 def _safe_session_id(session_id: str) -> str:

@@ -9,7 +9,7 @@ import os
 import unittest
 
 import golden_support as g
-from src.agents.store import StoreError, audit, channels, messages, open_hub, sessions, tagged, team
+from src.agents.store import StoreError, audit, channels, messages, open_hub, roles, sessions, tagged, team
 from src.agents.store.agents import upsert_agent
 from src.agents.store.jsontext import to_compact
 
@@ -208,14 +208,14 @@ class GateTest(Base):
         )
 
     def gated(self, to: list[str], body: str) -> list[dict]:
-        return tagged.send_tagged_message_gated(self.hub, "grok", to, False, True, body)
+        return roles.send_tagged_message_gated(self.hub, "grok", to, False, True, body)
 
     def test_allowed_send_consumes_one_unit_of_quota(self) -> None:
         self.role("capped", 2, 10)
         self.enroll("claude")
-        self.assertEqual(tagged._borrowed_gate_quota_used_today(self.hub, "grok"), 0)
+        self.assertEqual(roles.gate_quota_used_today(self.hub, "grok"), 0)
         self.assertTrue(self.gated(["claude"], "hello")[0]["accepted"])
-        self.assertEqual(tagged._borrowed_gate_quota_used_today(self.hub, "grok"), 1)
+        self.assertEqual(roles.gate_quota_used_today(self.hub, "grok"), 1)
 
     def test_exhausted_quota_routes_to_pending_approval_instead_of_sending(self) -> None:
         self.role("capped", 1, 10)
@@ -225,7 +225,7 @@ class GateTest(Base):
         self.assertEqual((outcome["accepted"], outcome["policy_decision"]), (False, "gate_pending_role_limit"))
         pending = self.hub.conn.execute("SELECT body, status FROM pending_gate_approvals").fetchall()
         self.assertEqual(pending, [("second", "pending")])
-        self.assertEqual(tagged._borrowed_gate_quota_used_today(self.hub, "grok"), 1)
+        self.assertEqual(roles.gate_quota_used_today(self.hub, "grok"), 1)
 
     def test_broadcast_recipient_limit_gates_oversized_sends(self) -> None:
         self.role("narrow", 10, 1)
@@ -237,9 +237,13 @@ class GateTest(Base):
 
     def test_the_starter_default_role_applies_without_an_assignment(self) -> None:
         # grok's starter default is lead-orchestrator: 20 a day, 10 recipients.
-        self.assertEqual(tagged._borrowed_role_limits(self.hub, "grok", None), (20, 10))
-        self.assertEqual(tagged._borrowed_role_limits(self.hub, "human", None), (None, None))
-        self.assertEqual(tagged._borrowed_role_limits(self.hub, "nobody", "/w"), (None, None))
+        self.assertEqual(self.limits("grok", None), (20, 10))
+        self.assertEqual(self.limits("human", None), (None, None))
+        self.assertEqual(self.limits("nobody", "/w"), (None, None))
+
+    def limits(self, agent_id: str, workspace: str | None) -> tuple[int | None, int | None]:
+        effective = roles.effective_agent_permissions(self.hub, agent_id, workspace)
+        return effective["daily_ungated_quota"], effective["max_broadcast_recipients"]
 
 
 class BroadcastTest(Base):

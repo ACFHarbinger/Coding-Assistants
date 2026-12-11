@@ -21,7 +21,8 @@ from pathlib import Path
 from src.agents.store import audit
 from src.agents.store.hub import Hub
 from src.agents.store.errors import StoreError
-from src.agents.store.schedule import _borrowed_list_agent_metrics, try_audit
+from src.agents.store.metrics import list_agent_metrics
+from src.agents.store.schedule import try_audit
 from src.agents.store.text import trim
 
 DETAIL_LIMIT = 480
@@ -287,7 +288,7 @@ class _Evaluator:
         s = self.subject
         if not s["token_baseline"]:
             return _outcome(False, False, "no token baseline; measurement is unavailable")
-        metrics = _borrowed_list_agent_metrics(self.hub)
+        metrics = list_agent_metrics(self.hub)
         if not s["agents"]:
             return _outcome(False, False, "no eligible token targets")
         short: list[str] = []
