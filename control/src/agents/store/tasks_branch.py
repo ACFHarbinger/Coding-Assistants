@@ -71,15 +71,36 @@ def _kind(value: object, where: str) -> str:
 
 
 def _check(value: object, where: str) -> object:
-    """``GateCheck`` (externally tagged): ``"exit_code_zero"`` or ``{"at_most": {"max": n}}``."""
+    """``GateCheck`` (externally tagged): ``"exit_code_zero"`` or ``{"at_most": {"max": n}}``.
+
+    It sits inside the internally tagged ``GateCriterion``, so serde reads it from buffered
+    ``Content``: the unit variant may also be written ``{"exit_code_zero": null}`` or
+    ``{"exit_code_zero": {}}``, and ``at_most``'s body may be the one-element list ``[n]``.
+    """
     if value == "exit_code_zero":
         return "exit_code_zero"
-    if isinstance(value, dict) and len(value) == 1 and isinstance(value.get("at_most"), dict):
-        body = value["at_most"]
-        if "max" not in body:
-            raise BranchError(f"{where}.at_most: missing field `max`")
-        return {"at_most": {"max": _uint(body["max"], U64_MAX, f"{where}.at_most.max")}}
+    if isinstance(value, dict) and len(value) == 1:
+        if "exit_code_zero" in value and value["exit_code_zero"] in (None, {}):
+            return "exit_code_zero"
+        body = value.get("at_most")
+        if isinstance(body, list) and len(body) == 1:
+            return {"at_most": {"max": _uint(body[0], U64_MAX, f"{where}.at_most.max")}}
+        if isinstance(body, dict):
+            if "max" not in body:
+                raise BranchError(f"{where}.at_most: missing field `max`")
+            return {"at_most": {"max": _uint(body["max"], U64_MAX, f"{where}.at_most.max")}}
     raise BranchError(f"{where} must be \"exit_code_zero\" or {{\"at_most\": {{\"max\": n}}}}")
+
+
+def _combinator(value: object, where: str) -> str:
+    """``GateCombinator``: ``"all"`` / ``"any"``, or ``{"all": null}`` (serde_json's map form)."""
+    if isinstance(value, dict) and len(value) == 1:
+        [(name, body)] = value.items()
+        if body is None:
+            value = name
+    if value not in ("all", "any"):
+        raise BranchError(f"{where} must be \"all\" or \"any\"")
+    return value  # type: ignore[return-value]
 
 
 def _criterion(value: object, where: str) -> dict:
@@ -130,9 +151,7 @@ def parse_branch(value: object, where: str = "branch") -> dict:
             raise BranchError(f"{where}: missing field `{key}`")
     if not isinstance(value["criteria"], list):
         raise BranchError(f"{where}.criteria must be a list")
-    combinator = value.get("combinator", "all")
-    if combinator not in ("all", "any"):
-        raise BranchError(f"{where}.combinator must be \"all\" or \"any\"")
+    combinator = _combinator(value.get("combinator", "all"), f"{where}.combinator")
     on_fail = value.get("on_fail")
     return {
         "criteria": [_criterion(c, f"{where}.criteria[{i}]") for i, c in enumerate(value["criteria"])],

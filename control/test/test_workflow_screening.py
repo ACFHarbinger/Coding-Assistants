@@ -22,8 +22,9 @@ from src.agents.store.tasks_handoff import (
     is_tool_noise,
     original_handoff_body,
     rust_lines,
+    validate_handoff_metadata,
 )
-from src.agents.store.tasks_steps import parse_step, steps_from_json, steps_json
+from src.agents.store.tasks_steps import StepError, parse_step, steps_from_json, steps_json
 from src.shared.errors import JobError
 
 
@@ -147,9 +148,25 @@ class FilterTest(unittest.TestCase):
         self.assertTrue(is_tool_noise('{"type":"VIEW_FILE","s":"%s"}' % ("[" * 200)))  # brackets in a string
         self.assertFalse(is_tool_noise("[" * 200_000))
 
+    def test_json_serde_refuses_is_not_noise(self) -> None:
+        typed = '{"type":"VIEW_FILE","x":%s}'
+        for value in ('"\\ud800"', '"\\udc00x"', "1e400", "-1e400", "1" + "0" * 400, "NaN", "Infinity"):
+            with self.subTest(value=value):
+                self.assertFalse(is_tool_noise(typed % value))
+        self.assertFalse(is_tool_noise('{"\\ud800":1,"type":"VIEW_FILE"}'))  # a key counts too
+        for value in ('"\\ud83d\\ude00"', "1e300", "1e-400", "18446744073709551616", "-0"):
+            with self.subTest(value=value):
+                self.assertTrue(is_tool_noise(typed % value))
+
     def test_rust_lines_and_old_bodies(self) -> None:
         self.assertEqual(rust_lines("a\r\nb\n\nc\n"), ["a", "b", "", "c"])
         self.assertEqual(rust_lines(""), [])
+        # str::lines keeps a bare trailing \r on the last line (std's own doc example).
+        self.assertEqual(rust_lines("done\r"), ["done\r"])
+        self.assertEqual(rust_lines("a\r\nb\r"), ["a", "b\r"])
+        self.assertEqual(rust_lines("a\n\r"), ["a", "\r"])
+        self.assertEqual(rust_lines("foo\nbar\n\r\nbaz\r"), ["foo", "bar", "", "baz\r"])
+        self.assertEqual(rust_lines("\n"), [""])
         self.assertEqual(original_handoff_body("I\n\n---\nPrior context:\nold"), "I")
         self.assertEqual(
             original_handoff_body("I\n\n---\nPrior context:\nold\n\n---\nRemote result (a@p):\nR"),
@@ -173,6 +190,38 @@ class BranchShapeTest(unittest.TestCase):
             '"context_filter":null}]',
         )
         self.assertNotIn("branch", steps_json([step("a")]))
+
+    def test_content_forms_of_gate_check_and_the_combinator_map_form(self) -> None:
+        def branch(check: object, **extra) -> dict:
+            return step("t", branch={"criteria": [{"kind": "command", "program": "true", "args": [], "check": check}],
+                                     "on_pass": {"kind": "next"}, **extra})["branch"]
+
+        # GateCheck is read from serde's buffered Content (GateCriterion is internally tagged).
+        for check in ("exit_code_zero", {"exit_code_zero": None}, {"exit_code_zero": {}}):
+            with self.subTest(check=check):
+                self.assertEqual(branch(check)["criteria"][0]["check"], "exit_code_zero")
+        self.assertEqual(branch({"at_most": [7]})["criteria"][0]["check"], {"at_most": {"max": 7}})
+        for check in ({"exit_code_zero": 0}, {"exit_code_zero": []}, {"at_most": [1, 2]}, {"at_most": None},
+                      {"exit_code_zero": None, "at_most": {"max": 1}}):
+            with self.subTest(check=check), self.assertRaises(StepError):
+                branch(check)
+        # GateCombinator is read by serde_json itself: {"any": null} yes, {"any": {}} no.
+        self.assertEqual(branch("exit_code_zero", combinator={"any": None})["combinator"], "any")
+        for combinator in ({"any": {}}, {"some": None}, None):
+            with self.subTest(combinator=combinator), self.assertRaises(StepError):
+                branch("exit_code_zero", combinator=combinator)
+
+    def test_handoff_metadata_is_read_as_serde_reads_it(self) -> None:
+        self.assertEqual(step("a", handoff_metadata={"priority": 10**29})["handoff_metadata"], {"priority": 1e29})
+        self.assertEqual(step("a", handoff_metadata={"priority": 2**64 - 1})["handoff_metadata"],
+                         {"priority": 2**64 - 1})
+        for metadata in ({"priority": float("nan")}, {"priority": float("inf")}, {"priority": 10**400},
+                         {"reason": "r\udc00"}):
+            with self.subTest(metadata=metadata), self.assertRaises(StepError):
+                step("a", handoff_metadata=metadata)
+        for bad in (float("nan"), float("-inf")):  # the re-check at dispatch refuses them too
+            with self.subTest(bad=bad), self.assertRaises(StoreError):
+                validate_handoff_metadata({"priority": bad})
 
     def test_an_unreadable_stored_branch_empties_the_steps(self) -> None:
         good = {"agent": "a", "instruction": "x"}
@@ -355,6 +404,20 @@ class ScreeningStoreTest(TempHome):
         self.assertEqual(json.loads(filtered["process_json"]), {
             "after_chars": len("keep-b\nnote: note-tail"), "before_chars": len(prior), "filter": "strip_tools,cap:2",
             "stage": "1/1/a1/claude", "task_id": task["id"], "to_agent": "claude"})
+
+    def test_a_bare_trailing_carriage_return_stays_in_the_prior_context(self) -> None:
+        task = self.create([step("claude", "first"), step("gemini", "go", context_filter="cap:5")], "/tmp/p17")
+        self.advance(task["id"])
+        with open_hub() as hub:
+            _borrowed_send_message(hub, "claude", "gemini", "chat", "done\r", None, "/tmp/p17", task["id"])
+        self.advance(task["id"], "claude")
+        handoff = [m for m in self.messages("gemini") if m["kind"] == "handoff"][-1]
+        prior = "human -> claude (handoff): first\nclaude -> gemini (chat): done\r"
+        self.assertEqual(handoff["body"], f"go\n\n---\nPrior context:\n{prior}")
+        [filtered] = self.audit("handoff.context_filtered")
+        stats = json.loads(filtered["process_json"])
+        self.assertEqual((stats["before_chars"], stats["after_chars"]), (63, 63))  # 62 if the \r were dropped
+        self.assertEqual(len(prior), 63)
 
     def test_audit_root_is_dot_without_a_workspace(self) -> None:
         task = self.create([step("grok", "x", handoff_metadata={"reason": "r"})])

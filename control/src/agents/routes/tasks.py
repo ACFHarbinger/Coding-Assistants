@@ -26,6 +26,7 @@ from src.agents import events
 from src.agents.routes import ANY, Route
 from src.agents.store import StoreError, open_hub
 from src.agents.store import tasks
+from src.agents.store.tasks_serde import SerdeError, serde_value
 from src.agents.store.tasks_steps import U32_MAX, parse_steps_arg
 from src.shared.errors import JobError
 from src.shared.request import Request
@@ -40,10 +41,14 @@ T = TypeVar("T")
 
 
 def body_of(request: Request) -> dict:
+    """The JSON body as serde_json would read it: NaN, 1e400 and lone surrogates are a 400."""
     body = request.body
     if not isinstance(body, dict):
         raise JobError("request body must be a JSON object")
-    return body
+    try:
+        return serde_value(body)  # type: ignore[return-value]
+    except SerdeError as err:
+        raise JobError(f"request body is not valid JSON: {err}") from err
 
 
 def object_arg(body: dict, key: str) -> dict:

@@ -24,7 +24,7 @@ from src.agents.store import sync_lock
 from src.agents.store.agents import upsert_agent
 from src.agents.store.audit import record_audit_event, set_audit_status
 from src.agents.store.clock import now_ns, now_rfc3339
-from src.agents.store.errors import invalid
+from src.agents.store.errors import StoreError, invalid
 from src.agents.store.hub import Hub
 from src.agents.store.jsontext import to_compact, to_fixture_text
 from src.agents.store.oversight import OP_EXCEPTION, OVERSIGHT_ROOT, exception_facts, lapse_reason
@@ -176,7 +176,10 @@ def _borrowed_request_wake(
         "status": "pending",
     }
     # serde_json::to_string_pretty of a json! object: sorted keys, no trailing newline.
-    (hub.data_dir / "wake" / f"{wake_id}.json").write_text(to_fixture_text(record)[:-1], encoding="utf-8")
+    try:  # fs::write(...)? is HubError::Io
+        (hub.data_dir / "wake" / f"{wake_id}.json").write_text(to_fixture_text(record)[:-1], encoding="utf-8")
+    except (OSError, ValueError) as err:
+        raise StoreError("io", str(err)) from err
     return record
 
 

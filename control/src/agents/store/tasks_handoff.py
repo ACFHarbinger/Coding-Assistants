@@ -8,7 +8,7 @@ the note, run through ``strip_tools``, ``cap:<n>`` and ``summarize`` left to rig
 
 from __future__ import annotations
 
-import json
+import math
 import re
 from dataclasses import dataclass
 
@@ -16,6 +16,7 @@ from src.agents.store.audit import record_audit_event
 from src.agents.store.errors import StoreError, invalid
 from src.agents.store.hub import Hub
 from src.agents.store.jsontext import to_compact
+from src.agents.store.tasks_serde import serde_loads
 from src.agents.store.tasks_steps import step_dispatch_body
 from src.agents.store.text import trim
 
@@ -34,13 +35,19 @@ SERDE_RECURSION_LIMIT = 128
 
 
 def rust_lines(text: str) -> list[str]:
-    """``str::lines``: split on ``\\n``, drop one trailing ``\\r``, no empty last line."""
+    """``str::lines``: split on ``\\n``; a ``\\r`` goes only with the ``\\n`` after it.
+
+    A bare ``\\r`` ending the text stays on the last line (``"baz\\r"`` -> ``["baz\\r"]``).
+    """
     if not text:
         return []
     parts = text.split("\n")
     if text.endswith("\n"):
         parts.pop()
-    return [p[:-1] if p.endswith("\r") else p for p in parts]
+        return [p[:-1] if p.endswith("\r") else p for p in parts]
+    return [p[:-1] if p.endswith("\r") else p for p in parts[:-1]] + parts[-1:]
+
+
 
 
 # ---------------------------------------------------------------------------- validation
@@ -85,7 +92,9 @@ def validate_handoff_metadata(value: object) -> None:
             if not isinstance(item, str) or not trim(item):
                 raise invalid("handoff_metadata.reason must be a non-empty string")
         elif key == "priority":
-            number = isinstance(item, (int, float)) and not isinstance(item, bool)
+            number = (isinstance(item, int) and not isinstance(item, bool)) or (
+                isinstance(item, float) and math.isfinite(item)  # serde_json never yields NaN or inf
+            )
             if not number and not (isinstance(item, str) and trim(item)):
                 raise invalid("handoff_metadata.priority must be a string or number")
         else:
@@ -137,7 +146,7 @@ def is_tool_noise(line: str) -> bool:
     if _too_deep(trimmed):
         return False
     try:
-        value = json.loads(trimmed, parse_constant=_no_constant)
+        value = serde_loads(trimmed)  # serde refuses NaN, 1e400 and lone surrogates: not noise
     except (ValueError, RecursionError):
         return False
     if not isinstance(value, dict):
@@ -168,10 +177,6 @@ def _too_deep(text: str) -> bool:
         elif ch in "]}":
             depth -= 1
     return False
-
-
-def _no_constant(name: str) -> object:
-    raise ValueError(f"{name} is not JSON")  # serde_json refuses NaN / Infinity
 
 
 def _clip(line: str) -> str:

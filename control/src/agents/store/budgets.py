@@ -128,9 +128,10 @@ def _handoff_path(hub: Hub, now: str, agent_id: str, suffix: str) -> Path:
 
 
 def _write(path: Path, text: str) -> None:
+    """``fs::write``; any failure, a NUL in the agent id included, is ``HubError::Io`` (500)."""
     try:
         path.write_text(text, encoding="utf-8")
-    except OSError as err:
+    except (OSError, ValueError) as err:
         raise StoreError("io", str(err)) from err
 
 
