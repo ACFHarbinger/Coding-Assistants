@@ -56,6 +56,7 @@ class Bridge:
         self.proc = subprocess.Popen([sys.executable, str(LAUNCHER), *args], stdin=subprocess.PIPE,
                                      stdout=subprocess.PIPE, stderr=subprocess.PIPE, env=env, cwd=str(home))
         self.lines: queue.Queue[bytes | None] = queue.Queue()
+        self.backlog: list[bytes] = []  # lines next_line returns before reading more
         threading.Thread(target=self._read, daemon=True).start()
 
     def _read(self) -> None:
@@ -69,6 +70,8 @@ class Bridge:
         self.proc.stdin.flush()
 
     def next_line(self, timeout: float = LINE_TIMEOUT) -> bytes:
+        if self.backlog:
+            return self.backlog.pop(0)
         raw = self.lines.get(timeout=timeout)
         if raw is None:
             raise AssertionError("the bridge closed stdout")
@@ -84,9 +87,15 @@ class Bridge:
                 return raw, seen
             seen.append(raw)
 
+    def start(self) -> bytes:
+        """``initialize``; a push that beats the response stays for ``next_line``."""
+        response, seen = self.call({"jsonrpc": "2.0", "id": 0, "method": "initialize"})
+        self.backlog.extend(seen)
+        return response
+
     def quiet_for(self, seconds: float) -> list[bytes]:
-        """Every line written within ``seconds``."""
-        found = []
+        """Every line written within ``seconds`` (and any backlog)."""
+        found, self.backlog = self.backlog, []
         try:
             while True:
                 raw = self.lines.get(timeout=seconds)

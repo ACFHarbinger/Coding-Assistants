@@ -74,8 +74,7 @@ class LiveBridgeTest(TempHub):
     def start(self) -> Bridge:
         bridge = Bridge(self.ca_home, self.home, 0.05, ("--workspace", str(self.home)))
         self.addCleanup(lambda: bridge.proc.poll() is None and bridge.proc.kill())
-        response, _ = bridge.call({"jsonrpc": "2.0", "id": 0, "method": "initialize"})
-        self.assertIn(b'"protocolVersion":"2024-11-05"', response)
+        self.assertIn(b'"protocolVersion":"2024-11-05"', bridge.start())
         return bridge
 
     def test_wakes_are_pushed_once_and_handed_to_check_inbox_first(self) -> None:
