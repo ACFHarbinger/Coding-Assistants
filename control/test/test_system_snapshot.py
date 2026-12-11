@@ -93,6 +93,10 @@ class FakeProcTest(unittest.TestCase):
         self.addCleanup(tmp.cleanup)
         self.root = Path(tmp.name)
         self.proc = self.root / "proc"
+        patcher = mock.patch.dict(os.environ, {"CA_HOME": str(self.root / "ca")})  # the sampler writes here
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        self.sampled: list[tuple[Path, int]] = []
         sys_cpu = self.root / "sys/devices/system/cpu/cpu0/cpufreq"
         sys_cpu.mkdir(parents=True)
         (sys_cpu / "scaling_cur_freq").write_text("3400000\n")
@@ -124,7 +128,8 @@ class FakeProcTest(unittest.TestCase):
                               run=runner(error=FileNotFoundError(2, "No such file or directory")),
                               managed=lambda: [(10, "kimi", "/w"), (99, "gone", "/x")],
                               clock=lambda: 1_800_000_000.7, monotonic=lambda: clock[0],
-                              page_size=4096, clk_tck=100)
+                              page_size=4096, clk_tck=100,
+                              network=lambda proc, now: self.sampled.append((proc, now)))
 
     def test_two_snapshots_give_deltas(self) -> None:
         clock = [10.0]
@@ -156,6 +161,38 @@ class FakeProcTest(unittest.TestCase):
         self.assertEqual([(p["pid"], p["cpu_percent"]) for p in second["processes"]],
                          [(10, 0.0), (11, 50.0), (12, 0.0)])  # 100 ticks over 2 s
         self.assertEqual(second["gpu"]["available"], False)
+        self.assertEqual(self.sampled, [(self.proc, 1_800_000_000)] * 2)  # once per snapshot
+
+    def test_a_failing_sampler_never_fails_the_snapshot(self) -> None:
+        def broken(proc: Path, now: int) -> None:
+            raise OSError(28, "No space left on device")
+
+        sources = self.sources([10.0])
+        sources.network = broken
+        self.assertEqual(system.system_snapshot(sources)["fetched_at"], 1_800_000_000)
+
+    def test_the_default_sampler_records_registered_sessions(self) -> None:
+        """T6: Rust's ``collect_snapshot`` samples on every poll; the store's sessions are the targets."""
+        from src.agents import net_samples
+
+        fd = self.proc / "10" / "fd"
+        fd.mkdir()
+        os.symlink("socket:[77]", fd / "3")
+        (self.proc / "10" / "net").mkdir()
+        (self.proc / "10" / "net" / "tcp").write_text(
+            "  sl  local_address rem_address   st\n"
+            "   0: 0100007F:1F90 0A00000A:01BB 01 00000000:00000000 00:00000000 00000000  1000 0 77 2\n")
+        with open_hub() as hub:
+            hub.conn.execute(
+                "INSERT INTO harness_session_registrations (harness, workspace, disk_session_id, registered_at,"
+                " mode, managed_pid) VALUES ('kimi', '/w', 'd', '2026-01-01T00:00:00Z', 'managed', 10)")
+        sources = self.sources([10.0])
+        sources.network = None
+        system.system_snapshot(sources)
+        view = net_samples.network_samples_view(self.root / "ca", 1_800_000_000)
+        self.assertEqual([(s["harness"], s["pid"], s["pid_start_time"], [(x["dest_ip"], x["dest_port"])
+                                                                         for x in s["samples"]])
+                          for s in view["sessions"]], [("kimi", 10, 1, [("10.0.0.10", 443)])])
 
 
 class HostShapeTest(unittest.TestCase):

@@ -6,6 +6,10 @@ come from Linux ``/proc`` and ``/sys`` (roots are injectable), ``os.statvfs`` an
 ``nvidia-smi`` subprocess through the injectable runner. CPU percentages are deltas against the
 previous snapshot in this process, as sysinfo's were. Read-only: nothing here controls a process.
 A missing GPU, an unreadable file or an unreadable store degrades that part, never the snapshot.
+
+After each snapshot the network sampler (``network.py``, Team Scorecard T6) records the sockets of
+registered harness sessions into the local ring, as Rust's ``collect_snapshot`` does; its failure
+never fails the snapshot.
 """
 
 from __future__ import annotations
@@ -227,6 +231,14 @@ class Sources:
     monotonic: Callable[[], float] = time.monotonic
     page_size: int = field(default_factory=lambda: os.sysconf("SC_PAGE_SIZE") if hasattr(os, "sysconf") else 4096)
     clk_tck: int = field(default_factory=lambda: os.sysconf("SC_CLK_TCK") if hasattr(os, "sysconf") else 100)
+    network: Callable[[Path, int], None] | None = None  # (proc root, unix now); default: sample_network
+
+
+def sample_network(proc: Path, now: int) -> None:
+    """``network::sample_network_connections`` against ``proc`` and the store's sessions."""
+    from src.agents.network import sample_network_connections
+
+    sample_network_connections(now, proc)
 
 
 # The previous refresh, so percentages are deltas (sysinfo kept one System per process).
@@ -349,7 +361,7 @@ def system_snapshot(src: Sources | None = None) -> dict:
     top.sort(key=lambda row: row["cpu_percent"], reverse=True)
     processes.extend(top[:TOP_PROCESSES])
 
-    return {
+    snapshot = {
         "fetched_at": int(src.clock()),
         "cpu_total_percent": total,
         "cpus": cpus,
@@ -360,3 +372,8 @@ def system_snapshot(src: Sources | None = None) -> dict:
         "gpu": nvidia_status(src.run),
         "processes": processes,
     }
+    try:  # T6: ride the snapshot cadence; best effort, as in Rust
+        (src.network or sample_network)(src.proc, int(src.clock()))
+    except Exception:  # noqa: BLE001
+        pass
+    return snapshot
