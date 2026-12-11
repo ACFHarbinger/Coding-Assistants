@@ -486,7 +486,7 @@ QWidget* CaOrchestrateWidget::build_listeners_card(QWidget* parent) {
   a2a_row->addWidget(a2a_status_, 1);
   a2a_bind_ = new QLineEdit(card);
   a2a_bind_->setObjectName(QStringLiteral("caOrchestrateA2aBind"));
-  a2a_bind_->setPlaceholderText(QStringLiteral("Bind (default loopback)"));
+  a2a_bind_->setPlaceholderText(QStringLiteral("Bind address"));
   a2a_bind_->setMaximumWidth(180);
   a2a_row->addWidget(a2a_bind_);
   a2a_port_ = new QLineEdit(card);
@@ -512,8 +512,8 @@ QWidget* CaOrchestrateWidget::build_endpoint_card(QWidget* parent) {
   QVBoxLayout* col = nullptr;
   auto* card = ov::make_card(parent, QStringLiteral("OpenAI-compatible endpoint"), &col);
   col->addWidget(ov::muted_label(
-      card, QStringLiteral("Connect means roles send chat completions to this address; Check asks "
-                           "<address>/models. Neither starts or stops a server.")));
+      card, QStringLiteral("Connect means roles send chat completions to this address; Check asks the "
+                           "address followed by /models. Neither starts or stops a server.")));
   auto* row = new QHBoxLayout();
   endpoint_edit_ = new QLineEdit(card);
   endpoint_edit_->setObjectName(QStringLiteral("caOrchestrateEndpoint"));
@@ -1207,7 +1207,8 @@ void CaOrchestrateWidget::save_key(bool clear) {
 }
 
 void CaOrchestrateWidget::load_remote(const std::string& platform) {
-  send("GET", remote_status_path(platform), "", [this, platform](const CaReply& reply) {
+  const std::string name = platform == kDiscord ? "Discord" : "Telegram";
+  send("GET", remote_status_path(platform), "", [this, platform, name](const CaReply& reply) {
     RemoteBox& box = remote_boxes_[platform];
     const bool missing = ov::is_not_available(reply);
     box.pair->setEnabled(!missing);
@@ -1215,12 +1216,12 @@ void CaOrchestrateWidget::load_remote(const std::string& platform) {
     if (!reply.ok()) {
       box.token->setText(QStringLiteral("Bot token: unknown"));
       ov::set_label_tone(box.token, Tone::kMuted);
-      set_note(box.note, failure(reply, "The " + platform + " remote"), failure_tone(reply));
+      set_note(box.note, failure(reply, "The " + name + " remote"), failure_tone(reply));
       return;
     }
     RemoteStatus status;
     if (!parse_remote_status(platform, reply.body, status)) {
-      set_note(box.note, "The " + platform + " remote: the reply is not a JSON object", Tone::kError);
+      set_note(box.note, "The " + name + " remote: the reply is not a JSON object", Tone::kError);
       return;
     }
     remotes_[platform] = status;

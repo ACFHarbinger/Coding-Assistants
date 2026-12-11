@@ -281,7 +281,7 @@ int main(int argc, char* argv[]) {
   check(w->listeners_note()->text() == "Listener status is not available from control yet",
         "listeners: not available from control yet");
   check(!w->tcp_button()->isEnabled(), "no start without the route");
-  check(w->remote_note("telegram")->text() == "The telegram remote is not available from control yet",
+  check(w->remote_note("telegram")->text() == "The Telegram remote is not available from control yet",
         "remote: not available from control yet");
   w->endpoint_edit()->setText("http://127.0.0.1:8080/v1");
   w->endpoint_check_button()->click();

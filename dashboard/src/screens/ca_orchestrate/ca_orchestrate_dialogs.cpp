@@ -169,8 +169,9 @@ ApprovalDialog::ApprovalDialog(QWidget* parent) : QDialog(parent) {
   setObjectName(QStringLiteral("caOrchestrateApprovalDialog"));
   setWindowTitle(QStringLiteral("Approvals"));
   setModal(false);
-  resize(900, 700);
+  resize(900, 800);
   auto* layout = new QVBoxLayout(this);
+  layout->setSizeConstraint(QLayout::SetMinimumSize);  // cards never squeeze into each other
 
   QVBoxLayout* prompt_layout = nullptr;
   auto* prompt_card = ov::make_card(this, QString(), &prompt_layout);
@@ -211,14 +212,14 @@ ApprovalDialog::ApprovalDialog(QWidget* parent) : QDialog(parent) {
   QVBoxLayout* gate_layout = nullptr;
   auto* gate_card = ov::make_card(this, QStringLiteral("Workflow gates"), &gate_layout);
   gate_layout->addWidget(ov::muted_label(
-      gate_card, QStringLiteral("Tasks wait in Input required or Auth required while a human-gated wake on "
-                                "their handoff is pending. Approving delivers the wake; rejecting "
+      gate_card, QStringLiteral("Pending human-gated wakes. Approving a gate delivers its wake; rejecting "
                                 "cancels it.")));
   gates_ = ov::make_table(gate_card,
                           {QStringLiteral("Task"), QStringLiteral("Status"), QStringLiteral("Wake"),
                            QStringLiteral("Agent"), QStringLiteral("Reason")},
                           "caApprovalGates");
-  gate_layout->addWidget(gates_, 1);
+  gates_->setMinimumHeight(130);
+  gate_layout->addWidget(gates_, 2);
   auto* gate_buttons = new QHBoxLayout();
   auto* refresh = button(gate_card, QStringLiteral("Refresh"), "caApprovalRefresh");
   gate_buttons->addWidget(refresh);
@@ -238,6 +239,7 @@ ApprovalDialog::ApprovalDialog(QWidget* parent) : QDialog(parent) {
   oversight_ = ov::make_table(ov_card,
                               {QStringLiteral("Agent"), QStringLiteral("Standing"), QStringLiteral("In effect")},
                               "caApprovalOversight");
+  oversight_->setMinimumHeight(100);
   ov_layout->addWidget(oversight_, 1);
   layout->addWidget(ov_card, 1);
 

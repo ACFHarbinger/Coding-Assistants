@@ -5,7 +5,7 @@
 //   QT_QPA_PLATFORM=offscreen ./ca_orchestrate_screenshots --port <control port> --out <dir>
 //       [--workspace <seeded workspace>]
 //
-// Writes <dir>/<view>-<theme>.png for the views setup, remote, task, approvals-question,
+// Writes <dir>/<view>-<theme>.png for the views setup, setup-end, remote, task, approvals-question,
 // approvals-authorization and os-tools, in the themes velvet, obsidian and parchment.
 // Ports 8877, 8878 and 5555 (live servers) are refused.
 //
@@ -18,6 +18,8 @@
 #include <QDir>
 #include <QElapsedTimer>
 #include <QPixmap>
+#include <QScrollArea>
+#include <QScrollBar>
 #include <QVBoxLayout>
 #include <QWidget>
 
@@ -171,6 +173,11 @@ int main(int argc, char* argv[]) {
     w->refresh();
     pump(wait_ms);
     shoot(&frame, "setup", theme);
+    if (auto* scroll = qobject_cast<QScrollArea*>(w->tabs()->widget(0))) {
+      scroll->verticalScrollBar()->setValue(scroll->verticalScrollBar()->maximum());
+      shoot(&frame, "setup-end", theme);
+      scroll->verticalScrollBar()->setValue(0);
+    }
     w->select_tab("remote");
     pump(wait_ms);
     shoot(&frame, "remote", theme);
