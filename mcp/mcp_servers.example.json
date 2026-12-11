@@ -1,22 +1,22 @@
 {
   "mcpServers": {
-    "krita": {
+    "ableton": {
       "command": "uv",
       "args": [
         "run",
         "--directory",
-        "/path/to/Project-Rogue-Play/mcp/krita",
+        "/path/to/Coding-Assistants/mcp/ableton",
         "python",
         "src/server.py"
       ],
       "env": {}
     },
-    "opentoonz": {
+    "aseprite": {
       "command": "uv",
       "args": [
         "run",
         "--directory",
-        "/path/to/Project-Rogue-Play/mcp/opentoonz",
+        "/path/to/Coding-Assistants/mcp/aseprite",
         "python",
         "src/server.py"
       ],
@@ -27,29 +27,18 @@
       "args": [
         "run",
         "--directory",
-        "/path/to/Project-Rogue-Play/mcp/blender",
+        "/path/to/Coding-Assistants/mcp/blender",
         "python",
         "src/server.py"
       ],
       "env": {}
     },
-    "inkscape": {
+    "clipstudio": {
       "command": "uv",
       "args": [
         "run",
         "--directory",
-        "/path/to/Project-Rogue-Play/mcp/inkscape",
-        "python",
-        "src/server.py"
-      ],
-      "env": {}
-    },
-    "media": {
-      "command": "uv",
-      "args": [
-        "run",
-        "--directory",
-        "/path/to/Project-Rogue-Play/mcp/media",
+        "/path/to/Coding-Assistants/mcp/clipstudio",
         "python",
         "src/server.py"
       ],
@@ -60,7 +49,73 @@
       "args": [
         "run",
         "--directory",
-        "/path/to/Project-Rogue-Play/mcp/godot",
+        "/path/to/Coding-Assistants/mcp/godot",
+        "python",
+        "src/server.py"
+      ],
+      "env": {}
+    },
+    "krita": {
+      "command": "uv",
+      "args": [
+        "run",
+        "--directory",
+        "/path/to/Coding-Assistants/mcp/krita",
+        "python",
+        "src/server.py"
+      ],
+      "env": {}
+    },
+    "opentoonz": {
+      "command": "uv",
+      "args": [
+        "run",
+        "--directory",
+        "/path/to/Coding-Assistants/mcp/opentoonz",
+        "python",
+        "src/server.py"
+      ],
+      "env": {}
+    },
+    "unity": {
+      "command": "uv",
+      "args": [
+        "run",
+        "--directory",
+        "/path/to/Coding-Assistants/mcp/unity",
+        "python",
+        "src/server.py"
+      ],
+      "env": {}
+    },
+    "unreal": {
+      "command": "uv",
+      "args": [
+        "run",
+        "--directory",
+        "/path/to/Coding-Assistants/mcp/unreal",
+        "python",
+        "src/server.py"
+      ],
+      "env": {}
+    },
+    "inkscape": {
+      "command": "uv",
+      "args": [
+        "run",
+        "--directory",
+        "/path/to/Coding-Assistants/mcp/inkscape",
+        "python",
+        "src/server.py"
+      ],
+      "env": {}
+    },
+    "media": {
+      "command": "uv",
+      "args": [
+        "run",
+        "--directory",
+        "/path/to/Coding-Assistants/mcp/media",
         "python",
         "src/server.py"
       ],
@@ -71,7 +126,7 @@
       "args": [
         "run",
         "--directory",
-        "/path/to/Project-Rogue-Play/mcp/colab",
+        "/path/to/Coding-Assistants/mcp/colab",
         "python",
         "src/server.py"
       ],
@@ -82,7 +137,7 @@
       "args": [
         "run",
         "--directory",
-        "/path/to/Project-Rogue-Play/mcp/comfyui",
+        "/path/to/Coding-Assistants/mcp/comfyui",
         "python",
         "src/server.py"
       ],

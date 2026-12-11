@@ -1,7 +1,9 @@
 # Files taken from Rogue Play
 
 `mcp/` follows Rogue Play's MCP server layout (plan Q5) so the two trees can
-merge later. Pinned RP commit: `bc8fe2c141b25e55d7570cf352880074c91ecbfc`.
+merge later. Pinned RP commit: `bc8fe2c141b25e55d7570cf352880074c91ecbfc`. The union import
+(rows marked "import" below) took the servers RP added since from RP's
+`f9e43f93a842833d3ec10ff300416dbd6ec6ca5a` (branch `agent/claude-cutover-base`).
 
 | CA path | RP path | Class | Changes |
 | --- | --- | --- | --- |
@@ -22,19 +24,23 @@ merge later. Pinned RP commit: `bc8fe2c141b25e55d7570cf352880074c91ecbfc`.
 | `bridge/src/link_provider.py` (`LocalTool`, `local_tools`) | none | not RP code | Lets a link server carry in-process tools; used by `godot`. |
 | `opentoonz/pyproject.toml` | `mcp/godot/pyproject.toml` | adapted | Lane X2: as the row above, name `opentoonz`. |
 | `opentoonz/src/server.py` (the `sys.path` bootstrap at the top) | `mcp/godot/src/server.py` | adapted | Lane X2: as the row above. `src/tnz.py`, `link.py`, `tools.py` and `constants.py` port `crates/mcp/opentoonz` and are not RP code. |
-| `bridge/src/runtime.py` | `mcp/_common/src/mcp_common/runtime.py` | verbatim | none; imported as `from runtime import ...` |
-| `bridge/src/tool_discovery.py` | `mcp/_common/src/mcp_common/discovery.py` | renamed | content unchanged; renamed because krita and opentoonz have their own `discovery.py` |
-| `bridge/src/data/tool_specs.json` | `mcp/_common/src/mcp_common/data/tool_specs.json` | verbatim | none |
-| `bridge/test/test_helpers.py` | `mcp/_common/test/test_helpers.py` | adapted | imports by module name; the test for the removed `helpers` re-export module is dropped |
+| `bridge/src/runtime.py` | `mcp/bridge/src/runtime.py` (pin: `mcp/_common/src/mcp_common/runtime.py`) | verbatim | none; imported as `from runtime import ...` |
+| `bridge/src/tool_discovery.py` | `mcp/bridge/src/tool_discovery.py` (pin: `mcp/_common/src/mcp_common/discovery.py`) | verbatim | none; named `tool_discovery` because krita and opentoonz have their own `discovery.py` |
+| `bridge/src/data/tool_specs.json` | `mcp/bridge/src/data/tool_specs.json` | verbatim | none |
+| `bridge/test/test_helpers.py` | `mcp/bridge/test/test_helpers.py` | verbatim | none (import) |
+| `bridge/pyproject.toml` | `mcp/bridge/pyproject.toml` | merged | RP's file, plus the `mcp>=1.2,<2` dependency CA's modules need; description names both trees. `pythonpath` stays `["src"]`. |
+| `bridge/test/test_launcher.py` | none | not RP code | Tests `bin/coding-assistants-mcp` for the four copied servers. |
+| `inkscape/`, `media/`, `colab/`, `comfyui/` | `mcp/<name>/` | verbatim | none (import). Each already uses `pythonpath = ["src", "../bridge/src"]`, flat modules and a `_BRIDGE_SRC` bootstrap. |
+| `bin/coding-assistants-mcp` | none | not RP code | `ART_SERVERS` lists inkscape, media, colab and comfyui beside CA's `PORTED`. |
+| `mcp_servers.example.json` | `mcp/mcp_servers.example.json` | adapted | One entry per server of this tree, paths under `/path/to/Coding-Assistants`. |
 
-`README.md` here is CA's own text, not a copy. RP has its own
-`mcp/README.md` at the pin; when the two trees merge, the two READMEs need
-merging by hand.
+`README.md` here is the two READMEs merged by hand at the import.
 
 `bridge/` is one directory for both trees: CA's own modules (stdio server, app link, memory,
 serde text, test harness) and the RP shared helpers below, with no file name in common. RP's
-`mcp/_common/src/mcp_common/` was flattened the same way in RP's `mcp/bridge/src/`, so when the
-trees merge the two directories are a plain union.
+`mcp/_common/src/mcp_common/` was flattened the same way in RP's `mcp/bridge/src/`, so the
+import was a plain union.
 
-The last four table rows are the RP helpers, copied at the pin. Servers that return the Rust bridges' plain-text
-results do not use them; the godot server's RP tools do.
+The `runtime`, `tool_discovery` and `tool_specs.json` rows are the RP helpers. Servers that return
+the Rust bridges' plain-text results do not use them; the godot server's RP tools and the four
+copied servers do.

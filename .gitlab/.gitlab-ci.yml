@@ -34,7 +34,7 @@ test-mcp:
   script:
     - pip install uv
     - (cd mcp/claude && python -m unittest discover -s test -v)
-    - for name in bridge ableton aseprite blender clipstudio godot krita opentoonz unity unreal; do uv run --directory "mcp/${name}" pytest; done
+    - for name in bridge ableton aseprite blender clipstudio godot krita opentoonz unity unreal inkscape media colab comfyui; do uv run --directory "mcp/${name}" pytest; done
 
 test-dashboard:
   stage: test

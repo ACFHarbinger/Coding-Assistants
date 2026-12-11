@@ -22,7 +22,7 @@ mcp:
     #!/usr/bin/env bash
     set -euo pipefail
     (cd mcp/claude && python3 -m unittest discover -s test -v)
-    for name in bridge ableton aseprite blender clipstudio godot krita opentoonz unity unreal; do
+    for name in bridge ableton aseprite blender clipstudio godot krita opentoonz unity unreal inkscape media colab comfyui; do
         uv run --offline --directory "mcp/${name}" pytest
     done
 
