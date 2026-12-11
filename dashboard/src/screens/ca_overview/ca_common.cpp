@@ -45,6 +45,10 @@ bool is_unknown_route(const CaReply& reply) {
   return server.empty() || server == "not found";
 }
 
+bool is_not_ported(const CaReply& reply) { return reply.status == 501; }
+
+bool is_not_available(const CaReply& reply) { return is_unknown_route(reply) || is_not_ported(reply); }
+
 std::string describe_failure(const CaReply& reply, const std::string& what) {
   if (reply.status <= 0) {
     return "CA control is not reachable" +
@@ -55,6 +59,9 @@ std::string describe_failure(const CaReply& reply, const std::string& what) {
     return what + " needs the overseer role" + (server.empty() ? "" : " (" + server + ")");
   }
   if (is_unknown_route(reply)) return what + " is not available from control yet";
+  if (is_not_ported(reply)) {
+    return what + " is not ready in control yet" + (server.empty() ? "" : " (" + server + ")");
+  }
   return what + " failed: HTTP " + std::to_string(reply.status) +
          (server.empty() ? "" : ": " + server);
 }
@@ -159,5 +166,24 @@ std::string format_percent(double percent) {
 }
 
 std::string query_value(const std::string& raw) { return json_util::url_encode(raw); }
+
+std::string path_segment(const std::string& raw) {
+  static const char* kHex = "0123456789ABCDEF";
+  std::string out;
+  for (size_t i = 0; i < raw.size(); ++i) {
+    const char c = raw[i];
+    const auto u = static_cast<unsigned char>(c);
+    // A leading "." is encoded too, so "." and ".." never reach the URL as dot segments.
+    if ((u >= 'A' && u <= 'Z') || (u >= 'a' && u <= 'z') || (u >= '0' && u <= '9') || u == '_' ||
+        (u == '.' && i > 0) || u == ':' || u == '-') {
+      out.push_back(c);
+    } else {
+      out.push_back('%');
+      out.push_back(kHex[u >> 4]);
+      out.push_back(kHex[u & 15]);
+    }
+  }
+  return out;
+}
 
 }  // namespace rp::dashboard::ca_overview_ops

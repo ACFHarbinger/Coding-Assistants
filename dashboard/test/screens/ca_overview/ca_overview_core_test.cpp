@@ -51,6 +51,18 @@ int main() {
   check(describe_failure({404, R"({"error": "not found: task not found: missing-task"})", ""}, "The task timeline") ==
             "The task timeline failed: HTTP 404: not found: task not found: missing-task",
         "missing-task 404 shows the server text");
+  // A 501 is a route whose seam another lane has not installed (P10 mcp_config/seams.py:
+  // JobError(f"not ported yet: {name}", 501)).
+  check(describe_failure({501, R"({"error": "not ported yet: servers_dir"})", ""}, "Creative tools") ==
+            "Creative tools is not ready in control yet (not ported yet: servers_dir)",
+        "a 501 reads as not ready yet, with the server text");
+  check(is_not_ported({501, "", ""}) && !is_not_ported({500, "", ""}) && is_not_available({501, "", ""}) &&
+            is_not_available({404, R"({"error": "not found"})", ""}) &&
+            !is_not_available({404, R"({"error": "not found: w9"})", ""}) && !is_not_available({405, "", ""}),
+        "is_not_available: unknown route or 501 only");
+  check(path_segment("abc-1:2.x_y") == "abc-1:2.x_y" && path_segment("a b/c%") == "a%20b%2Fc%25" &&
+            path_segment(".x") == "%2Ex",
+        "path_segment keeps the {id} characters and encodes the rest");
   check(is_unknown_route({404, R"({"error": "not found"})", ""}) &&
             !is_unknown_route({404, R"({"error": "not found: chat"})", ""}) &&
             !is_unknown_route({500, R"({"error": "not found"})", ""}) &&

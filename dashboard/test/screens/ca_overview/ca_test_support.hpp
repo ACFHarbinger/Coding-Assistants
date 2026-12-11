@@ -8,6 +8,7 @@
 #include <functional>
 #include <iostream>
 #include <map>
+#include <set>
 #include <sstream>
 #include <string>
 #include <vector>
@@ -17,9 +18,13 @@
 
 namespace rp::dashboard::ca_overview_ops::test {
 
-// Answers each request from a table keyed "VERB path" (exact), then "VERB path-without-query";
-// anything else is a 404 `{"error": "not found"}`, as CA control answers an unknown path.
-// Replies are synchronous unless `deferred` is set; then flush() delivers them in order.
+// Answers each request from a table keyed "VERB path" (exact), then "VERB path-without-query".
+// Anything else is answered as CA control's handler would for a route table declared with
+// route(): a declared row without a scripted reply is a 501 "not ported yet" (a seam another
+// lane has not installed), a path declared only for other verbs is a 405 "method not
+// allowed", and an undeclared path is a 404 `{"error": "not found"}`.
+// Replies are synchronous unless `deferred` is set; then flush() delivers them in order and
+// flush_newest_first() in reverse order (a stale reply arriving last).
 class FakeTransport : public CaTransport {
  public:
   struct Sent {
@@ -34,6 +39,9 @@ class FakeTransport : public CaTransport {
   void unreachable(const std::string& verb, const std::string& path) {
     replies_[verb + " " + path] = CaReply{0, {}, "Connection refused"};
   }
+  // Declares a row of control's route table (path without query).
+  void route(const std::string& verb, const std::string& path) { routes_.insert({verb, path}); }
+  std::string not_ported_text = "not ported yet: servers_dir";
 
   void send(const std::string& verb, const std::string& path, const std::string& json_body,
             CaReplyFn done) override {
@@ -44,7 +52,24 @@ class FakeTransport : public CaTransport {
       const auto q = path.find('?');
       if (q != std::string::npos) it = replies_.find(verb + " " + path.substr(0, q));
     }
-    if (it != replies_.end()) out = it->second;
+    if (it != replies_.end()) {
+      out = it->second;
+    } else {
+      const std::string bare = path.substr(0, path.find('?'));
+      bool other_verb = false;
+      for (const auto& [v, p] : routes_) {
+        if (p != bare) continue;
+        if (v == verb) {
+          other_verb = false;
+          out = CaReply{501, json_util::json_stringify(json_util::JsonValue(
+                                 json_util::JsonObject{{"error", not_ported_text}})),
+                        {}};
+          break;
+        }
+        other_verb = true;
+      }
+      if (other_verb) out = CaReply{405, R"({"error": "method not allowed"})", {}};
+    }
     if (deferred) {
       queue_.push_back([done, out] { done(out); });
     } else {
@@ -58,6 +83,18 @@ class FakeTransport : public CaTransport {
       queue_.pop_front();
       next();
     }
+  }
+
+  // Delivers the queued replies newest first; replies they cause are then delivered in order.
+  void flush_newest_first() {
+    std::deque<std::function<void()>> batch;
+    batch.swap(queue_);
+    while (!batch.empty()) {
+      auto next = batch.back();
+      batch.pop_back();
+      next();
+    }
+    flush();
   }
 
   size_t count(const std::string& verb, const std::string& path_prefix) const {
@@ -80,6 +117,7 @@ class FakeTransport : public CaTransport {
 
  private:
   std::map<std::string, CaReply> replies_;
+  std::set<std::pair<std::string, std::string>> routes_;
   std::deque<std::function<void()>> queue_;
 };
 

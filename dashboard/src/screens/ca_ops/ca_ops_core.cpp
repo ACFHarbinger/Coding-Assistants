@@ -309,8 +309,8 @@ std::string external_mcp_path(const std::string& workspace) {
 std::string mcp_servers_path(const std::string& workspace) {
   return with_workspace(kMcpClientServersPath, workspace);
 }
-std::string mcp_tools_path(const std::string& workspace, const std::string& key) {
-  return with_workspace(kMcpClientToolsPath, workspace) + "&key=" + query_value(key);
+std::string mcp_tools_body(const std::string& workspace, const std::string& key) {
+  return json_util::json_stringify(JsonValue(JsonObject{{"workspace", workspace}, {"key", key}}));
 }
 
 bool mcp_call_body(const std::string& workspace, const std::string& key, const std::string& tool,
@@ -370,6 +370,8 @@ bool parse_external_mcp(const std::string& body, ExternalMcpStatus& out) {
     server.docs_url = str_at(s, "docsUrl");
     if (const JsonValue* auth = s.find("auth"); auth && auth->is_object()) {
       server.auth_kind = str_at(*auth, "kind");
+      server.auth_env_var = str_at(*auth, "env_var");
+      server.auth_setup_cmd = str_at(*auth, "setup_cmd");
     }
     server.auth_configured = opt_bool_at(s, "authConfigured");
     server.notes = str_at(s, "notes");
@@ -440,6 +442,16 @@ std::string external_auth_text(const ExternalServer& server) {
   return kind + (*server.auth_configured ? " (set)" : " (not found)");
 }
 
+std::string external_auth_hint(const ExternalServer& server) {
+  if (server.auth_kind == "api_key" && !server.auth_env_var.empty()) {
+    return "export " + server.auth_env_var + " in the shell you start the agent CLI from";
+  }
+  if (server.auth_kind == "session_login" && !server.auth_setup_cmd.empty()) {
+    return "run " + server.auth_setup_cmd + " in a terminal";
+  }
+  return {};
+}
+
 // ---- Wakes ---------------------------------------------------------------------------------
 
 bool parse_wakes(const std::string& body, std::vector<WakeRow>& out) {
@@ -480,7 +492,7 @@ std::string request_wake_body(const std::string& target, const std::string& reas
 }
 
 std::string resolve_wake_path(const std::string& wake_id) {
-  return "/ca/wakes/" + query_value(wake_id) + "/resolve";
+  return "/ca/wakes/" + path_segment(wake_id) + "/resolve";
 }
 
 std::string resolve_wake_body(const std::string& status) {

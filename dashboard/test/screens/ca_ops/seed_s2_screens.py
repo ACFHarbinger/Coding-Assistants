@@ -4,8 +4,12 @@
     python3 seed_s2_screens.py http://127.0.0.1:<port> <workspace dir>
 
 Run it only against a control started with a temp CA_HOME (and HOME): it writes tasks,
-metrics, budgets, wakes, tagged sends, a workspace and team enrolments. Standard library
-only; every call goes to the given loopback URL.
+metrics, budgets, wakes, tagged sends, a workspace and team enrolments. Start that control
+with a PATH that holds no agent CLIs (claude, codex, gemini, agy, ...): the ca-ops Usage tab
+reads GET /ca/providers/quotas, and control runs any quota CLI it finds on PATH. Standard
+library only; every call goes to the given loopback URL. The URL must be
+http://127.0.0.1:<port> with nothing after the port; ports 8877, 8878 and 5555 (live servers
+on this machine) are refused.
 """
 
 from __future__ import annotations
@@ -13,7 +17,26 @@ from __future__ import annotations
 import json
 import sys
 import urllib.error
+import urllib.parse
 import urllib.request
+
+LIVE_PORTS = frozenset({8877, 8878, 5555})
+
+
+def control_base(url: str) -> str:
+    """``http://127.0.0.1:<port>`` for a scratch control URL; SystemExit for anything else."""
+    try:
+        parts = urllib.parse.urlsplit(url)
+        port = parts.port
+    except ValueError as err:
+        raise SystemExit(f"not a control URL: {url} ({err})") from None
+    if parts.scheme != "http" or parts.hostname != "127.0.0.1" or port is None:
+        raise SystemExit(f"not a loopback control URL with a port: {url}")
+    if parts.path not in ("", "/") or parts.query or parts.fragment or parts.username or parts.password:
+        raise SystemExit(f"the control URL must end at the port: {url}")
+    if port in LIVE_PORTS or port == 0:
+        raise SystemExit(f"port {port} belongs to a live server on this machine; use a scratch control")
+    return f"http://127.0.0.1:{port}"
 
 
 def call(base: str, verb: str, path: str, body: dict | None = None) -> object:
@@ -31,13 +54,10 @@ def call(base: str, verb: str, path: str, body: dict | None = None) -> object:
 
 
 def main(argv: list[str]) -> int:
-    if len(argv) != 3 or not argv[1].startswith("http://127.0.0.1:"):
+    if len(argv) != 3:
         print(__doc__)
         return 2
-    base, workspace = argv[1].rstrip("/"), argv[2]
-    port = base.rsplit(":", 1)[1]
-    if port in {"8877", "8878", "5555"}:
-        raise SystemExit(f"port {port} belongs to a live server on this machine; use a scratch control")
+    base, workspace = control_base(argv[1]), argv[2]
 
     # Hand-offs open approval gates under the default policy; the Rust golden script turns the
     # gate off first as well. The policy goes back to the default at the end.

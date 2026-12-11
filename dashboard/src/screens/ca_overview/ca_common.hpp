@@ -45,10 +45,19 @@ enum class Tone { kNormal, kOk, kWarn, kError, kMuted };
 // route that exists ("not found: no budget set for chat") is not one.
 bool is_unknown_route(const CaReply& reply);
 
+// True for a 501: the route exists but control answers "not ported yet: <name>" until a seam
+// another lane owns is installed (for example lane P10's /ca/mcp rows).
+bool is_not_ported(const CaReply& reply);
+
+// An unknown route or a 501: the feature is not there yet, which is not an error of the
+// screen or the user. Screens show it in the muted tone.
+bool is_not_available(const CaReply& reply);
+
 // What a failed reply means for the user, in one line:
 //   no reply            "CA control is not reachable (<reason>)"
 //   403                 "<what> needs the overseer role (<server text>)"
 //   unknown route 404   "<what> is not available from control yet"
+//   501                 "<what> is not ready in control yet (<server text>)"
 //   other (and 404s)    "<what> failed: HTTP <n>: <server error text>"
 std::string describe_failure(const CaReply& reply, const std::string& what);
 
@@ -84,5 +93,9 @@ std::string format_bytes(double bytes);
 std::string format_percent(double percent);
 // A query-string value, percent-encoded.
 std::string query_value(const std::string& raw);
+// One path segment for a {id} parameter. Control matches the raw path against
+// [A-Za-z0-9_][A-Za-z0-9_.:-]{0,127} and does not decode it, so those characters stay as
+// they are; anything else is percent-encoded (and then matches no route).
+std::string path_segment(const std::string& raw);
 
 }  // namespace rp::dashboard::ca_overview_ops

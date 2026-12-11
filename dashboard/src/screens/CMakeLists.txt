@@ -75,3 +75,9 @@ endif()
 if(TARGET ca_ops_qt AND TARGET agents_qt)
   target_link_libraries(agents_qt PUBLIC ca_ops_qt)
 endif()
+# The seed script's URL guard (never a live port).
+find_package(Python3 COMPONENTS Interpreter)
+if(Python3_Interpreter_FOUND)
+  add_test(NAME ca_s2_seed_guard_test
+           COMMAND ${Python3_EXECUTABLE} -B ${PROJECT_SOURCE_DIR}/test/screens/ca_ops/test_seed_s2_screens.py)
+endif()

@@ -1,7 +1,9 @@
-// ca-ops Tools tab: creative-tool bridges, external MCP servers and the MCP client.
-// Their routes come with lane P10 part 2; until then control answers 404 "not found" (no
-// such route) and each section says "not available from control yet". A 404 with any other
-// text (a missing record on a route that exists) shows the server's text as an error.
+// ca-ops Tools tab: creative-tool bridges, external MCP servers and the MCP client, over
+// lane P10 part 2's /ca/mcp routes (ca_ops_core.hpp). Before they merge control answers 404
+// "not found" (no such route) and each section says "not available from control yet"; until
+// P10's seams are installed they answer 501 and each section says "not ready in control yet".
+// Both are shown muted. A 404 with any other text (an unknown or disabled server key) shows
+// the server's text as an error.
 
 #include <QHBoxLayout>
 #include <QScrollArea>
@@ -71,8 +73,8 @@ OpsToolsTab::OpsToolsTab(CaTransport* transport, QWidget* parent) : OpsTabBase(t
   external_notice_->setObjectName("caOpsExternalNotice");
   external_layout->addWidget(external_notice_);
   external_table_ = make_table(external_card,
-                               {QStringLiteral("Server"), QStringLiteral("Auth"), QStringLiteral("Launcher"),
-                                QStringLiteral("Enabled"), QStringLiteral("Notes")},
+                               {QStringLiteral("Server"), QStringLiteral("Auth"), QStringLiteral("Sign-in hint"),
+                                QStringLiteral("Launcher"), QStringLiteral("Enabled"), QStringLiteral("Notes")},
                                "caOpsExternal");
   external_table_->setMinimumHeight(150);
   external_layout->addWidget(external_table_);
@@ -142,6 +144,8 @@ void OpsToolsTab::refresh() {
 
 void OpsToolsTab::load() {
   const std::string workspace = workspace_edit_->text().trimmed().toStdString();
+  const int generation = ++load_generation_;
+  ++tools_generation_;  // a tools/list or tools/call still in flight belongs to the previous load
   if (workspace.empty() || workspace.front() != '/') {
     set_notice("Enter the absolute path of a workspace to see its tools.", Tone::kWarn);
     return;
@@ -149,14 +153,15 @@ void OpsToolsTab::load() {
   set_notice({});
 
   set_section_notice(creative_notice_, "Loading creative tools...", Tone::kMuted);
-  transport_->send("GET", creative_tools_path(workspace), {}, [this](const CaReply& reply) {
+  transport_->send("GET", creative_tools_path(workspace), {}, [this, generation](const CaReply& reply) {
+    if (generation != load_generation_) return;
     CreativeToolsStatus status;
     if (!reply.ok() || !parse_creative_tools(reply.body, status)) {
       creative_table_->setRowCount(0);
       set_section_notice(creative_notice_,
                          reply.ok() ? std::string("Creative tools sent a reply this screen cannot read.")
                                     : describe_failure(reply, "Creative tools"),
-                         is_unknown_route(reply) ? Tone::kMuted : Tone::kError);
+                         is_not_available(reply) ? Tone::kMuted : Tone::kError);
       return;
     }
     creative_table_->setRowCount(static_cast<int>(status.tools.size()));
@@ -183,14 +188,15 @@ void OpsToolsTab::load() {
   });
 
   set_section_notice(external_notice_, "Loading external MCP servers...", Tone::kMuted);
-  transport_->send("GET", external_mcp_path(workspace), {}, [this](const CaReply& reply) {
+  transport_->send("GET", external_mcp_path(workspace), {}, [this, generation](const CaReply& reply) {
+    if (generation != load_generation_) return;
     ExternalMcpStatus status;
     if (!reply.ok() || !parse_external_mcp(reply.body, status)) {
       external_table_->setRowCount(0);
       set_section_notice(external_notice_,
                          reply.ok() ? std::string("External MCP sent a reply this screen cannot read.")
                                     : describe_failure(reply, "External MCP"),
-                         is_unknown_route(reply) ? Tone::kMuted : Tone::kError);
+                         is_not_available(reply) ? Tone::kMuted : Tone::kError);
       return;
     }
     external_table_->setRowCount(static_cast<int>(status.servers.size()));
@@ -200,20 +206,23 @@ void OpsToolsTab::load() {
       name->setToolTip(qs(s.docs_url));
       external_table_->setItem(row, 0, name);
       external_table_->setItem(row, 1, cell(external_auth_text(s)));
+      const std::string hint = external_auth_hint(s);
+      external_table_->setItem(row, 2, cell(hint.empty() ? "-" : hint));
       auto* launcher = cell(s.launcher_found ? (s.launcher_path.empty() ? "found" : s.launcher_path) : "not on PATH");
       set_item_tone(launcher, this, s.launcher_found ? Tone::kOk : Tone::kWarn);
-      external_table_->setItem(row, 2, launcher);
+      external_table_->setItem(row, 3, launcher);
       auto* on = cell(yes_no(s.enabled));
       set_item_tone(on, this, s.enabled ? Tone::kOk : Tone::kMuted);
-      external_table_->setItem(row, 3, on);
-      external_table_->setItem(row, 4, cell(s.notes));
+      external_table_->setItem(row, 4, on);
+      external_table_->setItem(row, 5, cell(s.notes));
     }
     fit_columns(external_table_);
     set_section_notice(external_notice_, std::to_string(status.servers.size()) + " servers.", Tone::kMuted);
   });
 
   set_section_notice(client_notice_, "Loading enabled MCP servers...", Tone::kMuted);
-  transport_->send("GET", mcp_servers_path(workspace), {}, [this](const CaReply& reply) {
+  transport_->send("GET", mcp_servers_path(workspace), {}, [this, generation](const CaReply& reply) {
+    if (generation != load_generation_) return;
     std::vector<McpServer> servers;
     if (!reply.ok() || !parse_mcp_servers(reply.body, servers)) {
       servers_.clear();
@@ -223,7 +232,7 @@ void OpsToolsTab::load() {
       set_section_notice(client_notice_,
                          reply.ok() ? std::string("The MCP client sent a reply this screen cannot read.")
                                     : describe_failure(reply, "The MCP client"),
-                         is_unknown_route(reply) ? Tone::kMuted : Tone::kError);
+                         is_not_available(reply) ? Tone::kMuted : Tone::kError);
       return;
     }
     servers_ = std::move(servers);
@@ -251,7 +260,8 @@ void OpsToolsTab::load_tools() {
   tool_box_->clear();
   run_btn_->setEnabled(false);
   result_view_->clear();
-  transport_->send("GET", mcp_tools_path(workspace, key), {}, [this, generation, key](const CaReply& reply) {
+  transport_->send("POST", kMcpClientToolsPath, mcp_tools_body(workspace, key),
+                   [this, generation, key](const CaReply& reply) {
     if (generation != tools_generation_) return;
     std::vector<McpTool> tools;
     if (!reply.ok() || !parse_mcp_tools(reply.body, tools)) {
@@ -259,7 +269,7 @@ void OpsToolsTab::load_tools() {
       set_section_notice(client_notice_,
                          reply.ok() ? std::string("tools/list sent a reply this screen cannot read.")
                                     : describe_failure(reply, "tools/list for " + key),
-                         is_unknown_route(reply) ? Tone::kMuted : Tone::kError);
+                         is_not_available(reply) ? Tone::kMuted : Tone::kError);
       return;
     }
     tools_ = std::move(tools);
@@ -295,7 +305,9 @@ void OpsToolsTab::run_tool() {
   }
   run_btn_->setEnabled(false);
   set_section_notice(client_notice_, "Running " + key + " / " + tool + "...", Tone::kMuted);
-  transport_->send("POST", kMcpClientCallPath, body, [this, key, tool](const CaReply& reply) {
+  const int generation = tools_generation_;
+  transport_->send("POST", kMcpClientCallPath, body, [this, generation, key, tool](const CaReply& reply) {
+    if (generation != tools_generation_) return;  // the workspace or server changed meanwhile
     run_btn_->setEnabled(true);
     McpCallResult result;
     if (!reply.ok() || !parse_mcp_call(reply.body, result)) {

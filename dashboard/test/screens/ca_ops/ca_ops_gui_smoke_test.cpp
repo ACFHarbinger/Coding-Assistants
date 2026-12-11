@@ -1,7 +1,8 @@
 // Offscreen smoke test for the ca-ops screen, against a scripted CaTransport: every tab
 // fills from its routes, the Tools tab says "not available from control yet" while control
-// has no /ca/mcp routes (404) and works once a fake serves them, overseer refusals show in
-// place, and actions send the Rust parameter names.
+// has no /ca/mcp routes (404), "not ready in control yet" while lane P10's rows answer 501,
+// and works against P10's route table (verb and path), overseer refusals show in place, and
+// actions send the Rust parameter names.
 
 #include <QApplication>
 
@@ -166,7 +167,7 @@ int main(int argc, char* argv[]) {
         "per-quota refresh names agent_id");
   check(w->usage_tab()->quotas_table()->item(0, 3)->text() == "5h 10% used", "the refreshed row replaces the old");
 
-  // Tools: control has no /ca/mcp routes yet (404).
+  // Tools before lane P10 part 2 merges: control has no /ca/mcp routes (404).
   w->select_tab("tools");
   app.processEvents();
   check(w->tools_tab()->workspace_edit()->text() == "/home/me/ws", "workspace from /ca/workspaces");
@@ -178,27 +179,59 @@ int main(int argc, char* argv[]) {
         "MCP client: not available yet");
   check(!w->tools_tab()->run_button()->isEnabled(), "nothing to run");
 
-  // Tools against a fake that serves the P10 shapes.
-  fake.reply("GET", "/ca/mcp/creative-tools", 200, R"({"workspace":"/home/me/ws","writtenConfigs":[],"tools":[
+  // Tools once lane P10 part 2 merges: its route table (control/src/agents/routes/mcp.py
+  // ROUTES on agent/claude-ca-p10-secrets, commit eb87c46b). Until its Claude Channel seams
+  // are installed every row answers 501 "not ported yet: servers_dir".
+  const std::pair<const char*, const char*> p10_routes[] = {
+      {"GET", "/ca/mcp/creative"},           {"POST", "/ca/mcp/creative/set-enabled"},
+      {"POST", "/ca/mcp/creative/reapply"},  {"GET", "/ca/mcp/creative/codex-snippet"},
+      {"GET", "/ca/mcp/external"},           {"POST", "/ca/mcp/external/set-enabled"},
+      {"POST", "/ca/mcp/external/reapply"},  {"GET", "/ca/mcp/client/servers"},
+      {"POST", "/ca/mcp/client/tools"},      {"POST", "/ca/mcp/client/call"},
+  };
+  for (const auto& [verb, path] : p10_routes) fake.route(verb, path);
+  w->tools_tab()->load();
+  app.processEvents();
+  for (QLabel* notice : {w->tools_tab()->creative_notice(), w->tools_tab()->external_notice(),
+                         w->tools_tab()->client_notice()}) {
+    check(notice->text().contains("is not ready in control yet (not ported yet: servers_dir)"),
+          "501 reads as not ready yet: " + notice->text().toStdString());
+    check(notice->styleSheet().contains(tone_color(notice, Tone::kMuted).name()) &&
+              !notice->styleSheet().contains(tone_color(notice, Tone::kError).name()),
+          "a 501 is muted, not an error");
+  }
+  check(w->tools_tab()->creative_table()->rowCount() == 0 && w->tools_tab()->external_table()->rowCount() == 0 &&
+            !w->tools_tab()->run_button()->isEnabled(),
+        "501: empty tables, nothing to run");
+
+  // The P10 shapes, each on P10's verb and path: a wrong path is a 404 and a wrong verb a 405,
+  // so a section that asks the wrong row stays empty.
+  fake.reply("GET", "/ca/mcp/creative", 200, R"({"workspace":"/home/me/ws","writtenConfigs":[],"tools":[
       {"key":"blender","displayName":"Blender","transport":"stdio","port":null,"gatedFlag":"--allow-python",
        "binaryFound":true,"binaryPath":"/usr/bin/blender-mcp","appRunning":false,"enabled":true}]})");
   fake.reply("GET", "/ca/mcp/external", 200, R"({"workspace":"/home/me/ws","writtenConfigs":[],"servers":[
-      {"key":"github","displayName":"GitHub","docsUrl":"","auth":{"kind":"api_key"},"authConfigured":true,
-       "notes":"","launcherFound":true,"launcherPath":"/usr/bin/npx","enabled":true}]})");
+      {"key":"perplexity","displayName":"Perplexity","docsUrl":"","auth":{"kind":"api_key","env_var":"PERPLEXITY_API_KEY"},
+       "authConfigured":true,"notes":"","launcherFound":true,"launcherPath":"/usr/bin/npx","enabled":true}]})");
   fake.reply("GET", "/ca/mcp/client/servers", 200,
              R"([{"key":"blender","displayName":"Blender","kind":"creative","command":"blender-mcp","args":[]}])");
-  fake.reply("GET", "/ca/mcp/client/tools", 200,
+  fake.reply("POST", "/ca/mcp/client/tools", 200,
              R"([{"name":"render","description":"Render a frame","inputSchema":{"type":"object","properties":{"frame":{"type":"integer"}}}}])");
   fake.reply("POST", "/ca/mcp/client/call", 200, R"({"is_error":false,"text":"rendered frame 3"})");
   w->tools_tab()->load();
   app.processEvents();
   check(w->tools_tab()->creative_table()->rowCount() == 1 && w->tools_tab()->external_table()->rowCount() == 1,
-        "creative and external tables");
-  check(w->tools_tab()->external_table()->item(0, 1)->text() == "API key (set)", "auth hint");
-  check(fake.last("GET", "/ca/mcp/client/tools")->path ==
-            "/ca/mcp/client/tools?workspace=%2Fhome%2Fme%2Fws&key=blender",
-        "tools/list for the first server");
-  check(w->tools_tab()->tool_box()->count() == 1 && w->tools_tab()->run_button()->isEnabled(), "a tool to run");
+        "creative and external tables from P10's rows: " + w->tools_tab()->creative_notice()->text().toStdString() +
+            " / " + w->tools_tab()->external_notice()->text().toStdString());
+  check(w->tools_tab()->external_table()->item(0, 1)->text() == "API key (set)", "auth state");
+  check(w->tools_tab()->external_table()->item(0, 2)->text().contains("PERPLEXITY_API_KEY"),
+        "the sign-in hint names auth.env_var");
+  const auto* list = fake.last("POST", "/ca/mcp/client/tools");
+  check(list && list->path == "/ca/mcp/client/tools" && field(list->body, "workspace") == "/home/me/ws" &&
+            field(list->body, "key") == "blender",
+        "tools/list is a POST with {workspace, key}");
+  check(fake.count("GET", "/ca/mcp/client/tools") == 0, "tools/list is never a GET");
+  check(w->tools_tab()->tool_box()->count() == 1 && w->tools_tab()->run_button()->isEnabled(),
+        "a tool to run: " + w->tools_tab()->client_notice()->text().toStdString());
   check(w->tools_tab()->arguments_edit()->toPlainText().contains("\"frame\""), "arguments template");
   w->tools_tab()->arguments_edit()->setPlainText(QStringLiteral("[1]"));
   w->tools_tab()->run_tool();
@@ -211,16 +244,46 @@ int main(int argc, char* argv[]) {
             field(call->body, "workspace") == "/home/me/ws" && field(call->body, "arguments") == R"({"frame":3})",
         "tools/call body");
   check(w->tools_tab()->result_view()->toPlainText() == "rendered frame 3", "call result shown");
-  // A domain 404 from a /ca/mcp route that exists: the server's text, in the error tone.
-  fake.reply("GET", "/ca/mcp/client/tools", 404, R"({"error": "not found: unknown MCP server: blender"})");
+  // A domain 404 from a /ca/mcp route that exists (P10 invoke.py NOT_ENABLED): the server's
+  // text, in the error tone.
+  fake.reply("POST", "/ca/mcp/client/tools", 404,
+             R"json({"error": "MCP server `blender` is not enabled for this workspace (Settings → External MCP / Creative Tools)"})json");
   w->tools_tab()->load();
   app.processEvents();
-  check(w->tools_tab()->client_notice()->text().contains("HTTP 404: not found: unknown MCP server: blender") &&
+  check(w->tools_tab()->client_notice()->text().contains("HTTP 404: MCP server `blender` is not enabled") &&
             !w->tools_tab()->client_notice()->text().contains("not available"),
         "an MCP domain 404 shows the server text: " + w->tools_tab()->client_notice()->text().toStdString());
   check(w->tools_tab()->client_notice()->styleSheet().contains(
             tone_color(w->tools_tab()->client_notice(), Tone::kError).name()),
         "an MCP domain 404 is in the error tone, not muted");
+
+  // A slow reply for an older workspace never overwrites the newer one.
+  fake.reply("GET", "/ca/mcp/creative?workspace=%2Fold", 200, R"({"workspace":"/old","writtenConfigs":[],"tools":[
+      {"key":"a","displayName":"Old A","transport":"stdio","enabled":false},
+      {"key":"b","displayName":"Old B","transport":"stdio","enabled":false}]})");
+  fake.reply("GET", "/ca/mcp/external?workspace=%2Fold", 200,
+             R"({"workspace":"/old","writtenConfigs":[],"servers":[{"key":"x","displayName":"Old X","auth":{"kind":"none"}},
+                 {"key":"y","displayName":"Old Y","auth":{"kind":"none"}}]})");
+  fake.reply("GET", "/ca/mcp/client/servers?workspace=%2Fold", 200,
+             R"([{"key":"old","displayName":"Old","kind":"external","command":"x","args":[]},
+                 {"key":"old2","displayName":"Old 2","kind":"external","command":"y","args":[]}])");
+  fake.deferred = true;
+  w->tools_tab()->workspace_edit()->setText(QStringLiteral("/old"));
+  w->tools_tab()->load();
+  w->tools_tab()->workspace_edit()->setText(QStringLiteral("/home/me/ws"));
+  w->tools_tab()->load();
+  fake.flush_newest_first();
+  fake.deferred = false;
+  app.processEvents();
+  check(w->tools_tab()->creative_table()->rowCount() == 1 &&
+            w->tools_tab()->creative_table()->item(0, 0)->text() == "Blender" &&
+            w->tools_tab()->creative_notice()->text().contains("/home/me/ws"),
+        "creative tools keep the newer workspace: " + w->tools_tab()->creative_notice()->text().toStdString());
+  check(w->tools_tab()->external_table()->rowCount() == 1 &&
+            w->tools_tab()->external_table()->item(0, 0)->text() == "Perplexity",
+        "external MCP keeps the newer workspace");
+  check(w->tools_tab()->server_box()->count() == 1 && w->tools_tab()->server_box()->itemData(0).toString() == "blender",
+        "client servers keep the newer workspace");
 
   // Wakes.
   w->select_tab("wakes");

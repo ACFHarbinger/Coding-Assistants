@@ -160,6 +160,9 @@ class OpsToolsTab : public OpsTabBase {
 
   std::vector<McpServer> servers_;
   std::vector<McpTool> tools_;
+  // Bumped by every load() and load_tools(): a reply for an older workspace or server is
+  // dropped, so a slow reply never overwrites a newer one.
+  int load_generation_ = 0;
   int tools_generation_ = 0;
   QLineEdit* workspace_edit_ = nullptr;
   QTableWidget* creative_table_ = nullptr;

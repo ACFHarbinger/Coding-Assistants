@@ -6,8 +6,11 @@
 //   Usage      GET /ca/providers/quotas (overseer), POST /ca/providers/quotas/refresh,
 //              GET /ca/providers/health, GET /ca/budget?agent=, POST /ca/budget,
 //              POST /ca/budget/usage, POST /ca/budget/resume
-//   Tools      the creative-tools, external-MCP and MCP-client routes of lane P10 part 2
-//              (paths below; until they exist control answers 404)
+//   Tools      GET /ca/mcp/creative?workspace=, GET /ca/mcp/external?workspace=,
+//              GET /ca/mcp/client/servers?workspace=, POST /ca/mcp/client/tools,
+//              POST /ca/mcp/client/call (lane P10 part 2, control/src/agents/routes/mcp.py;
+//              all overseer). Before they merge control answers 404, and until P10's
+//              Claude Channel seams are installed they answer 501.
 //   Wakes      GET /ca/wakes, POST /ca/wakes, POST /ca/wakes/{id}/resolve,
 //              GET and PUT /ca/wakes/policy
 //   Scorecard  GET /ca/scorecard (overseer)
@@ -162,8 +165,8 @@ UsageKpis usage_kpis(const std::vector<BudgetRow>& budgets, const std::vector<Qu
 
 // ---- Tools (McpToolsPanel.tsx; settings creative_tools.rs, external_mcp.rs; mcp_invoke.rs) --
 
-// The routes lane P10 part 2 is to add. Kept in one place so they are easy to correct.
-inline constexpr const char* kCreativeToolsPath = "/ca/mcp/creative-tools";
+// Lane P10 part 2's routes (control/src/agents/routes/mcp.py ROUTES, commit eb87c46b).
+inline constexpr const char* kCreativeToolsPath = "/ca/mcp/creative";
 inline constexpr const char* kExternalMcpPath = "/ca/mcp/external";
 inline constexpr const char* kMcpClientServersPath = "/ca/mcp/client/servers";
 inline constexpr const char* kMcpClientToolsPath = "/ca/mcp/client/tools";
@@ -172,7 +175,8 @@ inline constexpr const char* kMcpClientCallPath = "/ca/mcp/client/call";
 std::string creative_tools_path(const std::string& workspace);   // ?workspace=
 std::string external_mcp_path(const std::string& workspace);     // ?workspace=
 std::string mcp_servers_path(const std::string& workspace);      // ?workspace=
-std::string mcp_tools_path(const std::string& workspace, const std::string& key);  // &key=
+// tools/list is a POST (it starts the server): {"workspace","key"}.
+std::string mcp_tools_body(const std::string& workspace, const std::string& key);
 // {"workspace","key","tool","arguments"}; false (and `error`) when `arguments_json` is not
 // a JSON object.
 bool mcp_call_body(const std::string& workspace, const std::string& key, const std::string& tool,
@@ -201,6 +205,8 @@ struct ExternalServer {  // ExternalServerStatus
   std::string display_name;
   std::string docs_url;
   std::string auth_kind;  // none, api_key, session_login
+  std::string auth_env_var;    // auth.env_var of api_key
+  std::string auth_setup_cmd;  // auth.setup_cmd of session_login
   std::optional<bool> auth_configured;
   std::string notes;
   bool launcher_found = false;
@@ -243,6 +249,9 @@ bool parse_mcp_call(const std::string& body, McpCallResult& out);
 std::string arguments_template(const std::string& input_schema_json);
 // "none", "API key (set)", "session login (not found)", ...
 std::string external_auth_text(const ExternalServer& server);
+// How to sign in, from auth.env_var / auth.setup_cmd (ExternalMcpTab.tsx renderAuthHint);
+// "" for none or when the field is missing.
+std::string external_auth_hint(const ExternalServer& server);
 
 // ---- Wakes (WakesPanel.tsx) ----------------------------------------------------------------
 

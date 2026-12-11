@@ -3,6 +3,8 @@
 // without an API client.
 
 #include <QApplication>
+#include <QHeaderView>
+#include <QScrollBar>
 
 #include <iostream>
 #include <string>
@@ -92,6 +94,15 @@ int main(int argc, char* argv[]) {
         "collaboration headers: the label column, then the count");
   check(w->collaboration_table()->rowCount() == 5, "five collaboration counts");
   check(w->collaboration_table()->item(4, 1)->text() == "2", "pending wakes count");
+  check(w->collaboration_table()->verticalScrollBar()->maximum() == 0,
+        "every collaboration count shows without scrolling");
+  // With taller rows (a theme's padding) the table still grows to fit them.
+  w->collaboration_table()->verticalHeader()->setDefaultSectionSize(44);
+  w->collaboration_table()->setRowCount(0);
+  w->refresh_overview();
+  app.processEvents();
+  check(w->collaboration_table()->rowCount() == 5 && w->collaboration_table()->verticalScrollBar()->maximum() == 0,
+        "taller collaboration rows still show without scrolling");
   check(w->recent_tasks_table()->rowCount() == 2 && w->recent_tasks_table()->item(0, 2)->text() == "Review the plan",
         "recent tasks listed newest first");
   check(w->roster_table()->rowCount() == 2, "roster without human");
@@ -110,6 +121,9 @@ int main(int argc, char* argv[]) {
   check(w->timeline_header()->text().contains("2m 05s") && w->timeline_header()->text().contains("failed"),
         "timeline header: duration and status");
   check(w->timeline_detail()->toPlainText() == "ws", "the first event's detail is shown");
+  w->show_timeline("t-2");  // a reload: row 0 is already current, so no currentCellChanged
+  app.processEvents();
+  check(w->timeline_detail()->toPlainText() == "ws", "a reload still shows the first event's detail");
   check(w->timeline_table()->item(1, 2)->text().isEmpty(), "a null step stays blank");
 
   // Activity: the tab loads on first show with the filters.
@@ -119,6 +133,15 @@ int main(int argc, char* argv[]) {
   check(w->activity_tree()->topLevelItemCount() == 1 && w->activity_tree()->topLevelItem(0)->childCount() == 2,
         "one item with a file and a command");
   check(w->activity_note()->text().contains("1 items"), "activity summary line");
+  {
+    QHeaderView* header = w->activity_tree()->header();
+    int others = 0;
+    for (int col = 1; col < header->count(); ++col) others += header->sectionSize(col);
+    check(header->sectionResizeMode(0) == QHeaderView::Stretch && !header->stretchLastSection() &&
+              header->sectionSize(0) + others >= w->activity_tree()->viewport()->width() - 2 &&
+              header->sectionSize(0) > header->sectionSize(header->count() - 1),
+          "the title column (file paths) takes the spare width, not the last column");
+  }
   w->activity_range_box()->setCurrentIndex(1);  // last hour
   emit w->activity_range_box()->activated(1);
   app.processEvents();

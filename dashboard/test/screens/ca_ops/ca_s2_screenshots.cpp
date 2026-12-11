@@ -5,6 +5,9 @@
 //
 // Writes <dir>/ca-overview/<tab>-<theme>.png and <dir>/ca-ops/<tab>-<theme>.png for the
 // themes velvet, obsidian and parchment. Ports 8877, 8878 and 5555 (live servers) are refused.
+// Start that control with a temp CA_HOME and HOME and a PATH that holds no agent CLIs
+// (claude, codex, gemini, agy, ...): the ca-ops Usage tab reads GET /ca/providers/quotas, and
+// control runs any quota CLI it finds on PATH.
 
 #include <QApplication>
 #include <QDir>

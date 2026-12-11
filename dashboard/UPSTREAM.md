@@ -114,6 +114,7 @@ Pinned RP commit: `bc8fe2c141b25e55d7570cf352880074c91ecbfc`
 | `test/screens/ca_ops/ca_ops_gui_smoke_test.cpp` | ca-only | |
 | `test/screens/ca_ops/ca_s2_screenshots.cpp` | ca-only | Screenshot program for both S2 screens (not a ctest). |
 | `test/screens/ca_ops/seed_s2_screens.py` | ca-only | Seeds a scratch CA control through its routes for the screenshots. |
+| `test/screens/ca_ops/test_seed_s2_screens.py` | ca-only | The seed script's URL guard (ctest `ca_s2_seed_guard_test`). |
 | `test/screens/ca_overview/ca_overview_core_test.cpp` | ca-only | |
 | `test/screens/ca_overview/ca_overview_gui_smoke_test.cpp` | ca-only | |
 | `test/screens/ca_overview/ca_test_support.hpp` | ca-only | Fake transport and golden-fixture reader for the S2 tests. |

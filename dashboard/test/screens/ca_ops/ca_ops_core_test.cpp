@@ -196,7 +196,11 @@ int main() {
     b.spent_units = 8;
     check(budget_tone(b) == Tone::kWarn, "80% warns");
     b.limit_units = 0;
-    check(budget_ratio(b) == 0.0, "a zero limit is 0%");
+    // UsagePanel.tsx:134 `budget.limit_units > 0 ? spent / limit * 100 : 0`, with the tone
+    // from that ratio: a zero limit with spending is 0% and ok there too. (The Math.min(100, ...)
+    // form is DashboardPanel.tsx's roster bar, which this tab does not port.)
+    check(budget_ratio(b) == 0.0 && b.spent_units > 0 && budget_tone(b) == Tone::kOk,
+          "a zero limit is 0% and ok, as UsagePanel.tsx");
   }
   {
     BudgetRow b;
@@ -221,11 +225,14 @@ int main() {
   }
 
   // ---- Tools (Rust CreativeToolsStatus / ExternalMcpStatus / McpInvokeServer, camelCase) ----
-  check(creative_tools_path("/home/me/ws a") == "/ca/mcp/creative-tools?workspace=%2Fhome%2Fme%2Fws%20a",
+  // Lane P10 part 2's rows (control/src/agents/routes/mcp.py ROUTES, commit eb87c46b).
+  check(creative_tools_path("/home/me/ws a") == "/ca/mcp/creative?workspace=%2Fhome%2Fme%2Fws%20a",
         "creative tools path");
   check(external_mcp_path("/w") == "/ca/mcp/external?workspace=%2Fw", "external path");
   check(mcp_servers_path("/w") == "/ca/mcp/client/servers?workspace=%2Fw", "servers path");
-  check(mcp_tools_path("/w", "blender") == "/ca/mcp/client/tools?workspace=%2Fw&key=blender", "tools path");
+  check(std::string(kMcpClientToolsPath) == "/ca/mcp/client/tools" && parsed(mcp_tools_body("/w", "blender")).find("workspace")->as_string() == "/w" &&
+            parsed(mcp_tools_body("/w", "blender")).find("key")->as_string() == "blender",
+        "tools/list body {workspace, key} (P10: POST, it starts the server)");
   CreativeToolsStatus creative;
   check(parse_creative_tools(R"({"workspace":"/w","writtenConfigs":[],"tools":[
       {"key":"blender","displayName":"Blender","transport":"stdio","port":null,"gatedFlag":"--allow-python",
@@ -239,7 +246,7 @@ int main() {
         "creative tool fields");
   ExternalMcpStatus external;
   check(parse_external_mcp(R"({"workspace":"/w","writtenConfigs":["/w/.mcp.json"],"servers":[
-      {"key":"github","displayName":"GitHub","docsUrl":"https://example.invalid","auth":{"kind":"api_key","env":"GITHUB_TOKEN"},
+      {"key":"github","displayName":"GitHub","docsUrl":"https://example.invalid","auth":{"kind":"api_key","env_var":"GITHUB_TOKEN"},
        "authConfigured":false,"notes":"needs a token","launcherFound":true,"launcherPath":"/usr/bin/npx","enabled":true},
       {"key":"fetch","displayName":"Fetch","docsUrl":"","auth":{"kind":"none"},"authConfigured":null,"notes":"",
        "launcherFound":false,"launcherPath":null,"enabled":false}]})",
@@ -249,10 +256,21 @@ int main() {
             external_auth_text(external.servers[0]) == "API key (not found)" &&
             external_auth_text(external.servers[1]) == "none",
         "external server auth text");
-  ExternalServer session;
-  session.auth_kind = "session_login";
-  session.auth_configured = true;
+  // Rust AuthKind serialises env_var (api_key) and setup_cmd (session_login); P10 external.py
+  // AuthKind.to_json the same. ExternalMcpTab.tsx renderAuthHint shows them.
+  check(external.servers[0].auth_env_var == "GITHUB_TOKEN" &&
+            external_auth_hint(external.servers[0]) == "export GITHUB_TOKEN in the shell you start the agent CLI from" &&
+            external_auth_hint(external.servers[1]).empty(),
+        "api_key sign-in hint names env_var");
+  ExternalMcpStatus session_status;
+  check(parse_external_mcp(R"({"workspace":"/w","writtenConfigs":[],"servers":[{"key":"perplexity-web",
+      "displayName":"Perplexity web","auth":{"kind":"session_login","setup_cmd":"pwm login"},"authConfigured":true}]})",
+                           session_status) &&
+            session_status.servers.size() == 1,
+        "session login parse");
+  const ExternalServer& session = session_status.servers[0];
   check(external_auth_text(session) == "session login (set)", "session login");
+  check(external_auth_hint(session) == "run pwm login in a terminal", "session login hint names setup_cmd");
   std::vector<McpServer> servers;
   check(parse_mcp_servers(R"([{"key":"blender","displayName":"Blender","kind":"creative","command":"blender-mcp","args":["--stdio"]}])",
                           servers) &&
@@ -322,6 +340,12 @@ int main() {
           "a whitespace reason is sent as typed, as React does");
     check(parsed(request_wake_body("claude", "look")).find("reason")->as_string() == "look", "reason kept");
     check(resolve_wake_path("abc-1") == "/ca/wakes/abc-1/resolve", "resolve path");
+    // Control matches the raw path against {id} = [A-Za-z0-9_][A-Za-z0-9_.:-]{0,127} and does
+    // not decode it (control/src/agents/routes/__init__.py PARAMS, server/routes.py), so ':'
+    // and '.' must stay as they are.
+    check(resolve_wake_path("wake:1.a_b") == "/ca/wakes/wake:1.a_b/resolve", "':' and '.' stay in the wake id");
+    check(resolve_wake_path("a/b c") == "/ca/wakes/a%2Fb%20c/resolve" && resolve_wake_path("..") == "/ca/wakes/%2E./resolve",
+          "other characters and a leading dot are encoded");
     check(parsed(resolve_wake_body("delivered")).find("status")->as_string() == "delivered", "resolve body");
     const auto pol = parsed(wake_policy_body({false, true}));
     check(!pol.find("policy")->find("default_requires_human_gate")->as_bool(true) &&

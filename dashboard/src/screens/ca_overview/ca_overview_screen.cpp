@@ -8,6 +8,7 @@
 #include <QFont>
 #include <QGridLayout>
 #include <QHBoxLayout>
+#include <QHeaderView>
 #include <QScrollArea>
 #include <QSplitter>
 #include <QVBoxLayout>
@@ -267,6 +268,12 @@ QWidget* CaOverviewWidget::build_activity_tab() {
                                    QStringLiteral("Messages"), QStringLiteral("Captures"),
                                    QStringLiteral("Updated")});
   activity_tree_->setUniformRowHeights(true);
+  // The title column (file paths and commands) takes the spare width; the others fit.
+  activity_tree_->header()->setStretchLastSection(false);
+  activity_tree_->header()->setSectionResizeMode(0, QHeaderView::Stretch);
+  for (int col = 1; col < 7; ++col) {
+    activity_tree_->header()->setSectionResizeMode(col, QHeaderView::ResizeToContents);
+  }
   layout->addWidget(activity_tree_, 1);
   return page;
 }
@@ -366,6 +373,10 @@ void CaOverviewWidget::show_overview(const OverviewModel& model) {
     ++row;
   }
   fit_columns(collab_table_);
+  // Tall enough for every count without a scroll bar (5 or 6 rows).
+  collab_table_->setMinimumHeight(std::max(170, collab_table_->horizontalHeader()->sizeHint().height() +
+                                                    collab_table_->verticalHeader()->length() +
+                                                    2 * collab_table_->frameWidth() + 2));
 
   QStringList parts;
   for (const auto& [status, count] : model.task_statuses) {
@@ -494,7 +505,12 @@ void CaOverviewWidget::show_timeline_model(const TaskTimeline& timeline) {
     ++row;
   }
   fit_columns(timeline_table_, 260);
-  if (!timeline_events_.empty()) timeline_table_->selectRow(0);
+  if (!timeline_events_.empty()) {
+    // selectRow does not signal currentCellChanged when row 0 was already current (a reload
+    // of the same task), so the detail is set here too.
+    timeline_table_->selectRow(0);
+    timeline_detail_->setPlainText(qs(timeline_events_.front().detail));
+  }
 }
 
 void CaOverviewWidget::refresh_activity() {
@@ -561,9 +577,6 @@ void CaOverviewWidget::show_activity(const std::vector<ActivityItem>& items) {
     }
   }
   activity_tree_->expandToDepth(0);
-  activity_tree_->resizeColumnToContents(1);
-  activity_tree_->resizeColumnToContents(2);
-  activity_tree_->setColumnWidth(0, std::max(activity_tree_->columnWidth(0), 360));
   activity_note_->setText(
       items.empty() ? QStringLiteral("No activity matches these filters.")
                     : QStringLiteral("%1 items, %2 file touches, %3 commands.")
