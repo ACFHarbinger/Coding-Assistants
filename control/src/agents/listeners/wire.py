@@ -7,7 +7,8 @@ One JSON object per line, tagged by ``"type"`` (a serde internally tagged enum).
 (``Invalid request: <serde error>``). Syntax and tag errors carry serde_json's
 `` at line L column C``; errors inside a variant's fields do not (serde reads them from a
 buffered ``Content`` after the parser is done). serde_json's parser positions come from
-``store.wakes_serde``'s reader.
+``store.wakes_serde``'s reader; ``_WireReader`` reads strings as serde_json's ``StrRead`` does,
+so a lone surrogate fails where the parser meets it, with its position.
 
 ``response_line`` writes a ``ServerResponse`` with the tag first and every struct's fields
 in declaration order, as serde does.
@@ -16,7 +17,6 @@ in declaration order, as serde does.
 from __future__ import annotations
 
 from src.agents.serde_json import serde_number
-from src.agents.serde_json import loads as serde_loads
 from src.agents.store.jsontext import string_text, to_compact
 from src.agents.store.wakes_serde import SerdeError, _Reader
 
@@ -293,13 +293,81 @@ def _struct(content: tuple, expecting: str, fields: tuple) -> dict:
     raise SerdeError(f"invalid type: {_unexpected(content)}, expected {expecting}")
 
 
+# ---------------------------------------------------------------------------- strings
+
+_SIMPLE_ESCAPES = {0x22: b'"', 0x5C: b"\\", 0x2F: b"/", 0x62: b"\b", 0x66: b"\f",
+                   0x6E: b"\n", 0x72: b"\r", 0x74: b"\t"}
+_HEX = b"0123456789abcdefABCDEF"
+
+
+class _WireReader(_Reader):
+    """``_Reader`` whose strings follow serde_json 1.0.151 ``read.rs`` with ``validate`` on
+    (``from_str``): ``parse_escape``, ``parse_unicode_escape`` and ``SliceRead::decode_hex_escape``."""
+
+    def string(self) -> str:
+        """After the opening quote."""
+        out = bytearray()
+        while True:
+            c = self.next()
+            if c is None:
+                raise self.error("EOF while parsing a string")
+            if c == 0x22:
+                return out.decode("utf-8")
+            if c < 0x20:
+                raise self.error("control character (\\u0000-\\u001F) found while parsing a string")
+            if c != 0x5C:
+                out.append(c)
+                continue
+            e = self.next()
+            if e is None:
+                raise self.error("EOF while parsing a string")
+            if e in _SIMPLE_ESCAPES:
+                out += _SIMPLE_ESCAPES[e]
+            elif e == 0x75:
+                out += chr(self._unicode_escape()).encode("utf-8")
+            else:
+                raise self.error("invalid escape")
+
+    def _hex4(self) -> int:
+        """``decode_hex_escape``: four bytes are taken before they are checked; fewer than four
+        left is EOF at the end of the input."""
+        if len(self.b) - self.i < 4:
+            self.i = len(self.b)
+            raise self.error("EOF while parsing a string")
+        digits = self.b[self.i:self.i + 4]
+        self.i += 4
+        if any(d not in _HEX for d in digits):
+            raise self.error("invalid escape")
+        return int(digits, 16)
+
+    def _unicode_escape(self) -> int:
+        """``parse_unicode_escape``: one code point; a surrogate must be a leading one followed
+        at once by ``\\u`` and a trailing one."""
+        n = self._hex4()
+        if 0xDC00 <= n <= 0xDFFF:
+            raise self.error("lone leading surrogate in hex escape")
+        if not 0xD800 <= n <= 0xDBFF:
+            return n
+        for expected in (0x5C, 0x75):
+            c = self.peek()
+            if c is None:
+                raise self.error("EOF while parsing a string")
+            self.i += 1  # read.discard()
+            if c != expected:
+                raise self.error("unexpected end of hex escape")
+        n2 = self._hex4()
+        if not 0xDC00 <= n2 <= 0xDFFF:
+            raise self.error("lone leading surrogate in hex escape")
+        return (((n - 0xD800) << 10) | (n2 - 0xDC00)) + 0x10000
+
+
 # ---------------------------------------------------------------------------- decode
 
 
 def decode_request(text: str) -> dict:
     """``serde_json::from_str::<ClientRequest>``: ``{"type": variant, **fields}`` with serde's
     defaults filled in; raises ``SerdeError``."""
-    r = _Reader(text)
+    r = _WireReader(text)
     c = r.whitespace()
     if c is None:
         raise r.peek_error("EOF while parsing a value")
@@ -318,10 +386,6 @@ def decode_request(text: str) -> dict:
         request.update(_struct(content, f"struct variant ClientRequest::{variant}", fields))
     if r.whitespace() is not None:
         raise r.peek_error("trailing characters")
-    try:
-        serde_loads(text)  # what this reader lets through: lone surrogates
-    except ValueError as err:
-        raise SerdeError(str(err)) from None
     return request
 
 

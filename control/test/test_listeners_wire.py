@@ -64,6 +64,38 @@ class Messages(unittest.TestCase):
                     wire.decode_request(line)
                 self.assertEqual(str(caught.exception), text)
 
+    def test_string_escapes_fail_where_serde_json_reads_them(self) -> None:
+        # Fix round 2. serde_json 1.0.151 read.rs parse_unicode_escape and
+        # SliceRead::decode_hex_escape; the first case is tests/test.rs test_parse_string
+        # ("\"\\uD83C\\uFFFF\"" at column 13), wrapped in a SubmitInput (+30 columns).
+        head = '{"type":"SubmitInput","input":"'
+        cases = {
+            head + '\\uD83C\\uFFFF"}': "lone leading surrogate in hex escape at line 1 column 43",
+            head + '\\udc00"}': "lone leading surrogate in hex escape at line 1 column 37",
+            head + '\\ud800"}': "unexpected end of hex escape at line 1 column 38",
+            head + '\\ud800\\n"}': "unexpected end of hex escape at line 1 column 39",
+            head + '\\ud800\\ud800"}': "lone leading surrogate in hex escape at line 1 column 43",
+            head + '\\ud800': "EOF while parsing a string at line 1 column 37",
+            head + '\\ud800\\': "EOF while parsing a string at line 1 column 38",
+            head + '\\u12"}': "invalid escape at line 1 column 37",
+            head + '\\u12': "EOF while parsing a string at line 1 column 35",
+            head + '\\q"}': "invalid escape at line 1 column 33",
+            # The parser fails on the surrogate before any field is checked.
+            '{"type":"SubmitInput","x":"\\ud800"}': "unexpected end of hex escape at line 1 column 34",
+            '{"\\udc00":1,"type":"GetStatus"}': "lone leading surrogate in hex escape at line 1 column 8",
+            '{"type":"GetStatus","x":["\\ud800 "]}': "unexpected end of hex escape at line 1 column 33",
+        }
+        for line, text in cases.items():
+            with self.subTest(line):
+                with self.assertRaises(SerdeError) as caught:
+                    wire.decode_request(line)
+                self.assertEqual(str(caught.exception), text)
+
+    def test_escaped_strings_decode_to_their_code_points(self) -> None:
+        # read.rs: a leading surrogate followed by a trailing one is one code point.
+        line = '{"type":"SubmitInput","input":"\\ud83d\\ude00 \\u00e9\\/\\"\\\\\\b\\f\\n\\r\\t é"}'
+        self.assertEqual(wire.decode_request(line), {"type": "SubmitInput", "input": "\U0001F600 é/\"\\\b\f\n\r\t é"})
+
     def test_unit_variants_ignore_other_keys(self) -> None:
         self.assertEqual(wire.decode_request('{"extra":1,"type":"GetStatus"}'), {"type": "GetStatus"})
 

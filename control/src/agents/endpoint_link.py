@@ -13,11 +13,15 @@ The health probe is ``GET {base}/models`` with a 3 s limit and at most two redir
 saved for the address goes as ``Authorization: Bearer``. As in reqwest 0.13, a redirect to
 another scheme, host or port (the scheme's default when none is written) drops it for that hop
 and every later one. Its message never holds the address, a reply body or a credential.
+A redirect is handled in tower-http 0.6's order: a ``Location`` that does not resolve hands
+back the 3xx status, a third redirect is ``REDIRECT_HEALTH``, and a scheme other than http(s)
+is reqwest's builder error (unreachable).
 """
 
 from __future__ import annotations
 
 import http.client
+import re
 import socket
 import time
 from urllib.parse import quote, urljoin, urlsplit
@@ -34,6 +38,9 @@ DISCONNECTED_ENDPOINT = "OpenAI-compatible endpoint is disconnected. Connect it 
 HEALTH_TIMEOUT = 3.0
 MAX_REDIRECTS = 2
 _REDIRECTS = (301, 302, 303, 307, 308)
+# WHATWG special schemes but ``file``: ``Url::join`` refuses one of these with an empty host.
+_HOST_REQUIRED = ("http", "https", "ws", "wss", "ftp")
+_AUTHORITY = re.compile(r"(?:[A-Za-z][A-Za-z0-9+.-]*:)?//")
 _PATH_SAFE = "/%:@!$&'()*+,;=-._~"
 
 REACHABLE = "reachable"
@@ -154,14 +161,31 @@ def _hop_key(parts) -> tuple[str, str | None, int | None]:
     return scheme, parts.hostname, port
 
 
+def _resolve(base: str, location: str) -> str | None:
+    """tower-http ``resolve_uri``: ``location`` against ``base``, or None when ``Url::join``
+    would fail (a bad port, an http(s)/ws/ftp URL without a host)."""
+    try:
+        written = urlsplit(location)
+        following = urljoin(base, location)
+        parts = urlsplit(following)
+        parts.port  # a bad port raises here
+    except ValueError:
+        return None
+    # urljoin reads "http://" or "//" as "keep the base host"; Url::join refuses the empty host.
+    authority = _AUTHORITY.match(location.strip()) is not None
+    if authority and not written.hostname and (written.scheme or urlsplit(base).scheme).lower() in _HOST_REQUIRED:
+        return None
+    if parts.scheme.lower() in _HOST_REQUIRED and not parts.hostname:
+        return None
+    return following
+
+
 def _get_status(url: str, bearer: str | None, deadline: float) -> int:
     """GET ``url``, following up to two redirects. reqwest's ``remove_sensitive_headers``: a hop
     to another scheme, host or port drops the bearer, and it stays dropped."""
     previous = None
     for hop in range(MAX_REDIRECTS + 1):
         parts = urlsplit(url)
-        if parts.scheme not in ("http", "https") or not parts.hostname:
-            raise _Redirect()
         key = _hop_key(parts)
         if previous is not None and key != previous:
             bearer = None
@@ -169,7 +193,7 @@ def _get_status(url: str, bearer: str | None, deadline: float) -> int:
         remaining = deadline - time.monotonic()
         if remaining <= 0:
             raise _Timeout()
-        kind = http.client.HTTPSConnection if parts.scheme == "https" else http.client.HTTPConnection
+        kind = http.client.HTTPSConnection if parts.scheme.lower() == "https" else http.client.HTTPConnection
         connection = kind(parts.hostname, parts.port, timeout=remaining)
         headers = {}
         if bearer is not None:
@@ -184,19 +208,27 @@ def _get_status(url: str, bearer: str | None, deadline: float) -> int:
             connection.close()
         if status not in _REDIRECTS or location is None:
             return status
+        following = _resolve(url, location)
+        if following is None:
+            return status  # tower-http hands back a redirect whose Location it cannot resolve
         if hop == MAX_REDIRECTS:
-            raise _Redirect()
-        try:
-            following = urljoin(url, location)
-            urlsplit(following).port  # a bad port raises here
-        except ValueError:
-            return status  # reqwest hands back a redirect whose Location it cannot use
+            raise _Redirect()  # Policy::limited(2): TooManyRedirects, a redirect error
+        if urlsplit(following).scheme.lower() not in ("http", "https"):
+            raise _BadScheme(following)
         url = following
     raise _Redirect()
 
 
 class _Redirect(Exception):
     pass
+
+
+class _BadScheme(Exception):
+    """reqwest ``error::url_bad_scheme``: a ``Kind::Builder`` error, so not ``is_redirect()``."""
+
+    def __init__(self, url: str) -> None:
+        super().__init__(url)
+        self.url = url
 
 
 def check_endpoint_health(endpoint: str, state: str, timeout: float = HEALTH_TIMEOUT) -> dict:
@@ -218,6 +250,9 @@ def check_endpoint_health(endpoint: str, state: str, timeout: float = HEALTH_TIM
         return classify_status(_get_status(url, bearer, time.monotonic() + timeout))
     except _Redirect:
         return REDIRECT_HEALTH
+    except _BadScheme as err:
+        # reqwest's chain: "builder error for url (<next>)" then "URL scheme is not allowed".
+        return classify_transport_detail(False, f"builder error for url ({err.url}) URL scheme is not allowed")
     except (_Timeout, TimeoutError):
         return classify_transport_detail(True, "")
     except socket.gaierror as err:

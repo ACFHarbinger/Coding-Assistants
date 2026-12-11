@@ -176,25 +176,45 @@ class ClientThroughSeamTest(LlmEnv):
 
 
 class FreshControlTest(unittest.TestCase):
+    """What a fresh ``serve`` leaves in the LLM client's attached-endpoint seam, run once in a
+    child process with a temp CA home."""
+
+    SEAMS = ("_attached_endpoint_not_ported", "attached_endpoint")
+    done: subprocess.CompletedProcess | None = None
+
+    @classmethod
+    def fresh_serve(cls) -> subprocess.CompletedProcess:
+        if cls.done is None:
+            script = ("from src.server.serving import serve\n"
+                      "from src.agents.llm import llm\n"
+                      "server = serve('127.0.0.1', 0)\n"
+                      "print(llm._attached_endpoint.__name__)\n"
+                      "server.shutdown(); server.server_close()\n")
+            with tempfile.TemporaryDirectory(prefix="ca-p14-test-") as tmp:
+                env = {"PATH": "/usr/bin:/bin", "PYTHONPATH": str(CONTROL), "CA_HOME": str(Path(tmp) / "ca"),
+                       "HOME": tmp, "XDG_CONFIG_HOME": str(Path(tmp) / "xdg"), "CA_SECRET_BACKEND": "file"}
+                cls.done = subprocess.run([sys.executable, "-c", script], cwd=CONTROL, env=env,
+                                          capture_output=True, text=True, timeout=60)
+        return cls.done
+
+    def test_a_fresh_serve_starts_and_leaves_a_known_seam(self) -> None:
+        # Fix round 2: kept apart from the expected failure below, so a child that crashes
+        # cannot pass as the known gap.
+        done = self.fresh_serve()
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertIn(done.stdout.strip(), self.SEAMS)
+
     @unittest.expectedFailure
     def test_a_fresh_serve_wires_the_attached_endpoint_seam(self) -> None:
         # Known gap (upstream): nothing in src/server calls endpoint_link.install() at start, so
         # until a link route or the TCP listener runs, a role with a saved endpoint gets 501
-        # from /ca/run. When serve start wires it this test passes unexpectedly and fails the
-        # suite: drop expectedFailure then (and retire P11's
-        # test_default_seam_refuses_an_endpoint_with_501_until_wired).
-        script = ("from src.server.serving import serve\n"
-                  "from src.agents.llm import llm\n"
-                  "server = serve('127.0.0.1', 0)\n"
-                  "print(llm._attached_endpoint.__name__)\n"
-                  "server.shutdown(); server.server_close()\n")
-        with tempfile.TemporaryDirectory(prefix="ca-p14-test-") as tmp:
-            env = {"PATH": "/usr/bin:/bin", "PYTHONPATH": str(CONTROL), "CA_HOME": str(Path(tmp) / "ca"),
-                   "HOME": tmp, "XDG_CONFIG_HOME": str(Path(tmp) / "xdg"), "CA_SECRET_BACKEND": "file"}
-            done = subprocess.run([sys.executable, "-c", script], cwd=CONTROL, env=env, capture_output=True,
-                                  text=True, timeout=60)
-        self.assertEqual(done.returncode, 0, done.stderr)
-        self.assertEqual(done.stdout.strip(), "attached_endpoint")
+        # from /ca/run. A module-level install in a routes module would do it, but it also
+        # wires the seam for every in-process test that builds the route table, and P11's
+        # test_llm_client test_default_seam_refuses_an_endpoint_with_501_until_wired does not
+        # reset the seam, so it goes red. When serve start wires it this test passes
+        # unexpectedly and fails the suite: drop expectedFailure then (and make P11's test
+        # reset the seam with set_attached_endpoint(None)).
+        self.assertEqual(self.fresh_serve().stdout.strip(), "attached_endpoint")
 
 
 class HealthTest(SecretEnv):
@@ -356,6 +376,57 @@ class HealthTest(SecretEnv):
         self.addCleanup(listener.close)
         health = link.check_endpoint_health(url, "connected")
         self.assertEqual((health["kind"], health["status"]), (link.UNEXPECTED, 302))
+
+    def test_a_location_without_a_host_is_answered_as_the_redirect_status(self) -> None:
+        # Fix round 2. tower-http 0.6.11 resolve_uri uses Url::join, which refuses an http URL
+        # with an empty host, so the 302 comes back; urljoin kept the base and fetched it again.
+        for location in ("http://", "https://", "http://:80/x"):
+            with self.subTest(location):
+                hop = f"HTTP/1.1 302 Found\r\nLocation: {location}\r\nContent-Length: 0\r\n\r\n".encode()
+                url, seen, listener = http_server([hop, status_reply(200)])
+                self.addCleanup(listener.close)
+                health = link.check_endpoint_health(url, "connected")
+                self.assertEqual(health, link.health(link.UNEXPECTED, 302, "Reachable, but the server returned HTTP 302."))
+                seen.get(timeout=2)
+                self.assertTrue(seen.empty())  # exactly one request
+
+    def test_an_unresolvable_location_on_the_last_hop_is_the_status_not_a_redirect(self) -> None:
+        # tower-http resolves Location before the policy counts the redirect.
+        listener = sockets.listen("127.0.0.1", 0)
+        self.addCleanup(listener.close)
+        url = f"http://127.0.0.1:{listener.getsockname()[1]}/v1"
+        hop = f"HTTP/1.1 302 Found\r\nLocation: {url}/models\r\nContent-Length: 0\r\n\r\n".encode()
+        last = b"HTTP/1.1 307 Temporary Redirect\r\nLocation: http://\r\nContent-Length: 0\r\n\r\n"
+        serve_replies(listener, [hop, hop, last], queue.Queue())
+        health = link.check_endpoint_health(url, "connected")
+        self.assertEqual((health["kind"], health["status"]), (link.UNEXPECTED, 307))
+
+    def test_a_redirect_to_another_scheme_is_a_builder_error(self) -> None:
+        # Fix round 2. reqwest 0.13.4 redirect.rs TowerRedirectPolicy: a non-http(s) next URL is
+        # error::url_bad_scheme (Kind::Builder), so not is_redirect(): classify_transport_detail
+        # searches "builder error for url (<next>) URL scheme is not allowed".
+        cases = {
+            "ftp://example.invalid/x": "Unreachable. could not reach the endpoint.",
+            "mailto:a@b": "Unreachable. could not reach the endpoint.",
+            "ftp://dns.example.invalid/x": "Unreachable. DNS lookup failed.",
+        }
+        for location, message in cases.items():
+            with self.subTest(location):
+                hop = f"HTTP/1.1 302 Found\r\nLocation: {location}\r\nContent-Length: 0\r\n\r\n".encode()
+                url, seen, listener = http_server([hop])
+                self.addCleanup(listener.close)
+                self.assertEqual(link.check_endpoint_health(url, "connected"), link.health(link.UNREACHABLE, None, message))
+                seen.get(timeout=2)
+
+    def test_a_third_redirect_to_another_scheme_is_still_a_redirect(self) -> None:
+        # The policy counts before it checks the scheme.
+        listener = sockets.listen("127.0.0.1", 0)
+        self.addCleanup(listener.close)
+        url = f"http://127.0.0.1:{listener.getsockname()[1]}/v1"
+        hop = f"HTTP/1.1 302 Found\r\nLocation: {url}/models\r\nContent-Length: 0\r\n\r\n".encode()
+        last = b"HTTP/1.1 302 Found\r\nLocation: ftp://example.invalid/x\r\nContent-Length: 0\r\n\r\n"
+        serve_replies(listener, [hop, hop, last], queue.Queue())
+        self.assertEqual(link.check_endpoint_health(url, "connected"), link.REDIRECT_HEALTH)
 
 
 class _Secret:

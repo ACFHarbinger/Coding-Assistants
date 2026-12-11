@@ -10,6 +10,7 @@ import json
 import os
 import socket
 import unittest
+from unittest import mock
 
 from src.agents.a2a import a2a_task_state
 from src.agents.a2a import server as a2a
@@ -224,10 +225,10 @@ class Http(TempHome):
         self.assertIn("(os error", str(caught.exception))
 
     def test_token_is_resolved_once_at_start(self) -> None:
-        os.environ["CA_TCP_AUTH_TOKEN"] = "first"
-        self.addCleanup(os.environ.pop, "CA_TCP_AUTH_TOKEN", None)
-        os.environ["CA_SECRET_BACKEND"] = "file"
-        self.addCleanup(os.environ.pop, "CA_SECRET_BACKEND", None)
+        # Fix round 2: patch.dict restores values the caller already had (pop dropped them).
+        patcher = mock.patch.dict(os.environ, {"CA_TCP_AUTH_TOKEN": "first", "CA_SECRET_BACKEND": "file"})
+        patcher.start()
+        self.addCleanup(patcher.stop)
         server = a2a.A2aServer.start("127.0.0.1", 0, notify_poll=None)
         self.addCleanup(server.stop)
         os.environ["CA_TCP_AUTH_TOKEN"] = "second"
@@ -239,6 +240,19 @@ class Http(TempHome):
 
         self.assertTrue(post("first").endswith('"method not found"},"id":1,"jsonrpc":"2.0"}'))
         self.assertTrue(post("second").startswith("HTTP/1.1 401"))
+
+
+class VersionTest(unittest.TestCase):
+    def test_card_version_is_src_tauris_package_version(self) -> None:
+        # Fix round 2: Rust's card reports CARGO_PKG_VERSION; tie the constant to it.
+        import tomllib
+        from pathlib import Path
+
+        manifest = Path(__file__).resolve().parents[2] / "src-tauri" / "Cargo.toml"
+        if not manifest.is_file():
+            self.skipTest("src-tauri/Cargo.toml is not in this checkout")
+        with manifest.open("rb") as handle:
+            self.assertEqual(a2a.VERSION, tomllib.load(handle)["package"]["version"])
 
 
 if __name__ == "__main__":
