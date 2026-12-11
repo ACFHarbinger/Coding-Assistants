@@ -120,7 +120,7 @@ def find_credential_file(home: Path, oauth_key: str | None) -> Path | None:
     candidates = []
     for entry in entries:
         path = Path(entry.path)
-        if path.suffix != ".json":
+        if v.extension(path) != "json":
             continue
         try:
             if not entry.is_file():
@@ -202,7 +202,7 @@ class KimiStoredToken:
 
 def save_refreshed_token(path: Path, token: KimiStoredToken) -> None:
     """Best effort, as Rust: a temp file (0600) renamed over the credential file."""
-    tmp = path.with_name(f"{path.stem}.json.tmp.{os.getpid()}")
+    tmp = path.with_name(f"{v.file_stem(path)}.json.tmp.{os.getpid()}")  # with_extension
     text = json.dumps(token.to_json(), indent=2, ensure_ascii=False) + "\n"
     try:
         tmp.write_text(text, encoding="utf-8")

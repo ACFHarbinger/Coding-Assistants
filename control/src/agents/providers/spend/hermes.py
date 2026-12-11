@@ -14,8 +14,8 @@ from pathlib import Path
 
 from src.agents.providers import values as v
 from src.agents.providers.spend.turns import (
-    HarnessTurnUsage, _borrowed_disk_session_id, nonblank_str, record_usage_dropping_errors,
-    utf8_name,
+    HarnessTurnUsage, _borrowed_disk_session_id, file_stem, nonblank_str,
+    record_usage_dropping_errors,
 )
 from src.agents.store.text import trim
 
@@ -56,7 +56,7 @@ def _json_paths(path: Path) -> list[Path]:
         entries = list(os.scandir(path))
     except OSError:
         return []
-    files = [Path(e.path) for e in entries if Path(e.path).is_file() and Path(e.path).suffix == ".json"]
+    files = [Path(e.path) for e in entries if Path(e.path).is_file() and v.extension(e.path) == "json"]
     return sorted(files, key=lambda p: os.fsencode(p))
 
 
@@ -87,7 +87,7 @@ def _report(path: Path, session_id: str | None) -> HermesUsageTurn | None:
         return None
     if not isinstance(value, dict):
         return None
-    stem = utf8_name(path.stem) or "unknown"
+    stem = file_stem(path) or "unknown"
     if session_id is not None and not _belongs(value, stem, session_id):
         return None
     prompt = v.u32_of(value.get("input_tokens"))

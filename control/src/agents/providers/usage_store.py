@@ -186,7 +186,7 @@ def commit_absolute_spend(hub: Hub, session_id: str, expected_previous: str | No
 def record_quota_snapshot(hub: Hub, provider: str, balance: float | None = None,
                           used_percent: int | None = None, window_label: str | None = None) -> dict | None:
     """One ``quota.snapshot`` row, skipped when it repeats the provider's latest one."""
-    import json
+    from src.agents.providers.values import loads
     import math
 
     provider = trim(provider)
@@ -202,7 +202,7 @@ def record_quota_snapshot(hub: Hub, provider: str, balance: float | None = None,
                             "ORDER BY rowid DESC").fetchall()
     for (raw,) in rows:
         try:
-            value = json.loads(raw)
+            value = loads(raw)
         except ValueError:
             continue
         if not isinstance(value, dict) or value.get("provider") != provider:

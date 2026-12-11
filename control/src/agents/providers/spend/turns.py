@@ -82,7 +82,8 @@ def utf8_name(name: str) -> str | None:
 
 def file_stem(path: Path) -> str | None:
     """``Path::file_stem().and_then(to_str)`` (``None`` for an empty or non-UTF-8 name)."""
-    return utf8_name(path.stem) if path.name else None
+    stem = v.file_stem(path)
+    return utf8_name(stem) if stem is not None else None
 
 
 def u32_field(usage: object, key: str) -> int | None:

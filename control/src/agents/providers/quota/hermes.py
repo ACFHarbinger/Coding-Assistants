@@ -45,7 +45,7 @@ def local_usage_from(directory: Path) -> LocalUsage | None:
     files: list[tuple[int, Path]] = []
     for entry in entries:
         path = Path(entry.path)
-        if path.suffix != ".json" or not path.is_file():
+        if v.extension(path) != "json" or not path.is_file():
             continue
         try:
             modified = path.stat().st_mtime_ns
