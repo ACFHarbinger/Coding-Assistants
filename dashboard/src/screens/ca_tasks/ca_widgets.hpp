@@ -19,7 +19,8 @@
 namespace rp::dashboard::ca_work {
 
 // A banner for a failed reply. Hidden while empty; the text is selectable so a 403
-// message can be copied.
+// message can be copied. A read that succeeds clears it only with clear_since(), so a
+// write's refusal that lands while a background read is out is not wiped by that read.
 class ProblemBanner {
  public:
   ProblemBanner() = default;  // build later with ProblemBanner(parent)
@@ -43,6 +44,7 @@ class ProblemBanner {
   void show_text(const QString& text) {
     label_->setText(text);
     frame_->setVisible(!text.isEmpty());
+    ++shown_;
   }
   void show_reply(int status, const QString& server_error, const QString& transport_error) {
     show_text(QString::fromStdString(
@@ -50,9 +52,17 @@ class ProblemBanner {
   }
   void clear() { show_text(QString()); }
 
+  // Take before sending a read; after it succeeds, clear_since(mark) clears the banner only
+  // when nothing was shown in between.
+  int mark() const { return shown_; }
+  void clear_since(int mark) {
+    if (shown_ == mark) clear();
+  }
+
  private:
   QFrame* frame_ = nullptr;
   QLabel* label_ = nullptr;
+  int shown_ = 0;
 };
 
 // A flat, themed badge: tone is "ok", "warn", "error" or "muted".

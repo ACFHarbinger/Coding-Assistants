@@ -131,6 +131,16 @@ int main(int argc, char* argv[]) {
   check(wait_for([&] { return fake.count("GET", "/ca/channels") == lists + 2; }),
         "a refresh asked for during another one still runs");
 
+  // The selected channel is deleted elsewhere: the next list falls back to the first one.
+  check(wait_for([&] { return w->selected() && w->selected()->id == "release"; }), "release selected");
+  fake.reply("GET /ca/channels", 200,
+             R"([{"id":"general","name":"#general","topic":null,"builtin":true,"created_at":"2030-01-01T00:00:00Z"}])");
+  w->refresh();
+  check(wait_for([&] { return w->channel_list()->count() == 1; }), "release gone from the list");
+  check(w->selected() && w->selected()->id == "general", "falls back to the first channel");
+  check(w->channel_title()->text() == "#general", "its title shown");
+  check(wait_for([&] { return w->message_list()->count() == 2; }), "its posts load");
+
   w->show_problem(403, QStringLiteral("overseer role required"), QString());
   check(w->problem_text().contains("not the overseer"), "a 403 names the overseer account");
 

@@ -35,6 +35,9 @@ class CaTasksWidget : public QWidget {
   void set_api(rp::dashboard::ApiClient* api);
   void refresh();  // GET /ca/tasks (with the status filter), then the selected task's timeline
   void select_task(const QString& id);
+  // Navigation: select task `id`; when the filtered list does not hold it, read it with
+  // GET /ca/tasks/{id} and show it anyway.
+  void open_task(const QString& id);
 
   // Replies, also fed directly by the offscreen smoke test.
   void show_tasks(const std::vector<TaskRecord>& tasks);
@@ -57,6 +60,7 @@ class CaTasksWidget : public QWidget {
   QLineEdit* note_edit() const { return note_edit_; }
   QString problem_text() const { return banner_.text(); }
   QString result_text() const { return result_label_->text(); }
+  QString timeline_text() const { return timeline_label_->text(); }
   QString stat_text(int index) const;
   std::optional<TaskRecord> selected() const { return selected_; }
 
@@ -64,6 +68,7 @@ class CaTasksWidget : public QWidget {
   void build_ui();
   void show_detail();
   void load_timeline();
+  void load_task(const QString& id);  // GET /ca/tasks/{id} for a task off the list
   // POST `path` with `body`; on success the reply is the updated task.
   void run_action(const QString& label, const QString& path, const std::string& body);
 
@@ -73,6 +78,8 @@ class CaTasksWidget : public QWidget {
   std::vector<TaskRecord> tasks_;
   std::optional<TaskRecord> selected_;
   QString wanted_id_;
+  QString pinned_id_;  // a navigated-to task, kept even when the filter hides it
+  int detail_gen_ = 0;  // drops a stale GET /ca/tasks/{id} reply
 
   ca_work::ProblemBanner banner_;
   QComboBox* status_filter_ = nullptr;

@@ -74,7 +74,15 @@ bool parse_branch_list(const std::string& body, BranchList& out, std::string* er
 std::string card_heading(const BoardCard& card);    // "#42 Title" or "Title"
 std::string card_assignees(const BoardCard& card);  // roster then GitHub, or "unassigned"
 bool card_matches(const BoardCard& card, const std::string& filter);  // case-insensitive
-// A deadline (YYYY-MM-DD...) before `today` (YYYY-MM-DD).
+// The leading calendar date of a deadline as YYYY-MM-DD: "YYYY-M-D" with one or two digit
+// month and day, optionally followed by a time ("T..." or " ..."), and a real date. Empty
+// when the text is no such date (React's Date.parse also reads free text such as
+// "Dec 1 2020"; the dashboard does not, and its fields only accept YYYY-MM-DD).
+std::string deadline_date(const std::string& deadline);
+// What the deadline fields accept: empty (no deadline) or exactly YYYY-MM-DD, a real date.
+bool valid_deadline_input(const std::string& text);
+// A deadline whose date (deadline_date) is before `today` (YYYY-MM-DD). React BoardTab's
+// isOverdue: parsed < the start of today.
 bool is_overdue(const std::string& deadline, const std::string& today);
 // React BoardTab's getColumnAccent "done" kind: the lowercased name contains "done",
 // "closed" or "complete". Cards there are never overdue.

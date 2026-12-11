@@ -2,6 +2,8 @@
 
 #include "ca_schedule_screen.hpp"
 
+#include <algorithm>
+
 #include <QDateTime>
 #include <QFrame>
 #include <QGridLayout>
@@ -92,7 +94,7 @@ void CaScheduleWidget::build_ui() {
   remove_btn_->setObjectName(QStringLiteral("caTriggerRemove"));
   remove_btn_->setEnabled(false);  // until the status says the units are installed
   remove_btn_->setToolTip(QStringLiteral("Overseer only: stops and removes the timer units"));
-  install_btn_->setToolTip(QStringLiteral("Overseer only: writes and enables the timer units"));
+  connect(trigger_ws_edit_, &QLineEdit::textChanged, this, [this] { update_install(); });
   tl->addWidget(install_btn_, 3, 6);
   tl->addWidget(remove_btn_, 3, 7);
   tl->setColumnStretch(3, 2);
@@ -239,6 +241,7 @@ void CaScheduleWidget::build_ui() {
     post(QStringLiteral("/ca/schedule/trigger/remove"), "{}", QStringLiteral("Trigger removed"), true);
   });
   show_detail();
+  update_install();
 }
 
 QString CaScheduleWidget::stat_text(int index) const {
@@ -255,8 +258,9 @@ void CaScheduleWidget::refresh() {
     return;
   }
   in_flight_ = true;
+  const int mark = banner_.mark();
   api_->send(rp::dashboard::ApiRequest{"GET", QStringLiteral("/ca/schedule/tasks"), {}, {}, {}, 10000, true},
-             this, [this](const rp::dashboard::ApiResponse& res) {
+             this, [this, mark](const rp::dashboard::ApiResponse& res) {
                in_flight_ = false;
                if (refresh_again_) {  // a newer refresh was asked for: this reply is stale
                  refresh_again_ = false;
@@ -273,15 +277,20 @@ void CaScheduleWidget::refresh() {
                  banner_.show_text(QStringLiteral("CA control sent an unexpected reply: ") + q(error));
                  return;
                }
-               banner_.clear();
+               banner_.clear_since(mark);  // keeps a write's refusal that landed meanwhile
                show_tasks(tasks);
              });
   load_trigger();
 }
 
 void CaScheduleWidget::load_trigger() {
+  // No single-flight, but only the newest status may land: a GET still out must not
+  // overwrite the status an install or remove reply just showed.
+  const int gen = ++trigger_gen_;
+  const int mark = trigger_banner_.mark();
   api_->send(rp::dashboard::ApiRequest{"GET", QStringLiteral("/ca/schedule/trigger"), {}, {}, {}, 30000, true},
-             this, [this](const rp::dashboard::ApiResponse& res) {
+             this, [this, gen, mark](const rp::dashboard::ApiResponse& res) {
+               if (gen != trigger_gen_) return;  // stale
                if (!res.ok) {
                  show_trigger_unknown();
                  trigger_banner_.show_reply(res.status, server_error_of(res), res.transport_error);
@@ -294,7 +303,7 @@ void CaScheduleWidget::load_trigger() {
                  trigger_banner_.show_text(QStringLiteral("Unexpected reply: ") + q(error));
                  return;
                }
-               trigger_banner_.clear();
+               trigger_banner_.clear_since(mark);
                show_trigger(status);
              });
 }
@@ -309,6 +318,17 @@ void CaScheduleWidget::show_trigger_unknown() {
   trigger_detail_->clear();
   trigger_detail_->hide();  // no empty row above the banner
   remove_btn_->setEnabled(false);  // nothing known to be installed
+  trigger_available_ = false;
+  update_install();
+}
+
+void CaScheduleWidget::update_install() {
+  const bool has_workspace = !trigger_ws_edit_->text().trimmed().isEmpty();
+  install_btn_->setEnabled(trigger_available_ && has_workspace);
+  install_btn_->setToolTip(
+      !trigger_available_ ? QStringLiteral("Needs a trigger status that says systemd is available (reading it needs the overseer account)")
+      : !has_workspace    ? QStringLiteral("Set the workspace the timer ticks for")
+                          : QStringLiteral("Overseer only: writes and enables the timer units"));
 }
 
 void CaScheduleWidget::show_trigger(const TriggerStatus& s) {
@@ -320,6 +340,8 @@ void CaScheduleWidget::show_trigger(const TriggerStatus& s) {
   trigger_detail_->setText(text);
   trigger_detail_->show();
   remove_btn_->setEnabled(s.installed);
+  trigger_available_ = s.available;
+  update_install();
 }
 
 void CaScheduleWidget::show_tasks(const std::vector<ScheduledTask>& tasks) {
@@ -328,6 +350,9 @@ void CaScheduleWidget::show_tasks(const std::vector<ScheduledTask>& tasks) {
   const int values[] = {c.total, c.live, c.paused, c.completed, c.ended};
   for (size_t i = 0; i < stats_.size(); ++i) stats_[i].value->setText(QString::number(values[i]));
   std::string keep = selected_ ? selected_->id : std::string();
+  const bool listed = std::any_of(tasks_.begin(), tasks_.end(),
+                                  [&keep](const ScheduledTask& t) { return t.id == keep; });
+  if (!listed) keep.clear();  // the selected goal is gone: fall back below
   for (const auto& t : tasks_) {  // else the first live goal, else the newest
     if (keep.empty() && can_cancel(t.status)) keep = t.id;
   }
@@ -415,7 +440,10 @@ void CaScheduleWidget::post(const QString& path, const std::string& body, const 
                target.clear();
                if (trigger) {
                  TriggerStatus status;
-                 if (parse_trigger(res.raw_body.toStdString(), status)) show_trigger(status);
+                 if (parse_trigger(res.raw_body.toStdString(), status)) {
+                   ++trigger_gen_;  // newer than any status GET still out
+                   show_trigger(status);
+                 }
                  result_label_->setText(label);
                  return;
                }

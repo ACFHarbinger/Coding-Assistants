@@ -43,6 +43,8 @@ class CaScheduleWidget : public QWidget {
   // Introspection for the smoke test.
   QTableWidget* task_table() const { return task_table_; }
   QLabel* detail_label() const { return detail_label_; }
+  QLabel* detail_title() const { return detail_title_; }
+  std::optional<ScheduledTask> selected() const { return selected_; }
   QPushButton* cancel_button() const { return cancel_btn_; }
   QPushButton* tick_button() const { return tick_btn_; }
   QPushButton* trigger_pill() const { return trigger_pill_; }
@@ -70,11 +72,15 @@ class CaScheduleWidget : public QWidget {
   void show_detail();
   void load_trigger();
   void show_trigger_unknown();  // the status GET failed: "Unknown", no Remove
+  // React ScheduleTriggerSection: Install needs systemd available and a workspace.
+  void update_install();
   void post(const QString& path, const std::string& body, const QString& label, bool trigger);
 
   rp::dashboard::ApiClient* api_ = nullptr;
   bool in_flight_ = false;
   bool refresh_again_ = false;  // a refresh asked for while the list GET was out
+  bool trigger_available_ = false;  // the last trigger status said systemd is available
+  int trigger_gen_ = 0;  // only the newest trigger status is shown
   std::vector<ScheduledTask> tasks_;
   std::optional<ScheduledTask> selected_;
 

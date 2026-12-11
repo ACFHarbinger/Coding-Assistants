@@ -30,6 +30,16 @@ QString server_error_of(const rp::dashboard::ApiResponse& res) {
 
 std::string today() { return QDate::currentDate().toString(Qt::ISODate).toStdString(); }
 
+const QString kDeadlineHelp = QStringLiteral("A deadline is a date as YYYY-MM-DD, or empty for none.");
+
+// Wide enough that the placeholder is not clipped, with room for the theme's padding and a
+// larger stylesheet font.
+void fit_placeholder(QLineEdit* edit) {
+  const int text = edit->fontMetrics().horizontalAdvance(edit->placeholderText());
+  edit->setMinimumWidth(text * 5 / 4 + 40);
+  edit->setToolTip(QStringLiteral("A date as YYYY-MM-DD; empty for none"));
+}
+
 QLineEdit* line(QWidget* parent, const char* name, const QString& placeholder) {
   auto* edit = new QLineEdit(parent);
   edit->setObjectName(QString::fromLatin1(name));
@@ -111,6 +121,7 @@ QWidget* CaBoardWidget::build_board_tab() {
   grid->addWidget(muted_label(edit, QStringLiteral("Move to")), 1, 0);
   move_combo_ = new QComboBox(edit);
   move_combo_->setObjectName(QStringLiteral("caBoardMoveTo"));
+  move_combo_->setSizeAdjustPolicy(QComboBox::AdjustToContents);  // "In progress" in full
   grid->addWidget(move_combo_, 1, 1);
   move_btn_ = new QPushButton(QStringLiteral("Move"), edit);
   move_btn_->setObjectName(QStringLiteral("caBoardMove"));
@@ -119,6 +130,7 @@ QWidget* CaBoardWidget::build_board_tab() {
   assignees_edit_ = line(edit, "caBoardAssignees", QStringLiteral("Roster assignees, comma separated"));
   grid->addWidget(assignees_edit_, 1, 3, 1, 2);
   deadline_edit_ = line(edit, "caBoardDeadline", QStringLiteral("Deadline YYYY-MM-DD"));
+  fit_placeholder(deadline_edit_);
   grid->addWidget(deadline_edit_, 1, 5);
   save_meta_btn_ = new QPushButton(QStringLiteral("Save"), edit);
   save_meta_btn_->setObjectName(QStringLiteral("caBoardSaveMeta"));
@@ -136,7 +148,8 @@ QWidget* CaBoardWidget::build_board_tab() {
   grid->addWidget(new_status_combo_, 2, 3);
   new_assignees_edit_ = line(edit, "caBoardNewAssignees", QStringLiteral("Assignees"));
   grid->addWidget(new_assignees_edit_, 2, 4);
-  new_deadline_edit_ = line(edit, "caBoardNewDeadline", QStringLiteral("Deadline"));
+  new_deadline_edit_ = line(edit, "caBoardNewDeadline", QStringLiteral("Deadline YYYY-MM-DD"));
+  fit_placeholder(new_deadline_edit_);
   grid->addWidget(new_deadline_edit_, 2, 5);
   add_card_btn_ = new QPushButton(QStringLiteral("Add card"), edit);
   add_card_btn_->setObjectName(QStringLiteral("caBoardAddCard"));
@@ -146,7 +159,7 @@ QWidget* CaBoardWidget::build_board_tab() {
   layout->addWidget(edit);
 
   connect(move_btn_, &QPushButton::clicked, this, [this] {
-    if (!card_ || move_combo_->currentText().isEmpty()) return;
+    if (!card_ || move_combo_->currentText().isEmpty()) return;  // disabled then (show_card_detail)
     send_write("POST", QStringLiteral("/ca/board/cards/move"),
                move_body(*card_, move_combo_->currentText().toStdString()),
                QStringLiteral("Moved to ") + move_combo_->currentText(), false, {});
@@ -155,6 +168,10 @@ QWidget* CaBoardWidget::build_board_tab() {
     if (!card_) return;
     const auto names = split_names(assignees_edit_->text().toStdString());
     const std::string deadline = deadline_edit_->text().trimmed().toStdString();
+    if (!valid_deadline_input(deadline)) {
+      banner_.show_text(kDeadlineHelp);
+      return;
+    }
     const BoardCard target = *card_;
     send_write("PATCH", QStringLiteral("/ca/board/overlay"), overlay_body(target, names, deadline),
                QStringLiteral("Saved assignees and deadline"), false,
@@ -173,12 +190,17 @@ QWidget* CaBoardWidget::build_board_tab() {
       banner_.show_text(QStringLiteral("A new card needs a title."));
       return;
     }
+    const std::string deadline = new_deadline_edit_->text().trimmed().toStdString();
+    if (!valid_deadline_input(deadline)) {
+      banner_.show_text(kDeadlineHelp);
+      return;
+    }
     send_write("POST", QStringLiteral("/ca/board/cards"),
                create_card_body(title.toStdString(),
                                 new_status_combo_->currentText().trimmed().toStdString(),
-                                split_names(new_assignees_edit_->text().toStdString()),
-                                new_deadline_edit_->text().trimmed().toStdString()),
+                                split_names(new_assignees_edit_->text().toStdString()), deadline),
                QStringLiteral("Added \"") + title + "\"", false, [this](const QByteArray& reply) {
+                 new_title_edit_->clear();  // only once the server took it: a refusal keeps it
                  // The reply is the new card: select it, so its assignees and deadline can be
                  // edited even when the board cannot be listed (a partner).
                  BoardCard created;
@@ -187,7 +209,6 @@ QWidget* CaBoardWidget::build_board_tab() {
                    show_card_detail();
                  }
                });
-    new_title_edit_->clear();
   });
   return tab;
 }
@@ -315,8 +336,9 @@ void CaBoardWidget::refresh() {
     return;
   }
   in_flight_ = true;
+  const int mark = banner_.mark();
   api_->send(rp::dashboard::ApiRequest{"GET", q(board_path(workspace())), {}, {}, {}, 60000, true},
-             this, [this](const rp::dashboard::ApiResponse& res) {
+             this, [this, mark](const rp::dashboard::ApiResponse& res) {
                in_flight_ = false;
                if (refresh_again_) {  // a newer refresh was asked for: this reply is stale
                  refresh_again_ = false;
@@ -333,7 +355,7 @@ void CaBoardWidget::refresh() {
                  banner_.show_text(QStringLiteral("CA control sent an unexpected reply: ") + q(error));
                  return;
                }
-               banner_.clear();
+               banner_.clear_since(mark);  // keeps a write's refusal that landed meanwhile
                show_board(board);
              });
   load_branches();
@@ -342,13 +364,19 @@ void CaBoardWidget::refresh() {
 void CaBoardWidget::load_branches() {
   if (!api_) return;
   if (!is_absolute_workspace(workspace())) {
+    ++branches_gen_;  // any reply still out is for another workspace
     show_branches(BranchList{});
     branch_notice_->setText(QStringLiteral(
         "Set an absolute workspace path above to list its local and remote-tracking branches."));
     return;
   }
+  // No single-flight here (the board GET has it), but only the newest branch list may land:
+  // a slow reply for an older workspace must not list its branches under the new one.
+  const int gen = ++branches_gen_;
+  const int mark = branch_banner_.mark();
   api_->send(rp::dashboard::ApiRequest{"GET", q(branches_path(workspace())), {}, {}, {}, 60000, true},
-             this, [this](const rp::dashboard::ApiResponse& res) {
+             this, [this, gen, mark](const rp::dashboard::ApiResponse& res) {
+               if (gen != branches_gen_) return;  // stale
                if (!res.ok) {
                  branch_banner_.show_reply(res.status, server_error_of(res), res.transport_error);
                  return;
@@ -359,7 +387,7 @@ void CaBoardWidget::load_branches() {
                  branch_banner_.show_text(QStringLiteral("Unexpected reply: ") + q(error));
                  return;
                }
-               branch_banner_.clear();
+               branch_banner_.clear_since(mark);
                show_branches(list);
              });
 }
@@ -380,7 +408,21 @@ void CaBoardWidget::show_board(const ProjectBoard& board) {
     }
     card_ = fresh;
   }
+  if (!wanted_card_.isEmpty()) {
+    for (const auto& col : board_.columns) {
+      for (const auto& c : col.cards) {
+        if (q(c.id) == wanted_card_) card_ = c;
+      }
+    }
+    if (card_ && q(card_->id) == wanted_card_) wanted_card_.clear();
+  }
   render_board();
+}
+
+void CaBoardWidget::open_card(const QString& id) {
+  wanted_card_ = id;
+  select_card(id);
+  if (card_ && q(card_->id) == id) wanted_card_.clear();
 }
 
 void CaBoardWidget::render_board() {
@@ -417,6 +459,7 @@ void CaBoardWidget::render_board() {
       list->setWordWrap(true);
       list->setMinimumWidth(110);
       list->setTextElideMode(Qt::ElideRight);
+      list->setSpacing(4);  // a gap between cards
       v->addWidget(header);
       v->addWidget(list, 1);
       row->addWidget(frame, 1);
@@ -489,10 +532,17 @@ void CaBoardWidget::select_card(const QString& id) {
 
 void CaBoardWidget::show_card_detail() {
   const bool has = card_.has_value();
-  for (QWidget* w : std::initializer_list<QWidget*>{move_combo_, move_btn_, assignees_edit_,
-                                                    deadline_edit_, save_meta_btn_}) {
+  for (QWidget* w : std::initializer_list<QWidget*>{assignees_edit_, deadline_edit_, save_meta_btn_}) {
     w->setEnabled(has);
   }
+  // The target columns come from GET /ca/board (overseer only). A partner who added a card
+  // has none, so Move stays off and says why rather than doing nothing on click.
+  const bool columns = move_combo_->count() > 0;
+  move_combo_->setEnabled(has && columns);
+  move_btn_->setEnabled(has && columns);
+  move_btn_->setToolTip(columns ? QStringLiteral("Overseer only: a GitHub card is moved with gh")
+                                : QStringLiteral("The board's columns are not loaded: listing the "
+                                                 "board (GET /ca/board) needs the overseer account"));
   // POST /ca/board/cards is ANY: offered even when the board (OVERSEER) did not load.
   add_card_btn_->setEnabled(api_ != nullptr);
   if (!has) {
@@ -584,7 +634,10 @@ void CaBoardWidget::send_write(const QByteArray& verb, const QString& path, cons
                if (on_ok) on_ok(res.raw_body);
                if (branches) {
                  BranchList list;
-                 if (parse_branch_list(res.raw_body.toStdString(), list)) show_branches(list);
+                 if (parse_branch_list(res.raw_body.toStdString(), list)) {
+                   ++branches_gen_;  // this list is newer than any GET still out
+                   show_branches(list);
+                 }
                } else {
                  refresh();
                }
@@ -606,6 +659,9 @@ void CaBoardScreen::attach(const rp::dashboard::ScreenContext& ctx) {
 void CaBoardScreen::on_activated(const rp::dashboard::NavigationRequest& request) {
   if (auto it = request.params.find("workspace"); it != request.params.end()) {
     widget_->set_workspace(QString::fromStdString(it->second));
+  }
+  if (auto it = request.params.find("card"); it != request.params.end()) {
+    widget_->open_card(QString::fromStdString(it->second));
   }
   if (auto it = request.params.find("tab"); it != request.params.end()) {
     widget_->tabs()->setCurrentIndex(it->second == "branches" ? 1 : 0);

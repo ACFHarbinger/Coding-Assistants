@@ -85,6 +85,26 @@ int main() {
     check(count_board(shout, "2030-03-15").overdue == 1, "count skips DONE and done");
   }
 
+  // Deadlines: only a real leading Y-M-D date counts (verifier probe, today 2026-12-11).
+  check(is_overdue("2026-12-10", "2026-12-11") && !is_overdue("2026-12-11", "2026-12-11"),
+        "the day before is overdue, today is not");
+  check(!is_overdue("01/02/2030", "2026-12-11") && !is_overdue("1 Jan 2030", "2026-12-11"),
+        "free text in 2030 is not overdue (was: compared as strings)");
+  check(is_overdue("2026-1-5", "2026-12-11"), "a one-digit month and day is read as a date");
+  check(!is_overdue("2026-13-01", "2026-12-11") && !is_overdue("2026-02-30", "2026-12-11"),
+        "an impossible date is not a date");
+  check(is_overdue("2026-12-01T09:00:00Z", "2026-12-11") && is_overdue("2026-12-01 09:00", "2026-12-11"),
+        "a date with a time");
+  check(!is_overdue("2026-12-01x", "2026-12-11") && !is_overdue("", "2026-12-11"),
+        "trailing junk or empty");
+  check(deadline_date(" 2026-1-5 ") == "2026-01-05" && deadline_date("2024-02-29") == "2024-02-29" &&
+            deadline_date("2023-02-29").empty() && deadline_date("Dec 1 2020").empty(),
+        "deadline_date normalises and checks leap years");
+  check(valid_deadline_input("") && valid_deadline_input(" 2030-01-02 ") &&
+            !valid_deadline_input("2030-1-2") && !valid_deadline_input("01/02/2030") &&
+            !valid_deadline_input("2030-02-30") && !valid_deadline_input("2030-01-02T00:00"),
+        "the deadline fields take empty or YYYY-MM-DD only");
+
   // The reply of POST /ca/board/cards is the new card (golden hub_create_internal_board_card).
   BoardCard created;
   check(parse_card_body(golden_output("store_work", "hub_create_internal_board_card", 0), created,
@@ -138,6 +158,18 @@ int main() {
   check(overlay_body(card, {"claude"}, "") ==
             R"({"assignees":["claude"],"deadline":null,"id":"c1","issue_number":null,"kind":"internal"})",
         "overlay body");
+  // A GitHub card: the move carries its url (gh item-edit), the overlay its issue number.
+  BoardCard gh_card;
+  gh_card.kind = "github";
+  gh_card.id = "PVTI_1";
+  gh_card.issue_number = 42;
+  gh_card.url = "https://example.invalid/issues/42";
+  check(move_body(gh_card, "In progress") ==
+            R"({"id":"PVTI_1","kind":"github","status":"In progress","url":"https://example.invalid/issues/42"})",
+        "GitHub move body carries the url");
+  check(overlay_body(gh_card, {}, "2030-01-02") ==
+            R"({"assignees":[],"deadline":"2030-01-02","id":"PVTI_1","issue_number":42,"kind":"github"})",
+        "GitHub overlay body carries the issue number");
   check(create_card_body("T", "Ready", {}, "2030-01-01") ==
             R"({"assignees":[],"deadline":"2030-01-01","status":"Ready","title":"T"})",
         "create body");

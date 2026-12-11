@@ -2,7 +2,8 @@
 
 // A canned CA control for the S2 screen smoke tests: a QTcpServer on 127.0.0.1, port 0,
 // that answers "METHOD /path?query" with a fixed status and JSON body and records every
-// request. Unknown requests get 404 {"error": "not found"}. Header-only.
+// request. Unknown requests get 404 {"error": "not found"}. A reply can be held back for a
+// while (delay) to make an older request land after a newer one. Header-only.
 
 #include <QByteArray>
 #include <QHostAddress>
@@ -12,6 +13,7 @@
 #include <QString>
 #include <QTcpServer>
 #include <QTcpSocket>
+#include <QTimer>
 #include <QVector>
 
 #include "core/url_policy.hpp"
@@ -57,8 +59,16 @@ class FakeControl : public QObject {
                            "Content-Type: application/json\r\nConnection: close\r\n" +
                            "Content-Length: " + QByteArray::number(reply.second.size()) +
                            "\r\n\r\n" + reply.second;
-          socket->write(out);
-          socket->disconnectFromHost();
+          const int hold = delays_.value(seen.method + " " + seen.target, 0);
+          if (hold <= 0) {
+            socket->write(out);
+            socket->disconnectFromHost();
+            return;
+          }
+          QTimer::singleShot(hold, socket, [socket, out] {
+            socket->write(out);
+            socket->disconnectFromHost();
+          });
         });
       }
     });
@@ -70,6 +80,9 @@ class FakeControl : public QObject {
   void reply(const QByteArray& key, int status, const QByteArray& body) {
     replies_[key] = {status, body};
   }
+
+  // Hold the reply to `key` back by `ms` milliseconds (0 sends it at once again).
+  void delay(const QByteArray& key, int ms) { delays_[key] = ms; }
 
   const QVector<SeenRequest>& seen() const { return seen_; }
   int count(const QByteArray& method, const QByteArray& target) const {
@@ -88,6 +101,7 @@ class FakeControl : public QObject {
  private:
   QTcpServer server_;
   QMap<QByteArray, QPair<int, QByteArray>> replies_;
+  QMap<QByteArray, int> delays_;
   QVector<SeenRequest> seen_;
 };
 

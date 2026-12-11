@@ -2,6 +2,8 @@
 
 #include "ca_channels_screen.hpp"
 
+#include <algorithm>
+
 #include <QFrame>
 #include <QGridLayout>
 #include <QHBoxLayout>
@@ -176,8 +178,9 @@ void CaChannelsWidget::refresh() {
     return;
   }
   in_flight_ = true;
+  const int mark = banner_.mark();
   api_->send(rp::dashboard::ApiRequest{"GET", QStringLiteral("/ca/channels"), {}, {}, {}, 10000, true},
-             this, [this](const rp::dashboard::ApiResponse& res) {
+             this, [this, mark](const rp::dashboard::ApiResponse& res) {
                in_flight_ = false;
                if (refresh_again_) {  // a newer refresh was asked for: this reply is stale
                  refresh_again_ = false;
@@ -194,7 +197,7 @@ void CaChannelsWidget::refresh() {
                  banner_.show_text(QStringLiteral("CA control sent an unexpected reply: ") + q(error));
                  return;
                }
-               banner_.clear();
+               banner_.clear_since(mark);  // keeps a write's refusal that landed meanwhile
                show_channels(channels);
              });
 }
@@ -207,6 +210,9 @@ void CaChannelsWidget::show_problem(int status, const QString& server_error,
 void CaChannelsWidget::show_channels(const std::vector<Channel>& channels) {
   channels_ = channels;
   if (wanted_id_.isEmpty() && selected_) wanted_id_ = q(selected_->id);
+  const bool listed = std::any_of(channels_.begin(), channels_.end(),
+                                  [this](const Channel& c) { return q(c.id) == wanted_id_; });
+  if (!listed) wanted_id_.clear();  // deleted elsewhere: fall back to the first channel
   if (wanted_id_.isEmpty() && !channels_.empty()) wanted_id_ = q(channels_.front().id);
   selected_.reset();
   const QSignalBlocker block(channel_list_);  // rebuilding is not a selection

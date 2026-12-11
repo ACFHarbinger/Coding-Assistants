@@ -70,6 +70,12 @@ const char* kRunningOnly = R"([
   "attempts":{"0":1},"open_agents":[],"pending_agents":[],"max_parallel":1,"require_human_approval":false}
 ])";
 
+// GET /ca/tasks/{id} for a task the running filter hides.
+const char* kDoneTask = R"({"id":"t-done","title":"Finished plan","workspace_path":"/w","status":"done",
+  "step_index":1,"steps":[{"agent":"claude","instruction":"Plan","parallel_group":null,"max_retries":1}],
+  "created_at":"2030-01-01T08:00:00Z","updated_at":"2030-01-01T08:30:00Z","last_message_id":null,
+  "attempts":{},"open_agents":[],"pending_agents":[],"max_parallel":4,"require_human_approval":true})";
+
 const char* kTimeline = R"({"status":"running","duration_seconds":300,"is_paused":false,
  "failure_reason":null,"involved_agents":["claude","grok"],"task":{},
  "events":[{"id":"e1","timestamp":"2030-01-01T09:00:00Z","event_type":"task_created",
@@ -165,6 +171,11 @@ int main(int argc, char* argv[]) {
   w->status_filter()->setCurrentIndex(0);  // all
   check(wait_for([&] { return w->task_table()->rowCount() == 1; }), "pending task listed");
   check(w->selected() && w->selected()->id == "t-new", "pending task selected");
+  // No timeline is canned for t-new: its 404 must land in the timeline header, never in the
+  // main banner (that race made "no banner after a success" below flaky under load).
+  check(wait_for([&] { return w->timeline_text().contains("not found"); }),
+        "a timeline 404 shows in the timeline header");
+  check(w->problem_text().isEmpty(), "a timeline 404 does not fill the main banner");
   check(w->advance_button()->isEnabled() && !w->retry_button()->isEnabled(),
         "pending: advance, no retry");
   w->from_edit()->setText(QStringLiteral(" human "));
@@ -179,6 +190,11 @@ int main(int argc, char* argv[]) {
   check(wait_for([&] { return w->result_text() == "Advanced: now Running, Stage 1 of 1"; }),
         "advance result names the new status");
   check(w->note_edit()->text().isEmpty(), "note cleared after the action");
+  check(wait_for([&] {
+          return fake.count("GET", "/ca/activity/timeline?task_id=t-new") >= 2 &&
+                 w->timeline_text().contains("not found");
+        }),
+        "the refresh after advance reloads the timeline");
   check(w->problem_text().isEmpty(), "no banner after a success");
 
   fake.reply("GET /ca/tasks", 200, kRunningOnly);
@@ -209,6 +225,46 @@ int main(int argc, char* argv[]) {
   QApplication::processEvents(QEventLoop::AllEvents, 100);
   check(w->task_table()->rowCount() == 1 && w->task_table()->item(0, 0)->text() == "Fresh plan",
         "the stale all-tasks reply is not shown");
+
+  // --- Retry refused by the store: the server's text shows ---------------------------
+  fake.reply("POST /ca/tasks/retry", 400,
+             R"({"error":"invalid argument: parallel window is full; complete an open member to wake queued agents"})");
+  w->retry_button()->click();
+  check(wait_for([&] { return w->problem_text().contains("parallel window is full"); }),
+        "the parallel-window refusal is shown");
+
+  // --- Navigating to a task the filter hides: GET /ca/tasks/{id} ---------------------
+  fake.reply("GET /ca/tasks/t-done", 200, kDoneTask);
+  fake.reply("GET /ca/activity/timeline?task_id=t-done", 200, kTimeline);
+  screen.on_activated({"ca-tasks", {{"task", "t-done"}}});  // filter is still Running
+  check(wait_for([&] { return w->selected() && w->selected()->id == "t-done"; }),
+        "the hidden task is read on its own and selected");
+  check(fake.count("GET", "/ca/tasks/t-done") == 1, "GET /ca/tasks/{id} sent once");
+  check(w->title_label()->text() == "Finished plan", "its detail is shown");
+  check(w->task_table()->rowCount() == 1 && w->task_table()->selectionModel()->selectedRows().isEmpty(),
+        "the list keeps its filter and selects no row");
+  check(wait_for([&] { return w->timeline_tree()->topLevelItemCount() == 1; }),
+        "the hidden task's timeline loads");
+  w->refresh();
+  check(wait_for([&] { return fake.count("GET", "/ca/tasks/t-done") == 2; }),
+        "a refresh reads the hidden task again");
+  QApplication::processEvents(QEventLoop::AllEvents, 100);
+  check(w->selected() && w->selected()->id == "t-done", "the hidden task stays selected");
+
+  w->task_table()->selectRow(0);  // picking a listed row drops the pin
+  check(w->selected() && w->selected()->id == "t-new", "a listed row can be picked again");
+  const int lists_before = fake.count("GET", "/ca/tasks?status=running");
+  w->refresh();
+  check(wait_for([&] { return fake.count("GET", "/ca/tasks?status=running") >= lists_before + 1; }),
+        "refreshed after the pick");
+  QApplication::processEvents(QEventLoop::AllEvents, 100);
+  check(fake.count("GET", "/ca/tasks/t-done") == 2 && w->selected()->id == "t-new",
+        "no detail GET once a listed row is picked");
+
+  screen.on_activated({"ca-tasks", {{"task", "t-gone"}}});
+  check(wait_for([&] { return w->problem_text().contains("not found"); }),
+        "a missing task's 404 is shown");
+  check(w->selected() && w->selected()->id == "t-new", "the list's choice comes back after a 404");
 
   if (g_failures == 0) {
     std::cout << "ca_tasks_gui_smoke_test: all tests passed\n";

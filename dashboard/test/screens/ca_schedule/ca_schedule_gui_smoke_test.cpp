@@ -51,6 +51,9 @@ const char* kInstalled = R"({"available":true,"installed":true,"enabled":true,"a
 const char* kNotInstalled = R"({"available":true,"installed":false,"enabled":false,"active":false,
  "exec_start":null,"detail":null,"service_path":"/h/.config/systemd/user/ca-schedule.service",
  "timer_path":"/h/.config/systemd/user/ca-schedule.timer"})";
+const char* kUnavailable = R"({"available":false,"installed":false,"enabled":false,"active":false,
+ "exec_start":null,"detail":"systemd user manager is unavailable","service_path":"/h/.config/systemd/user/ca-schedule.service",
+ "timer_path":"/h/.config/systemd/user/ca-schedule.timer"})";
 const char* kTick = R"({"outcomes":[{"action":"completed","detail":"one-shot dispatched","id":"0123456789abcdef"}]})";
 const char* kCreated = R"({"id":"s3","name":"Digest","instruction":"Post the digest","target":{"kind":"team"},
   "workspace":"/w","fire_at":"2030-01-06T09:00:00Z","repeat_interval_secs":604800,"response_timeout_secs":3600,
@@ -102,13 +105,29 @@ int main(int argc, char* argv[]) {
         "trigger 403 names the overseer account");
   check(w->trigger_pill()->text() == "Unknown", "trigger pill unknown");
   check(!w->remove_button()->isEnabled(), "no Remove while the trigger status is unknown");
+  // React ScheduleTriggerSection: no Install until the status says systemd is available.
+  check(!w->install_button()->isEnabled(), "no Install while the trigger status is unknown");
+  check(w->install_button()->toolTip().contains("overseer"), "Install's tooltip says why");
 
   w->select_task(QStringLiteral("s2"));
   check(!w->cancel_button()->isEnabled(), "cancelled goal cannot be cancelled");
   check(w->detail_label()->text().contains("2.5 credits, 1 spent"), "budget in the detail");
 
+  // A refusal that lands while a list GET is out survives that GET's success.
+  fake.delay("GET /ca/schedule/tasks", 300);
+  const int lists = fake.count("GET", "/ca/schedule/tasks");
+  w->refresh();
+  check(wait_for([&] { return fake.count("GET", "/ca/schedule/tasks") >= lists + 1; }), "slow list GET out");
   w->tick_button()->click();
   check(wait_for([&] { return w->problem_text().contains("overseer role required"); }), "tick 403 shown");
+  {
+    QElapsedTimer settle;
+    settle.start();
+    while (settle.elapsed() < 600) QApplication::processEvents(QEventLoop::AllEvents, 20);
+  }
+  fake.delay("GET /ca/schedule/tasks", 0);
+  check(w->problem_text().contains("overseer role required"),
+        "the list GET that was out does not wipe the tick's 403");
 
   w->select_task(QStringLiteral("s1"));
   w->cancel_button()->click();
@@ -154,6 +173,21 @@ int main(int argc, char* argv[]) {
         "tick summary shown");
   check(w->result_text().contains("01234567 completed (one-shot dispatched)"), "tick outcome text");
 
+  // Install needs an available systemd and a workspace (React ScheduleTriggerSection).
+  fake.reply("GET /ca/schedule/trigger", 200, kUnavailable);
+  w->trigger_workspace_edit()->setText(QStringLiteral("/w"));
+  w->refresh();
+  check(wait_for([&] { return w->trigger_pill()->text() != "Unknown"; }), "unavailable status loads");
+  check(!w->install_button()->isEnabled(), "no Install while systemd is unavailable");
+  fake.reply("GET /ca/schedule/trigger", 200, kNotInstalled);
+  w->refresh();
+  check(wait_for([&] { return w->install_button()->isEnabled(); }), "Install once systemd is available");
+  w->trigger_workspace_edit()->clear();
+  check(!w->install_button()->isEnabled(), "no Install without a workspace");
+  check(w->install_button()->toolTip().contains("workspace"), "the tooltip asks for a workspace");
+  w->trigger_workspace_edit()->setText(QStringLiteral("/w"));
+  check(w->install_button()->isEnabled(), "Install back with a workspace");
+
   // Trigger install: a bad or zero interval stays local.
   w->interval_edit()->setText(QStringLiteral("soon"));
   w->install_button()->click();
@@ -163,11 +197,10 @@ int main(int argc, char* argv[]) {
   check(w->trigger_problem_text().contains("at least 1 minute"), "zero interval refused locally");
   check(fake.count("POST", "/ca/schedule/trigger/install") == 0, "nothing sent for a bad interval");
 
-  // Install and remove are OVERSEER: a 403 shows the server's message.
+  // Install and remove are OVERSEER: a 403 (say the token changed) shows the server's message.
   fake.reply("POST /ca/schedule/trigger/install", 403, R"({"error":"overseer role required"})");
   fake.reply("POST /ca/schedule/trigger/remove", 403, R"({"error":"overseer role required"})");
   w->interval_edit()->setText(QStringLiteral("15"));
-  w->trigger_workspace_edit()->setText(QStringLiteral("/w"));
   w->install_button()->click();
   check(wait_for([&] { return w->trigger_problem_text().contains("overseer role required"); }),
         "install 403 shown");
@@ -178,10 +211,23 @@ int main(int argc, char* argv[]) {
   check(!w->remove_button()->isEnabled(), "still no Remove after a refused install");
 
   // The overseer installs; then Remove is offered, a refused remove keeps it, a good one ends it.
+  // A status GET still out when the install lands is stale and must not undo it.
+  fake.delay("GET /ca/schedule/trigger", 400);
+  const int status_gets = fake.count("GET", "/ca/schedule/trigger");
+  w->refresh();
+  check(wait_for([&] { return fake.count("GET", "/ca/schedule/trigger") == status_gets + 1; }),
+        "a slow status GET is out");
   fake.reply("POST /ca/schedule/trigger/install", 200, kInstalled);
   w->install_button()->click();
   check(wait_for([&] { return w->result_text() == "Trigger installed"; }), "install result");
-  check(w->trigger_pill()->text() == "Installed, enabled and active", "installed pill");
+  {
+    QElapsedTimer settle;
+    settle.start();
+    while (settle.elapsed() < 700) QApplication::processEvents(QEventLoop::AllEvents, 20);
+  }
+  fake.delay("GET /ca/schedule/trigger", 0);
+  check(w->trigger_pill()->text() == "Installed, enabled and active",
+        "installed pill (the late not-installed status is dropped)");
   check(w->remove_button()->isEnabled(), "Remove offered once installed");
   check(w->trigger_problem_text().isEmpty(), "trigger banner cleared");
   w->remove_button()->click();
@@ -202,6 +248,15 @@ int main(int argc, char* argv[]) {
   w->refresh();
   check(wait_for([&] { return w->trigger_pill()->text() == "Unknown"; }), "status unknown again");
   check(!w->remove_button()->isEnabled(), "no Remove once the status is unknown again");
+
+  // The selected goal is gone from a new list: the first live goal is picked instead.
+  w->select_task(QStringLiteral("s1"));
+  check(w->selected() && w->selected()->id == "s1", "s1 selected");
+  fake.reply("GET /ca/schedule/tasks", 200, QByteArray("[") + kCreated + "]");
+  w->refresh();
+  check(wait_for([&] { return w->task_table()->rowCount() == 1; }), "s1 gone from the list");
+  check(w->selected() && w->selected()->id == "s3", "falls back to the first live goal");
+  check(w->cancel_button()->isEnabled() && w->detail_title()->text() == "Digest", "its detail shown");
 
   if (g_failures == 0) {
     std::cout << "ca_schedule_gui_smoke_test: all tests passed\n";

@@ -202,8 +202,9 @@ void CaTasksWidget::refresh() {
   }
   in_flight_ = true;
   const std::string filter = status_filter_->currentData().toString().toStdString();
+  const int mark = banner_.mark();
   api_->send(rp::dashboard::ApiRequest{"GET", q(list_path(filter)), {}, {}, {}, 10000, true}, this,
-             [this](const rp::dashboard::ApiResponse& res) {
+             [this, mark](const rp::dashboard::ApiResponse& res) {
                in_flight_ = false;
                if (refresh_again_) {  // a newer refresh was asked for: this reply is stale
                  refresh_again_ = false;
@@ -221,7 +222,7 @@ void CaTasksWidget::refresh() {
                                    q(error));
                  return;
                }
-               banner_.clear();
+               banner_.clear_since(mark);  // keeps a write's refusal that landed meanwhile
                show_tasks(tasks);
              });
 }
@@ -240,8 +241,12 @@ void CaTasksWidget::show_tasks(const std::vector<TaskRecord>& tasks) {
   if (wanted_id_.isEmpty() && selected_) wanted_id_ = q(selected_->id);
   const bool listed = std::any_of(tasks_.begin(), tasks_.end(),
                                   [this](const TaskRecord& t) { return q(t.id) == wanted_id_; });
-  if (!listed) wanted_id_.clear();  // gone or filtered out
-  if (wanted_id_.isEmpty()) {  // first open task, else the newest
+  QString off_list;  // a navigated-to task the filter hides: read on its own
+  if (!listed) {
+    if (!wanted_id_.isEmpty() && wanted_id_ == pinned_id_) off_list = wanted_id_;
+    wanted_id_.clear();  // gone or filtered out
+  }
+  if (wanted_id_.isEmpty() && off_list.isEmpty()) {  // first open task, else the newest
     for (const auto& t : tasks_) {
       if (!is_terminal(t.status)) {
         wanted_id_ = q(t.id);
@@ -268,6 +273,18 @@ void CaTasksWidget::show_tasks(const std::vector<TaskRecord>& tasks) {
   }
   task_table_->blockSignals(false);
 
+  if (!off_list.isEmpty()) {
+    // Keep showing the off-list task until its own reply replaces it.
+    task_table_->clearSelection();
+    wanted_id_.clear();
+    if (!selected_ || q(selected_->id) != off_list) {
+      selected_.reset();
+      show_detail();
+      title_label_->setText(QStringLiteral("Loading task %1...").arg(off_list));
+    }
+    load_task(off_list);
+    return;
+  }
   selected_.reset();
   if (wanted_row >= 0) {
     task_table_->blockSignals(true);
@@ -280,9 +297,47 @@ void CaTasksWidget::show_tasks(const std::vector<TaskRecord>& tasks) {
   load_timeline();
 }
 
+void CaTasksWidget::load_task(const QString& id) {
+  if (!api_) return;
+  const int gen = ++detail_gen_;
+  api_->send(rp::dashboard::ApiRequest{"GET", q(task_path(id.toStdString())), {}, {}, {}, 10000, true},
+             this, [this, id, gen](const rp::dashboard::ApiResponse& res) {
+               if (gen != detail_gen_ || pinned_id_ != id) return;  // a newer choice won
+               if (!res.ok) {
+                 pinned_id_.clear();
+                 show_tasks(tasks_);  // fall back to the list's own choice
+                 show_problem(res.status, server_error_of(res), res.transport_error);
+                 return;
+               }
+               TaskRecord task;
+               std::string error;
+               if (!parse_task_body(res.raw_body.toStdString(), task, &error)) {
+                 pinned_id_.clear();
+                 show_tasks(tasks_);
+                 banner_.show_text(QStringLiteral("CA control sent an unexpected reply: ") + q(error));
+                 return;
+               }
+               const bool same = selected_ && selected_->id == task.id;
+               selected_ = task;
+               if (!same) result_label_->clear();
+               show_detail();
+               meta_label_->setText(meta_label_->text() +
+                                    QStringLiteral("\nNot in the list: the status filter hides it."));
+               load_timeline();
+             });
+}
+
+void CaTasksWidget::open_task(const QString& id) {
+  pinned_id_ = id;
+  if (selected_ && q(selected_->id) == id) return;
+  wanted_id_ = id;  // picked up by the next list reply (on_activated refreshes)
+}
+
 void CaTasksWidget::select_task(const QString& id) {
   for (const auto& t : tasks_) {
     if (q(t.id) == id) {
+      pinned_id_.clear();  // a row of the list was picked
+      ++detail_gen_;
       if (selected_ && selected_->id == t.id) return;
       selected_ = t;
       result_label_->clear();
@@ -359,18 +414,25 @@ void CaTasksWidget::show_detail() {
 void CaTasksWidget::load_timeline() {
   timeline_tree_->clear();
   if (!selected_ || !api_) return;
+  timeline_label_->setText(QStringLiteral("Timeline"));
   const std::string id = selected_->id;
   api_->send(rp::dashboard::ApiRequest{"GET", q(timeline_path(id)), {}, {}, {}, 10000, true}, this,
              [this, id](const rp::dashboard::ApiResponse& res) {
                if (!selected_ || selected_->id != id) return;  // a newer selection won
+               // Timeline problems stay in the timeline header: the main banner belongs to
+               // the list and the actions, and a missing timeline must not hide their result.
                if (!res.ok) {
-                 show_problem(res.status, server_error_of(res), res.transport_error);
+                 timeline_label_->setText(
+                     QStringLiteral("Timeline  ·  ") +
+                     q(describe_reply(res.status, server_error_of(res).toStdString(),
+                                      res.transport_error.toStdString())
+                           .text));
                  return;
                }
                Timeline timeline;
                std::string error;
                if (!parse_timeline(res.raw_body.toStdString(), timeline, &error)) {
-                 banner_.show_text(QStringLiteral("Timeline reply: ") + q(error));
+                 timeline_label_->setText(QStringLiteral("Timeline  ·  unexpected reply: ") + q(error));
                  return;
                }
                show_timeline(timeline);
@@ -437,7 +499,7 @@ void CaTasksScreen::attach(const rp::dashboard::ScreenContext& ctx) { widget_->s
 
 void CaTasksScreen::on_activated(const rp::dashboard::NavigationRequest& request) {
   if (auto it = request.params.find("task"); it != request.params.end()) {
-    widget_->select_task(QString::fromStdString(it->second));
+    widget_->open_task(QString::fromStdString(it->second));
   }
   widget_->refresh();
 }

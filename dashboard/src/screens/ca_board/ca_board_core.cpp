@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cctype>
+#include <cstdio>
 
 #include "core/json/json_util.hpp"
 #include "screens/ca_tasks/ca_reply.hpp"
@@ -151,9 +152,47 @@ bool card_matches(const BoardCard& card, const std::string& filter) {
   return hay.find(needle) != std::string::npos;
 }
 
+std::string deadline_date(const std::string& raw) {
+  const std::string text = trimmed(raw);
+  size_t i = 0;
+  // Reads 1..max digits at i; -1 when there are none.
+  auto digits = [&](size_t max) -> int {
+    const size_t start = i;
+    int value = 0;
+    while (i < text.size() && i - start < max && std::isdigit(static_cast<unsigned char>(text[i]))) {
+      value = value * 10 + (text[i] - '0');
+      ++i;
+    }
+    return i == start ? -1 : value;
+  };
+  const size_t year_start = i;
+  const int year = digits(4);
+  if (year < 0 || i - year_start != 4 || i >= text.size() || text[i] != '-') return {};
+  ++i;
+  const int month = digits(2);
+  if (month < 1 || month > 12 || i >= text.size() || text[i] != '-') return {};
+  ++i;
+  const int day = digits(2);
+  if (day < 1) return {};
+  if (i < text.size() && text[i] != 'T' && text[i] != 't' && text[i] != ' ') return {};
+  static const int kDays[] = {31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31};
+  const bool leap = (year % 4 == 0 && year % 100 != 0) || year % 400 == 0;
+  const int last = month == 2 && leap ? 29 : kDays[month - 1];
+  if (day > last) return {};
+  char out[40];  // room for any int, though year < 10000 and month, day < 100
+  std::snprintf(out, sizeof out, "%04d-%02d-%02d", year, month, day);
+  return out;
+}
+
+bool valid_deadline_input(const std::string& raw) {
+  const std::string text = trimmed(raw);
+  return text.empty() || (text.size() == 10 && deadline_date(text) == text);
+}
+
 bool is_overdue(const std::string& deadline, const std::string& today) {
-  if (deadline.size() < 10 || today.size() < 10) return false;
-  return deadline.substr(0, 10) < today.substr(0, 10);
+  const std::string date = deadline_date(deadline);
+  if (date.empty() || today.size() < 10) return false;
+  return date < today.substr(0, 10);
 }
 
 bool is_done_column(const std::string& column_name) {

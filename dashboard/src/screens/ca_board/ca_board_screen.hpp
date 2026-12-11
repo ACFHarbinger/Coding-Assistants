@@ -46,6 +46,8 @@ class CaBoardWidget : public QWidget {
   void show_problem(int status, const QString& server_error, const QString& transport_error);
   void select_card(const QString& id);
   void select_branch(const QString& name);
+  // Navigation: select card `id` now, or once a board that holds it loads.
+  void open_card(const QString& id);
 
   // Introspection for the smoke test.
   QTabWidget* tabs() const { return tabs_; }
@@ -64,6 +66,7 @@ class CaBoardWidget : public QWidget {
   QPushButton* save_meta_button() const { return save_meta_btn_; }
   QLineEdit* new_title_edit() const { return new_title_edit_; }
   QPushButton* add_card_button() const { return add_card_btn_; }
+  QLineEdit* new_deadline_edit() const { return new_deadline_edit_; }
   QTableWidget* branch_table() const { return branch_table_; }
   QLineEdit* issue_edit() const { return issue_edit_; }
   QPushButton* link_button() const { return link_btn_; }
@@ -96,6 +99,8 @@ class CaBoardWidget : public QWidget {
   rp::dashboard::SettingsStore* settings_ = nullptr;
   bool in_flight_ = false;
   bool refresh_again_ = false;  // a refresh asked for while the board GET was out
+  int branches_gen_ = 0;  // only the newest branch list is shown
+  QString wanted_card_;  // from navigation, until a board holds it
   ProjectBoard board_;
   BranchList branches_;
   std::optional<BoardCard> card_;
