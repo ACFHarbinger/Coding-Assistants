@@ -230,7 +230,10 @@ class CaOrchestrateWidget : public QWidget {
   bool input_busy_ = false;    // a POST /ca/run/input is out; one answer at a time
   bool cancel_busy_ = false;   // a POST /ca/run/cancel is out
   bool resolving_ = false;     // a gate or gated-send decision is out
-  bool reload_after_resolve_ = false;  // resolving_ clears when the list after it lands
+  int gates_generation_ = 0;   // bumps with each load_gates batch; only the newest is shown
+  // The first batch that may clear resolving_: one requested after the decision landed
+  // (0: none is waiting). An older batch still in flight lists the decided row again.
+  int resolve_clears_at_ = 0;
 
   EventCursor cursor_;
   RunSession run_;

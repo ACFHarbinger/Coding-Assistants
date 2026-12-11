@@ -1490,20 +1490,26 @@ void CaOrchestrateWidget::load_gates() {
     std::vector<ca_tasks::TaskRecord> tasks;
     std::vector<Wake> wakes;
     std::vector<GateApproval> sends;
+    std::vector<OversightRow> oversight;
+    bool oversight_ok = false;
     std::vector<std::string> problems;
   };
   auto batch = std::make_shared<Batch>();
-  auto finish = [this, batch] {
+  const int generation = ++gates_generation_;
+  auto finish = [this, batch, generation] {
     if (--batch->left > 0) return;
+    if (generation != gates_generation_) return;  // a newer batch is out; this list is stale
     gates_ = build_gates(batch->tasks, batch->wakes);
-    // A decision's buttons come back only once the list no longer shows the decided row.
-    if (reload_after_resolve_) {
-      reload_after_resolve_ = false;
+    // A decision's buttons come back only once a list asked for after it no longer shows the
+    // decided row. A batch that was already out when the decision landed does not count.
+    if (resolve_clears_at_ > 0 && generation >= resolve_clears_at_) {
+      resolve_clears_at_ = 0;
       set_resolving(false);
     }
     approval_dialog_->show_gates(gates_);
     gated_sends_ = batch->sends;
     approval_dialog_->show_gated_sends(gated_sends_);
+    if (batch->oversight_ok) oversight_ = std::move(batch->oversight);
     approval_dialog_->show_oversight(oversight_);
     std::string text;
     for (const auto& p : batch->problems) text += (text.empty() ? "" : "\n") + p;
@@ -1536,12 +1542,14 @@ void CaOrchestrateWidget::load_gates() {
     }
     finish();
   });
-  send("GET", "/ca/agents", "", [this, batch, finish](const CaReply& reply) {
+  send("GET", "/ca/agents", "", [batch, finish](const CaReply& reply) {
     std::string error;
     if (!reply.ok()) {
       batch->problems.push_back(failure(reply, "Oversight roles"));
-    } else if (!parse_oversight(reply.body, oversight_, &error)) {
+    } else if (!parse_oversight(reply.body, batch->oversight, &error)) {
       batch->problems.push_back(error);
+    } else {
+      batch->oversight_ok = true;
     }
     finish();
   });
@@ -1549,6 +1557,7 @@ void CaOrchestrateWidget::load_gates() {
 
 void CaOrchestrateWidget::set_resolving(bool resolving) {
   resolving_ = resolving;
+  if (!resolving) resolve_clears_at_ = 0;
   approval_dialog_->set_resolving(resolving);
 }
 
@@ -1561,7 +1570,7 @@ void CaOrchestrateWidget::resolve_wake(const std::string& wake_id, bool approve)
       approval_dialog_->set_note(qs(failure(reply, "Resolving the gate")), true);
       return;
     }
-    reload_after_resolve_ = true;
+    resolve_clears_at_ = gates_generation_ + 1;
     load_gates();
   });
 }
@@ -1576,7 +1585,7 @@ void CaOrchestrateWidget::resolve_gated_send(const std::string& approval_id, boo
            approval_dialog_->set_note(qs(failure(reply, "Resolving the gated send")), true);
            return;
          }
-         reload_after_resolve_ = true;
+         resolve_clears_at_ = gates_generation_ + 1;
          load_gates();
        });
 }

@@ -23,6 +23,7 @@
 #include <QPixmap>
 #include <QScrollArea>
 #include <QScrollBar>
+#include <QStandardPaths>
 #include <QVBoxLayout>
 #include <QWidget>
 
@@ -36,6 +37,7 @@
 #include "net/api_client.hpp"
 #include "screens/ca_orchestrate/ca_orchestrate_dialogs.hpp"
 #include "screens/ca_orchestrate/ca_orchestrate_screen.hpp"
+#include "screens/ca_orchestrate/temp_home.hpp"
 #include "screens/ca_overview/ca_api_transport.hpp"
 #include "support/isolated_settings.hpp"
 
@@ -142,7 +144,12 @@ class ScriptedRun : public CaTransport {
 }  // namespace
 
 int main(int argc, char* argv[]) {
+  // HOME and the XDG dirs point at a temp dir removed on every exit path, so a bare
+  // QSettings or QStandardPaths never writes the user's ~/.config.
+  rp::dashboard::ca_orchestrate::test::TempHome temp_home("ca_orch_shots_");
+  if (!temp_home.ok()) return 2;
   rp::dashboard::test::IsolatedSettings isolated_settings;
+  QStandardPaths::setTestModeEnabled(true);
   QApplication app(argc, argv);
   using namespace rp::dashboard::ca_orchestrate;
 
