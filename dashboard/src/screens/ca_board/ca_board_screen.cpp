@@ -168,7 +168,9 @@ QWidget* CaBoardWidget::build_board_tab() {
     if (!card_) return;
     const auto names = split_names(assignees_edit_->text().toStdString());
     const std::string deadline = deadline_edit_->text().trimmed().toStdString();
-    if (!valid_deadline_input(deadline)) {
+    // Checked only when edited: a stored deadline from another client (say with a time)
+    // must not block an assignee-only change.
+    if (deadline != card_->deadline && !valid_deadline_input(deadline)) {
       banner_.show_text(kDeadlineHelp);
       return;
     }
@@ -282,13 +284,13 @@ QWidget* CaBoardWidget::build_branches_tab() {
       return;
     }
     send_write("PATCH", QStringLiteral("/ca/branches/issue"),
-               branch_issue_body(workspace(), *branch_, issue),
+               branch_issue_body(branches_workspace_, *branch_, issue),
                QStringLiteral("Linked %1 to #%2").arg(q(*branch_)).arg(*issue), true, {});
   });
   connect(unlink_btn_, &QPushButton::clicked, this, [this] {
     if (!branch_) return;
     send_write("PATCH", QStringLiteral("/ca/branches/issue"),
-               branch_issue_body(workspace(), *branch_, std::nullopt),
+               branch_issue_body(branches_workspace_, *branch_, std::nullopt),
                QStringLiteral("Removed the link of ") + q(*branch_), true, {});
   });
   return tab;
@@ -365,6 +367,7 @@ void CaBoardWidget::load_branches() {
   if (!api_) return;
   if (!is_absolute_workspace(workspace())) {
     ++branches_gen_;  // any reply still out is for another workspace
+    branches_workspace_.clear();
     show_branches(BranchList{});
     branch_notice_->setText(QStringLiteral(
         "Set an absolute workspace path above to list its local and remote-tracking branches."));
@@ -374,8 +377,9 @@ void CaBoardWidget::load_branches() {
   // a slow reply for an older workspace must not list its branches under the new one.
   const int gen = ++branches_gen_;
   const int mark = branch_banner_.mark();
-  api_->send(rp::dashboard::ApiRequest{"GET", q(branches_path(workspace())), {}, {}, {}, 60000, true},
-             this, [this, gen, mark](const rp::dashboard::ApiResponse& res) {
+  const std::string ws = workspace();
+  api_->send(rp::dashboard::ApiRequest{"GET", q(branches_path(ws)), {}, {}, {}, 60000, true},
+             this, [this, gen, mark, ws](const rp::dashboard::ApiResponse& res) {
                if (gen != branches_gen_) return;  // stale
                if (!res.ok) {
                  branch_banner_.show_reply(res.status, server_error_of(res), res.transport_error);
@@ -388,6 +392,7 @@ void CaBoardWidget::load_branches() {
                  return;
                }
                branch_banner_.clear_since(mark);
+               branches_workspace_ = ws;  // links go to the repository these branches are in
                show_branches(list);
              });
 }

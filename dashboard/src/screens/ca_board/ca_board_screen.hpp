@@ -101,6 +101,7 @@ class CaBoardWidget : public QWidget {
   bool refresh_again_ = false;  // a refresh asked for while the board GET was out
   int branches_gen_ = 0;  // only the newest branch list is shown
   QString wanted_card_;  // from navigation, until a board holds it
+  std::string branches_workspace_;  // the workspace the shown branch list belongs to
   ProjectBoard board_;
   BranchList branches_;
   std::optional<BoardCard> card_;

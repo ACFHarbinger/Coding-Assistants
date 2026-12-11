@@ -279,6 +279,42 @@ int main(int argc, char* argv[]) {
             R"({"branch":"agent/claude-42","issue_number":null,"workspace":"/w"})",
         "unlink body");
   check(w->branch_problem_text().isEmpty(), "branch banner cleared");
+  // A link goes to the workspace the shown branches came from, not to text typed since.
+  w->workspace_edit()->setText(QStringLiteral("/other"));
+  w->select_branch(QStringLiteral("main"));
+  w->issue_edit()->setText("5");
+  const int patches = fake.count("PATCH", "/ca/branches/issue");
+  w->link_button()->click();
+  check(wait_for([&] { return fake.count("PATCH", "/ca/branches/issue") == patches + 1; }),
+        "link sent");
+  check(body_of(fake, "/ca/branches/issue") == R"({"branch":"main","issue_number":5,"workspace":"/w"})",
+        "the link names the listed workspace");
+  w->workspace_edit()->setText(QStringLiteral("/w"));
+
+  // A stored deadline another client wrote with a time does not block an assignee change.
+  {
+    ProjectBoard timed;
+    timed.owner = "o";
+    BoardCard card;
+    card.id = "timed";
+    card.kind = "internal";
+    card.title = "Timed";
+    card.deadline = "2030-01-02T10:00:00Z";
+    timed.columns = {{"Ready", {card}}};
+    w->tabs()->setCurrentIndex(0);
+    w->show_board(timed);
+    w->select_card(QStringLiteral("timed"));
+    w->assignees_edit()->setText(QStringLiteral("codex"));
+    const int overlays = fake.count("PATCH", "/ca/board/overlay");
+    w->save_meta_button()->click();
+    check(wait_for([&] { return fake.count("PATCH", "/ca/board/overlay") == overlays + 1; }),
+          "assignee-only save sent");
+    check(body_of(fake, "/ca/board/overlay") ==
+              R"({"assignees":["codex"],"deadline":"2030-01-02T10:00:00Z","id":"timed","issue_number":null,"kind":"internal"})",
+          "the stored deadline goes back unchanged");
+    check(wait_for([&] { return w->result_text() == "Saved assignees and deadline"; }),
+          "timed save result");
+  }
 
   // Two refreshes in a row: the second is not dropped, it runs when the first lands.
   // (Wait out the refresh the overlay save started, so the count below is exact.)
