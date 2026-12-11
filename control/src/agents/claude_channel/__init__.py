@@ -8,5 +8,6 @@
 | ``grok`` | ``hub/src/bridge/grok.rs`` discovery and ``bridge/channels/grok/leader.rs`` |
 | ``context`` | ``Channel``: deps, seams, process spawn, clock and sleep, all injectable |
 
-The MCP stdio bridge itself (``crates/claude``, ``coding-assistants-claude-channel``) stays Rust.
+The MCP stdio bridge itself (``crates/claude``) is ported as ``mcp/claude-channel`` (lane P8 part 3);
+``terminal.bridge_binary`` picks which one ``.mcp.json`` launches.
 """

@@ -3,13 +3,19 @@
 ``is_channel_session_live``: a ``coding-assistants-claude-channel --workspace <ws>`` process
 exists and ``claude agents --json`` lists an interactive session in that workspace.
 ``launch_claude_channel_session``: make sure the workspace is set up, then open a terminal
-running ``claude`` with the Channel loaded. The bridge binary itself stays Rust
-(``crates/claude``); its ``--setup`` step is done here in-process (``setup_channel_workspace``).
+running ``claude`` with the Channel loaded. The ``--setup`` step is done here in-process
+(``setup_channel_workspace``).
+
+The bridge written into ``.mcp.json`` is the Python port, ``mcp/claude-channel`` (its launcher
+has the Rust binary's name). ``CA_CLAUDE_CHANNEL_BRIDGE=rust`` picks the Rust binary on
+``PATH`` instead, until ``crates/claude`` is removed.
 """
 
 from __future__ import annotations
 
 import os
+import re
+from pathlib import Path
 
 from src.agents.claude_channel.context import Channel
 from src.agents.claude_channel.sessions import find_active_claude_session, list_active_claude_sessions
@@ -22,6 +28,9 @@ from src.agents.store.hub import Hub
 from src.shared.errors import JobError
 
 CHANNEL_BRIDGE_EXECUTABLE = "coding-assistants-claude-channel"
+BRIDGE_CHOICE_ENV = "CA_CLAUDE_CHANNEL_BRIDGE"  # "python" (default) or "rust"
+PYTHON_BRIDGE = Path(__file__).resolve().parents[4] / "mcp" / "claude-channel" / "bin" / CHANNEL_BRIDGE_EXECUTABLE
+_PYTHON_INTERPRETER = re.compile(r"python[0-9.]*")
 TERMINAL_CANDIDATES = ("x-terminal-emulator", "konsole", "gnome-terminal", "xterm")
 CLAUDE_ARGS = ("--dangerously-skip-permissions", "--dangerously-load-development-channels",
                f"server:{CHANNEL_SERVER_KEY}")
@@ -47,7 +56,16 @@ def workspace_mcp_json_has_channel_server(workspace: str) -> bool:
 
 
 def bridge_binary(ch: Channel) -> str:
-    """The Rust bridge executable on ``PATH`` (Rust looks beside the desktop binary)."""
+    """The bridge ``.mcp.json`` launches: the Python port's launcher, or with
+    ``CA_CLAUDE_CHANNEL_BRIDGE=rust`` the Rust executable on ``PATH`` (Rust looks beside the
+    desktop binary)."""
+    choice = ch.deps.env.get(BRIDGE_CHOICE_ENV, "").strip() or "python"
+    if choice == "python":
+        if not PYTHON_BRIDGE.is_file():
+            raise JobError(f"Claude Channel bridge not found at {PYTHON_BRIDGE}", 400)
+        return str(PYTHON_BRIDGE)
+    if choice != "rust":
+        raise JobError(f"{BRIDGE_CHOICE_ENV} must be python or rust, not {choice}", 400)
     found = ch.deps.which(CHANNEL_BRIDGE_EXECUTABLE)
     if found is None:
         raise JobError(f"Claude Channel bridge binary {CHANNEL_BRIDGE_EXECUTABLE} not found on PATH — "
@@ -74,8 +92,14 @@ def ensure_claude_channel_setup(hub: Hub, ch: Channel, workspace: str) -> None:
 
 
 def command_is_channel_bridge_for(command: str, workspace: str) -> bool:
-    """The process is the bridge (by executable name) with ``--workspace <ws>`` exactly."""
+    """The process is the bridge (by executable name) with ``--workspace <ws>`` exactly.
+
+    The Python launcher runs as ``python3 <path>/coding-assistants-claude-channel ...``, so
+    after a Python interpreter the script's name is checked instead.
+    """
     parts = command.split()
+    if len(parts) > 1 and _PYTHON_INTERPRETER.fullmatch(files.lossy(files.file_name(parts[0]) or "")):
+        parts = parts[1:]
     if not parts:
         return False
     name = files.file_name(parts[0])

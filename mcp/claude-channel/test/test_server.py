@@ -1,0 +1,349 @@
+"""The bridge over stdio, the request dispatch (``crates/mcp/core``) and ``ChannelProvider``
+(``crates/claude/src/main/server.rs``). Each test names the Rust test or code it ports."""
+
+from __future__ import annotations
+
+import io
+import json
+import re
+
+from channel_support import Bridge, TempHub, run_transcript
+from scenarios import SCENARIOS
+
+import server
+from events import CLAUDE_AGENT_ID, ChannelEvent
+from permissions import PENDING, get_permission_request, resolve_permission_request
+from src.agents.store import audit
+from src.agents.store.messages import get_message, list_read_markers, send_message
+from src.agents.store.sessions import create_work_session
+from src.agents.store.team import set_team_member
+from src.agents.store.agents import upsert_agent
+
+UUID = r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+
+
+def enroll(hub, agent_id: str) -> None:  # noqa: ANN001
+    upsert_agent(hub, agent_id, agent_id)
+    set_team_member(hub, agent_id, True)
+
+
+class TranscriptTest(TempHub):
+    """Whole exchanges (``scenarios.py``) compared byte for byte."""
+
+    def test_scenarios(self) -> None:
+        for scenario in SCENARIOS:
+            with self.subTest(scenario["name"]):
+                stdin = "".join(line + "\n" for line in scenario["send"]).encode("utf-8")
+                code, out, err = run_transcript(self.ca_home, self.home, stdin)
+                self.assertEqual(err, b"")
+                self.assertEqual(code, 0)
+                expected = "".join(line + "\n" for line in scenario["receive"]).encode("utf-8")
+                self.assertEqual(out, expected)
+
+    def test_a_line_that_is_not_utf8_ends_the_server(self) -> None:
+        """``McpServer::run``: ``lines()`` yields an error for invalid UTF-8 and the loop breaks."""
+        stdin = (b'{"jsonrpc":"2.0","id":1,"method":"tools/list"}\n'
+                 b'{"jsonrpc":"2.0","id":2,"method":"tools/list","x":"\xff"}\n'
+                 b'{"jsonrpc":"2.0","id":3,"method":"tools/list"}\n')
+        code, out, _err = run_transcript(self.ca_home, self.home, stdin)
+        self.assertEqual(code, 0)
+        self.assertEqual([json.loads(line)["id"] for line in out.splitlines()], [1])
+
+    def test_non_ascii_is_written_raw(self) -> None:
+        """serde_json writes non-ASCII unescaped (``⚡`` and the body below)."""
+        with self.hub() as hub:
+            enroll(hub, "grok")
+            send_message(hub, "grok", CLAUDE_AGENT_ID, "message", "héllo ✓ \"quoted\"\ttab")
+        stdin = b'{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"check_inbox"}}\n'
+        _code, out, _err = run_transcript(self.ca_home, self.home, stdin)
+        self.assertEqual(out, '{"id":1,"jsonrpc":"2.0","result":{"content":[{"text":"[message] grok: '
+                              'héllo ✓ \\"quoted\\"\\ttab","type":"text"}]}}\n'.encode("utf-8"))
+
+    def test_a_hub_that_cannot_open_exits_like_the_rust_panic(self) -> None:
+        """``HubStore::open(..).expect("open Hub store")``: no stdout, exit 101."""
+        blocker = self.home / "file"
+        blocker.write_text("x", encoding="utf-8")
+        code, out, err = run_transcript(blocker / "ca", self.home, b"")
+        self.assertEqual((code, out), (101, b""))
+        self.assertTrue(err.startswith(b"open Hub store: io: "), err)
+
+
+class LiveBridgeTest(TempHub):
+    """The poll loop and the permission relay against a running bridge (polling every 50 ms)."""
+
+    def start(self) -> Bridge:
+        bridge = Bridge(self.ca_home, self.home, 0.05, ("--workspace", str(self.home)))
+        self.addCleanup(lambda: bridge.proc.poll() is None and bridge.proc.kill())
+        response, _ = bridge.call({"jsonrpc": "2.0", "id": 0, "method": "initialize"})
+        self.assertIn(b'"protocolVersion":"2024-11-05"', response)
+        return bridge
+
+    def test_wakes_are_pushed_once_and_handed_to_check_inbox_first(self) -> None:
+        """events.rs poll_only_returns_events_from_enrolled_senders,
+        poll_extracts_session_id_from_the_channel_subject_convention; server.rs poll_loop;
+        protocol.rs check_inbox_outcome_shows_buffered_disturb_events_first."""
+        with self.hub() as hub:
+            enroll(hub, "grok")
+            quiet = send_message(hub, "grok", CLAUDE_AGENT_ID, "message", "fyi")
+            stray = send_message(hub, "unknown-stray-id", CLAUDE_AGENT_ID, "wake", "from an unenrolled sender")
+            wake = send_message(hub, "grok", CLAUDE_AGENT_ID, "wake", "wake up",
+                                "channel:session:abc-123:message")
+        bridge = self.start()
+        pushed = bridge.next_line()
+        self.assertEqual(pushed, (
+            '{"jsonrpc":"2.0","method":"notifications/claude/channel","params":{"content":"wake up","meta":'
+            f'{{"from":"grok","kind":"wake","message_id":"{wake["id"]}","session_id":"abc-123"}}}}}}\n'
+        ).encode("utf-8"))
+        self.assertEqual(bridge.quiet_for(0.3), [])  # acked: never pushed twice
+        response, seen = bridge.call({"jsonrpc": "2.0", "id": 1, "method": "tools/call",
+                                      "params": {"name": "check_inbox", "arguments": {}}})
+        self.assertEqual(seen, [])
+        text = json.loads(response)["result"]["content"][0]["text"]
+        self.assertEqual(text, f"⚡ [WAKE] grok (session abc-123, msg {wake['id']}): wake up\n[message] grok: fyi")
+        response, _ = bridge.call({"jsonrpc": "2.0", "id": 2, "method": "tools/call",
+                                   "params": {"name": "check_inbox"}})
+        self.assertEqual(json.loads(response)["result"]["content"][0]["text"], "No new messages.")
+        code, rest, err = bridge.close()
+        self.assertEqual((code, rest, err), (0, b"", b""))
+        with self.hub() as hub:
+            self.assertEqual(get_message(hub, wake["id"])["status"], "acked")
+            self.assertEqual(get_message(hub, quiet["id"])["status"], "acked")
+            self.assertEqual(get_message(hub, stray["id"])["status"], "pending")
+
+    def test_task_tagged_sends_are_pushed_as_goals(self) -> None:
+        """events.rs poll_channel_events_disturbs_for_task_tagged_plain_messages_too."""
+        with self.hub() as hub:
+            enroll(hub, "grok")
+            task = send_message(hub, "grok", CLAUDE_AGENT_ID, "message", "/goal [GOAL] please do the thing",
+                                task_id="task-1")
+        bridge = self.start()
+        pushed = json.loads(bridge.next_line())
+        self.assertEqual(pushed["params"], {"content": "/goal [GOAL] please do the thing", "meta": {
+            "from": "grok", "kind": "message", "message_id": task["id"], "session_id": None}})
+        response, _ = bridge.call({"jsonrpc": "2.0", "id": 1, "method": "tools/call",
+                                   "params": {"name": "check_inbox"}})
+        self.assertEqual(json.loads(response)["result"]["content"][0]["text"],
+                         f"⚡ [GOAL] grok (session -, msg {task['id']}): /goal [GOAL] please do the thing")
+        bridge.close()
+
+    def test_a_permission_verdict_is_relayed_only_after_a_human_resolves_it(self) -> None:
+        """server.rs records_a_permission_request_exactly_once and poll_loop's relay;
+        permissions.rs permission_request_starts_pending_and_is_never_auto_approved,
+        permission_request_can_be_denied."""
+        bridge = self.start()
+        for request_id in ("req-1", "req-2"):
+            bridge.send(json.dumps({"jsonrpc": "2.0", "method": server.PERMISSION_REQUEST, "params": {
+                "request_id": request_id, "tool_name": "Bash", "description": "run tests",
+                "input_preview": "cargo test"}}))
+        bridge.send(json.dumps({"jsonrpc": "2.0", "method": server.PERMISSION_REQUEST,
+                                "params": {"request_id": "   "}}))
+        bridge.call({"jsonrpc": "2.0", "id": 1, "method": "tools/list"})  # the notifications are handled
+        self.assertEqual(bridge.quiet_for(0.4), [])  # pending: nothing relayed
+        with self.hub() as hub:
+            rows = [e for e in audit.list_audit_events(hub.conn) if e["root_path"] == "claude_channel_permission"]
+            self.assertEqual([(e["path"], e["operation"], e["status"]) for e in rows],
+                             [("req-1", "request", "pending"), ("req-2", "request", "pending")])
+            self.assertEqual(rows[0]["process_json"],
+                             '{"description":"run tests","input_preview":"cargo test","tool_name":"Bash"}')
+            resolve_permission_request(hub, "req-2", False)
+        self.assertEqual(bridge.next_line(), b'{"jsonrpc":"2.0","method":"notifications/claude/channel/permission",'
+                                             b'"params":{"behavior":"deny","request_id":"req-2"}}\n')
+        with self.hub() as hub:
+            resolve_permission_request(hub, "req-1", True)
+        self.assertEqual(bridge.next_line(), b'{"jsonrpc":"2.0","method":"notifications/claude/channel/permission",'
+                                             b'"params":{"behavior":"allow","request_id":"req-1"}}\n')
+        self.assertEqual(bridge.quiet_for(0.3), [])  # each verdict is relayed once
+        bridge.close()
+
+    def test_reply_routes_to_the_sender_and_into_a_session(self) -> None:
+        """reply.rs reply_routes_to_the_original_senders_and_falls_back_to_human,
+        reply_gives_each_session_scoped_reply_a_distinct_subject; protocol.rs reply_outcome."""
+        with self.hub() as hub:
+            enroll(hub, "grok")
+            original = send_message(hub, "grok", CLAUDE_AGENT_ID, "message", "question")
+            upsert_agent(hub, "human", "human")
+            session = create_work_session(hub, "acceptance", ["human"])
+        bridge = Bridge(self.ca_home, self.home, 3600)
+        self.addCleanup(lambda: bridge.proc.poll() is None and bridge.proc.kill())
+        sent = []
+        for request_id, arguments in enumerate([
+            {"text": "answer", "in_reply_to": original["id"]},
+            {"text": "unprompted note", "in_reply_to": "no-such-message"},
+            {"text": "first reply", "session_id": session["id"]},
+            {"text": "second reply", "session_id": session["id"], "in_reply_to": 7},
+        ]):
+            response, _ = bridge.call({"jsonrpc": "2.0", "id": request_id, "method": "tools/call",
+                                       "params": {"name": "reply", "arguments": arguments}})
+            match = re.fullmatch(r'\{"id":\d,"jsonrpc":"2.0","result":\{"content":\[\{"text":'
+                                 rf'"relayed to Hub as message ({UUID})","type":"text"\}}\]\}}\}}\n',
+                                 response.decode("utf-8"))
+            self.assertIsNotNone(match, response)
+            sent.append(match.group(1))
+        response, _ = bridge.call({"jsonrpc": "2.0", "id": 9, "method": "tools/call", "params": {
+            "name": "reply", "arguments": {"text": "x", "session_id": "no-such-session"}}})
+        self.assertEqual(json.loads(response)["result"], {"content": [{"type": "text", "text":
+            "failed to relay reply: not found: work session no-such-session does not exist"}], "isError": True})
+        bridge.close()
+        with self.hub() as hub:
+            rows = [get_message(hub, message_id) for message_id in sent]
+            markers = list_read_markers(hub, f"channel:session:{session['id']}")
+        self.assertEqual([(r["from_agent"], r["to_agent"]) for r in rows],
+                         [("claude", "grok"), ("claude", "human"), ("claude", "human"), ("claude", "human")])
+        self.assertEqual([r["subject"] for r in rows[:2]], [None, None])
+        for row in rows[2:]:
+            self.assertRegex(row["subject"], rf"^channel:session:{session['id']}:reply:{UUID}$")
+        self.assertNotEqual(rows[2]["subject"], rows[3]["subject"])
+        self.assertEqual([m["agent_id"] for m in markers], ["claude"])
+
+
+class DispatchTest(TempHub):
+    """``crates/mcp/core`` tests, run on ``McpServer.dispatch`` with an in-memory stdout."""
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.provider = server.ChannelProvider(self.hub)
+        self.out = io.BytesIO()
+        self.server = server.McpServer(self.provider, self.out)
+
+    def lines(self) -> list[dict]:
+        return [json.loads(line) for line in self.out.getvalue().splitlines()]
+
+    def test_initialize_echoes_protocol_version_and_provider_identity(self) -> None:
+        self.server.dispatch({"jsonrpc": "2.0", "id": 1, "method": "initialize"})
+        out = self.lines()
+        self.assertEqual(len(out), 1)
+        self.assertEqual(out[0]["result"]["protocolVersion"], "2024-11-05")
+        self.assertEqual(out[0]["result"]["serverInfo"], {"name": "coding-assistants-channel", "version": "0.1.0"})
+        self.assertEqual(out[0]["result"]["capabilities"]["tools"], {})
+
+    def test_extra_capabilities_are_merged_not_replaced(self) -> None:
+        self.server.dispatch({"jsonrpc": "2.0", "id": 7, "method": "initialize"})
+        caps = self.lines()[0]["result"]["capabilities"]
+        self.assertEqual(caps["tools"], {})
+        self.assertEqual(caps["experimental"]["claude/channel"], {})
+
+    def test_tools_call_wraps_ok_and_err(self) -> None:
+        """tools_call_dispatches_and_wraps_ok, tools_call_wraps_err_as_tool_error_not_protocol_error."""
+        self.server.dispatch({"jsonrpc": "2.0", "id": 3, "method": "tools/call", "params": {"name": "check_inbox"}})
+        self.server.dispatch({"jsonrpc": "2.0", "id": 4, "method": "tools/call", "params": {"name": "reply"}})
+        ok, err = self.lines()
+        self.assertEqual(ok["result"], {"content": [{"type": "text", "text": "No new messages."}]})
+        self.assertNotIn("error", err)
+        self.assertIs(err["result"]["isError"], True)
+
+    def test_unknown_tool_is_a_protocol_error(self) -> None:
+        self.server.dispatch({"jsonrpc": "2.0", "id": 5, "method": "tools/call",
+                              "params": {"name": "nope", "arguments": {}}})
+        self.assertEqual(self.lines()[0]["error"]["code"], -32601)
+
+    def test_notifications_never_get_a_response(self) -> None:
+        self.server.dispatch({"jsonrpc": "2.0", "method": "notifications/initialized"})
+        self.server.dispatch({"jsonrpc": "2.0", "id": 1, "method": "ping"})
+        self.assertEqual(self.out.getvalue(), b"")
+
+    def test_emitter_writes_line_framed_json(self) -> None:
+        """emitter_is_cloneable_and_writes_line_framed_json."""
+        self.server.emitter.notify("notifications/tick", {"n": 1})
+        self.server.emitter.notify("notifications/tick", {"n": 2})
+        self.assertEqual(self.out.getvalue(), b'{"jsonrpc":"2.0","method":"notifications/tick","params":{"n":1}}\n'
+                                              b'{"jsonrpc":"2.0","method":"notifications/tick","params":{"n":2}}\n')
+
+
+class ProviderTest(TempHub):
+    """``crates/claude/src/main/server.rs`` tests and one ``poll_loop`` pass at a time."""
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.provider = server.ChannelProvider(self.hub)
+        self.out = io.BytesIO()
+        self.emitter = server.Emitter(self.out)
+
+    def test_initialize_declares_both_channel_capabilities(self) -> None:
+        caps = self.provider.extra_capabilities()
+        self.assertEqual(caps["experimental"]["claude/channel"], {})
+        self.assertEqual(caps["experimental"]["claude/channel/permission"], {})
+
+    def test_tools_list_exposes_reply_and_check_inbox(self) -> None:
+        self.assertEqual([tool["name"] for tool in self.provider.tools()], ["reply", "check_inbox"])
+
+    def test_records_a_permission_request_exactly_once(self) -> None:
+        self.provider.on_notification(server.PERMISSION_REQUEST, {
+            "request_id": "req-1", "tool_name": "Bash", "description": "d", "input_preview": "p"}, self.emitter)
+        self.assertIn("req-1", self.provider.known_permission_requests)
+        with self.hub() as hub:
+            self.assertEqual(get_permission_request(hub, "req-1"), PENDING)
+        self.assertEqual(self.out.getvalue(), b"")
+
+    def test_unknown_tool_name_is_a_tool_error(self) -> None:
+        text, is_error = self.provider.call("nope", {})
+        self.assertTrue(is_error)
+        self.assertIn("nope", text)
+
+    def test_other_notifications_and_bad_params_are_ignored(self) -> None:
+        """``on_notification``: another method, a missing or non-string ``request_id``."""
+        for method, params in [("notifications/other", {"request_id": "r"}),
+                               (server.PERMISSION_REQUEST, None), (server.PERMISSION_REQUEST, ["r"]),
+                               (server.PERMISSION_REQUEST, {"request_id": 5}),
+                               (server.PERMISSION_REQUEST, {"request_id": ""}),
+                               (server.PERMISSION_REQUEST, {"request_id": " "})]:
+            self.provider.on_notification(method, params, self.emitter)
+        self.assertEqual(self.provider.known_permission_requests, {})
+        with self.hub() as hub:
+            self.assertEqual(audit.list_audit_events(hub.conn), [])
+
+    def test_permission_request_fields_default_to_empty(self) -> None:
+        self.provider.on_notification(server.PERMISSION_REQUEST, {"request_id": "r", "tool_name": 3}, self.emitter)
+        with self.hub() as hub:
+            (row,) = audit.list_audit_events(hub.conn)
+        self.assertEqual(row["process_json"], '{"description":"","input_preview":"","tool_name":""}')
+
+    def test_poll_once_relays_each_resolved_verdict_once(self) -> None:
+        relayed: set[str] = set()
+        for request_id in ("a", "b", "c"):
+            self.provider.on_notification(server.PERMISSION_REQUEST, {"request_id": request_id}, self.emitter)
+        server.poll_once(self.provider, self.emitter, relayed)
+        self.assertEqual(self.out.getvalue(), b"")
+        with self.hub() as hub:
+            resolve_permission_request(hub, "a", True)
+            resolve_permission_request(hub, "c", False)
+        server.poll_once(self.provider, self.emitter, relayed)
+        server.poll_once(self.provider, self.emitter, relayed)
+        self.assertEqual(self.out.getvalue(),
+                         b'{"jsonrpc":"2.0","method":"notifications/claude/channel/permission",'
+                         b'"params":{"behavior":"allow","request_id":"a"}}\n'
+                         b'{"jsonrpc":"2.0","method":"notifications/claude/channel/permission",'
+                         b'"params":{"behavior":"deny","request_id":"c"}}\n')
+        self.assertEqual(relayed, {"a", "c"})
+
+    def test_check_inbox_drains_the_disturb_buffer_once(self) -> None:
+        """protocol.rs check_inbox_outcome_shows_buffered_disturb_events_first, through the provider."""
+        with self.hub() as hub:
+            enroll(hub, "human")
+            task = send_message(hub, "human", CLAUDE_AGENT_ID, "message", "do the thing",
+                                "channel:session:sess-9:x", task_id="t-1")
+        server.poll_once(self.provider, self.emitter, set())
+        self.assertEqual(self.provider.pending_disturb, [ChannelEvent(task["id"], "human", "sess-9", "message",
+                                                                      "t-1", "do the thing")])
+        self.assertEqual(self.provider.call("check_inbox", None),
+                         (f"⚡ [GOAL] human (session sess-9, msg {task['id']}): do the thing", False))
+        self.assertEqual(self.provider.call("check_inbox", None), ("No new messages.", False))
+
+    def test_a_failed_drain_is_a_tool_error_and_still_takes_the_buffer(self) -> None:
+        """server.rs ``call("check_inbox")``: the buffer is taken before the outcome is decided."""
+        self.provider.pending_disturb.append(ChannelEvent("m", "grok", None, "wake", None, "b"))
+
+        def broken():  # noqa: ANN202
+            raise OSError(13, "Permission denied")
+
+        self.provider.open_store = broken
+        self.assertEqual(self.provider.call("check_inbox", {}),
+                         ("failed to check inbox: io: Permission denied (os error 13)", True))
+        self.assertEqual(self.provider.pending_disturb, [])
+        self.assertEqual(self.provider.call("reply", {"text": "x"})[0],
+                         "failed to relay reply: io: Permission denied (os error 13)")
+
+    def test_poll_interval_override(self) -> None:
+        self.assertEqual(server.poll_interval({}), 2.0)
+        self.assertEqual(server.poll_interval({server.POLL_INTERVAL_ENV: "0.05"}), 0.05)
+        for bad in ("0", "-1", "nan", "inf", "x"):
+            self.assertEqual(server.poll_interval({server.POLL_INTERVAL_ENV: bad}), 2.0)
