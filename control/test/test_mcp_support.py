@@ -61,6 +61,12 @@ while True:
     if method == "initialize":
         if MODE == "hang_init":
             time.sleep(60)
+        if MODE == "grandchild":
+            import subprocess
+            kid = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(60)"])
+            with open(os.environ["FAKE_MCP_PIDFILE"], "w") as handle:
+                handle.write(str(kid.pid))
+            time.sleep(60)
         if MODE == "exit_init":
             sys.exit(0)
         if MODE == "init_error":

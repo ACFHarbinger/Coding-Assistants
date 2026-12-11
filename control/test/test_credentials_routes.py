@@ -232,3 +232,13 @@ class CredentialHttpTest(SecretEnv, ServerCase):
                                        {"field_id": "nope", "value": SYNTHETIC})
         self.assertEqual(status, 404)
         self.assertNotIn(SYNTHETIC, json.dumps(payload))
+        for path in self.home.rglob("*"):
+            if path.is_file():
+                self.assertNotIn(SYNTHETIC.encode(), path.read_bytes(), str(path.relative_to(self.home)))
+
+    def test_falsy_answers_survive_the_server(self) -> None:
+        self.start(rows=family.ROUTES)
+        status, _, payload = self.call("POST", "/ca/settings/credentials/accounts/unlink", {"provider": "openai"})
+        self.assertEqual((status, payload), (200, False))
+        status, _, payload = self.call("POST", "/ca/settings/credentials/accounts/link-cli", {"provider": "nope"})
+        self.assertEqual((status, payload), (400, {"error": "unsupported account provider"}))

@@ -9,6 +9,7 @@ from __future__ import annotations
 import io
 import json
 import os
+import time
 import unittest
 from contextlib import redirect_stderr
 from unittest import mock
@@ -25,6 +26,15 @@ from test_mcp_support import McpEnv, sha256_text
 from test_secret_support import needs_worker
 
 SYNTHETIC_KEY = "synthetic-perplexity-key-41c2"
+
+
+def _alive(pid: int) -> bool:
+    """A process that exists and is not a zombie."""
+    try:
+        with open(f"/proc/{pid}/stat", encoding="utf-8") as handle:
+            return handle.read().rsplit(")", 1)[1].split()[0] != "Z"
+    except OSError:
+        return False
 
 
 def _stream(data: bytes) -> io.BufferedReader:
@@ -149,6 +159,21 @@ class SpawnTest(McpEnv):
             mcp_client.call_tool(self.entry(), {}, "echo", {}, timeout=1.0)
         self.assertEqual((str(ctx.exception), ctx.exception.status),
                          (f"`{self.bin / 'fake-mcp'}` did not answer within 1s", 504))
+
+    def test_a_grandchild_holding_the_pipe_does_not_stall_the_timeout(self) -> None:
+        pidfile = self.root / "grandchild.pid"
+        os.environ["FAKE_MCP_MODE"] = "grandchild"
+        os.environ["FAKE_MCP_PIDFILE"] = str(pidfile)
+        started = time.monotonic()
+        with self.assertRaises(JobError) as ctx:
+            mcp_client.list_tools(self.entry(), {}, timeout=1.0)
+        self.assertEqual(ctx.exception.status, 504)
+        self.assertLess(time.monotonic() - started, 5.0)
+        pid = int(pidfile.read_text())
+        deadline = time.monotonic() + 5
+        while time.monotonic() < deadline and _alive(pid):
+            time.sleep(0.05)
+        self.assertFalse(_alive(pid), "the server's process group must be killed")
 
     def test_server_errors(self) -> None:
         for mode, message in (("exit_init", "MCP server closed stdout before answering"),

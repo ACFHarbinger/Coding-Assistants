@@ -39,8 +39,7 @@ class KeychainTest(SecretEnv):
         self.use_keychain(locked=True)
         with self.assertRaises(secret.SecretError) as ctx:
             secret.set_secret("OPENAI_API_KEY", SYNTHETIC)
-        self.assertEqual(ctx.exception.kind, "unavailable")
-        self.assertNotIn(SYNTHETIC, str(ctx.exception))
+        self.assertEqual(str(ctx.exception), "secret store unavailable: keychain refused the request (KeyringLocked)")
         self.assertEqual(secret.secret_status("OPENAI_API_KEY").source, "none")
         os.environ["OPENAI_API_KEY"] = "synthetic-env"
         self.assertEqual(secret.resolve("OPENAI_API_KEY").expose(), "synthetic-env")

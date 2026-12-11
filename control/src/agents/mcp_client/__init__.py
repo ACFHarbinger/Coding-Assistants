@@ -1,8 +1,9 @@
 """Coding Assistants as a stdio MCP client (``crates/hub/src/mcp/client.rs``).
 
 Each call spawns the server fresh: ``initialize`` (id 1), ``notifications/initialized``, then
-one request (id 2); stdin is closed after the request and the child is killed and reaped once
-the answer is in, on a timeout, or on any error. Messages are written Content-Length framed with
+one request (id 2); stdin is closed after the request. The server runs in its own session, and
+its whole process group is killed and the child reaped once the answer is in, on a timeout, or
+on any error (Rust kills only the child). Messages are written Content-Length framed with
 a trailing newline (the TypeScript SDK and NDJSON readers both accept that); replies are read in
 either framing.
 
@@ -14,6 +15,7 @@ an error. ``invoke`` holds the workspace-level commands.
 from __future__ import annotations
 
 import os
+import signal
 import subprocess
 import threading
 import unicodedata
@@ -212,16 +214,16 @@ def _spawn(entry: McpServerEntry, extra_env: Mapping[str, str]) -> subprocess.Po
     env.update(extra_env)
     try:
         return subprocess.Popen([entry.command, *entry.args], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
-                                stderr=subprocess.DEVNULL, env=env)
+                                stderr=subprocess.DEVNULL, env=env, start_new_session=True)
     except OSError as err:
         raise _fail(f"failed to spawn `{entry.command}`: {io_text(err)}") from None
     except ValueError:  # a NUL in an argument or an environment value; the value is not echoed
         raise _fail(f"failed to spawn `{entry.command}`: nul byte found in provided data") from None
 
 
-def _within(timeout: float, work: Callable[[], T]) -> tuple[bool, T | None]:
-    """Run ``work`` on a helper thread; ``(False, None)`` when it is still running at the deadline.
-    The caller kills the child on a timeout, which ends the read."""
+def _within(timeout: float, work: Callable[[], T]) -> tuple[threading.Thread | None, T | None]:
+    """Run ``work`` on a helper thread. On a timeout the still-running thread comes back (and no
+    value); the caller kills the child, which ends the read once the pipe closes."""
     box: dict[str, object] = {}
 
     def run() -> None:
@@ -234,15 +236,16 @@ def _within(timeout: float, work: Callable[[], T]) -> tuple[bool, T | None]:
     thread.start()
     thread.join(timeout)
     if thread.is_alive():
-        return (False, None)
+        return (thread, None)
     if "error" in box:
         raise box["error"]  # type: ignore[misc]
-    return (True, box.get("value"))  # type: ignore[return-value]
+    return (None, box.get("value"))  # type: ignore[return-value]
 
 
 def roundtrip(entry: McpServerEntry, extra_env: Mapping[str, str], timeout: float, request: dict,
               expect_id: int) -> dict:
     child = _spawn(entry, extra_env)
+    reader: threading.Thread | None = None
     try:
         assert child.stdin is not None and child.stdout is not None
         write_message(child.stdin, {
@@ -250,8 +253,8 @@ def roundtrip(entry: McpServerEntry, extra_env: Mapping[str, str], timeout: floa
             "params": {"protocolVersion": PROTOCOL, "capabilities": {},
                        "clientInfo": {"name": CLIENT_NAME, "version": CLIENT_VERSION}},
         })
-        done, _ = _within(timeout, lambda: wait_for_id(child.stdout, 1))
-        if not done:
+        reader, _ = _within(timeout, lambda: wait_for_id(child.stdout, 1))
+        if reader is not None:
             raise JobError(f"`{entry.command}` did not complete MCP initialize within {int(timeout)}s", TIMED_OUT)
         write_message(child.stdin, {"jsonrpc": "2.0", "method": "notifications/initialized", "params": {}})
         write_message(child.stdin, request)
@@ -259,24 +262,31 @@ def roundtrip(entry: McpServerEntry, extra_env: Mapping[str, str], timeout: floa
             child.stdin.close()
         except OSError:
             pass
-        done, response = _within(timeout, lambda: wait_for_id(child.stdout, expect_id))
-        if not done:
+        reader, response = _within(timeout, lambda: wait_for_id(child.stdout, expect_id))
+        if reader is not None:
             raise JobError(f"`{entry.command}` did not answer within {int(timeout)}s", TIMED_OUT)
         return response  # type: ignore[return-value]
     finally:
-        _reap(child)
+        _reap(child, reader)
 
 
-def _reap(child: subprocess.Popen) -> None:
+def _reap(child: subprocess.Popen, reader: threading.Thread | None) -> None:
+    """Kill the server's process group (``npx`` and ``docker`` leave a grandchild holding the
+    pipe), reap the child, and close the pipes. ``stdout`` stays open while a timed-out reader
+    may still be blocked on it: closing it would wait for that reader."""
     try:
-        child.kill()
+        os.killpg(child.pid, signal.SIGKILL)
     except OSError:
-        pass
+        try:
+            child.kill()
+        except OSError:
+            pass
     try:
         child.wait(timeout=10)
     except subprocess.TimeoutExpired:
         pass
-    for stream in (child.stdin, child.stdout):
+    streams = [child.stdin] if reader is not None and reader.is_alive() else [child.stdin, child.stdout]
+    for stream in streams:
         try:
             if stream is not None:
                 stream.close()

@@ -258,6 +258,19 @@ class CatalogTest(unittest.TestCase):
         self.assertEqual(catalog.field_by_env_var("DEEPSEEK_API_KEY").id, "provider.deepseek.api_key")
         self.assertIsNone(catalog.field_by_env_var("NON_EXISTENT_VAR"))
 
+    def test_external_mcp_catalog_consistency(self) -> None:
+        # catalog_tests.rs external_mcp_catalog_consistency
+        from src.agents.mcp_config import external
+        for server in external.CATALOG:
+            if server.auth.kind == "api_key":
+                found = catalog.field_by_env_var(server.auth.env_var)
+                self.assertIsNotNone(found, server.key)
+                self.assertEqual((found.owner_kind, found.owner_key, found.secret), ("mcp", server.key, True))
+            elif server.auth.kind == "session_login":
+                fields = catalog.fields_for("mcp", server.key)
+                self.assertTrue(fields, server.key)
+                self.assertTrue(any(not f.secret for f in fields), server.key)
+
     def test_vault_key_fallback_works_when_no_env_var(self) -> None:
         # catalog_tests.rs vault_key_fallback_works_when_no_env_var
         self.assertEqual(catalog.field("harness.muse.model").vault_key(), "harness.muse.model")

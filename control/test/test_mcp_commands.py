@@ -14,6 +14,7 @@ from src.agents.mcp_config import creative, external, registry, seams
 from src.agents.routes import mcp as family
 from src.shared.errors import JobError
 from src.shared.request import Request
+from support import ServerCase
 from test_mcp_support import McpEnv
 from test_secret_support import SecretEnv
 
@@ -200,3 +201,16 @@ class ExternalCommandTest(McpEnv):
         self.assertEqual((steam["enabled"], steam["authConfigured"]), (True, True))
         self.assertNotIn("synthetic-steam", json.dumps(status))
         self.assertNotIn("synthetic-steam", (self.workspace / ".mcp.json").read_text(encoding="utf-8"))
+
+
+class McpHttpTest(McpEnv, ServerCase):
+    def test_empty_answers_survive_the_server(self) -> None:
+        self.start(rows=family.ROUTES)
+        status, _, payload = self.call("GET", f"/ca/mcp/creative/codex-snippet?workspace={self.ws}")
+        self.assertEqual((status, payload), (200, ""))
+        status, _, payload = self.call("GET", f"/ca/mcp/client/servers?workspace={self.ws}")
+        self.assertEqual((status, payload), (200, []))
+        status, _, payload = self.call("POST", "/ca/mcp/client/tools", {"workspace": self.ws, "key": "steam"})
+        self.assertEqual(status, 404)
+        status, _, payload = self.call("GET", "/ca/mcp/external?workspace=rel")
+        self.assertEqual((status, payload), (400, {"error": "workspace must be an absolute path"}))

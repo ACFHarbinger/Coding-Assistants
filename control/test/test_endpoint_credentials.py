@@ -101,8 +101,7 @@ class EndpointCredentialTest(SecretEnv):
         self.assertTrue(endpoint.endpoint_credential_state("http://127.0.0.1:9/v1")["is_set"])
 
     def test_a_store_failure_has_a_fixed_message(self) -> None:
-        os.environ["CA_SECRET_BACKEND"] = "keychain"
-        os.environ["CA_FAKE_KEYRING_LOCKED"] = "1"
+        self.use_keychain(locked=True)
         with self.assertRaises(JobError) as ctx:
             endpoint.save_endpoint_api_key("http://127.0.0.1:9/v1", "synthetic-endpoint-key")
         self.assertEqual((str(ctx.exception), ctx.exception.status), ("Could not save the API key.", 500))

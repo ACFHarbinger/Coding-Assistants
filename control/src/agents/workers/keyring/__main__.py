@@ -42,7 +42,8 @@ def _bytes(params: dict, name: str) -> bytes:
 
 
 def _keychain_error(exc: Exception) -> JobError:
-    detail = str(exc) or type(exc).__name__
+    """The backend's own text is not forwarded: a third-party backend may put anything in it."""
+    detail = f"keychain refused the request ({type(exc).__name__})"
     if isinstance(exc, _UNAVAILABLE):
         return JobError(detail, 503)
     return JobError(detail, 500)
