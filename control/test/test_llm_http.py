@@ -626,6 +626,26 @@ class BodyErrorUrlTest(LlmEnv):
         self.assertEqual(str(ctx.exception), "OpenAI-compatible request failed (EventStream error: "
                                              "Transport error: error decoding response body)")
 
+    def test_other_text_reads_name_the_url(self) -> None:
+        # Muse and the OpenRouter gateway read with reqwest's text(), which goes through do_bytes.
+        from src.agents.llm.http.gateway import openrouter_chat_to
+        from src.agents.llm.muse_http import muse_chat_request_to
+        from src.shared.errors import JobError
+
+        server = self.serve([_cut_body("200 OK", 500, b'{"choices"', reset=False)])
+        url = f"{server.base}/v1/chat/completions"
+        with self.assertRaises(DirectHttpError) as ctx:
+            openrouter_chat_to(url, KEY, "m", "hi", 5)
+        self.assertEqual(ctx.exception.code(), "transport")
+        self.assertIn(f"error decoding response body for url ({url})", str(ctx.exception))
+        server = self.serve([_cut_body("200 OK", 500, b'{"choices"', reset=False)])
+        url = f"{server.base}/v1/chat/completions"
+        with self.assertRaises(JobError) as ctx:
+            muse_chat_request_to(url, KEY, "m", "hi", 5, None)
+        self.assertEqual(ctx.exception.status, 503)
+        self.assertEqual(str(ctx.exception), "Muse (meta) unavailable: Model API request failed (error decoding "
+                                             f"response body for url ({url})). Check connectivity and retry.")
+
     def test_wire_error_display(self) -> None:
         url = "http://127.0.0.1:9/v1/chat/completions"
         self.assertEqual(WireError("body", url).display(), f"error decoding response body for url ({url})")

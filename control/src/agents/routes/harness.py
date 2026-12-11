@@ -14,13 +14,13 @@
 | ``hub_register_managed_harness_session`` | ``POST /ca/harness/sessions/managed`` ``{harness, workspace, disk_session_id, managed_pid}`` | OVERSEER |
 | ``hub_workspace_agent_presence`` | ``GET /ca/harness/presence?workspace=`` | ANY |
 | (not in Rust) | ``POST /ca/harness/sessions/embedded`` ``{pane_id, pid, harness, workspace, agent_id?}`` -> ``{id}`` | ANY |
-| (not in Rust) | ``DELETE /ca/harness/sessions/embedded?id=`` -> ``{}`` | ANY |
+| (not in Rust) | ``DELETE /ca/harness/sessions/embedded`` ``{id}`` (or ``?id=``) -> ``{}`` | ANY |
 
 The two embedded rows let the dashboard register the harness CLIs it runs in its own PTY panes,
 so presence counts them while their pid lives (``agents.harness.presence``; kept in memory, never
-touched by managed start or stop). The server reads no body on a DELETE, so its ``id`` goes in
-the query; a body ``id`` is read too, for a caller that sends one through another server. An
-unknown or expired id is already gone (``{}``).
+touched by managed start or stop). The DELETE reads ``id`` from its body, or from the query
+(which wins when both are sent; the dashboard's terminal grid sends both). An unknown or
+expired id is already gone (``{}``).
 
 Processes are started on plain pipes and stopped when the server exits
 (``agents.harness.processes``), except a terminal window (the terminal relaunch, the Claude

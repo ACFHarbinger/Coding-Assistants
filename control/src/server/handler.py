@@ -29,6 +29,9 @@ from src.shared.request import Request, query_map
 from .security import _JSON_LIMIT
 
 SERVICE = "ca-control"
+# Methods whose JSON body is read. DELETE is one: ``DELETE /ca/harness/sessions/embedded`` takes
+# ``{id}`` in its body (Cross's brief, 2026-12-11). An empty body reads as ``{}``.
+_BODY_METHODS = frozenset({"POST", "PUT", "PATCH", "DELETE"})
 # A successful OVERSEER GET is logged at most once per this many seconds per (account, route
 # pattern) (Cross, 2026-12-11). Its attempt line, and every other request, is logged every time.
 GET_LOG_INTERVAL = 60.0
@@ -146,7 +149,7 @@ class ControlHandler(BaseHTTPRequestHandler):
                 return
             if row.call is None:
                 raise JobError("not found", 404)
-            body = self._read_json(self.server.table.body_limit(row)) if method in {"POST", "PUT", "PATCH"} else None
+            body = self._read_json(self.server.table.body_limit(row)) if method in _BODY_METHODS else None
             request = Request(args, query_map(parsed.query), body)
             status, payload, ctype = routes.call(row, request)
             self._send(status, payload, ctype)

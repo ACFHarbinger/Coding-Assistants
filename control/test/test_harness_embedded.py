@@ -245,6 +245,22 @@ class EmbeddedRouteTest(HarnessServer):
         self.assertFalse(self.present()["chat"])
         self.assertEqual(self.call("DELETE", path, token=self.partner)[::2], (200, {}))  # already gone
 
+    def test_delete_with_the_id_in_the_body_as_the_brief_says(self) -> None:
+        body = {"pane_id": "pane-8", "pid": self.proc.pid, "harness": "codex", "workspace": "/abs/repo"}
+        registered = self.call("POST", "/ca/harness/sessions/embedded", body, token=self.partner)[2]["id"]
+        self.assertTrue(self.present()["chat"])
+        path = "/ca/harness/sessions/embedded"
+        self.assertEqual(self.call("DELETE", path, {"id": registered}, token=self.partner)[::2], (200, {}))
+        self.assertFalse(self.present()["chat"])
+        self.assertEqual(self.call("DELETE", path, {"id": registered}, token=self.partner)[::2], (200, {}))
+
+    def test_a_query_id_wins_over_a_body_id(self) -> None:
+        body = {"pane_id": "pane-9", "pid": self.proc.pid, "harness": "codex", "workspace": "/abs/repo"}
+        registered = self.call("POST", "/ca/harness/sessions/embedded", body, token=self.partner)[2]["id"]
+        path = "/ca/harness/sessions/embedded?" + urllib.parse.urlencode({"id": registered})
+        self.assertEqual(self.call("DELETE", path, {"id": "embedded-other"}, token=self.partner)[::2], (200, {}))
+        self.assertFalse(self.present()["chat"])
+
     def test_bad_bodies(self) -> None:
         good = {"pane_id": "p", "pid": self.proc.pid, "harness": "grok", "workspace": "/abs/repo"}
         cases = (
@@ -261,7 +277,6 @@ class EmbeddedRouteTest(HarnessServer):
                 self.assertEqual((status, out), (400, {"error": message}))
         status, _, out = self.call("DELETE", "/ca/harness/sessions/embedded", token=self.partner)
         self.assertEqual((status, out), (400, {"error": "id is required"}))
-        # The server reads no body on a DELETE: an id sent only in the body is not seen.
-        status, _, out = self.call("DELETE", "/ca/harness/sessions/embedded", {"id": "embedded-x"}, token=self.partner)
-        self.assertEqual((status, out), (400, {"error": "id is required"}))
+        status, _, out = self.call("DELETE", "/ca/harness/sessions/embedded", {"id": 3}, token=self.partner)
+        self.assertEqual((status, out), (400, {"error": "id must be a string or null"}))
         self.assertEqual(self.call("POST", "/ca/harness/sessions/embedded", good)[0], 401)  # still needs an account
