@@ -4,7 +4,7 @@ A task is a list of steps grouped into stages (``tasks_steps.workflow_stages``).
 dispatches the next stage: each step becomes a ``handoff`` message to its agent plus a wake.
 A parallel stage first stamps a ``system`` watermark message, then wakes up to
 ``max_parallel`` members and queues the rest. ``tasks_subflow`` runs steps that name a child
-task (``sub_task_id``); ``tasks_guardrails`` screens what is sent and accepted back;
+task (``sub_task_id``); ``guardrails`` screens what is sent and accepted back;
 ``tasks_handoff`` applies ``context_filter`` and audits ``handoff_metadata``; ``tasks_branch``
 routes a stage with a ``branch``.
 
@@ -26,7 +26,7 @@ from src.agents.store.hub import Hub
 from src.agents.store.jsontext import to_compact
 from src.agents.store.messages import send_message
 from src.agents.store.oversight import sweep_oversight_exceptions
-from src.agents.store import tasks_branch, tasks_guardrails
+from src.agents.store import guardrails, tasks_branch
 from src.agents.store.tasks_handoff import (
     PreparedHandoff,
     prepare_handoff,
@@ -298,7 +298,7 @@ def apply_wake_resolution_to_task(hub: Hub, message_id: str | None, wake_status:
 
 def _enforce_input_guardrails(hub: Hub, task_id: str, task: dict, body: str) -> None:
     """Input guardrails run before anything is sent: a trip leaves no message and no wake."""
-    tasks_guardrails.enforce_guardrails(hub, tasks_guardrails.INPUT, task["workspace_path"], "task", task_id, body)
+    guardrails.enforce_guardrails(hub, guardrails.INPUT, task["workspace_path"], "task", task_id, body)
 
 
 def _stage_agents(task: dict, stages: list[list[int]]) -> list[str]:
@@ -506,7 +506,7 @@ def advance_task(hub: Hub, task_id: str, from_agent: str | None, note: str | Non
         raise invalid("task has no steps")
     if status != "pending":
         # Output guardrails screen the stage's replies and the note before the workflow acts.
-        tasks_guardrails.enforce_stage_output_guardrails(hub, task, _stage_agents(task, stages), note)
+        guardrails.enforce_stage_output_guardrails(hub, task, _stage_agents(task, stages), note)
         decision, value = tasks_branch.decide_next_stage(hub, task, stages)
         if decision == "complete":
             return _finish_task(hub, task_id, task, "done")
@@ -530,7 +530,7 @@ def complete_parallel_member(hub: Hub, task_id: str, agent: str, note: str | Non
         raise invalid("no open parallel stage (use advance_task for sequential steps)")
     if agent not in task["open_agents"]:
         raise invalid(f"agent '{agent}' is not in the open parallel set")
-    tasks_guardrails.enforce_stage_output_guardrails(hub, task, [agent], note)
+    guardrails.enforce_stage_output_guardrails(hub, task, [agent], note)
     window = _Window(task["last_message_id"], [a for a in task["open_agents"] if a != agent], list(task["pending_agents"]))
     watermark = task["output_watermark_id"]
     stage_index = task["step_index"]

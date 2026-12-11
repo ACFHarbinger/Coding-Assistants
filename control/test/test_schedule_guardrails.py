@@ -11,10 +11,11 @@ import json
 import uuid
 from unittest import mock
 
-from src.agents.store import StoreError, audit
+from src.agents.store import StoreError, audit, guardrails
 from src.agents.store import schedule as store
 from src.agents.store import schedule_gate as gate
 from src.agents.store import schedule_handoff as handoff
+from src.agents.store.handoff_filter import validate_context_filter
 from test_schedule_tick import AGENT, T0, TickCase, reply
 
 TRUE_GATE = [{"kind": "command", "program": "true", "args": [], "check": "exit_code_zero"}]
@@ -78,16 +79,12 @@ class GuardrailTest(TickCase):
 
     def test_a_corrupt_rule_fails_the_read(self) -> None:
         add_rule(self.hub, "bad", "input", {"kind": "nope"})
-        from src.agents.store import schedule_guardrails
-
         with self.assertRaisesRegex(StoreError, "Conversion error"):
-            schedule_guardrails.list_guardrails(self.hub, None)
+            guardrails.list_guardrails(self.hub, None)
 
     def test_a_rule_serde_would_refuse_fails_the_read_and_the_tick(self) -> None:
         # GuardrailSpec deserializes every field: a missing or mistyped one is a conversion
         # error, never a silent default that fails open or trips everything.
-        from src.agents.store import schedule_guardrails
-
         bad_specs = [
             {"kind": "deny_phrases"},
             {"kind": "require_phrases", "phrases": "x"},
@@ -106,7 +103,7 @@ class GuardrailTest(TickCase):
                 self.hub.conn.execute("DELETE FROM guardrail_rules")
                 add_rule(self.hub, "bad", "input", spec)
                 with self.assertRaisesRegex(StoreError, "Conversion error from type Text at index: 5"):
-                    schedule_guardrails.list_guardrails(self.hub, None)
+                    guardrails.list_guardrails(self.hub, None)
                 with self.assertRaises(StoreError):
                     self.tick("2020-01-01T00:00:01Z")
                 self.assertEqual((self.get(task)["status"], self.get(task)["attempts"]), ("scheduled", 0))
@@ -115,7 +112,7 @@ class GuardrailTest(TickCase):
                      {"kind": "max_chars", "max": 0}):
             with self.subTest(spec=good):
                 add_rule(self.hub, "ok", "output", good)
-        self.assertEqual(len(schedule_guardrails.list_guardrails(self.hub, None)), 3)
+        self.assertEqual(len(guardrails.list_guardrails(self.hub, None)), 3)
 
     def test_trip_detail_is_bounded_at_240_chars(self) -> None:
         phrases = [f"forbidden-phrase-number-{n:02d}" for n in range(30)]
@@ -138,7 +135,7 @@ class HandoffTest(TickCase):
         self.assertEqual(store.list_scheduled_tasks(self.hub), [])
         for bad in ("cap:0", "cap:x", "strip_tools,nope"):
             with self.subTest(spec=bad), self.assertRaises(StoreError):
-                handoff.validate_context_filter(bad)
+                validate_context_filter(bad)
 
     def test_create_commits_handoff_options_with_the_row(self) -> None:
         created = self.task(name="due", instruction="INSTR-SCHED", max_attempts=1,

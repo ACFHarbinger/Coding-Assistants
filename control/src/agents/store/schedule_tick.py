@@ -34,7 +34,7 @@ from src.agents.store.schedule import (
     try_audit,
 )
 from src.agents.store.schedule_gate import evaluate_gate_criteria
-from src.agents.store.schedule_guardrails import schedule_output_trip, screen_content, trip_message
+from src.agents.store.guardrails import schedule_output_trip, screen_content, trip_message
 from src.agents.store.schedule_handoff import audit_schedule_handoff, schedule_handoff_body
 from src.agents.store.wakes import request_wake
 

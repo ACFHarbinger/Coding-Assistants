@@ -9,10 +9,10 @@ from __future__ import annotations
 
 import json
 
+from src.agents.serde_json import serde_value
 from src.agents.store.errors import invalid
 from src.agents.store.jsontext import string_text, to_compact
 from src.agents.store.tasks_branch import BranchError, branch_json, parse_branch
-from src.agents.store.tasks_serde import SerdeError, serde_value
 from src.agents.store.text import trim
 from src.shared.errors import JobError
 
@@ -91,7 +91,7 @@ def parse_step(value: object, where: str = "step") -> dict:
     step["sub_task_id"] = value.get("sub_task_id")
     try:  # a serde_json Value: integers past u64 / i64 are f64, NaN and inf are refused
         step["handoff_metadata"] = serde_value(value.get("handoff_metadata"))
-    except SerdeError as err:
+    except ValueError as err:
         raise StepError(f"{where}.handoff_metadata: {err}") from err
     step["context_filter"] = value.get("context_filter")
     return step

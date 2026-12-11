@@ -5,7 +5,7 @@
 | ``types.rs`` | ``target_from_json``, ``criterion_from_json``, ``budget_from_json``, ``task_dict`` |
 | ``time.rs`` | ``parse_utc``, ``to_rfc3339``, ``normalize_rfc3339``, ``seconds_between``, ... |
 | ``crud.rs`` | ``create_scheduled_task``, ``list_``/``get_``/``cancel_scheduled_task``, ``due_scheduled_tasks`` |
-| ``handoff.rs`` | ``schedule_handoff`` (filters) and ``create_scheduled_task`` here (one commit) |
+| ``handoff.rs`` | ``schedule_handoff`` (options, body, audit); the filter grammar is ``handoff_filter`` |
 
 The tick, dispatch and gates are ``schedule_tick`` and ``schedule_gate``. A task is a dict
 in ``ScheduledTask``'s serde shape: ``handoff_metadata`` and ``context_filter`` are left out
