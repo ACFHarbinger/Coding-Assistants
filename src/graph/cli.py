@@ -8,13 +8,14 @@ import os
 import sys
 from pathlib import Path
 
+from common.paths import data_root
+
 from .arxiv import fetch_arxiv_metadata, paper_node_from_metadata
 from .graph import ResearchGraph
 from .schema import EdgeType, Node, NodeType, Provenance, Status
 from .seed import seed
+from .storage import write_graph
 from .viz import to_dot, to_mermaid
-
-DEFAULT_DB = os.environ.get("RGRAPH_DB", "research_graph.sqlite")
 
 
 def _prov(args: argparse.Namespace) -> Provenance:
@@ -133,9 +134,9 @@ def cmd_export(g: ResearchGraph, a: argparse.Namespace) -> int:
         out = to_dot(nodes, edges)
     else:
         if not a.output:
-            print("--format json needs -o/--output", file=sys.stderr)
+            print(f"--format {a.format} needs -o/--output", file=sys.stderr)
             return 2
-        g.export_json(a.output)
+        write_graph(a.output, nodes, edges, format=a.format)
         print(a.output)
         return 0
     if a.output:
@@ -147,7 +148,7 @@ def cmd_export(g: ResearchGraph, a: argparse.Namespace) -> int:
 
 
 def cmd_import(g: ResearchGraph, a: argparse.Namespace) -> int:
-    g.import_json(a.input, replace=a.replace)
+    g.import_json(a.input, replace=a.replace, format=a.format)
     print(f"imported {len(g.nodes())} nodes, {len(g.edges())} edges")
     return 0
 
@@ -169,7 +170,11 @@ def cmd_seed(g: ResearchGraph, a: argparse.Namespace) -> int:
 
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="rgraph", description="Research graph (T2 semantic memory)")
-    p.add_argument("--db", default=DEFAULT_DB, help="SQLite file (env RGRAPH_DB)")
+    p.add_argument(
+        "--db",
+        default=os.environ.get("RGRAPH_DB") or str(data_root() / "research" / "graph.sqlite"),
+        help="SQLite file (env RGRAPH_DB)",
+    )
     sub = p.add_subparsers(dest="cmd", required=True)
 
     def prov(sp: argparse.ArgumentParser, source_flag: str = "--source-link") -> None:
@@ -231,7 +236,7 @@ def build_parser() -> argparse.ArgumentParser:
     s.set_defaults(fn=cmd_evidence)
 
     s = sub.add_parser("export")
-    s.add_argument("--format", choices=["mermaid", "dot", "json"], default="mermaid")
+    s.add_argument("--format", choices=["mermaid", "dot", "json", "jsonl"], default="mermaid")
     s.add_argument("--node", help="export the neighbourhood of this node only")
     s.add_argument("--depth", type=int, default=1)
     s.add_argument("-o", "--output")
@@ -239,6 +244,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     s = sub.add_parser("import")
     s.add_argument("input")
+    s.add_argument("--format", choices=["json", "jsonl"], help="default: infer from file extension")
     s.add_argument("--replace", action="store_true")
     s.set_defaults(fn=cmd_import)
 
@@ -260,7 +266,7 @@ def main(argv: list[str] | None = None) -> int:
     g = ResearchGraph(args.db)
     try:
         return args.fn(g, args)
-    except (KeyError, ValueError) as exc:
+    except (KeyError, ValueError, OSError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 1
     finally:

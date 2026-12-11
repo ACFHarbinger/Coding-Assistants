@@ -228,5 +228,7 @@ class ResearchGraph:
     def export_json(self, path: str | Path) -> None:
         export_json(self.store, path)
 
-    def import_json(self, path: str | Path, replace: bool = False) -> None:
-        import_json(self.store, path, replace=replace)
+    def import_json(
+        self, path: str | Path, replace: bool = False, *, format: str | None = None
+    ) -> None:
+        import_json(self.store, path, replace=replace, format=format)

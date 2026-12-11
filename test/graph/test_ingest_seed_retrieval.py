@@ -123,3 +123,29 @@ def test_seed_methods_use_introduced_in(graph):
     assert (ids["lookahead"], ids["msa2"]) in intro
     assert (ids["stm_ltm"], ids["cmm"]) in intro
     assert not [e for e in graph.edges() if e.type == "builds_on"]
+
+
+def test_jsonl_neighborhood_roundtrip(tmp_path):
+    db = str(tmp_path / "g.sqlite")
+    assert main(["--db", db, "seed", "--offline"]) == 0
+    target = tmp_path / "neighbor.jsonl"
+    assert (
+        main(
+            [
+                "--db",
+                db,
+                "export",
+                "--format",
+                "jsonl",
+                "--node",
+                "paper:arxiv:2610.07907",
+                "--depth",
+                "0",
+                "-o",
+                str(target),
+            ]
+        )
+        == 0
+    )
+    assert len(target.read_text().splitlines()) == 1
+    assert main(["--db", str(tmp_path / "g2.sqlite"), "import", str(target)]) == 0

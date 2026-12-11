@@ -101,3 +101,19 @@ def test_json_roundtrip_and_diff_friendly(graph, chain, tmp_path):
 def test_remove_node_removes_edges(graph, chain):
     graph.remove_node(chain["res"])
     assert all(chain["res"] not in (e.source, e.target) for e in graph.edges())
+
+
+def test_bad_import_rolls_back_even_when_replacing(graph, chain, tmp_path):
+    import json
+
+    before = [n.id for n in graph.nodes()]
+    src = tmp_path / "bad.json"
+    payload = {
+        "nodes": [graph.get_node(chain["idea"]).model_dump(mode="json")],
+        "edges": [graph.edges()[0].model_dump(mode="json")],
+    }
+    src.write_text(json.dumps(payload))
+    with pytest.raises(ValueError, match="missing endpoint"):
+        graph.import_json(src, replace=True)
+    assert [n.id for n in graph.nodes()] == before
+    assert graph.edges()

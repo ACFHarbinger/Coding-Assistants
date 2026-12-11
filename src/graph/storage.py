@@ -4,9 +4,10 @@ from __future__ import annotations
 
 import json
 import sqlite3
+from collections.abc import Sequence
 from pathlib import Path
 
-from .schema import Edge, Node, NodeType
+from .schema import Edge, Node, NodeType, check_edge_rule
 
 _SCHEMA = """
 CREATE TABLE IF NOT EXISTS nodes (
@@ -45,6 +46,10 @@ class SQLiteStore:
 
     # --- nodes ---
     def put_node(self, node: Node) -> None:
+        with self.conn:
+            self._write_node(node)
+
+    def _write_node(self, node: Node) -> None:
         self.conn.execute(
             "INSERT OR REPLACE INTO nodes (id, type, title, summary, status, tags, data)"
             " VALUES (?, ?, ?, ?, ?, ?, ?)",
@@ -58,7 +63,6 @@ class SQLiteStore:
                 node.model_dump_json(),
             ),
         )
-        self.conn.commit()
 
     def get_node(self, node_id: str) -> Node | None:
         row = self.conn.execute("SELECT data FROM nodes WHERE id = ?", (node_id,)).fetchone()
@@ -80,11 +84,14 @@ class SQLiteStore:
 
     # --- edges ---
     def put_edge(self, edge: Edge) -> None:
+        with self.conn:
+            self._write_edge(edge)
+
+    def _write_edge(self, edge: Edge) -> None:
         self.conn.execute(
             "INSERT OR REPLACE INTO edges (id, type, source, target, data) VALUES (?, ?, ?, ?, ?)",
             (edge.id, edge.type.value, edge.source, edge.target, edge.model_dump_json()),
         )
-        self.conn.commit()
 
     def get_edge(self, edge_id: str) -> Edge | None:
         row = self.conn.execute("SELECT data FROM edges WHERE id = ?", (edge_id,)).fetchone()
@@ -110,23 +117,78 @@ class SQLiteStore:
 
 
 def export_json(store: SQLiteStore, path: str | Path) -> None:
-    payload = {
-        "nodes": [json.loads(n.model_dump_json()) for n in store.all_nodes()],
-        "edges": [json.loads(e.model_dump_json()) for e in store.all_edges()],
+    write_graph(path, store.all_nodes(), store.all_edges(), format="json")
+
+
+def write_graph(
+    path: str | Path, nodes: Sequence[Node], edges: Sequence[Edge], *, format: str
+) -> None:
+    records = {
+        "nodes": [n.model_dump(mode="json") for n in nodes],
+        "edges": [e.model_dump(mode="json") for e in edges],
     }
-    Path(path).write_text(_dumps_record_lines(payload), encoding="utf-8")
+    if format == "jsonl":
+        text = "".join(
+            json.dumps({kind: row}, sort_keys=True, ensure_ascii=False) + "\n"
+            for kind, rows in (("node", records["nodes"]), ("edge", records["edges"]))
+            for row in rows
+        )
+    elif format == "json":
+        text = _dumps_record_lines(records)
+    else:
+        raise ValueError(f"unknown graph format: {format}")
+    Path(path).write_text(text, encoding="utf-8")
 
 
-def import_json(store: SQLiteStore, path: str | Path, replace: bool = False) -> None:
-    payload = json.loads(Path(path).read_text(encoding="utf-8"))
-    if replace:
-        store.conn.execute("DELETE FROM edges")
-        store.conn.execute("DELETE FROM nodes")
-        store.conn.commit()
-    for n in payload.get("nodes", []):
-        store.put_node(Node.model_validate(n))
-    for e in payload.get("edges", []):
-        store.put_edge(Edge.model_validate(e))
+def _read_graph(path: Path, format: str) -> tuple[list[Node], list[Edge]]:
+    if format == "jsonl":
+        rows = {"node": [], "edge": []}
+        with path.open(encoding="utf-8") as source:
+            for lineno, line in enumerate(source, 1):
+                if not line.strip():
+                    continue
+                record = json.loads(line)
+                if (
+                    not isinstance(record, dict)
+                    or len(record) != 1
+                    or not record.keys() <= rows.keys()
+                ):
+                    raise ValueError(f"expected a node or edge record at line {lineno}")
+                kind, value = next(iter(record.items()))
+                rows[kind].append(value)
+        nodes, edges = rows["node"], rows["edge"]
+    elif format == "json":
+        record = json.loads(path.read_text(encoding="utf-8"))
+        if not isinstance(record, dict) or not {"nodes", "edges"} <= record.keys():
+            raise ValueError("expected graph JSON containing nodes and edges")
+        nodes, edges = record["nodes"], record["edges"]
+        if not isinstance(nodes, list) or not isinstance(edges, list):
+            raise ValueError("nodes and edges must be arrays")
+    else:
+        raise ValueError(f"unknown graph format: {format}")
+    return [Node.model_validate(n) for n in nodes], [Edge.model_validate(e) for e in edges]
+
+
+def import_json(
+    store: SQLiteStore, path: str | Path, replace: bool = False, *, format: str | None = None
+) -> None:
+    source = Path(path)
+    nodes, edges = _read_graph(source, format or ("jsonl" if source.suffix == ".jsonl" else "json"))
+    with store.conn:
+        if replace:
+            store.conn.execute("DELETE FROM edges")
+            store.conn.execute("DELETE FROM nodes")
+        for node in nodes:
+            existing = store.get_node(node.id)
+            if existing and existing.type != node.type:
+                raise ValueError(f"node type changed for {node.id}")
+            store._write_node(node)
+        for edge in edges:
+            src, dst = store.get_node(edge.source), store.get_node(edge.target)
+            if src is None or dst is None:
+                raise ValueError(f"missing endpoint for edge {edge.id}")
+            check_edge_rule(edge.type, src.type, dst.type)
+            store._write_edge(edge)
 
 
 def _dumps_record_lines(payload: dict) -> str:
