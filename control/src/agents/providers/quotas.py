@@ -143,7 +143,8 @@ def record_snapshot_best_effort(quota_json: dict, data_dir=None) -> None:  # noq
 
 
 def refresh_quota(deps: Deps, agent_id: str, data_dir=None) -> dict:  # noqa: ANN001
-    """``hub_refresh_provider_quota``."""
+    """``hub_refresh_provider_quota``. The snapshot row goes to ``data_dir``, else
+    ``deps.data_root()``."""
     result = probe_agent_quota(deps, agent_id)
-    record_snapshot_best_effort(result, data_dir)
+    record_snapshot_best_effort(result, data_dir if data_dir is not None else deps.data_root())
     return result

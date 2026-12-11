@@ -116,9 +116,33 @@ def _parse_float(text: str) -> float:
     return number
 
 
+_SURROGATE = re.compile("[\ud800-\udfff]")
+
+
+def _check_no_surrogates(value: object) -> None:
+    """serde_json refuses a ``\\uXXXX`` escape that leaves a lone UTF-16 surrogate; Python's
+    decoder keeps it in the ``str``."""
+    stack = [value]
+    while stack:
+        item = stack.pop()
+        if isinstance(item, str):
+            if _SURROGATE.search(item):
+                raise ValueError("lone leading surrogate in hex escape")
+        elif isinstance(item, dict):
+            for key, child in item.items():
+                if _SURROGATE.search(key):
+                    raise ValueError("lone leading surrogate in hex escape")
+                stack.append(child)
+        elif isinstance(item, list):
+            stack.extend(item)
+
+
 def loads(text: str) -> object:
     """``serde_json::from_str::<Value>``; raises ``ValueError``."""
-    return json.loads(text, parse_constant=_reject_constant, parse_float=_parse_float)
+    value = json.loads(text, parse_constant=_reject_constant, parse_float=_parse_float)
+    if "\\u" in text or _SURROGATE.search(text):
+        _check_no_surrogates(value)
+    return value
 
 
 def loads_bytes(raw: bytes) -> object:

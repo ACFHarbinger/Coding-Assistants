@@ -93,7 +93,8 @@ def deepseek_quota_from_body(body: object, now: int) -> dict:
         raw = info.get(key)
         return v.parse_f64(trim(raw)) if raw is not None else None
 
-    total = v.parse_f64(trim(info["total_balance"])) or 0.0
+    parsed = v.parse_f64(trim(info["total_balance"]))
+    total = parsed if parsed is not None else 0.0  # unwrap_or(0.0): "-0" stays -0.0
     granted, topped_up = amount("granted_balance"), amount("topped_up_balance")
     info_json = balance(info["currency"], total, kind="balance", granted=granted, topped_up=topped_up,
                         paid=topped_up, gift=granted)

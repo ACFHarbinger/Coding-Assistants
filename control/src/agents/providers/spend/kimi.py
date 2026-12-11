@@ -12,7 +12,7 @@ from pathlib import Path
 
 from src.agents.providers import values as v
 from src.agents.providers.spend.turns import (
-    HarnessTurnUsage, managed_or_raw_id, nonblank_str, read_text, tail_start,
+    HarnessTurnUsage, _borrowed_disk_session_id, nonblank_str, read_text, tail_start,
 )
 from src.agents.store.text import trim
 
@@ -36,7 +36,7 @@ def _session_dir_name(path: Path) -> str | None:
 def _usage_session(path: Path, capture_session_id: str | None) -> str:
     found = _session_dir_name(path)
     if found is None and capture_session_id is not None:
-        found = managed_or_raw_id(capture_session_id)
+        found = _borrowed_disk_session_id(capture_session_id)
     return found if found is not None else "unknown"
 
 

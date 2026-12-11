@@ -101,7 +101,8 @@ def claude_quota(deps: Deps) -> dict:
         return _unavailable("Claude Code OAuth token expired; run `claude` to refresh login", now)
     try:
         response = deps.transport(HttpRequest("GET", USAGE_URL, {
-            "Authorization": f"Bearer {token}", "anthropic-beta": "oauth-2025-04-20"}, None, 10.0))
+            "Authorization": f"Bearer {token}", "anthropic-beta": "oauth-2025-04-20"}, None, 10.0,
+            follow_redirects=True))  # claude.rs keeps reqwest's default redirect policy
     except TransportError as err:
         return _unavailable(f"request failed: {err}", now)
     if not response.ok:

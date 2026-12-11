@@ -206,7 +206,13 @@ def save_refreshed_token(path: Path, token: KimiStoredToken) -> None:
     text = json.dumps(token.to_json(), indent=2, ensure_ascii=False) + "\n"
     try:
         tmp.write_text(text, encoding="utf-8")
+    except OSError:
+        return
+    try:
         os.chmod(tmp, 0o600)
+    except OSError:
+        pass  # Rust ignores a failed set_permissions and still renames
+    try:
         os.replace(tmp, path)
     except OSError:
         return

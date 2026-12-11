@@ -13,7 +13,9 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from src.agents.providers import values as v
-from src.agents.providers.spend.turns import HarnessTurnUsage, managed_or_raw_id, nonblank_str
+from src.agents.providers.spend.turns import (
+    HarnessTurnUsage, _borrowed_disk_session_id, nonblank_str, record_usage_dropping_errors,
+)
 from src.agents.store.text import trim
 
 
@@ -26,7 +28,7 @@ class HermesUsageTurn:
         return {**self.turn.to_json(), "via_gateway": self.via_gateway}
 
 
-hermes_disk_session_id = managed_or_raw_id
+hermes_disk_session_id = _borrowed_disk_session_id
 
 
 def _safe_session_id(session_id: str) -> str:
@@ -116,7 +118,4 @@ def record_hermes_session_usage(hub, hub_session_id: str | None, usage_dir: Path
             completion_tokens=turn.completion_tokens, cache_tokens=turn.cache_tokens, model=turn.model,
             via_gateway=report.via_gateway,
             stamp=usage_store.SliceStamp.registered(None, hub_session_id, turn.actor_agent))
-        if turn.usage_key is not None and trim(turn.usage_key):
-            usage_store.record_provider_usage_once(hub, usage, turn.usage_key)
-        else:
-            usage_store.record_provider_usage(hub, usage)
+        record_usage_dropping_errors(hub, usage, turn.usage_key)  # errors dropped, as Rust

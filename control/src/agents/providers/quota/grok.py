@@ -168,7 +168,7 @@ def _fetch(deps: Deps, token: str, url: str) -> object:
             "Authorization": f"Bearer {token}", "Accept": "application/json",
             "X-XAI-Token-Auth": "xai-grok-cli", "x-grok-client-mode": "cli",
             "x-grok-client-identifier": "coding-assistants", "x-grok-client-version": "1.0.3",
-        }, None, 8.0))
+        }, None, 8.0, follow_redirects=True))  # grok.rs keeps reqwest's default redirect policy
     except TransportError as err:
         raise ValueError(f"request failed: {err}") from err
     if not response.ok:

@@ -18,6 +18,7 @@ import subprocess
 import threading
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
@@ -38,6 +39,9 @@ class HttpRequest:
     headers: Mapping[str, str]
     body: bytes | None = None
     timeout: float = 10.0
+    # reqwest's default policy (Claude, Grok): follow up to 10 redirects, dropping credentials
+    # when the origin changes. False is ``Policy::none()``: a 3xx comes back as the response.
+    follow_redirects: bool = False
 
 
 @dataclass(frozen=True)
@@ -77,9 +81,41 @@ class _NoRedirect(urllib.request.HTTPRedirectHandler):
         return None  # a 3xx comes back as its own status, as reqwest with Policy::none()
 
 
+MAX_REDIRECTS = 10  # reqwest's Policy::default() is Policy::limited(10)
+# reqwest's remove_sensitive_headers, as urllib stores names (str.capitalize()).
+_SENSITIVE = ("Authorization", "Cookie", "Cookie2", "Proxy-authorization", "Www-authenticate")
+
+
+def _origin(url: str) -> tuple[str, str | None, int | None]:
+    parts = urllib.parse.urlsplit(url)
+    default = {"http": 80, "https": 443}.get(parts.scheme)
+    return parts.scheme, parts.hostname, parts.port if parts.port is not None else default
+
+
+class _FollowRedirect(urllib.request.HTTPRedirectHandler):
+    """reqwest's default redirect policy: at most 10 hops (the 11th is an error), and the
+    credential headers are dropped when scheme, host or port changes."""
+
+    max_repeats = max_redirections = 1000  # urllib's own loop guard; the hop count below rules
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):  # noqa: ANN001, ANN201
+        hops = getattr(req, "ca_redirect_hops", 0) + 1
+        if hops > MAX_REDIRECTS:
+            fp.close()
+            raise TransportError(f"error following redirect for url ({newurl})")  # reqwest Display
+        new = super().redirect_request(req, fp, code, msg, headers, newurl)
+        if new is None:
+            return None
+        new.ca_redirect_hops = hops
+        if _origin(req.full_url) != _origin(new.full_url):
+            for name in _SENSITIVE:
+                new.remove_header(name)
+        return new
+
+
 def http_transport(request: HttpRequest) -> HttpResponse:
-    """The real transport: urllib, redirects not followed."""
-    opener = urllib.request.build_opener(_NoRedirect())
+    """The real transport: urllib; redirects are not followed unless the request asks."""
+    opener = urllib.request.build_opener(_FollowRedirect() if request.follow_redirects else _NoRedirect())
     req = urllib.request.Request(request.url, data=request.body, method=request.method,
                                  headers=dict(request.headers))
     try:
