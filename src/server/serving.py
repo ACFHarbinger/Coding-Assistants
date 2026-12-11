@@ -5,6 +5,8 @@ Part of :mod:`src.server` (split from one module; the package re-exports every n
 from __future__ import annotations
 
 import argparse
+import socket
+import sys
 import threading
 from http.server import ThreadingHTTPServer
 
@@ -13,15 +15,45 @@ from src.supervise.catalog_bridge import CatalogBridge
 from src.supervise.supervisor import Supervisor
 
 
+def is_loopback(host: str) -> bool:
+    """127.0.0.1, localhost or ::1 (brackets and case ignored)."""
+    return host.strip().strip("[]").lower() in _LOOPBACK
+
+
+def client_url_host(host: str) -> str:
+    """The host a client on this machine dials for a server bound to ``host``, URL-ready.
+
+    The wildcard binds 0.0.0.0 and :: are dialled on loopback; IPv6 gets brackets."""
+    host = {"0.0.0.0": "127.0.0.1", "::": "::1"}.get(host, host)
+    return f"[{host}]" if ":" in host else host
+
+
+def bind_warnings(host: str, *, accounts_ready: bool) -> list[str]:
+    """Startup warning lines for a non-loopback bind; empty on loopback.
+
+    Loopback (127.0.0.1) is the default. Another host is allowed when the overseer
+    chooses it, but the server is then reachable from other machines over plain HTTP."""
+    if is_loopback(host):
+        return []
+    lines = [f"WARNING: art dashboard bound to {host}, not loopback: other machines can reach it "
+             "and bearer tokens travel over plain HTTP (no TLS)."]
+    if not accounts_ready:
+        lines.append("WARNING: no accounts store yet, so every caller acts as the local overseer. "
+                     "Bootstrap an overseer (python3 -m controllers accounts <name>) first.")
+    return lines
+
+
 class DashboardHTTPServer(ThreadingHTTPServer):
     def __init__(self, address, *, supervisor=None, cpu_job_cap=2, catalog_bridge=None):
+        if ":" in address[0]:
+            self.address_family = socket.AF_INET6
         super().__init__(address, ArtLabHandler)
         try:
             self.allowed_origins = config_allowed("allowed_origins")
             self.allowed_hosts = config_allowed("allowed_hosts")
             self.supervisor = supervisor or Supervisor(cpu_job_cap=cpu_job_cap)
             host, port = self.server_address[:2]
-            self.supervisor.control_url = f"http://{host}:{port}"
+            self.supervisor.control_url = f"http://{client_url_host(host)}:{port}"
             self.catalog_bridge = catalog_bridge or CatalogBridge(database=self.supervisor.store.path)
             self.supervisor.start()
         except BaseException:
@@ -40,10 +72,9 @@ class DashboardHTTPServer(ThreadingHTTPServer):
 def serve(host: str = "127.0.0.1", port: int = 8877, *,
           session_kind: str = "loopback", supervisor=None, cpu_job_cap: int = 2,
           catalog_bridge=None) -> ThreadingHTTPServer:
-    if host not in _LOOPBACK:
-        raise SystemExit("art dashboard binds to loopback only")
     if session_kind not in {"loopback", "ssh-forwarded"}:
         raise ValueError("invalid session kind")
+    _print_bind_warnings(host)
     server = DashboardHTTPServer((host, port), supervisor=supervisor, cpu_job_cap=cpu_job_cap,
                             catalog_bridge=catalog_bridge)
     server.session_kind = session_kind
@@ -53,19 +84,20 @@ def serve(host: str = "127.0.0.1", port: int = 8877, *,
 
 
 def main(argv: list[str] | None = None) -> None:
-    parser = argparse.ArgumentParser(description="Serve the Rogue Play art dashboard on loopback.")
+    parser = argparse.ArgumentParser(
+        description="Serve the Rogue Play art dashboard (default host 127.0.0.1, loopback).")
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=8877)
     parser.add_argument("--cpu-job-cap", type=int, default=2)
     parser.add_argument("--session-kind", choices=("loopback", "ssh-forwarded"),
                         default="loopback", help="operator-declared transport; not inferred from headers")
     args = parser.parse_args(argv)
-    if args.host not in _LOOPBACK:
-        raise SystemExit("art dashboard binds to loopback only")
+    _print_bind_warnings(args.host)
     server = DashboardHTTPServer((args.host, args.port), cpu_job_cap=args.cpu_job_cap)
     server.session_kind = args.session_kind
     bound_host, bound_port = server.server_address[:2]
-    print(f"art dashboard http://{bound_host}:{bound_port}/", flush=True)
+    shown = f"[{bound_host}]" if ":" in bound_host else bound_host
+    print(f"art dashboard http://{shown}:{bound_port}/", flush=True)
     try:
         server.serve_forever()
     except KeyboardInterrupt:
@@ -74,6 +106,12 @@ def main(argv: list[str] | None = None) -> None:
         server.server_close()
 
 
+def _print_bind_warnings(host: str) -> None:
+    for line in bind_warnings(host, accounts_ready=accounts_initialized()):
+        print(line, file=sys.stderr, flush=True)
+
+
 # Sibling imports come last so the modules can import each other in any order.
 from .handler import ArtLabHandler
+from .accounts import accounts_initialized
 from .security import _LOOPBACK

@@ -1,17 +1,19 @@
-"""Loopback dashboard routes."""
+"""Dashboard routes and the bind-host policy."""
 
 from __future__ import annotations
 
+import io
 import json
 import os
 import tempfile
 import unittest
 import urllib.error
 import urllib.request
+from contextlib import redirect_stderr
 from unittest.mock import patch
 
 from src.artlab.png_edit import encode_png
-from src.server import main, serve
+from src.server import bind_warnings, client_url_host, is_loopback, main, serve
 from src.server.accounts import bootstrap_overseer
 
 
@@ -83,9 +85,65 @@ class ServerTests(unittest.TestCase):
         self.assertEqual(status, 404)
         self.assertIn("error", missing)
 
-    def test_refuses_open_bind(self) -> None:
-        with self.assertRaises(SystemExit):
-            main(["--host", "0.0.0.0", "--port", "8877"])
+
+
+class _NoBind(Exception):
+    """Stands in for binding: the open-host tests never open a non-loopback socket."""
+
+
+class BindHostTests(unittest.TestCase):
+    """Loopback is the default; another host is allowed with a startup warning (Cross D5/Q6)."""
+
+    def test_default_host_is_loopback(self) -> None:
+        from src.config import host
+        self.assertTrue(is_loopback(host()))
+        self.assertEqual(bind_warnings("127.0.0.1", accounts_ready=False), [])
+        self.assertEqual(bind_warnings("localhost", accounts_ready=False), [])
+        self.assertEqual(bind_warnings("::1", accounts_ready=False), [])
+
+    def test_open_host_warns_about_plain_http(self) -> None:
+        lines = bind_warnings("0.0.0.0", accounts_ready=True)
+        self.assertEqual(len(lines), 1)
+        self.assertIn("not loopback", lines[0])
+        self.assertIn("plain HTTP", lines[0])
+        lines = bind_warnings("192.168.1.20", accounts_ready=False)
+        self.assertEqual(len(lines), 2)
+        self.assertIn("local overseer", lines[1])
+
+    def test_client_url_host_dials_wildcards_on_loopback(self) -> None:
+        self.assertEqual(client_url_host("0.0.0.0"), "127.0.0.1")
+        self.assertEqual(client_url_host("::"), "[::1]")
+        self.assertEqual(client_url_host("::1"), "[::1]")
+        self.assertEqual(client_url_host("10.0.0.5"), "10.0.0.5")
+        self.assertEqual(client_url_host("127.0.0.1"), "127.0.0.1")
+
+    def test_main_accepts_open_host_and_warns(self) -> None:
+        err = io.StringIO()
+        with patch("src.server.serving.DashboardHTTPServer", side_effect=_NoBind) as fake, \
+                patch("src.server.serving.accounts_initialized", return_value=True), \
+                redirect_stderr(err):
+            with self.assertRaises(_NoBind):
+                main(["--host", "0.0.0.0", "--port", "0"])
+        self.assertEqual(fake.call_args.args[0], ("0.0.0.0", 0))
+        self.assertIn("not loopback", err.getvalue())
+
+    def test_serve_accepts_open_host_and_warns(self) -> None:
+        err = io.StringIO()
+        with patch("src.server.serving.DashboardHTTPServer", side_effect=_NoBind) as fake, \
+                patch("src.server.serving.accounts_initialized", return_value=False), \
+                redirect_stderr(err):
+            with self.assertRaises(_NoBind):
+                serve("0.0.0.0", 0)
+        self.assertEqual(fake.call_args.args[0], ("0.0.0.0", 0))
+        self.assertIn("local overseer", err.getvalue())
+
+    def test_loopback_main_prints_no_warning(self) -> None:
+        err = io.StringIO()
+        with patch("src.server.serving.DashboardHTTPServer", side_effect=_NoBind), \
+                redirect_stderr(err):
+            with self.assertRaises(_NoBind):
+                main(["--host", "127.0.0.1", "--port", "0"])
+        self.assertEqual(err.getvalue(), "")
 
 
 if __name__ == "__main__":

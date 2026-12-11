@@ -1,4 +1,4 @@
-"""Loopback HTTP dashboard for queue, edit, and human keep or reject."""
+"""HTTP dashboard (loopback by default) for queue, edit, and human keep or reject."""
 
 from __future__ import annotations
 
@@ -65,6 +65,9 @@ from .security import (  # noqa: F401
 )
 from .serving import (  # noqa: F401
     DashboardHTTPServer,
+    bind_warnings,
+    client_url_host,
+    is_loopback,
     main,
     serve,
 )

@@ -20,7 +20,7 @@ def build_studio_parser(prog: str = "python -m src.main") -> argparse.ArgumentPa
 
     parser = argparse.ArgumentParser(prog=prog)
     sub = parser.add_subparsers(dest="command", required=True)
-    serve = sub.add_parser("serve", help="Serve the loopback dashboard")
+    serve = sub.add_parser("serve", help="Serve the dashboard (default host 127.0.0.1)")
     serve.add_argument("--host", default=host())
     serve.add_argument("--port", type=int, default=port())
     serve.add_argument("--cpu-job-cap", type=int, default=2)

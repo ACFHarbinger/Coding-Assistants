@@ -1,6 +1,6 @@
 # control/
 
-Rogue Play's loopback control service. The server runs on the Python standard library; the
+Rogue Play's control service (loopback, `127.0.0.1`, by default). The server runs on the Python standard library; the
 character statistics (`src/dashboard/cast/`, run as a subprocess) need PyYAML and jsonschema.
 `pyproject.toml` is the package metadata. Image bytes, telemetry ingests, and the
 monetization ledger stay under `$ROGUE_PLAY_DATA`.
@@ -19,14 +19,14 @@ PYTHONPATH=. python3 -m unittest discover -s benchmark -v
 | --- | --- |
 | `src/` | Service source. `python -m src.main` is the CLI. |
 | `src/artlab/` | Review jobs, PNG edit, T0 screen, llama.cpp preset list. |
-| `src/server/` | Loopback HTTP server, request gate, accounts and audit, studio page. `routes.py` is the route table. |
+| `src/server/` | HTTP server, request gate, accounts and audit, studio page. `routes.py` is the route table. |
 | `src/shared/` | Request error and checks, record clock, data root. |
 | `src/supervise/` | Pipeline job store, worker supervisor and brokers (the work itself is in `pipeline/`). |
 | `src/dashboard/` | Catalog, ledger, curation, stats, economy, studio, training plans. |
 | `src/dashboard/cast/` | Character statistics and card validator, `/cast/*` routes ([README](src/dashboard/cast/README.md)). |
 | `test/` | Unit tests. |
 | `benchmark/` | Timing check for telemetry ingest. |
-| `config/` | Loopback host, port, ComfyUI URL, llama port. |
+| `config/` | Host (default loopback), port, ComfyUI URL, llama port. |
 | `validation/` | Layout check for this package. |
 
 The native Qt dashboard lives in `dashboard/` and talks only to `http://127.0.0.1:8877` (the
@@ -172,7 +172,11 @@ Privileged attempts and outcomes append account, UTC time, route and status to
 and tokens are excluded. Accounts are managed on this workstation; no SSH account
 shape is selected (architecture plan §13 item 11).
 
-The server stays on loopback. For an SSH forwarding deployment use
+The host is a setting that defaults to `127.0.0.1` (loopback). `--host 0.0.0.0`, a LAN
+address or a hostname is allowed when the overseer chooses it; the server then prints a
+warning at startup, because bearer tokens travel over plain HTTP (TLS is a later option)
+and, until an overseer is bootstrapped, every caller acts as the local overseer. For an
+SSH forwarding deployment use
 `python3 -m src.main serve --session-kind ssh-forwarded`. `/health` and `/overview`
 include `session.kind` and the authenticated account. The kind defaults to
 `loopback` and is operator-declared: the server cannot distinguish a forwarded
@@ -190,8 +194,9 @@ Every request passes two checks before any route runs (`_host_allowed` and
   on the listening port gets `403 host not allowed`. This stops a web page that
   rebinds its own name to loopback, and it covers reads too. With
   `--session-kind ssh-forwarded` any port is accepted, because the forwarded local
-  port is not known to the server. A request with no `Host` header (HTTP/1.0) is
-  served: browsers always send one.
+  port is not known to the server. A server bound to a non-loopback host skips this
+  check (it is meant to be reached by other names). A request with no `Host` header
+  (HTTP/1.0) is served: browsers always send one.
 - **Writes from another origin.** A `POST`, `PUT`, `PATCH` or `DELETE` whose `Origin`
   (or, without one, `Referer`) is not the origin the request was sent to gets
   `403 cross-site request refused`. With neither header, `Sec-Fetch-Site` must be
