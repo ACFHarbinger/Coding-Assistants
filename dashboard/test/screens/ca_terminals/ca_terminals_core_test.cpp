@@ -5,7 +5,10 @@
 //   - the grid model against a fake CA control (layout save/load/list/delete/export/import,
 //     embedded relaunch into a real /bin/sh PTY, llama.cpp 404);
 //   - presence through the PresenceRegistrar seam (the default registers nothing), and the
-//     spawn serial a restart into the same leaf bumps.
+//     spawn serial a restart into the same leaf bumps;
+//   - ControlPresenceRegistrar against a fake control that answers later (fix round 3);
+//   - the 16 ANSI colours per theme (WCAG contrast of all 16 x 3), libvterm's colour indexes,
+//     mouse and alternate-screen modes, and the wheel decision table (EmbeddedTerminal.tsx).
 
 #include <poll.h>
 #include <unistd.h>
@@ -20,10 +23,12 @@
 #include <string>
 #include <vector>
 
+#include "core/theme.hpp"
 #include "screens/ca_terminals/browser_policy.hpp"
 #include "screens/ca_terminals/grid_layout.hpp"
 #include "screens/ca_terminals/terminal_grid_model.hpp"
 #include "screens/ca_terminals/terminal_screen.hpp"
+#include "screens/ca_terminals/scratch_dir.hpp"
 
 namespace {
 
@@ -771,12 +776,394 @@ void presence_tests(const std::filesystem::path& tmp) {
   check(!touches_registrations(control.sent), "the grid itself never calls /ca/harness/sessions*");
 }
 
+// ---- the 16 ANSI colours per theme (fix round 3) ----------------------------------------
+// libvterm's stock palette gave SGR 93 a contrast of 1.01 on Parchment's #fcf8f2.
+void palette_tests() {
+  check(parse_hex_rgb("#fcf8f2") == Rgb{0xfc, 0xf8, 0xf2} && parse_hex_rgb("221711") == Rgb{0x22, 0x17, 0x11} &&
+            parse_hex_rgb("#12345") == Rgb{} && parse_hex_rgb("#zz0000") == Rgb{},
+        "hex parsing");
+  check(std::abs(contrast_ratio({0, 0, 0}, {255, 255, 255}) - 21.0) < 1e-9 &&
+            std::abs(contrast_ratio({10, 20, 30}, {10, 20, 30}) - 1.0) < 1e-9,
+        "WCAG contrast bounds");
+  check(contrast_ratio({0xff, 0xff, 0x40}, parse_hex_rgb("#fcf8f2")) < 1.1,
+        "the stock bright yellow is unreadable on Parchment (the bug this fixes)");
+  // Every SGR foreground (30-37 and 90-97) against each theme's terminal background, which is
+  // what TerminalView fills: core/theme.hpp's bg_input.
+  int pairs = 0;
+  for (const auto theme_id : rp::dashboard::known_theme_ids()) {
+    const std::string theme(theme_id);
+    const Rgb background = parse_hex_rgb(rp::dashboard::palette_for(theme).bg_input);
+    const AnsiPalette& palette = ansi_palette_for(theme);
+    for (int i = 0; i < 16; ++i) {
+      const double ratio = contrast_ratio(palette.colors[i], background);
+      ++pairs;
+      check(ratio >= kMinAnsiContrast, theme + ": SGR " + std::to_string(i < 8 ? 30 + i : 82 + i) +
+                                           " has contrast " + std::to_string(ratio) + " (< 4.5)");
+    }
+    // Colours stay distinguishable: no two of the 16 are the same.
+    for (int i = 0; i < 16; ++i) {
+      for (int j = i + 1; j < 16; ++j) {
+        check(!(palette.colors[i] == palette.colors[j]), theme + ": ANSI " + std::to_string(i) + " and " +
+                                                             std::to_string(j) + " are the same colour");
+      }
+    }
+  }
+  check(pairs == 48, "16 colours x 3 themes checked: " + std::to_string(pairs));
+  check(&ansi_palette_for("unknown") == &ansi_palette_for("velvet"), "an unknown theme is Velvet");
+
+  // Which colour a cell's text gets.
+  const AnsiPalette& parchment = ansi_palette_for("parchment");
+  Cell c;
+  check(!cell_foreground(c, parchment), "default foreground: the theme's text colour");
+  c.default_fg = false;
+  c.fg = {1, 2, 3};
+  c.fg_index = 11;
+  check(cell_foreground(c, parchment) == std::optional<Rgb>(parchment.colors[11]),
+        "an ANSI colour on the default background is the theme's");
+  c.default_bg = false;
+  c.bg_index = 6;
+  check(cell_foreground(c, parchment) == std::optional<Rgb>(Rgb{1, 2, 3}),
+        "on its own background a cell keeps libvterm's pair");
+  c.default_bg = true;
+  c.fg_index = -1;  // a 256-colour or RGB foreground
+  check(cell_foreground(c, parchment) == std::optional<Rgb>(Rgb{1, 2, 3}), "other colours stay as libvterm resolves them");
+}
+
+// ---- libvterm: colour indexes, mouse and alternate-screen modes, wheel reports --------------
+void screen_mode_tests() {
+  TerminalScreen screen(6, 30, 50);
+  std::string sent;
+  screen.set_output([&](const std::string& s) { sent += s; });
+  screen.feed("\x1b[93mY\x1b[1;34mB\x1b[0m\x1b[42mG\x1b[0m\x1b[38;5;200mX\x1b[0m");
+  check(screen.cell(0, 0).fg_index == 11 && screen.cell(0, 0).default_bg, "SGR 93 keeps index 11");
+  check(screen.cell(0, 1).fg_index == 12, "bold SGR 34 is bright blue (index 12)");
+  check(screen.cell(0, 2).bg_index == 2 && screen.cell(0, 2).fg_index == -1 && !screen.cell(0, 2).default_bg,
+        "SGR 42 keeps background index 2");
+  check(screen.cell(0, 3).fg_index == -1 && !screen.cell(0, 3).default_fg, "a 256-colour index above 15 is not ANSI");
+
+  // Scrolled off and popped back on resize: the index survives the round trip.
+  screen.feed("\r\n\x1b[91mred\x1b[0m");
+  for (int i = 0; i < 10; ++i) screen.feed("\r\nfill" + std::to_string(i));
+  bool found = false;
+  for (std::size_t i = 0; i < screen.scrollback_size(); ++i) {
+    const auto& line = screen.scrollback_line(i);
+    if (!line.empty() && line[0].chars == U"r" && line[0].fg_index == 9) found = true;
+  }
+  check(found, "the scrollback keeps the ANSI index");
+  screen.resize(20, 30);
+  bool popped = false;
+  for (int r = 0; r < screen.rows(); ++r) {
+    if (screen.row_text(r) == "red" && screen.cell(r, 0).fg_index == 9) popped = true;
+  }
+  check(popped, "a line popped back on resize keeps index 9");
+
+  // Modes come from libvterm's terminal properties.
+  check(!screen.mouse_reporting() && !screen.alt_screen(), "modes start off");
+  sent.clear();
+  screen.wheel_report(true, 0, 0);
+  check(sent.empty(), "no mouse report while reporting is off");
+  screen.feed("\x1b[?1049h");
+  check(screen.alt_screen() && !screen.mouse_reporting(), "DECSET 1049: alternate screen");
+  screen.feed("\x1b[?1000h\x1b[?1006h");
+  check(screen.mouse_reporting(), "DECSET 1000: mouse reporting");
+  sent.clear();
+  screen.wheel_report(true, 2, 4);
+  screen.wheel_report(false, 2, 4);
+  check(sent == "\x1b[<64;5;3M\x1b[<65;5;3M", "SGR 1006 wheel reports, 1-based: " + sent);
+  screen.feed("\x1b[?1006l");
+  sent.clear();
+  screen.wheel_report(false, 0, 0);
+  check(sent == std::string("\x1b[M") + char(32 + 65) + char(32 + 1) + char(32 + 1), "X10 wheel-down report");
+  screen.feed("\x1b[?1000l\x1b[?1049l");
+  check(!screen.mouse_reporting() && !screen.alt_screen(), "DECRST turns both off");
+}
+
+// ---- the wheel: React EmbeddedTerminal.tsx attachCustomWheelEventHandler -----------------
+void wheel_tests() {
+  auto action = [](bool focused, const std::string& sid, bool mouse, bool alt, bool can = true) {
+    WheelInput in;
+    in.focused = focused;
+    in.session_id = sid;
+    in.mouse_reporting = mouse;
+    in.alt_screen = alt;
+    in.can_report_mouse = can;
+    return wheel_action(in);
+  };
+  const std::string grok = "harness-terminal:grok:/ws:leaf-grok-1";
+  const std::string claude = "harness-terminal:claude:/ws:leaf-claude-1";
+  // The decision table.
+  check(action(false, grok, true, true) == WheelAction::kIgnore, "unfocused: nothing (React returns false)");
+  check(action(false, claude, false, false) == WheelAction::kIgnore, "unfocused plain pane: nothing");
+  check(action(true, claude, false, false) == WheelAction::kScrollback, "plain shell: local scrollback");
+  check(action(true, grok, false, false) == WheelAction::kArrowKeys, "Grok: arrows even on the primary screen");
+  check(action(true, grok, true, true) == WheelAction::kArrowKeys, "Grok: arrows even with mouse reporting on");
+  check(action(true, claude, true, false) == WheelAction::kMouseReport, "mouse reporting on: a mouse report");
+  check(action(true, claude, true, true) == WheelAction::kMouseReport, "mouse reporting on the alt screen: a report");
+  check(action(true, claude, true, false, false) == WheelAction::kArrowKeys, "no encoder: arrows (React's bytes)");
+  check(action(true, claude, false, true) == WheelAction::kArrowKeys, "alternate screen: arrows");
+  check(action(true, "xharness-terminal:grok:", false, false) == WheelAction::kScrollback,
+        "the Grok prefix must start the id");
+
+  // wheelToPtyData: steps = clamp(round(|deltaY| / 30) || 1, 1, 12).
+  check(wheel_delta_y(120) == -100 && wheel_delta_y(-120) == 100 && wheel_delta_y(240) == -200,
+        "a Qt notch is about 100 px of deltaY, up negative");
+  check(wheel_steps(-100) == 3 && wheel_steps(100) == 3 && wheel_steps(10) == 1 && wheel_steps(0) == 1 &&
+            wheel_steps(1000) == 12 && wheel_steps(45) == 2,
+        "steps");
+  check(wheel_arrow_bytes(wheel_delta_y(120)) == "\x1b[A\x1b[A\x1b[A", "one notch up: three ESC[A");
+  check(wheel_arrow_bytes(wheel_delta_y(-120)) == "\x1b[B\x1b[B\x1b[B", "one notch down: three ESC[B");
+  check(wheel_notches(120) == 1 && wheel_notches(-360) == 3 && wheel_notches(15) == 1 && wheel_notches(9000) == 12,
+        "one mouse report per notch");
+  check(wheel_scroll_lines(120) == 3 && wheel_scroll_lines(-120) == -3, "the scrollback moves three lines a notch");
+
+  // applyDecPrivateModes (used without libvterm).
+  DecModes m;
+  apply_dec_private_modes("x\x1b[?1049h", m);
+  check(m.alt && !m.mouse, "1049h: alt");
+  apply_dec_private_modes("\x1b[?1000;1006h", m);
+  check(m.mouse, "1000;1006h: mouse");
+  apply_dec_private_modes("\x1b[?25l\x1b[?47l", m);
+  check(!m.alt && m.mouse, "25l is neither; 47l: alt off");
+  apply_dec_private_modes("\x1b[?1015l", m);
+  check(!m.mouse, "1015l: mouse off");
+  apply_dec_private_modes("\x1b[?h\x1b[1049h\x1b[?1047", m);
+  check(!m.alt && !m.mouse, "malformed or non-private sequences change nothing");
+}
+
+// ---- ControlPresenceRegistrar against a fake control that answers later -------------------
+
+class DeferredControl : public CaTransport {
+ public:
+  using Handler = std::function<CaReply(const Sent&)>;
+  void send(const std::string& verb, const std::string& path, const std::string& body,
+            rp::dashboard::ca_overview_ops::CaReplyFn done) override {
+    Sent s{verb, path, body};
+    sent.push_back(s);
+    if (immediate || (answer_now && answer_now(s))) {
+      done(handler(s));
+    } else {
+      queue.emplace_back(s, std::move(done));
+    }
+  }
+  void flush() {
+    auto pending = std::move(queue);
+    queue.clear();
+    for (auto& [s, done] : pending) done(handler(s));
+  }
+  std::vector<Sent> deletes() const {
+    std::vector<Sent> out;
+    for (const Sent& s : sent) {
+      if (s.verb == "DELETE") out.push_back(s);
+    }
+    return out;
+  }
+  Handler handler;
+  bool immediate = false;
+  std::function<bool(const Sent&)> answer_now;  // these are answered at once, the rest on flush()
+  std::vector<Sent> sent;
+  std::vector<std::pair<Sent, rp::dashboard::ca_overview_ops::CaReplyFn>> queue;
+};
+
+// Control's embedded registration: ids e1, e2, ... in POST order; relaunch as in control.
+CaReply embedded_control(const Sent& s, int& next_id) {
+  if (s.path == "/ca/harness/sessions/embedded" && s.verb == "POST") {
+    return {200, R"({"id":"e)" + std::to_string(++next_id) + R"("})", ""};
+  }
+  if (s.path.rfind("/ca/harness/sessions/embedded?id=", 0) == 0 && s.verb == "DELETE") return {200, "{}", ""};
+  return relaunch_reply(s, "null");
+}
+
+void registrar_tests(const std::filesystem::path& tmp) {
+  const std::string ws = tmp.string();
+  EmbeddedPane pane{"leaf-gemini-1", "gemini", ws, "sid-1", "sid-1", 4242};
+  {
+    auto body = parsed(embedded_register_body(pane));
+    check(body.as_object()->size() == 4 && body.find("pane_id")->as_string() == "leaf-gemini-1" &&
+              body.find("pid")->as_int() == 4242 && body.find("harness")->as_string() == "gemini" &&
+              body.find("workspace")->as_string() == ws,
+          "register body: {pane_id, pid, harness, workspace} (no agent id): " + embedded_register_body(pane));
+    check(embedded_unregister_path("e 1/x") == "/ca/harness/sessions/embedded?id=e%201%2Fx" &&
+              parsed(embedded_unregister_body("e1")).find("id")->as_string() == "e1",
+          "unregister: the id in the query (ApiClient drops DELETE bodies) and the body");
+    check(parse_embedded_registration(R"({"id":"abc"})") == "abc" && parse_embedded_registration(R"({"id":7})") == "7" &&
+              parse_embedded_registration("{}").empty() && parse_embedded_registration("nope").empty(),
+          "the {id} reply");
+  }
+
+  // Register on start, unregister on exit; an answered registration is taken back at once.
+  {
+    DeferredControl control;
+    int ids = 0;
+    control.handler = [&](const Sent& s) { return embedded_control(s, ids); };
+    ControlPresenceRegistrar registrar(&control);
+    check(registrar.pane_started(pane).empty(), "no note while the POST is out");
+    check(registrar.pending() == 1 && control.sent.size() == 1 && control.sent[0].verb == "POST" &&
+              control.sent[0].path == "/ca/harness/sessions/embedded",
+          "one POST");
+    control.flush();
+    check(registrar.pending() == 0 && registrar.live_ids() == std::map<std::string, std::string>{{pane.leaf_id, "e1"}},
+          "the id is kept per pane");
+    registrar.pane_ended(pane.leaf_id);
+    check(control.deletes().size() == 1 && control.deletes()[0].path == "/ca/harness/sessions/embedded?id=e1" &&
+              parsed(control.deletes()[0].body).find("id")->as_string() == "e1" && registrar.live_ids().empty(),
+          "the pane's end sends DELETE for its id");
+    registrar.pane_ended(pane.leaf_id);
+    check(control.deletes().size() == 1, "a second end sends nothing");
+
+    // A pid that is not a process is not registered.
+    EmbeddedPane no_pid = pane;
+    no_pid.pid = -1;
+    const std::size_t before = control.sent.size();
+    check(registrar.pane_started(no_pid).empty() && control.sent.size() == before, "no pid: nothing sent");
+  }
+
+  // The pane ends before its POST answers: the DELETE goes out once the id lands.
+  {
+    DeferredControl control;
+    int ids = 0;
+    control.handler = [&](const Sent& s) { return embedded_control(s, ids); };
+    ControlPresenceRegistrar registrar(&control);
+    (void)registrar.pane_started(pane);
+    registrar.pane_ended(pane.leaf_id);
+    check(control.deletes().empty() && registrar.pending() == 1, "nothing to delete before the id is known");
+    control.flush();
+    check(control.deletes().size() == 1 && control.deletes()[0].path == "/ca/harness/sessions/embedded?id=e1" &&
+              registrar.pending() == 0 && registrar.live_ids().empty(),
+          "the late id is unregistered at once");
+  }
+
+  // A restart in the same leaf while the first POST is out: keyed by registration, not leaf.
+  {
+    DeferredControl control;
+    int ids = 0;
+    control.handler = [&](const Sent& s) { return embedded_control(s, ids); };
+    ControlPresenceRegistrar registrar(&control);
+    (void)registrar.pane_started(pane);
+    registrar.pane_ended(pane.leaf_id);  // the model ends the old process first
+    EmbeddedPane again = pane;
+    again.pid = 4343;
+    (void)registrar.pane_started(again);
+    control.flush();  // e1 for the old process, e2 for the new one
+    check(control.deletes().size() == 1 && control.deletes()[0].path == "/ca/harness/sessions/embedded?id=e1",
+          "only the old registration is taken back");
+    check(registrar.live_ids() == std::map<std::string, std::string>{{pane.leaf_id, "e2"}}, "the new one stays live");
+  }
+
+  // A control without the route (404): the "not available" note once, then nothing is sent.
+  {
+    DeferredControl control;
+    control.handler = [](const Sent&) -> CaReply { return {404, R"({"error":"not found"})", ""}; };
+    ControlPresenceRegistrar registrar(&control);
+    std::vector<std::string> notes;
+    registrar.set_note_sink([&](const std::string& n) { notes.push_back(n); });
+    (void)registrar.pane_started(pane);
+    control.flush();
+    check(notes == std::vector<std::string>{kPresenceNotPorted} && registrar.unavailable(),
+          "a 404 notes that presence is not available");
+    const std::size_t before = control.sent.size();
+    check(registrar.pane_started(pane) == kPresenceNotPorted && control.sent.size() == before,
+          "later panes are not posted and say so at once");
+    registrar.pane_ended(pane.leaf_id);
+    check(control.deletes().empty() && notes.size() == 1, "nothing to take back; the note is not repeated");
+  }
+
+  // Other failures say what happened; a reply without an id too.
+  {
+    DeferredControl control;
+    control.handler = [](const Sent&) -> CaReply { return {403, R"({"error":"overseer only"})", ""}; };
+    ControlPresenceRegistrar registrar(&control);
+    std::vector<std::string> notes;
+    registrar.set_note_sink([&](const std::string& n) { notes.push_back(n); });
+    (void)registrar.pane_started(pane);
+    control.flush();
+    check(notes.size() == 1 && contains(notes[0], "overseer") && !registrar.unavailable() && registrar.pending() == 0,
+          "a refusal is noted: " + (notes.empty() ? std::string() : notes[0]));
+    control.handler = [](const Sent&) -> CaReply { return {200, "{}", ""}; };
+    (void)registrar.pane_started(pane);
+    control.flush();
+    check(notes.size() == 2 && notes[1] == "Workspace presence registration did not return an id.", "no id");
+    registrar.pane_ended(pane.leaf_id);
+    check(control.deletes().empty(), "a failed registration is not taken back");
+  }
+
+  // A reply after the registrar is gone does not touch freed memory (the state is shared).
+  {
+    DeferredControl control;
+    int ids = 0;
+    control.handler = [&](const Sent& s) { return embedded_control(s, ids); };
+    {
+      ControlPresenceRegistrar registrar(&control);
+      (void)registrar.pane_started(pane);
+      registrar.pane_ended(pane.leaf_id);
+    }
+    control.flush();
+    check(control.deletes().size() == 1, "the late id is still taken back");
+  }
+
+  // Through the model: notes reach the status line, and the destructor ends every registration,
+  // the answered ones (DELETE now) and the pending ones (DELETE when their id lands).
+  {
+    DeferredControl control;
+    int ids = 0;
+    control.handler = [&](const Sent& s) { return embedded_control(s, ids); };
+    SessionsBackend backend;
+    ControlPresenceRegistrar registrar(&control);
+    {
+      TerminalGridModel model(&control, &backend);
+      model.set_presence_registrar(&registrar);
+      model.set_workspace(ws);
+      // The relaunch answers at once; registrations wait for flush().
+      control.answer_now = [](const Sent& s) { return s.path == "/ca/harness/relaunch/embedded"; };
+      model.launch_harness("gemini");
+      control.flush();
+      check(control.sent.size() == 2 && control.sent[1].verb == "POST" &&
+                parsed(control.sent[1].body).find("pid")->as_int() > 0,
+            "a gemini pane is registered with its pid");
+      check(model.message() == "ok", "no note when the registration succeeds: " + model.message());
+      model.launch_harness("codex");   // its POST stays out
+      model.launch_harness("claude");  // not registered at all
+      check(registrar.live_ids().size() == 1 && registrar.pending() == 1, "one live, one pending");
+    }
+    check(control.deletes().size() == 1 && control.deletes()[0].path == "/ca/harness/sessions/embedded?id=e1",
+          "the destructor takes back the answered registration");
+    control.flush();
+    check(control.deletes().size() == 2 && control.deletes()[1].path == "/ca/harness/sessions/embedded?id=e2" &&
+              registrar.live_ids().empty() && registrar.pending() == 0,
+          "and the pending one once its id lands");
+  }
+  {
+    // A 404 note reaches the model's status line after the relaunch detail.
+    DeferredControl control;
+    control.handler = [](const Sent& s) -> CaReply {
+      if (s.path.rfind("/ca/harness/sessions", 0) == 0) return {404, R"({"error":"not found"})", ""};
+      return relaunch_reply(s, "null");
+    };
+    control.immediate = true;
+    SessionsBackend backend;
+    ControlPresenceRegistrar registrar(&control);
+    TerminalGridModel model(&control, &backend);
+    model.set_presence_registrar(&registrar);
+    model.set_workspace(ws);
+    int changes = 0;
+    model.set_on_changed([&] { ++changes; });
+    model.launch_harness("kimi");
+    check(model.message() == std::string("ok. ") + kPresenceNotPorted, "the 404 note follows the detail: " + model.message());
+    model.launch_harness("qwen");
+    check(model.message() == std::string("ok. ") + kPresenceNotPorted, "and again for the next pane, from memory");
+    check(changes > 2, "notes re-render");
+    model.reset_grid();
+  }
+}
+
 }  // namespace
 
 int main() {
-  const auto tmp = std::filesystem::temp_directory_path() /
-                   ("ca_terminals_core_" + std::to_string(::getpid()));
-  std::filesystem::create_directories(tmp);
+  rp::dashboard::test::ScratchDir scratch("ca_terminals_core_");  // first: removed last, on every path
+  if (!scratch.ok()) {
+    std::cerr << "ca_terminals_core_test: cannot make a temp dir\n";
+    return 1;
+  }
+  const std::filesystem::path& tmp = scratch.path();
   ::setenv("HOME", tmp.c_str(), 1);  // the PTY children never see the real HOME
   ::setenv("CA_HOME", (tmp / "ca").c_str(), 1);
   layout_tree_tests();
@@ -793,11 +1180,19 @@ int main() {
     screen.key(Key::kEnter);
     check(screen.text().rfind(std::string(kNoTerminalEmulator).substr(0, 40), 0) == 0 && out == "x\r",
           "without libvterm the pane says so and keys still reach the PTY");
+    screen.feed("\x1b[?1049h\x1b[?1000h");
+    out.clear();
+    screen.wheel_report(true, 0, 0);
+    check(screen.alt_screen() && screen.mouse_reporting() && out.empty(),
+          "without libvterm the modes come from applyDecPrivateModes and no report is encoded");
     std::cout << "ca_terminals_core_tests: built without libvterm; the libvterm screen tests were skipped\n";
   }
+  palette_tests();
+  wheel_tests();
+  if (TerminalScreen::emulates()) screen_mode_tests();
   model_tests(tmp);
   presence_tests(tmp);
-  std::filesystem::remove_all(tmp);
+  registrar_tests(tmp);
   if (g_failures == 0) {
     std::cout << "ca_terminals_core_tests: all tests passed\n";
     return 0;

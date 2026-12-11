@@ -2,7 +2,9 @@
 
 // One terminal pane's screen (plan D4): libvterm cells painted with QPainter, keys sent to the
 // pane's PTY, the widget size sent as the PTY size. Default colours come from the active
-// theme (core/theme.hpp); SGR colours from libvterm's palette. The wheel scrolls back.
+// theme (core/theme.hpp); the 16 ANSI colours from that theme's AnsiPalette (terminal_screen.hpp),
+// other SGR colours from libvterm. The wheel follows wheel_action(): a focused pane scrolls back,
+// or gives the wheel to the program (Grok, mouse reporting, the alternate screen).
 
 #include <QFont>
 #include <QPointer>

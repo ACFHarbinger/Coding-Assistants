@@ -106,6 +106,7 @@ void TerminalView::resizeEvent(QResizeEvent* event) {
 
 void TerminalView::paintEvent(QPaintEvent*) {
   const auto& theme = ca_overview_ops::active_palette(this);
+  const AnsiPalette& ansi = ansi_palette_for(theme.id);
   const QColor default_bg(theme.bg_input);
   const QColor default_fg(theme.text);
   QPainter painter(this);
@@ -123,7 +124,8 @@ void TerminalView::paintEvent(QPaintEvent*) {
     if (c.width == 0) return;
     const QRect box(2 + col * cell.width(), 2 + row * cell.height(), cell.width() * std::max(1, c.width),
                     cell.height());
-    QColor fg = c.default_fg ? default_fg : rgb(c.fg);
+    const std::optional<Rgb> themed = cell_foreground(c, ansi);
+    QColor fg = themed ? rgb(*themed) : default_fg;
     QColor bg = c.default_bg ? default_bg : rgb(c.bg);
     if (c.reverse) std::swap(fg, bg);
     if (cursor_here) std::swap(fg, bg);
@@ -206,9 +208,43 @@ void TerminalView::keyPressEvent(QKeyEvent* event) {
 }
 
 void TerminalView::wheelEvent(QWheelEvent* event) {
-  if (!screen_) return;
-  const int lines = event->angleDelta().y() / 40;
-  scroll_ = std::clamp(scroll_ + lines, 0, static_cast<int>(screen_->scrollback_size()));
+  const int angle = event->angleDelta().y();
+  if (!screen_ || angle == 0) {
+    event->ignore();
+    return;
+  }
+  WheelInput input;
+  input.focused = hasFocus();
+  input.session_id = session_id_;
+  input.mouse_reporting = screen_->mouse_reporting();
+  input.alt_screen = screen_->alt_screen();
+  input.can_report_mouse = TerminalScreen::emulates();
+  switch (wheel_action(input)) {
+    case WheelAction::kIgnore:
+      event->ignore();
+      return;
+    case WheelAction::kArrowKeys:
+      scroll_ = 0;
+      send(wheel_arrow_bytes(wheel_delta_y(angle)));
+      break;
+    case WheelAction::kMouseReport: {
+      scroll_ = 0;
+      const QSize cell = cell_size();
+      const QPointF at = event->position();
+      const int row = static_cast<int>((at.y() - 2) / cell.height());
+      const int col = static_cast<int>((at.x() - 2) / cell.width());
+      int mods = 0;
+      if (event->modifiers() & Qt::ShiftModifier) mods |= kModShift;
+      if (event->modifiers() & Qt::AltModifier) mods |= kModAlt;
+      if (event->modifiers() & Qt::ControlModifier) mods |= kModCtrl;
+      for (int i = 0; i < wheel_notches(angle); ++i) screen_->wheel_report(angle > 0, row, col, mods);
+      break;
+    }
+    case WheelAction::kScrollback:
+      scroll_ = std::clamp(scroll_ + wheel_scroll_lines(angle), 0, static_cast<int>(screen_->scrollback_size()));
+      break;
+  }
+  event->accept();
   update();
 }
 

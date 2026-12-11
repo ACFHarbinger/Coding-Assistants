@@ -1,8 +1,9 @@
 // Offscreen smoke test for the ca-terminals screen (lane S4). A fake CA control answers the
 // routes; its embedded relaunch names /bin/sh, so the panes run a real shell in a real PTY
 // and never a harness CLI. Covers: the screen renders in every theme, Connect -> relaunch ->
-// PTY -> libvterm -> pixels, typing into the pane, no presence registration by default,
-// Restart of an exited pane (re-attach and re-size), the view sizing a PTY that started at
+// PTY -> libvterm -> pixels, typing into the pane, presence registered through
+// /ca/harness/sessions/embedded and taken back on exit, close, import and screen delete, the
+// wheel sent to the program on the alternate screen and with mouse reporting on, Restart of an exited pane (re-attach and re-size), the view sizing a PTY that started at
 // another size, layout save/list/load/delete/export/import through the panel,
 // maximize/close, the llama.cpp form's "not available" message, and deleting the visible
 // screen while the workspace field has focus.
@@ -14,12 +15,14 @@
 #include <QLineEdit>
 #include <QTest>
 #include <QTreeWidget>
+#include <QWheelEvent>
 
 #include <unistd.h>
 
 #include <algorithm>
 #include <filesystem>
 #include <functional>
+#include <map>
 #include <iostream>
 #include <string>
 #include <vector>
@@ -30,6 +33,7 @@
 #include "screens/ca_terminals/ca_terminals_screen.hpp"
 #include "screens/ca_terminals/register.hpp"
 #include "support/isolated_settings.hpp"
+#include "screens/ca_terminals/scratch_dir.hpp"
 
 namespace {
 
@@ -74,6 +78,16 @@ class FakeControl : public CaTransport {
     done(answer(verb, path, body));
   }
   CaReply answer(const std::string& verb, const std::string& path, const std::string& body) {
+    if (path == "/ca/harness/sessions/embedded" && verb == "POST") {
+      const std::string id = "e" + std::to_string(++registrations);
+      live[id] = parsed(body).find("pid")->as_int();
+      return {200, R"({"id":")" + id + R"("})", ""};
+    }
+    if (path.rfind("/ca/harness/sessions/embedded?id=", 0) == 0 && verb == "DELETE") {
+      const std::string id = path.substr(path.find('=') + 1);
+      if (!live.erase(id)) return {404, R"({"error":"no such embedded session"})", ""};
+      return {200, "{}", ""};
+    }
     if (path == "/ca/harness/relaunch/embedded") {
       auto b = parsed(body);
       const std::string harness = b.find("harness")->as_string();
@@ -110,6 +124,8 @@ class FakeControl : public CaTransport {
   }
   std::vector<Call> calls;
   std::string saved_name, saved_layout;
+  int registrations = 0;
+  std::map<std::string, int64_t> live;  // embedded registrations not taken back: id -> pid
 };
 
 void apply_theme(QWidget* w, const char* theme) {
@@ -130,13 +146,17 @@ bool has_ink(const QImage& img, QColor bg) {
 }  // namespace
 
 int main(int argc, char* argv[]) {
+  rp::dashboard::test::ScratchDir scratch("ca_terminals_gui_");  // first: removed last, on every path
   if (!TerminalScreen::emulates()) {
     std::cout << "ca_terminals_gui_smoke_test: SKIP, built without libvterm (the core tests cover the rest)\n";
     return 77;
   }
   rp::dashboard::test::IsolatedSettings isolated_settings;
-  const auto tmp = std::filesystem::temp_directory_path() / ("ca_terminals_gui_" + std::to_string(::getpid()));
-  std::filesystem::create_directories(tmp);
+  if (!scratch.ok()) {
+    std::cerr << "ca_terminals_gui_smoke_test: cannot make a temp dir\n";
+    return 1;
+  }
+  const std::filesystem::path& tmp = scratch.path();
   ::setenv("HOME", tmp.c_str(), 1);
   ::setenv("CA_HOME", (tmp / "ca").c_str(), 1);
   ::setenv("SHELL", "/bin/sh", 1);
@@ -202,9 +222,14 @@ int main(int argc, char* argv[]) {
   check(pane && pane->view() && pane->view()->isVisible(), "the pane shows a terminal view");
   check(wait_for([&] { return pane->view()->screen()->text().find("pane-ready") != std::string::npos; }),
         "the relaunched program's output reaches the view");
-  check(control.calls.size() == 1 && control.calls[0].path == "/ca/harness/relaunch/embedded",
-        "only the relaunch is sent: presence is not registered (no control route fits yet)");
   const long pane_pid = static_cast<long>(w->hub().pid(sid));
+  check(control.calls.size() == 2 && control.calls[0].path == "/ca/harness/relaunch/embedded" &&
+            control.calls[1].verb == "POST" && control.calls[1].path == "/ca/harness/sessions/embedded",
+        "the relaunch, then the presence registration");
+  check(control.live == std::map<std::string, int64_t>{{"e1", pane_pid}} &&
+            parsed(control.calls[1].body).find("pane_id")->as_string() == leaf &&
+            parsed(control.calls[1].body).find("harness")->as_string() == "gemini",
+        "the pane is registered with its leaf, harness and the PTY child's pid");
   check(pane->view()->rows() > 10 && pane->view()->cols() > 60, "the view sized the PTY to the pane");
 
   // Type into the pane: keys go through libvterm to the PTY.
@@ -221,11 +246,44 @@ int main(int argc, char* argv[]) {
   check(wait_for([&] { return pane->view()->screen()->text().find(size_line) != std::string::npos; }),
         "stty size in the pane reports " + size_line);
 
+  // The wheel (React's attachCustomWheelEventHandler): on the alternate screen it goes to the
+  // program as arrow keys; with mouse reporting on, as an SGR mouse report. `cat -v` shows them.
+  auto wheel = [&](TerminalView* view, int angle) {
+    const QPointF at(view->cell_size().width() * 3 + 3, view->cell_size().height() * 2 + 3);
+    QWheelEvent ev(at, view->mapToGlobal(at), QPoint(), QPoint(0, angle), Qt::NoButton, Qt::NoModifier,
+                   Qt::NoScrollPhase, false);
+    QApplication::sendEvent(view, &ev);
+  };
+  TerminalView* view = pane->view();
+  view->setFocus();
+  QTest::keyClicks(view, "printf '\\033[?1049h'; cat -v");
+  QTest::keyClick(view, Qt::Key_Return);
+  check(wait_for([&] { return view->screen()->alt_screen(); }), "the program switched to the alternate screen");
+  wheel(view, 120);
+  check(wait_for([&] { return view->screen()->text().find("^[[A^[[A^[[A") != std::string::npos; }),
+        "one notch up on the alternate screen sends three ESC[A: " + view->screen()->text());
+  QTest::keyClick(view, Qt::Key_C, Qt::ControlModifier);
+  QTest::keyClicks(view, "printf '\\033[?1000h\\033[?1006h'; cat -v");
+  QTest::keyClick(view, Qt::Key_Return);
+  check(wait_for([&] { return view->screen()->mouse_reporting(); }), "the program turned mouse reporting on");
+  wheel(view, -120);
+  check(wait_for([&] { return view->screen()->text().find("^[[<65;4;3M") != std::string::npos; }),
+        "one notch down with mouse reporting sends an SGR wheel report at the pointer's cell: " +
+            view->screen()->text());
+  QTest::keyClick(view, Qt::Key_C, Qt::ControlModifier);
+  QTest::keyClicks(view, "printf '\\033[?1000l\\033[?1006l\\033[?1049l'");
+  QTest::keyClick(view, Qt::Key_Return);
+  check(wait_for([&] { return !view->screen()->mouse_reporting() && !view->screen()->alt_screen(); }),
+        "both modes off again");
+
   // Restart an exited pane (fix round 2): control's relaunch reuses the leaf's session id, so the
   // pane must still re-attach, drop the exit label, and size the new PTY to the view.
   QTest::keyClicks(pane->view(), "exit 3");
   QTest::keyClick(pane->view(), Qt::Key_Return);
   check(wait_for([&] { return !pane->exit_detail().isEmpty(); }), "the pane shows its exit");
+  check(control.live.empty() && control.calls.back().verb == "DELETE" &&
+            control.calls.back().path == "/ca/harness/sessions/embedded?id=e1",
+        "the exit takes the registration back");
   check(pane->connect_button()->isVisible() && pane->connect_button()->text() == "Restart",
         "an exited pane offers Restart");
   pane->connect_button()->click();
@@ -245,6 +303,7 @@ int main(int argc, char* argv[]) {
             pane->view()->screen()->text().substr(0, 400));
   const long restarted_pid = static_cast<long>(w->hub().pid(sid));
   check(restarted_pid > 0 && restarted_pid != pane_pid, "the restart runs a new process");
+  check(control.live == std::map<std::string, int64_t>{{"e2", restarted_pid}}, "the restarted process is registered");
 
   // Render: every theme paints text over the theme background.
   for (const char* theme : {"velvet", "obsidian", "parchment"}) {
@@ -346,9 +405,13 @@ int main(int argc, char* argv[]) {
           return !std::filesystem::exists("/proc/" + std::to_string(restarted_pid));
         }),
         "the closed pane's pid is reaped");
+  check(control.live.empty(), "closing the panes took every registration back");
   check(std::none_of(control.calls.begin(), control.calls.end(),
-                     [](const FakeControl::Call& c) { return c.path.rfind("/ca/harness/sessions", 0) == 0; }),
-        "nothing ever called /ca/harness/sessions*");
+                     [](const FakeControl::Call& c) {
+                       return c.path.rfind("/ca/harness/sessions", 0) == 0 &&
+                              c.path.rfind("/ca/harness/sessions/embedded", 0) != 0;
+                     }),
+        "only the embedded registration routes are called (never managed or observed rows)");
 
   // Reset.
   w->reset_button()->click();
@@ -360,7 +423,9 @@ int main(int argc, char* argv[]) {
   // emits editingFinished. That used to reach a destroyed model and crash.
   w->model().set_shell_program("/bin/sh");
   w->add_button(kShellHarness)->click();
-  check(wait_for([&] { return w->canvas()->pane_count() == 1; }), "a pane is running at delete");
+  w->add_button("gemini")->click();
+  check(wait_for([&] { return w->canvas()->pane_count() == 2; }), "two panes are running at delete");
+  check(control.live.size() == 1, "the gemini pane is registered");
   auto* ws_edit = w->findChild<QLineEdit*>("caTerminalsWorkspace");
   w->activateWindow();
   check(QTest::qWaitForWindowActive(w), "the screen window is active");
@@ -368,7 +433,8 @@ int main(int argc, char* argv[]) {
   ws_edit->setText(ws_edit->text() + "/");
   check(wait_for([&] { return ws_edit->hasFocus(); }), "the workspace field has focus");
   delete w;  // shown, focused: reaps every PTY child and must not crash
-  std::filesystem::remove_all(tmp);
+  check(control.live.empty() && control.calls.back().verb == "DELETE",
+        "deleting the screen takes the live registration back");
   if (g_failures == 0) {
     std::cout << "ca_terminals_gui_smoke_test: all tests passed\n";
     return 0;

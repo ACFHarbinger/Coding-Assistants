@@ -3,7 +3,8 @@
 // Qt 6 "Terminals" screen (id "ca-terminals", lane S4): React's Orchestrate -> Terminal Grid.
 // Harness CLIs run in PTYs owned by this process (control returns what to run from
 // POST /ca/harness/relaunch/embedded); layouts are saved through /ca/terminal-layouts; the
-// llama.cpp form posts to /ca/llamacpp/launch; the browser pane is a QWebEngineView.
+// llama.cpp form posts to /ca/llamacpp/launch; the browser pane is a QWebEngineView. Harness
+// panes are registered for workspace presence through /ca/harness/sessions/embedded.
 
 #include <QFrame>
 #include <QLabel>
@@ -62,6 +63,7 @@ class CaTerminalsWidget : public QWidget {
   void render();
 
   TerminalGridModel& model() { return *model_; }
+  ControlPresenceRegistrar& presence() { return *presence_; }
   PtyHub& hub() { return *hub_; }
   GridCanvas* canvas() const { return canvas_; }
   QLabel* message_label() const { return message_; }
@@ -94,6 +96,8 @@ class CaTerminalsWidget : public QWidget {
   std::unique_ptr<ca_overview_ops::ApiTransport> api_transport_;
   CaTransport* transport_ = nullptr;
   PtyHub* hub_ = nullptr;
+  // Before model_: ~TerminalGridModel ends the live registrations through it.
+  std::unique_ptr<ControlPresenceRegistrar> presence_;
   std::unique_ptr<TerminalGridModel> model_;
   rp::dashboard::SettingsStore* settings_ = nullptr;
   std::string data_root_;

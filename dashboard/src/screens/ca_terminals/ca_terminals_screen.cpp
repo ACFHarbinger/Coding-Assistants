@@ -58,7 +58,9 @@ CaTerminalsWidget::CaTerminalsWidget(QWidget* parent, CaTransport* transport) : 
     transport_ = api_transport_.get();
   }
   hub_ = new PtyHub(this);
+  presence_ = std::make_unique<ControlPresenceRegistrar>(transport_);
   model_ = std::make_unique<TerminalGridModel>(transport_, hub_);
+  model_->set_presence_registrar(presence_.get());
   bool* pending = new bool(false);
   model_->set_on_changed([this, pending] {
     // Deferred: a pane's own button can close (delete) that pane.

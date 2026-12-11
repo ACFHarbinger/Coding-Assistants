@@ -3,7 +3,8 @@
 //   cd control && CA_HOME=<tmp> HOME=<tmp> PYTHONPATH=. python3 -m src.main serve --host 127.0.0.1 --port 0
 //   QT_QPA_PLATFORM=offscreen QTWEBENGINE_DISABLE_SANDBOX=1 ca_terminals_screenshots --port <port printed by control> --out ~/RoguePlay-Data/screenshots
 //
-// The grid holds two /bin/sh panes and the browser pane on a file:// page written to a temp
+// The grid holds two /bin/sh panes (the second prints the 16 ANSI colours with a printf loop)
+// and the browser pane on a file:// page written to a temp
 // dir (an injected policy allows exactly that page; nothing remote is opened). A layout is
 // saved through /ca/terminal-layouts so the layouts panel lists a real route reply.
 
@@ -154,8 +155,11 @@ this URL; the dashboard's own policy opens only public https pages.</p>
   browser->navigate(QString::fromStdString(page_url));
   type(views[0], "echo \"pane one: $(uname -s) $SHELL\"; stty size");
   type(views[0], "printf '\\033[32mgreen\\033[0m \\033[1;34mbold blue\\033[0m \\033[7mreverse\\033[0m\\n'");
-  type(views[1], "echo pane two; for i in 1 2 3; do echo \"line $i\"; done");
-  type(views[1], "cd / && ls -d bin etc usr");
+  // The 16 ANSI foregrounds (SGR 30-37, 90-97) in the theme's palette, then two pairs with
+  // their own background, which keep libvterm's stock colours.
+  type(views[1], "for c in 30 31 32 33 34 35 36 37; do printf '\\033[%sm%s \\033[0m' $c $c; done; echo");
+  type(views[1], "for c in 90 91 92 93 94 95 96 97; do printf '\\033[%sm%s \\033[0m' $c $c; done; echo");
+  type(views[1], "printf '\\033[1;33mbold 33\\033[0m \\033[30;47m 30 on 47 \\033[0m \\033[37;44m 37 on 44 \\033[0m\\n'");
   pump(2500);
 
   // A saved layout listed through the real route.
