@@ -14,6 +14,7 @@ import os
 from contextlib import contextmanager
 
 from src.agents.harness.capture import files
+from src.agents.harness.capture.seams import require
 from src.agents.providers import values as v
 from src.agents.store.errors import StoreError, invalid, not_found
 from src.agents.store.hub import Hub
@@ -163,12 +164,14 @@ def rename_channel_workspace(hub: Hub, workspace: str, display_name: str) -> Non
 
 def delete_channel_workspace(hub: Hub, ch: Channel, workspace: str) -> None:
     """Remove the canonical config and downgrade a registration back to ``observed``."""
+    key = files.lossy(workspace)
+    registration = ch.seams.get_harness_session(hub, CLAUDE_AGENT_ID, key)
+    if registration is not None:  # Not in Rust: refuse before deleting what we could not downgrade.
+        require(ch.seams, "register_harness_session")
     path = workspace_servers_path(hub, workspace)
     with _io():
         if os.path.exists(path):
             os.remove(path)
-    key = files.lossy(workspace)
-    registration = ch.seams.get_harness_session(hub, CLAUDE_AGENT_ID, key)
     if registration is not None:
         ch.seams.register_harness_session(hub, CLAUDE_AGENT_ID, key, registration["disk_session_id"],
                                           registration.get("leader_socket"))

@@ -15,6 +15,7 @@ from src.agents.claude_channel import sessions, terminal, workspaces
 from src.agents.claude_channel.context import Channel
 from src.agents.claude_channel.workspaces import CHANNEL_SERVER_KEY
 from src.agents.harness.capture.context import Capture
+from src.agents.harness.capture.seams import Seams
 from src.agents.providers.deps import Deps, Ran
 from src.agents.routes import ANY, OVERSEER, all_routes
 from src.agents.routes import channel as channel_routes
@@ -124,6 +125,20 @@ class WorkspacesTest(TempHome):
         self.assertTrue(workspaces.workspace_server_name("/").startswith("workspace-"))
 
 
+class UnportedSeamTest(TempHome):
+    def test_delete_keeps_the_config_when_the_downgrade_is_unported(self) -> None:
+        """Not in Rust: with the shipped seams and a registration, 501 comes before the delete."""
+        fake = make_channel(self)
+        shipped = Channel(capture=Capture(deps=fake.deps, seams=Seams()), own_pid=lambda: 1)
+        workspace = str(temp_dir(self))
+        with open_hub() as hub:
+            workspaces.setup_claude_channel(hub, fake, workspace, "bridge")
+            with self.assertRaises(JobError) as caught:
+                workspaces.delete_channel_workspace(hub, shipped, workspace)
+            self.assertEqual(caught.exception.status, 501)
+            self.assertEqual(len(workspaces.list_channel_workspaces(hub)), 1)
+
+
 class MergeMcpConfigTest(TempHome):
     """``crates/claude/src/main/cli.rs`` tests."""
 
@@ -167,6 +182,7 @@ class TerminalTest(TempHome):
             "/x/coding-assistants-claude-channel --workspace /repo-b", "/repo-a"))
 
     def test_terminal_exec_prefix_uses_the_flag_each_emulator_actually_accepts(self) -> None:
+        """Also ``terminal_prefix_matches_each_emulator`` (``channels/grok/leader.rs``), same table."""
         self.assertEqual(terminal.terminal_exec_prefix("gnome-terminal"), ("--",))
         for name in ("konsole", "xterm", "x-terminal-emulator"):
             self.assertEqual(terminal.terminal_exec_prefix(name), ("-e",))

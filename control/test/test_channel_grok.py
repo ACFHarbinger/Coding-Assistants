@@ -19,6 +19,8 @@ from src.agents.providers.deps import Deps
 from src.agents.routes import channel as channel_routes
 from src.agents.store import open_hub
 from src.agents.store.errors import StoreError
+from src.agents.harness.capture.seams import Seams
+from src.shared.errors import JobError
 
 from support import ServerCase, TempHome
 from test_capture_fakes import fake_seams, get_harness_session, temp_dir
@@ -204,6 +206,19 @@ class ConnectTest(GrokCase):
             grok.connect_grok_leader_session(hub, self.channel(spawn=refuse), self.workspace, False)
         self.assertTrue(str(caught.exception).startswith(
             "invalid argument: could not find a terminal emulator to launch (tried x-terminal-emulator"))
+
+
+class UnportedSeamTest(GrokCase):
+    def test_connect_refuses_before_starting_anything_while_registration_is_unported(self) -> None:
+        """Not in Rust: with the shipped seams, 501 comes before any daemon or terminal."""
+        ch = self.channel()
+        ch = Channel(capture=Capture(deps=ch.deps, seams=Seams()), spawn=ch.spawn, sleep=ch.sleep,
+                     monotonic=ch.monotonic)
+        with open_hub() as hub, self.assertRaises(JobError) as caught:
+            grok.connect_grok_leader_session(hub, ch, self.workspace, True)
+        self.assertEqual((str(caught.exception), caught.exception.status),
+                         ("not ported yet: register_harness_session", 501))
+        self.assertEqual(self.spawned, [])
 
 
 class GrokRouteTest(ServerCase):

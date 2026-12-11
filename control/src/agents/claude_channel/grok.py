@@ -14,6 +14,7 @@ from src.agents.claude_channel.context import Channel
 from src.agents.claude_channel.terminal import launch_in_terminal
 from src.agents.harness.capture import files
 from src.agents.harness.capture.dirnames import grok_dir_name
+from src.agents.harness.capture.seams import require
 from src.agents.providers import values as v
 from src.agents.store.errors import invalid
 from src.agents.store.hub import Hub
@@ -145,6 +146,8 @@ def _wait_until(ch: Channel, timeout: float, step: float, probe):  # noqa: ANN00
 def connect_grok_leader_session(hub: Hub, ch: Channel, workspace: str, resume: bool) -> dict:
     if not workspace.startswith("/"):
         raise invalid("Grok leader connect requires an absolute workspace")
+    # Not in Rust: refuse before starting a daemon or a terminal we could not register.
+    require(ch.seams, "register_harness_session", "register_managed_harness_session")
     workspace = files.canonicalize(workspace)
     socket = ch.capture.grok_leader_socket()
     live = active_grok_session_for(ch, workspace)

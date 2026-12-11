@@ -37,7 +37,15 @@ def not_ported(name: str) -> Callable[..., object]:
         raise JobError(f"not ported yet: {name}", 501)
 
     refuse.__name__ = name
+    refuse.not_ported = True  # type: ignore[attr-defined]
     return refuse
+
+
+def require(seams: "Seams", *names: str) -> None:
+    """Refuse with the 501 now, before a caller starts work it could not finish."""
+    for name in names:
+        if getattr(getattr(seams, name), "not_ported", False):
+            getattr(seams, name)()
 
 
 def get_harness_session(hub, harness: str, workspace: str) -> dict | None:  # noqa: ANN001

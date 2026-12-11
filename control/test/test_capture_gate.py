@@ -13,7 +13,8 @@ from pathlib import Path
 
 from support import TempHome
 from src.agents.harness.capture import claude, gemini
-from src.agents.harness.capture.context import resolve_capture_session_id
+from src.agents.harness.capture.context import Capture, resolve_capture_session_id
+from src.agents.harness.capture.seams import Seams
 from src.agents.harness.capture.dirnames import claude_dir_name
 from src.agents.harness.capture.record import mark_harness_capture_seen, record_harness_capture
 from src.agents.store import open_hub
@@ -79,6 +80,15 @@ class GateTest(TempHome):
         with open_hub() as hub:
             register_harness_session(hub, "codex", os.path.realpath(real), "disk-1", None)
             self.assertEqual(resolve_capture_session_id(hub, self.cx, "codex", str(link), None), "disk-1")
+
+
+class GateProductionSeamTest(GateTest):
+    """The same gate cases through the shipped ``Seams().get_harness_session`` (the owner's
+    ``list_harness_sessions``); rows are still written by the fake register functions."""
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.cx = Capture(deps=self.cx.deps, seams=Seams())
 
 
 class RecordTest(TempHome):
