@@ -179,6 +179,17 @@ class LifecycleTest(TriggerCase):
         self.assertFalse(self.unit_dir.exists())
         self.assertEqual(runner.calls, [])
 
+    def test_install_rejects_non_utf8_paths_before_writing(self) -> None:
+        # The CLI gets a non-UTF-8 argv path as lone surrogates (surrogateescape); Rust's
+        # Path::to_str refuses it first, ahead of the control-character check.
+        runner = FakeRunner()
+        config = trigger.TriggerConfig(self.config.ca_bin, self.config.ca_home, "/tmp/a\udcff\n", 5)
+        with self.assertRaises(trigger.TriggerError) as caught:
+            trigger.install_at(self.unit_dir, config, runner)
+        self.assertEqual(str(caught.exception), "trigger paths must be valid UTF-8")
+        self.assertFalse(self.unit_dir.exists())
+        self.assertEqual(runner.calls, [])
+
     def test_install_writes_both_units_and_enables_the_timer(self) -> None:
         runner = FakeRunner()
         status = trigger.install_at(self.unit_dir, self.config, runner)

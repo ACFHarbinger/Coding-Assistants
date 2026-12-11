@@ -2,17 +2,14 @@
 
 from __future__ import annotations
 
-import unicodedata
 import unittest
 
-from src.agents.memory.alphanumeric import UNICODE_VERSION, is_alphanumeric
+from src.agents.memory.alphanumeric import is_alphanumeric
 from src.agents.memory.text import split_words
 from src.agents.store import memories, memory_links, open_hub
 from src.agents.store.memory_consolidation import consolidation_clusters
 from src.agents.store.memory_links import _tokenize
 from test_memory_support import MemoryHome, needs_worker
-
-LETTERS_AND_NUMBERS = frozenset({"Lu", "Ll", "Lt", "Lm", "Lo", "Nl", "Nd", "No"})
 
 
 class SplitWordsTest(unittest.TestCase):
@@ -39,17 +36,6 @@ class SplitWordsTest(unittest.TestCase):
     def test_tokenize_keeps_whole_indic_words(self) -> None:
         self.assertEqual(_tokenize("नीति"), {"नीति"})
         self.assertEqual(_tokenize("नेता"), {"नेता"})
-
-    @unittest.skipUnless(unicodedata.unidata_version == UNICODE_VERSION, "unicodedata is another Unicode version")
-    def test_table_holds_every_letter_and_number(self) -> None:
-        for code in range(0x110000):
-            if 0xD800 <= code <= 0xDFFF:
-                continue
-            c = chr(code)
-            if unicodedata.category(c) in LETTERS_AND_NUMBERS:
-                self.assertTrue(is_alphanumeric(c), hex(code))
-            elif is_alphanumeric(c):  # the rest is Other_Alphabetic: marks and circled letters
-                self.assertIn(unicodedata.category(c), {"Mn", "Mc", "So"}, hex(code))
 
 
 @needs_worker

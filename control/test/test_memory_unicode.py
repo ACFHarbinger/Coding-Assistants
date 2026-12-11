@@ -53,9 +53,10 @@ class RustProbeTest(unittest.TestCase):
         cls.version = next(line.split()[1] for line in cls.lines if line.startswith("V "))
 
     def test_version(self) -> None:
-        if self.version != alphanumeric.UNICODE_VERSION:
-            self.skipTest(f"rustc is on Unicode {self.version}; regenerate with tools/unicode/generate.py")
-        self.assertEqual(lowercase.UNICODE_VERSION, self.version)
+        # Fails, not skips: a rustc on a new Unicode version means Rust now splits and lowercases
+        # differently from the tables. Run tools/unicode/generate.py.
+        self.assertEqual((alphanumeric.UNICODE_VERSION, lowercase.UNICODE_VERSION), (self.version, self.version),
+                         "rustc moved Unicode version; regenerate with control/tools/unicode/generate.py")
 
     def test_alphanumeric_every_code_point(self) -> None:
         if self.version != alphanumeric.UNICODE_VERSION:

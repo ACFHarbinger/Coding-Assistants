@@ -44,6 +44,11 @@ The request gate, before any route:
   64 KiB (413 above that).
 
 Errors are `{"error": message}` with the status of the `JobError` raised.
+Bodies are read as `serde_json` reads them (`src/agents/serde_json.py`). NaN, Infinity, an f64 overflow, a lone
+surrogate, nesting deeper than 127 levels, or bytes that are not UTF-8 get a 400,
+`request body is not valid JSON: <reason>`, before the route runs. Read any other outside JSON
+(provider responses, transcripts, CLI input) with the same module.
+
 JSON bodies are capped at 64 KiB (413 above that). A family raises the cap for one
 row with `BODY_LIMITS = {(method, path): bytes}`, up to 64 MiB.
 An unknown path is 404; a known path with the wrong method is 405 with

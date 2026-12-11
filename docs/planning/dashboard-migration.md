@@ -313,17 +313,17 @@ All four parts are merged: P2 control, P3 dashboard shell, P4 store core, and P4
 
 Ten lanes are merged: P5 memory, P6 messages, P6 journal, P7 workflow, P7 roles, P7 schedule, P9 providers, P12 sync, X1 MCP servers and G1 GraphQL spike. Each lane had two verifiers (fidelity, contract and safety) and up to two fix rounds. Seven passed. P5, P7 schedule and P9 still had findings, and those were fixed after the merge (commit `daa8f24d`):
 
-- **Request bodies are read as `serde_json` reads them.** NaN, Infinity, numbers that overflow an f64, lone surrogates and more than 127 levels of nesting are a 400, `request body is not valid JSON: <reason>`, before any route runs. This closed the schedule findings (NaN handoff metadata stored as null, a surrogate trigger path giving a 500) for every route at once.
+- **Request bodies are read as `serde_json` reads them.** NaN, Infinity, numbers that overflow an f64, lone surrogates and more than 127 levels of nesting are a 400, `request body is not valid JSON: <reason>`, before any route runs. Over HTTP, this closes the schedule findings (NaN handoff metadata stored as null, a surrogate trigger path giving a 500) for every route at once. The trigger also refuses non-UTF-8 paths itself, as Rust does, for the CLI, and never leaves a temp unit file behind. The reader is `control/src/agents/serde_json.py`; wave B lanes read all outside JSON with it. Route-level number and Unicode checks are now tested by direct call. This changes the error text of every bad-body 400; it is listed for Cross in §12's questions.
 - **Provider parsing** refuses nesting past `serde_json`'s limit before `json.loads` can recurse, and splits and trims whitespace as Rust does.
-- **Memory Unicode tables** (word splitting and lowercasing) are generated from this machine's `rustc` (Unicode 17) by `control/tools/unicode/generate.py`. A test compares every code point when `rustc` is installed. Rerun the generator when the Rust toolchain moves to a new Unicode version.
+- **Memory Unicode tables** (word splitting and lowercasing) are generated from this machine's `rustc` (Unicode 17) by `control/tools/unicode/generate.py`. A test compares every code point when `rustc` is installed, and fails if `rustc` moves to a new Unicode version: rerun the generator then. The verifiers' own repros (the P9 depth, HTTP and whitespace scripts, the P5 lowercase and Unicode Ext-J link-score cases, the P7 surrogate trigger) were rerun on the merged branch and now give Rust's answers.
 
 | Check | Result |
 | --- | --- |
-| Control suite | 776 tests pass on Python 3.14 and 3.12, with `CA_WORKER_PYTHON` set (2 skipped) |
+| Control suite | 778 tests pass on Python 3.14 and 3.12, with `CA_WORKER_PYTHON` set (1 skipped) |
 | Routes | 154 rows in `python3 -m src.main routes` |
 | Dashboard | Builds; ctest 12/12; drift check exits 0 |
 | `tools/verify/run.py` | All pass except `npm test`, which cannot import `three` (fails on main too) |
-| Python writes, Rust reads | Over HTTP, Python wrote 2 memories with 2 vectors (384 floats each), a message, a journal line, a wake and a task. `ca memory list`, `memory search`, `memory semantic-search` (Python's vectors, right memory first), `msg list`, `task list`, `audit verify` and `agents` all read them |
+| Python writes, Rust reads | Over HTTP, Python wrote 2 memories with 2 vectors (384 floats each), a message, a journal line, a wake and a task. `ca memory list`, `memory search`, `memory semantic-search` (it reads the vec0 rows Python wrote; vector parity itself rests on the P1 golden vectors), `msg list`, `task list` and `agents` all read them. `audit verify` passed but checked 0 events, so it says nothing about wave A's audit writers |
 
 **Accepted differences from Rust:**
 - A provider HTTP response that does not decode gives Python's JSON error text in the quota `detail`; Rust gives reqwest's `error decoding response body for url (...)`. Only the display text differs: the row is unavailable either way.
@@ -333,3 +333,9 @@ Ten lanes are merged: P5 memory, P6 messages, P6 journal, P7 workflow, P7 roles,
 - **The network sampler** (`commands/system/network.rs` and `crates/hub/src/net_samples.rs`, about 850 lines). `system_snapshot` writes no network samples, so Team Scorecard T6 has no data. Proposed for P8.
 - **47 `_borrowed_*` helpers in 13 files.** Lanes ported another lane's query privately rather than wait for it. There are also two pairs of duplicate ports: `schedule_handoff.py` / `tasks_handoff.py` and `schedule_guardrails.py` / `tasks_guardrails.py`. Proposed lane **F1** folds each helper into its owning module and keeps one port of each pair. It also moves the replay recorder from `test_messages_replay.py` into `golden_support.py`.
 - **X1's Python MCP servers** need a P5 `MemoryBackend`, and a pydantic-core wheel for Python 3.14, before they replace the Rust ones.
+
+**Questions for Cross:**
+1. **Bad-body error text.** Every route's bad-body 400 now reads `request body is not valid JSON: <reason>`. This is an API change already committed (`daa8f24d`). Keep it?
+2. **GraphQL.** G1 recommends keeping the JSON routes and adding no GraphQL. Accept?
+3. **Lane F1.** Fold the 47 borrowed helpers and the duplicate ports before wave B? This moves code between modules inside `control/`.
+4. **Network sampler.** Assign it to P8?

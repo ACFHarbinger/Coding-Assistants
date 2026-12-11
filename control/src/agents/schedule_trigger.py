@@ -250,6 +250,9 @@ def status_at(unit_dir: Path, runner: CommandRunner) -> dict:
 
 def _validate(config: TriggerConfig) -> None:
     for value in (config.ca_bin, config.ca_home, config.workspace):
+        # Path::to_str: a non-UTF-8 argv/env path reaches Python as lone surrogates.
+        if any(0xD800 <= ord(c) <= 0xDFFF for c in value):
+            raise TriggerError("trigger paths must be valid UTF-8")
         if any(ord(c) < 0x20 or 0x7F <= ord(c) <= 0x9F for c in value):
             raise TriggerError("trigger paths must not contain control characters")
     if config.interval_minutes == 0:
@@ -271,7 +274,11 @@ def _write_atomic(path: Path, contents: str) -> None:
     try:
         temporary.write_text(contents, encoding="utf-8")
     except OSError as error:
+        temporary.unlink(missing_ok=True)
         raise TriggerError(f"could not write `{temporary}`: {_os(error)}") from None
+    except BaseException:
+        temporary.unlink(missing_ok=True)  # never leave a stray temp unit behind
+        raise
     try:
         os.chmod(temporary, 0o644)
     except OSError as error:

@@ -13,8 +13,8 @@ from http.server import BaseHTTPRequestHandler
 from urllib.parse import urlparse
 
 from src.agents import events
-from src.agents.providers.values import loads as serde_loads
 from src.agents.routes import OPEN, OVERSEER
+from src.agents.serde_json import loads as serde_loads
 from src.server import routes
 from src.server.accounts import (
     access_log,
