@@ -8,7 +8,11 @@ from test_sync_support import DEVICE_A, TEST_KEY, clean_sync_env, crypto_ready, 
 from src.agents import routes, workers
 from src.agents.routes import sync as family
 from src.agents.store import open_hub
+from src.agents.sync import ops, snapshot
+from src.agents.sync.drive import FsDrive
 from src.agents.sync.key import CloudSyncKey
+from src.agents.sync.merge import LIVE_DB_WARNING
+from src.agents.sync.types import replica_prefix
 from src.server import accounts
 
 ANY_ROWS = {
@@ -129,3 +133,42 @@ class SyncRoutesTest(ServerCase):
         names = {p.name for p in (self.home / "sync" / "remote" / "replica").iterdir()}
         self.assertTrue(names)
         self.assertTrue(all(len(name.removesuffix(".etag")) == 64 for name in names))
+
+    def test_sync_action_and_retry_after_quota_stop(self) -> None:
+        if not crypto_ready():
+            self.skipTest("the sync worker needs cryptography (set CA_WORKER_PYTHON)")
+        self.addCleanup(workers.stop_all)
+        open_hub().close()
+        CloudSyncKey.import_bytes(self.home, TEST_KEY)
+        write(self.home, "attachments/a.txt", b"first\n")
+        write(self.home, "notes/b.txt", b"second\n")
+        # Quota stop: one object, resume kept, no manifest.
+        ops.write_limits(self.home, {**ops.default_limits(), "max_objects": 1})
+        status, session = self.as_overseer("POST", "/ca/sync/start", {"action": "up"})
+        self.assertEqual(status, 200)
+        self.assertEqual(session["result"]["warnings"], [ops.QUOTA_WARNING, LIVE_DB_WARNING])
+        resumed = ops.load_resume(self.home)["done"]
+        self.assertEqual([row["relative_path"] for row in resumed], ["attachments/a.txt"])
+        self.as_overseer("POST", "/ca/sync/cancel")
+        # Owner raises the limit and retries: the done blob is reused, resume.json goes away.
+        ops.write_limits(self.home, ops.default_limits())
+        status, session = self.as_overseer("POST", "/ca/sync/retry")
+        self.assertEqual((status, session["plan"]["action"]), (200, "up"))
+        self.assertIsNone(ops.load_resume(self.home))
+        key = CloudSyncKey.load(self.home)
+        drive = FsDrive.open_local(self.home)
+        _, manifest = snapshot.load_manifest(key, drive, drive.list(replica_prefix()))
+        by_path = {entry["relative_path"]: entry["blob_id"] for entry in manifest["entries"]}
+        self.assertEqual(by_path["attachments/a.txt"], resumed[0]["blob_id"])
+        self.assertEqual(sorted(by_path), ["attachments/a.txt", "hub.db", "notes/b.txt"])
+        self.as_overseer("POST", "/ca/sync/cancel")
+        # "sync" is up then down under one lock, with the route's own hub connection open.
+        status, session = self.as_overseer("POST", "/ca/sync/start", {"action": "sync"})
+        self.assertEqual((status, session["plan"]["action"]), (200, "sync"))
+        self.assertEqual(session["result"]["uploaded"], 4)
+        self.assertEqual(session["result"]["conflicts"], 0)
+        self.assertEqual(session["result"]["warnings"], [LIVE_DB_WARNING])
+        self.assertEqual(self.call("GET", "/ca/sync/status", token=self.partner)[2]["lock"]["action"], "sync")
+        self.as_overseer("POST", "/ca/sync/cancel")
+        history = self.call("GET", "/ca/sync/history", token=self.partner)[2]
+        self.assertEqual([(row["action"], row["ok"]) for row in history], [("up", True), ("up", True), ("sync", True)])
