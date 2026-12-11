@@ -18,6 +18,8 @@
 #include <QApplication>
 #include <QElapsedTimer>
 #include <QPushButton>
+#include <QScrollArea>
+#include <QScrollBar>
 
 #include <cstdlib>
 #include <filesystem>
@@ -710,6 +712,21 @@ int main(int argc, char* argv[]) {
     w->open_approval_dialog();
     check(!w->approval_dialog()->grab().isNull(), std::string("draws Approvals in ") + theme);
     w->approval_dialog()->hide();
+  }
+
+  // ---- a short Approvals dialog scrolls; its cards keep their height
+  {
+    ApprovalDialog* small = w->approval_dialog();
+    w->open_approval_dialog();
+    small->resize(900, 480);
+    pump(50);
+    auto* scroll = small->findChild<QScrollArea*>("caApprovalScroll");
+    check(scroll && scroll->verticalScrollBar()->maximum() > 0, "a short Approvals dialog scrolls");
+    check(small->gates_table()->height() >= 130 && small->gated_sends_table()->height() >= 110 &&
+              small->oversight_table()->height() >= 100,
+          "the cards are not squeezed below their tables' minimum heights");
+    small->hide();
+    small->resize(900, 820);
   }
 
   // ---- a "now" events read that lands after the run's own one is dropped

@@ -170,12 +170,21 @@ ApprovalDialog::ApprovalDialog(QWidget* parent) : QDialog(parent) {
   setObjectName(QStringLiteral("caOrchestrateApprovalDialog"));
   setWindowTitle(QStringLiteral("Approvals"));
   setModal(false);
-  resize(900, 800);
-  auto* layout = new QVBoxLayout(this);
-  layout->setSizeConstraint(QLayout::SetMinimumSize);  // cards never squeeze into each other
+  resize(900, 820);
+  auto* outer = new QVBoxLayout(this);
+  // The cards scroll on a short screen instead of squeezing into each other.
+  auto* scroll = new QScrollArea(this);
+  scroll->setObjectName(QStringLiteral("caApprovalScroll"));
+  scroll->setWidgetResizable(true);
+  scroll->setFrameShape(QFrame::NoFrame);
+  auto* body = new QWidget(scroll);
+  auto* layout = new QVBoxLayout(body);
+  layout->setContentsMargins(0, 0, 0, 0);
+  scroll->setWidget(body);
+  outer->addWidget(scroll, 1);
 
   QVBoxLayout* prompt_layout = nullptr;
-  auto* prompt_card = ov::make_card(this, QString(), &prompt_layout);
+  auto* prompt_card = ov::make_card(body, QString(), &prompt_layout);
   heading_ = ov::card_title(prompt_card, QStringLiteral("No agent is waiting"));
   heading_->setObjectName(QStringLiteral("caApprovalHeading"));
   prompt_layout->addWidget(heading_);
@@ -211,7 +220,7 @@ ApprovalDialog::ApprovalDialog(QWidget* parent) : QDialog(parent) {
   layout->addWidget(prompt_card);
 
   QVBoxLayout* gate_layout = nullptr;
-  auto* gate_card = ov::make_card(this, QStringLiteral("Workflow gates"), &gate_layout);
+  auto* gate_card = ov::make_card(body, QStringLiteral("Workflow gates"), &gate_layout);
   gate_layout->addWidget(ov::muted_label(
       gate_card, QStringLiteral("Pending human-gated wakes. Approving a gate delivers its wake; rejecting "
                                 "cancels it.")));
@@ -233,7 +242,7 @@ ApprovalDialog::ApprovalDialog(QWidget* parent) : QDialog(parent) {
   layout->addWidget(gate_card, 2);
 
   QVBoxLayout* send_layout = nullptr;
-  auto* send_card = ov::make_card(this, QStringLiteral("Gated sends"), &send_layout);
+  auto* send_card = ov::make_card(body, QStringLiteral("Gated sends"), &send_layout);
   send_layout->addWidget(ov::muted_label(
       send_card, QStringLiteral("Messages a role's gate held back. Approving delivers the send; rejecting tells "
                                 "the sender why and sends nothing.")));
@@ -253,7 +262,7 @@ ApprovalDialog::ApprovalDialog(QWidget* parent) : QDialog(parent) {
   layout->addWidget(send_card, 2);
 
   QVBoxLayout* ov_layout = nullptr;
-  auto* ov_card = ov::make_card(this, QStringLiteral("Oversight roles"), &ov_layout);
+  auto* ov_card = ov::make_card(body, QStringLiteral("Oversight roles"), &ov_layout);
   ov_layout->addWidget(ov::muted_label(
       ov_card, QStringLiteral("Standing role and the role in effect now (a granted exception wins). "
                               "Advisory only; change them in Settings.")));
@@ -268,12 +277,12 @@ ApprovalDialog::ApprovalDialog(QWidget* parent) : QDialog(parent) {
   note_->setObjectName(QStringLiteral("caApprovalNote"));
   note_->setWordWrap(true);
   note_->hide();
-  layout->addWidget(note_);
+  outer->addWidget(note_);
   auto* bottom = new QHBoxLayout();
   bottom->addStretch(1);
   auto* close = button(this, QStringLiteral("Close"), "caApprovalClose");
   bottom->addWidget(close);
-  layout->addLayout(bottom);
+  outer->addLayout(bottom);
 
   connect(close, &QPushButton::clicked, this, &QDialog::hide);
   connect(refresh, &QPushButton::clicked, this, [this] {
@@ -381,7 +390,9 @@ void ApprovalDialog::show_gates(const Gates& gates) {
     gates_->setItem(row, 1, status_item);
     gates_->setItem(row, 2, ov::cell(wake ? wake->id : "no pending wake"));
     gates_->setItem(row, 3, ov::cell(wake ? wake->target_agent : ""));
-    gates_->setItem(row, 4, ov::cell(wake ? wake->reason : ""));
+    auto* reason = ov::cell(wake ? wake->reason : "");
+    reason->setToolTip(reason->text());
+    gates_->setItem(row, 4, reason);
   };
   for (const GateRow& row : gates.tasks) {
     const std::string label = row.task.title.empty() ? row.task.id : row.task.title + " (" + row.task.id + ")";
@@ -409,7 +420,9 @@ void ApprovalDialog::show_gated_sends(const std::vector<GateApproval>& rows) {
     auto* subject = ov::cell(r.subject);
     subject->setToolTip(qs(r.body));
     sends_->setItem(i, 3, subject);
-    sends_->setItem(i, 4, ov::cell(r.reason));
+    auto* reason = ov::cell(r.reason);
+    reason->setToolTip(reason->text());
+    sends_->setItem(i, 4, reason);
     sends_->setItem(i, 5, ov::cell(ca_work::short_time(r.created_at)));
     if (r.id == keep) sends_->selectRow(i);
   }
