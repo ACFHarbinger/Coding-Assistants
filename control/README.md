@@ -43,10 +43,13 @@ The request gate, before any route:
   64 KiB (413 above that).
 
 Errors are `{"error": message}` with the status of the `JobError` raised.
+JSON bodies are capped at 64 KiB (413 above that). A family raises the cap for one
+row with `BODY_LIMITS = {(method, path): bytes}`, up to 64 MiB.
 An unknown path is 404; a known path with the wrong method is 405 with
 `Allow`. Unknown paths need an account too.
 
-`GET /health` needs no token. It returns RP's shape plus three fields:
+`GET /health` needs no token on a loopback bind. On a network bind it needs a
+valid token once accounts exist. It returns RP's shape plus three fields:
 
 ```json
 {"ok": true, "service": "ca-control", "session": {"kind": "loopback",

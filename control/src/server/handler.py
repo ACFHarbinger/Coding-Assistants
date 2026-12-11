@@ -106,7 +106,7 @@ class ControlHandler(BaseHTTPRequestHandler):
                 return
             if row.call is None:
                 raise JobError("not found", 404)
-            body = self._read_json() if method in {"POST", "PUT", "PATCH"} else None
+            body = self._read_json(self.server.table.body_limit(row)) if method in {"POST", "PUT", "PATCH"} else None
             request = Request(args, query_map(parsed.query), body)
             status, payload, ctype = routes.call(row, request)
             self._send(status, payload, ctype)
@@ -122,7 +122,13 @@ class ControlHandler(BaseHTTPRequestHandler):
                 return
 
     def _health(self) -> None:
-        """RP's /health body (``ok``, ``service``, ``session``) plus pid, uptime and the event boot id."""
+        """RP's /health body (``ok``, ``service``, ``session``) plus pid, uptime and the event boot id.
+
+        Open to anyone on a loopback bind. On a network bind, once accounts exist, it needs a
+        valid token like any ANY row, so a stranger on the LAN learns nothing (Cross, 2026-12-11).
+        """
+        if self.server.session_kind != "loopback" and self.account is None and accounts_initialized():
+            raise JobError("authentication required", 401)
         self._send(200, {"ok": True, "service": SERVICE, "session": self._session(),
                          "pid": os.getpid(),
                          "uptime_seconds": int(time.monotonic() - self.server.started),

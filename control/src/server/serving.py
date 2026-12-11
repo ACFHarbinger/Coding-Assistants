@@ -31,8 +31,9 @@ class ControlHTTPServer(ThreadingHTTPServer):
         if ":" in host:
             self.address_family = socket.AF_INET6
         # Built before the bind, so a broken table never holds the port.
-        self.table = routes.RouteTable(contract.all_routes() if rows is None else rows,
-                                       contract.all_params() if params is None else params)
+        self.table = (routes.table() if rows is None and params is None else
+                      routes.RouteTable(contract.all_routes() if rows is None else rows,
+                                        contract.all_params() if params is None else params))
         self.configured_host = host.strip("[]").lower()
         self.session_kind = "loopback" if is_loopback(host) else "network"
         self.allowed_hosts = frozenset(name.strip().lower() for name in allowed_hosts)

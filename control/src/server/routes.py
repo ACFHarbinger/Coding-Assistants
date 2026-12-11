@@ -39,7 +39,8 @@ def _compile(template: str, params: dict[str, str]) -> re.Pattern[str]:
 class RouteTable:
     """Rows compiled once, matched by method and path."""
 
-    def __init__(self, rows: Iterable[Route], params: dict[str, str]) -> None:
+    def __init__(self, rows: Iterable[Route], params: dict[str, str],
+                 body_limits: dict[tuple[str, str], int] | None = None) -> None:
         self.rows: tuple[Route, ...] = tuple(rows)
         seen: set[tuple[str, str]] = set()
         for row in self.rows:
@@ -51,6 +52,14 @@ class RouteTable:
                 raise ValueError(f"{row.method} {row.path}: listed twice")
             seen.add((row.method, row.path))
         self._compiled = tuple((row, _compile(row.path, params)) for row in self.rows)
+        self._body_limits = dict(body_limits or {})
+        for key in self._body_limits:
+            if key not in seen:
+                raise ValueError(f"body limit for {key[0]} {key[1]}: no such row")
+
+    def body_limit(self, row: Route) -> int:
+        """The most body bytes this row accepts."""
+        return self._body_limits.get((row.method, row.path), contract.DEFAULT_BODY_LIMIT)
 
     def _matching(self, method: str, path: str):
         """``(row, path parameters)`` for every row that covers this request, in table order."""
@@ -71,7 +80,7 @@ class RouteTable:
 
 def table() -> RouteTable:
     """Every family's rows, with every family's parameter kinds."""
-    return RouteTable(contract.all_routes(), contract.all_params())
+    return RouteTable(contract.all_routes(), contract.all_params(), contract.all_body_limits())
 
 
 def call(row: Route, request: Request) -> tuple[int, object, str]:

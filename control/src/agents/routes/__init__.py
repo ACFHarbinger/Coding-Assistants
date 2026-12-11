@@ -4,6 +4,7 @@ Each family is a module in this package (``routes/<family>.py``) that defines
 
     ROUTES: tuple[Route, ...]
     PARAMS: dict[str, str]   # optional: extra ``{kind}`` regexes the family's paths use
+    BODY_LIMITS: dict[tuple[str, str], int]   # optional: (method, path) -> max body bytes
 
 and nothing in this file lists the families: ``family_modules()`` finds them, so a lane adds
 a family by adding a file. The server (lane P2) builds its table from ``all_routes()``.
@@ -33,6 +34,11 @@ ANY = "any"  # any account
 OVERSEER = "overseer"  # role checked and audited before the call runs
 
 JSON = "application/json; charset=utf-8"
+
+# Request bodies are JSON objects of at most this many bytes unless a family's BODY_LIMITS
+# raises it for one row (attachments, transcript capture). No row may go past MAX_BODY_LIMIT.
+DEFAULT_BODY_LIMIT = 65_536
+MAX_BODY_LIMIT = 64 * 1024 * 1024
 
 # Path parameter kinds shared by every family. A family adds its own in PARAMS.
 PARAMS: dict[str, str] = {
@@ -71,4 +77,17 @@ def all_params() -> dict[str, str]:
             if merged.get(kind, pattern) != pattern:
                 raise ValueError(f"{module.__name__}: parameter kind {kind!r} already means {merged[kind]!r}")
             merged[kind] = pattern
+    return merged
+
+
+def all_body_limits() -> dict[tuple[str, str], int]:
+    """Every family's BODY_LIMITS. A limit must be a positive int no larger than MAX_BODY_LIMIT."""
+    merged: dict[tuple[str, str], int] = {}
+    for module in family_modules():
+        for key, limit in getattr(module, "BODY_LIMITS", {}).items():
+            if isinstance(limit, bool) or not isinstance(limit, int) or not 0 < limit <= MAX_BODY_LIMIT:
+                raise ValueError(f"{module.__name__}: body limit for {key!r} must be 1..{MAX_BODY_LIMIT}")
+            if key in merged:
+                raise ValueError(f"{module.__name__}: body limit for {key!r} set twice")
+            merged[key] = limit
     return merged
