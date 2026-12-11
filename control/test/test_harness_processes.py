@@ -12,6 +12,7 @@ import http.client
 import json
 import os
 import signal
+import socket
 import subprocess
 import sys
 import tempfile
@@ -272,6 +273,10 @@ class ShutdownTest(HarnessHome):
         pid = started["pid"]
         self.wait_calls(1)
         self.assertTrue(processes.is_pid_running(pid))
+        held = socket.create_connection(("127.0.0.1", port), timeout=10)  # a request still being read
+        self.addCleanup(held.close)
+        held.sendall(b"GET /ca/harness/sessions HTTP/1.1\r\nHost: 127.0.0.1\r\n")
+        time.sleep(0.2)
         server.send_signal(signal.SIGTERM)
         self.assertEqual(server.wait(10), 128 + signal.SIGTERM)
         self._assert_gone(pid)

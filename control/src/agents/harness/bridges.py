@@ -45,7 +45,9 @@ class NotPorted(JobError):
         super().__init__(f"not ported yet: {name}", 501)
 
 
-_STUBS: dict[int, str] = {}
+# Each stub, kept alive here, to the Rust name it stands for. Keyed by the object, not its id: a
+# stub replaced by a port is freed otherwise, and a new function could reuse its id.
+_STUBS: dict[Callable[..., object], str] = {}
 
 
 def _not_ported(name: str) -> Callable[..., object]:
@@ -54,7 +56,7 @@ def _not_ported(name: str) -> Callable[..., object]:
 
     missing.__name__ = name
     missing.__qualname__ = name
-    _STUBS[id(missing)] = name
+    _STUBS[missing] = name
     return missing
 
 
@@ -130,7 +132,7 @@ def require(*names: str) -> None:
     """Raise ``NotPorted`` if any of these functions is still unported. Callers run it before the
     first kill, so an unported bridge refuses the request without side effects."""
     for name in names:
-        rust_name = _STUBS.get(id(globals()[name]))
+        rust_name = _STUBS.get(globals()[name])
         if rust_name is not None:
             raise NotPorted(rust_name)
 

@@ -32,6 +32,15 @@ class HelperTest(HarnessHome):
                 mock.patch.object(bridges, "channel_bridge_pids", lambda ws: []):
             bridges.require("active_claude_session", "channel_bridge_pids")
 
+    def test_require_passes_a_wired_function_whatever_is_created_after_it(self) -> None:
+        # Holds no reference to the stubs, so each one is freed when replaced and its memory can
+        # go to the next new function (an id-keyed registry then mistook a port for a stub).
+        names = [n for n in vars(bridges) if n.startswith(("latest_", "deliver_")) and callable(getattr(bridges, n))]
+        self.addCleanup(lambda: [setattr(bridges, n, bridges._not_ported(n)) for n in names])
+        for name in names:
+            setattr(bridges, name, lambda *a: None)  # wired by assignment, as a lane does
+        bridges.require(*names)
+
     def test_fold_keeps_not_ported_and_folds_every_other_error(self) -> None:
         with self.assertRaises(bridges.NotPorted):
             bridges.fold("is_channel_session_live", False, "/abs/repo")
