@@ -7,17 +7,8 @@
 namespace rp::dashboard {
 namespace {
 
-// Same table as _AGENT_ALIASES in control/src/board/client/config.py.
 constexpr std::pair<const char*, const char*> kAliases[] = {
-    {"claude", "Claude"},       {"gemini 1", "Gemini 1"},  {"gemini-1", "Gemini 1"},
-    {"gemini1", "Gemini 1"},    {"gemini-a", "Gemini 1"},  {"gemini a", "Gemini 1"},
-    {"gemini 2", "Gemini 2"},   {"gemini-2", "Gemini 2"},  {"gemini2", "Gemini 2"},
-    {"gemini-b", "Gemini 2"},   {"gemini b", "Gemini 2"},  {"gemini 3", "Gemini 3"},
-    {"gemini-3", "Gemini 3"},   {"gemini3", "Gemini 3"},   {"gemini-c", "Gemini 3"},
-    {"gemini c", "Gemini 3"},   {"kimi", "Kimi"},          {"mistral", "Mistral"},
-    {"codex", "Codex"},         {"grok", "Grok Bot"},      {"grok bot", "Grok Bot"},
-    {"grok-bot", "Grok Bot"},   {"acfharbinger", "ACFHarbinger"},
-    {"afonso", "ACFHarbinger"}, {"owner", "ACFHarbinger"},
+#include "agent_aliases.inc"
 };
 
 struct Family {
