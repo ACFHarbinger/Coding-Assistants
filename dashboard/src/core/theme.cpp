@@ -294,6 +294,14 @@ std::string stylesheet_for_theme(std::string_view theme_id, double font_scale) {
       QScrollBar:horizontal { background: @bg; height: 10px; margin: 0; }
       QScrollBar::handle:horizontal { background: @border; min-width: 24px; border-radius: 4px; }
       QScrollBar::add-line, QScrollBar::sub-line { width: 0; height: 0; }
+      QCheckBox { background: transparent; spacing: 6px; }
+      QCheckBox::indicator {
+        width: 14px; height: 14px; border: 1px solid @muted; border-radius: 3px; background: @input;
+      }
+      QCheckBox::indicator:hover, QCheckBox::indicator:focus { border: 1px solid @accent; }
+      QCheckBox::indicator:checked { background: @accent; border: 1px solid @accent; }
+      QCheckBox::indicator:disabled { background: @disabled_bg; border: 1px solid @disabled_text; }
+      QCheckBox::indicator:checked:disabled { background: @disabled_text; }
       QComboBox QAbstractItemView {
         background: @input; color: @text; border: 1px solid @border;
         selection-background-color: @accent; selection-color: @accent_text;

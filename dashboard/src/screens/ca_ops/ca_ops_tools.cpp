@@ -1,9 +1,9 @@
 // ca-ops Tools tab: creative-tool bridges, external MCP servers and the MCP client, over
-// lane P10 part 2's /ca/mcp routes (ca_ops_core.hpp). Before they merge control answers 404
-// "not found" (no such route) and each section says "not available from control yet"; until
-// P10's seams are installed they answer 501 and each section says "not ready in control yet".
-// Both are shown muted. A 404 with any other text (an unknown or disabled server key) shows
-// the server's text as an error.
+// lane P10's /ca/mcp routes (ca_ops_core.hpp). A control without them answers 404 "not found"
+// (no such route) and each section says "not available from control yet"; one without the
+// Claude Channel registry answers 501 and each section says "not ready in control yet". Both
+// are shown muted. A 404 with any other text (an unknown or disabled server key) shows the
+// server's text as an error. An empty or relative workspace empties every section.
 
 #include <QHBoxLayout>
 #include <QScrollArea>
@@ -92,12 +92,14 @@ OpsToolsTab::OpsToolsTab(CaTransport* transport, QWidget* parent) : OpsTabBase(t
   server_box_ = new QComboBox(client_card);
   server_box_->setObjectName("caOpsMcpServer");
   server_box_->setMinimumContentsLength(18);
+  server_box_->setSizeAdjustPolicy(QComboBox::AdjustToContents);  // "Perplexity (API) (external)"
   connect(server_box_, QOverload<int>::of(&QComboBox::activated), this, [this](int) { load_tools(); });
   pick->addWidget(server_box_);
   pick->addWidget(new QLabel(QStringLiteral("Tool:"), client_card));
   tool_box_ = new QComboBox(client_card);
   tool_box_->setObjectName("caOpsMcpTool");
   tool_box_->setMinimumContentsLength(18);
+  tool_box_->setSizeAdjustPolicy(QComboBox::AdjustToContents);
   connect(tool_box_, QOverload<int>::of(&QComboBox::activated), this, [this](int i) { select_tool(i); });
   pick->addWidget(tool_box_);
   pick->addStretch(1);
@@ -147,6 +149,7 @@ void OpsToolsTab::load() {
   const int generation = ++load_generation_;
   ++tools_generation_;  // a tools/list or tools/call still in flight belongs to the previous load
   if (workspace.empty() || workspace.front() != '/') {
+    clear_sections();
     set_notice("Enter the absolute path of a workspace to see its tools.", Tone::kWarn);
     return;
   }
@@ -260,12 +263,12 @@ void OpsToolsTab::load_tools() {
   tool_box_->clear();
   run_btn_->setEnabled(false);
   result_view_->clear();
-  transport_->send("POST", kMcpClientToolsPath, mcp_tools_body(workspace, key),
-                   [this, generation, key](const CaReply& reply) {
+  transport_->send("GET", mcp_tools_path(workspace, key), {}, [this, generation, key](const CaReply& reply) {
     if (generation != tools_generation_) return;
     std::vector<McpTool> tools;
     if (!reply.ok() || !parse_mcp_tools(reply.body, tools)) {
       tools_.clear();
+      select_tool(-1);  // no description or arguments of the previous server's tool
       set_section_notice(client_notice_,
                          reply.ok() ? std::string("tools/list sent a reply this screen cannot read.")
                                     : describe_failure(reply, "tools/list for " + key),
@@ -277,6 +280,23 @@ void OpsToolsTab::load_tools() {
     set_section_notice(client_notice_, key + ": " + std::to_string(tools_.size()) + " tools.", Tone::kMuted);
     select_tool(tools_.empty() ? -1 : 0);
   });
+}
+
+void OpsToolsTab::clear_sections() {
+  creative_table_->setRowCount(0);
+  external_table_->setRowCount(0);
+  servers_.clear();
+  tools_.clear();
+  server_box_->clear();
+  tool_box_->clear();
+  tool_description_->clear();
+  args_edit_->clear();
+  result_view_->clear();
+  run_btn_->setEnabled(false);
+  set_section_notice(creative_notice_, "No workspace: creative tools are listed per workspace.", Tone::kMuted);
+  set_section_notice(external_notice_, "No workspace: external MCP servers are listed per workspace.",
+                     Tone::kMuted);
+  set_section_notice(client_notice_, "No workspace: pick one to call its MCP servers' tools.", Tone::kMuted);
 }
 
 void OpsToolsTab::select_tool(int index) {

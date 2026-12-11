@@ -1,6 +1,7 @@
 // ca-ops core: the five tabs' parsers (on golden fixtures where the Rust tests recorded
 // them, else on the serde shapes of the Rust structs), tones, bodies and paths.
 
+#include <cmath>
 #include <iostream>
 #include <optional>
 #include <string>
@@ -225,14 +226,16 @@ int main() {
   }
 
   // ---- Tools (Rust CreativeToolsStatus / ExternalMcpStatus / McpInvokeServer, camelCase) ----
-  // Lane P10 part 2's rows (control/src/agents/routes/mcp.py ROUTES, commit eb87c46b).
+  // Lane P10's rows (control/src/agents/routes/mcp.py ROUTES).
   check(creative_tools_path("/home/me/ws a") == "/ca/mcp/creative?workspace=%2Fhome%2Fme%2Fws%20a",
         "creative tools path");
   check(external_mcp_path("/w") == "/ca/mcp/external?workspace=%2Fw", "external path");
   check(mcp_servers_path("/w") == "/ca/mcp/client/servers?workspace=%2Fw", "servers path");
-  check(std::string(kMcpClientToolsPath) == "/ca/mcp/client/tools" && parsed(mcp_tools_body("/w", "blender")).find("workspace")->as_string() == "/w" &&
-            parsed(mcp_tools_body("/w", "blender")).find("key")->as_string() == "blender",
-        "tools/list body {workspace, key} (P10: POST, it starts the server)");
+  check(mcp_tools_path("/home/me/ws a", "coding-assistants-mcp-blender") ==
+            "/ca/mcp/client/tools?workspace=%2Fhome%2Fme%2Fws%20a&key=coding-assistants-mcp-blender",
+        "tools/list is a GET with ?workspace=&key= (plan section 5: reads use GET)");
+  check(mcp_tools_path("/w", "a&b=c") == "/ca/mcp/client/tools?workspace=%2Fw&key=a%26b%3Dc",
+        "the key is query-encoded");
   CreativeToolsStatus creative;
   check(parse_creative_tools(R"({"workspace":"/w","writtenConfigs":[],"tools":[
       {"key":"blender","displayName":"Blender","transport":"stdio","port":null,"gatedFlag":"--allow-python",
@@ -382,7 +385,96 @@ int main() {
     f.provenance = "measured";
     f.measured_requests = 2;
     f.total_requests = 3;
-    check(figure_text(f) == "1050 tokens (measured, 2/3 requests)", "coverage in the figure text");
+    check(figure_text(f) == "1,050 tokens (measured, 2/3 requests)", "coverage in the figure text");
+    check(coverage_text(f) == "Partial: 2/3 requests fully measured", "partial coverage (renderCoverage)");
+    f.measured_requests = 3;
+    check(coverage_text(f).empty(), "full coverage says nothing");
+    f.measured_requests = -1;
+    f.total_requests = -1;
+    check(coverage_text(f).empty(), "no coverage says nothing");
+  }
+  // toLocaleString grouping and the currency cost of ScorecardTab.tsx:231.
+  check(grouped_number(1234567) == "1,234,567" && grouped_number(999) == "999" &&
+            grouped_number(1000) == "1,000" && grouped_number(0) == "0",
+        "thousands are grouped like toLocaleString");
+  check(grouped_number(-1234.5) == "-1,234.5" && grouped_number(0.125, 2) == "0.13" &&
+            grouped_number(1234567.891, 0) == "1,234,568" && grouped_number(100000.10) == "100,000.1",
+        "sign, rounding and trailing zeros");
+  check(grouped_number(std::nan("")) == "-", "not finite");
+  check(grouped_number(2.5, 0) == "3" && grouped_number(-2.5, 0) == "-3" && grouped_number(0.5, 0) == "1" &&
+            grouped_number(999.5, 0) == "1,000" && grouped_number(1.005, 2) == "1.01" && grouped_number(-0.001) == "0",
+        "ties round away from zero on the shortest decimal, as toLocaleString does (never -0)");
+  {
+    Figure cost;
+    cost.unit = "currency";
+    cost.provenance = "measured";
+    cost.value = 0.0034;
+    check(figure_value_text(cost) == "$0.0034", "a currency cost is $ + toFixed(4)");
+    check(figure_text(cost) == "$0.0034 (measured)", "no \"currency\" word in the figure text");
+    cost.value = 12.5;
+    check(figure_text(cost) == "$12.5000 (measured)", "toFixed(4) keeps the zeros");
+    cost.value = 0;
+    check(figure_value_text(cost) == "$0.0000", "a zero cost");
+    // toFixed works on the exact binary value: 0.00005 is a little above the tie, 2.00045 a
+    // little below it, 1.03125 is an exact tie (node: 0.0001, 2.0004, 1.0313).
+    cost.value = 0.00005;
+    check(figure_value_text(cost) == "$0.0001", "toFixed above a tie");
+    cost.value = 2.00045;
+    check(figure_value_text(cost) == "$2.0004", "toFixed below a tie");
+    cost.value = 1.03125;
+    check(figure_value_text(cost) == "$1.0313", "an exact tie rounds up as toFixed(4) does");
+    cost.value.reset();
+    check(figure_text(cost) == "unknown", "an unmeasured cost");
+    Figure tokens;
+    tokens.unit = "tokens";
+    tokens.provenance = "measured";
+    tokens.value = 1234567;
+    check(figure_value_text(tokens) == "1,234,567" && figure_text(tokens) == "1,234,567 tokens (measured)",
+          "token counts grouped");
+  }
+  // Providers and reviewers (Rust ProviderScorecardRow / ReviewerSignatureRow serde shapes; the
+  // golden hub_get_scorecard cases record both as empty lists).
+  {
+    Scorecard card;
+    check(parse_scorecard(R"({"agents":[],"harnesses":[],"probes":[],"digest":null,"aggregation_version":1,
+        "generated_at":"g",
+        "providers":[{"provider":"openai","via_gateway":"openrouter",
+            "tokens":{"value":1234567.0,"provenance":"measured","unit":"tokens","coverage":{"measured_requests":3,"total_requests":4}},
+            "cost":{"value":0.0034,"provenance":"measured","unit":"currency","coverage":{"measured_requests":3,"total_requests":4}},
+            "request_count":{"value":4.0,"provenance":"measured","unit":"requests","coverage":null}},
+          {"provider":"anthropic","via_gateway":null,
+            "tokens":{"value":null,"provenance":"unknown","unit":"tokens","coverage":null},
+            "cost":{"value":null,"provenance":"unknown","unit":"currency","coverage":null},
+            "request_count":{"value":2.0,"provenance":"measured","unit":"requests","coverage":null}}],
+        "reviewers":[{"reviewer_id":"gemini","display_name":"Gemini",
+            "findings_recorded":{"value":3.0,"provenance":"measured","unit":"findings","coverage":null},
+            "findings_corrected_by_owner":{"value":1.0,"provenance":"measured","unit":"findings","coverage":null},
+            "findings_per_task":{"value":1.5,"provenance":"measured","unit":"findings/task","coverage":null},
+            "owner_override_reversal_rate":{"value":0.3333333,"provenance":"measured","unit":"ratio","coverage":null},
+            "zero_evidence_approvals":{"value":null,"provenance":"unknown","unit":"approvals","coverage":null},
+            "review_dwell":{"value":null,"provenance":"unknown","unit":"seconds","coverage":null}}]})",
+                          card),
+          "providers and reviewers parse");
+    check(card.providers.size() == 2 && card.reviewers.size() == 1, "two providers, one reviewer");
+    if (card.providers.size() == 2 && card.reviewers.size() == 1) {
+      const auto& openai = card.providers[0];
+      check(openai.provider == "openai" && openai.via_gateway == "openrouter" &&
+                provider_title(openai) == "openai via openrouter",
+            "provider and gateway");
+      check(figure_text(openai.tokens) == "1,234,567 tokens (measured, 3/4 requests)", "provider tokens");
+      check(figure_text(openai.cost) == "$0.0034 (measured, 3/4 requests)", "provider cost");
+      check(openai.request_count.value == 4.0 && coverage_text(openai.tokens) == "Partial: 3/4 requests fully measured",
+            "provider requests and coverage");
+      check(card.providers[1].via_gateway.empty() && provider_title(card.providers[1]) == "anthropic" &&
+                figure_text(card.providers[1].cost) == "unknown",
+            "a direct provider without measurements");
+      const auto& gemini = card.reviewers[0];
+      check(gemini.reviewer_id == "gemini" && gemini.display_name == "Gemini" &&
+                figure_text(gemini.findings_recorded) == "3 findings (measured)" &&
+                figure_text(gemini.owner_override_reversal_rate) == "0.33 ratio (measured)" &&
+                figure_text(gemini.review_dwell) == "unknown",
+            "reviewer signature figures");
+    }
   }
   check(probe_tone("disagreement") == Tone::kError && probe_tone("ok") == Tone::kOk &&
             probe_tone("unknown") == Tone::kMuted,

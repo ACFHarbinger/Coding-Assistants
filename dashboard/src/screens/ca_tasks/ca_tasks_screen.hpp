@@ -69,12 +69,19 @@ class CaTasksWidget : public QWidget {
   void show_detail();
   void load_timeline();
   void load_task(const QString& id);  // GET /ca/tasks/{id} for a task off the list
+  // refresh(), keeping any banner shown since `mark` (a write's refusal) when the list loads.
+  void refresh_from(int mark);
+  // After a refused action: read the task again, since the server may have changed it while
+  // refusing (a retry past max_retries marks the task failed). Call it before the refusal
+  // is shown, so the read keeps the refusal on screen.
+  void reload_after_refusal();
   // POST `path` with `body`; on success the reply is the updated task.
   void run_action(const QString& label, const QString& path, const std::string& body);
 
   rp::dashboard::ApiClient* api_ = nullptr;
   bool in_flight_ = false;
   bool refresh_again_ = false;  // a refresh asked for while the list GET was out
+  int again_mark_ = 0;  // the oldest banner mark of the refreshes asked for meanwhile
   std::vector<TaskRecord> tasks_;
   std::optional<TaskRecord> selected_;
   QString wanted_id_;

@@ -183,6 +183,7 @@ QWidget* CaBoardWidget::build_board_tab() {
                  if (card_ && card_->id == target.id && card_->kind == target.kind) {
                    card_->roster_assignees = names;
                    card_->deadline = deadline;
+                   fill_card_editors();  // saved: what the editors hold is no longer an edit
                  }
                });
   });
@@ -501,7 +502,10 @@ void CaBoardWidget::render_board() {
       ++shown;
       QString text = q(card_heading(card)) + "\n" + q(card_assignees(card));
       if (!card.deadline.empty()) {
-        text += QStringLiteral("  ·  due ") + q(card.deadline.substr(0, 10));
+        // The date alone when the deadline is a date (with or without a time); free text
+        // from another client as written.
+        const std::string date = deadline_date(card.deadline);
+        text += QStringLiteral("  ·  due ") + (date.empty() ? q(card.deadline).trimmed() : q(date));
         if (card_overdue(card, col.name, now)) text += QStringLiteral(" (overdue)");
       }
       text += QStringLiteral("\n") + (card.kind == "internal" ? QStringLiteral("Hub-only")
@@ -554,6 +558,9 @@ void CaBoardWidget::show_card_detail() {
     selected_label_->setText(QStringLiteral("No card selected: click a card to move it or edit it"));
     assignees_edit_->clear();
     deadline_edit_->clear();
+    editors_card_.clear();
+    editors_assignees_.clear();
+    editors_deadline_.clear();
     return;
   }
   selected_label_->setText(q(card_heading(*card_)) + "  ·  " + q(card_->status) + "  ·  " +
@@ -561,8 +568,19 @@ void CaBoardWidget::show_card_detail() {
                                                       : QStringLiteral("GitHub card")));
   const int idx = move_combo_->findText(q(card_->status));
   if (idx >= 0) move_combo_->setCurrentIndex(idx);
-  assignees_edit_->setText(q(join(card_->roster_assignees)));
-  deadline_edit_->setText(q(card_->deadline));
+  const bool same_card = editors_card_ == card_->kind + "\n" + card_->id;
+  const bool edited = same_card && (assignees_edit_->text() != editors_assignees_ ||
+                                    deadline_edit_->text() != editors_deadline_);
+  if (!edited) fill_card_editors();
+}
+
+void CaBoardWidget::fill_card_editors() {
+  if (!card_) return;
+  editors_card_ = card_->kind + "\n" + card_->id;
+  editors_assignees_ = q(join(card_->roster_assignees));
+  editors_deadline_ = q(card_->deadline);
+  assignees_edit_->setText(editors_assignees_);
+  deadline_edit_->setText(editors_deadline_);
 }
 
 void CaBoardWidget::show_branches(const BranchList& list) {

@@ -194,21 +194,23 @@ QString CaTasksWidget::stat_text(int index) const {
 
 void CaTasksWidget::set_api(rp::dashboard::ApiClient* api) { api_ = api; }
 
-void CaTasksWidget::refresh() {
+void CaTasksWidget::refresh() { refresh_from(banner_.mark()); }
+
+void CaTasksWidget::refresh_from(int mark) {
   if (!api_) return;
   if (in_flight_) {  // one list GET at a time; run again when it lands
+    again_mark_ = refresh_again_ ? std::min(again_mark_, mark) : mark;
     refresh_again_ = true;
     return;
   }
   in_flight_ = true;
   const std::string filter = status_filter_->currentData().toString().toStdString();
-  const int mark = banner_.mark();
   api_->send(rp::dashboard::ApiRequest{"GET", q(list_path(filter)), {}, {}, {}, 10000, true}, this,
              [this, mark](const rp::dashboard::ApiResponse& res) {
                in_flight_ = false;
                if (refresh_again_) {  // a newer refresh was asked for: this reply is stale
                  refresh_again_ = false;
-                 refresh();
+                 refresh_from(again_mark_);
                  return;
                }
                if (!res.ok) {
@@ -470,6 +472,7 @@ void CaTasksWidget::run_action(const QString& label, const QString& path, const 
              this, [this, label](const rp::dashboard::ApiResponse& res) {
                if (!res.ok) {
                  result_label_->clear();
+                 reload_after_refusal();
                  show_problem(res.status, server_error_of(res), res.transport_error);
                  return;
                }
@@ -486,6 +489,14 @@ void CaTasksWidget::run_action(const QString& label, const QString& path, const 
                note_edit_->clear();
                refresh();
              });
+}
+
+void CaTasksWidget::reload_after_refusal() {
+  if (!pinned_id_.isEmpty() && selected_ && q(selected_->id) == pinned_id_) {
+    load_task(pinned_id_);  // the task the filter hides: read on its own
+    return;
+  }
+  refresh();  // the list, which keeps the selected task (show_tasks) when it still matches
 }
 
 CaTasksScreen::CaTasksScreen(QWidget* parent) { widget_ = new CaTasksWidget(parent); }

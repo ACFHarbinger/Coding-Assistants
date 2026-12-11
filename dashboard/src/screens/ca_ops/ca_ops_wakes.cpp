@@ -115,6 +115,9 @@ void OpsWakesTab::load_wakes() {
                  Tone::kError);
       return;
     }
+    // A reload that worked ends an earlier failure (and a stale "no wakes" or "select a wake
+    // first"); the result of an action just taken (ok) stays.
+    if (notice_tone() != Tone::kOk) set_notice({});
     wakes_ = std::move(wakes);
     show_wakes();
   });

@@ -10,13 +10,14 @@
 | ``external_mcp_set_enabled(workspace, key, enabled)`` | ``POST /ca/mcp/external/set-enabled`` |
 | ``external_mcp_reapply(workspace)`` | ``POST /ca/mcp/external/reapply`` |
 | ``hub_mcp_client_servers(workspace)`` | ``GET /ca/mcp/client/servers?workspace=`` |
-| ``hub_mcp_client_tools(workspace, key)`` | ``POST /ca/mcp/client/tools`` |
+| ``hub_mcp_client_tools(workspace, key)`` | ``GET /ca/mcp/client/tools?workspace=&key=`` |
 | ``hub_mcp_client_call(workspace, key, tool, arguments)`` | ``POST /ca/mcp/client/call`` |
 
-All OVERSEER: they write other apps' config files or start a process. Listing tools is a POST
-because it starts the server. The codex snippet is a JSON string, empty when nothing is
-enabled and found. A relative workspace or a bad body is 400, an unknown or
-disabled key 404, an MCP failure 502 and an MCP timeout 504.
+All OVERSEER: they write other apps' config files or start a process. Listing tools is a read,
+so it is a GET (plan section 5); it is OVERSEER because it starts the server. The codex
+snippet is a JSON string, empty when nothing is enabled and found. A relative workspace, a
+missing query field or a bad body is 400, an unknown or disabled key 404, an MCP failure 502
+and an MCP timeout 504.
 
 Every row needs the Claude Channel registry's ``servers_dir`` and ``workspace_server_name``
 (``mcp_config.seams`` imports them from ``src.agents.claude_channel.workspaces``); while that
@@ -33,11 +34,15 @@ from src.shared.errors import JobError
 from src.shared.request import Request
 
 
-def _workspace_query(request: Request) -> str:
-    value = b.query_text(request, "workspace")
+def _query(request: Request, key: str) -> str:
+    value = b.query_text(request, key)
     if value is None:
-        raise JobError("workspace must be a string")
+        raise JobError(f"{key} must be a string")
     return value
+
+
+def _workspace_query(request: Request) -> str:
+    return _query(request, "workspace")
 
 
 def _enabled(data: dict) -> bool:
@@ -82,8 +87,7 @@ def hub_mcp_client_servers(request: Request) -> list[dict]:
 
 
 def hub_mcp_client_tools(request: Request) -> list[dict]:
-    data = b.body(request)
-    return invoke.tools(b.text(data, "workspace"), b.text(data, "key"))
+    return invoke.tools(_workspace_query(request), _query(request, "key"))
 
 
 def hub_mcp_client_call(request: Request) -> dict:
@@ -102,6 +106,6 @@ ROUTES: tuple[Route, ...] = (
     Route("POST", "/ca/mcp/external/set-enabled", OVERSEER, external_mcp_set_enabled),
     Route("POST", "/ca/mcp/external/reapply", OVERSEER, external_mcp_reapply),
     Route("GET", "/ca/mcp/client/servers", OVERSEER, hub_mcp_client_servers),
-    Route("POST", "/ca/mcp/client/tools", OVERSEER, hub_mcp_client_tools),
+    Route("GET", "/ca/mcp/client/tools", OVERSEER, hub_mcp_client_tools),
     Route("POST", "/ca/mcp/client/call", OVERSEER, hub_mcp_client_call),
 )

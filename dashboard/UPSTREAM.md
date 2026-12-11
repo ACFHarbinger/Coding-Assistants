@@ -55,7 +55,7 @@ Pinned RP commit: `bc8fe2c141b25e55d7570cf352880074c91ecbfc`
 | `src/core/settings_store.hpp` | verbatim | |
 | `src/core/status_bar_model.cpp` | verbatim | |
 | `src/core/status_bar_model.hpp` | verbatim | |
-| `src/core/theme.cpp` | verbatim | |
+| `src/core/theme.cpp` | adapted | Adds `QCheckBox` and `QCheckBox::indicator` rules (border in the muted text colour, checked filled with the accent, hover/focus/disabled states): without them an unchecked box is invisible on Velvet and Obsidian. |
 | `src/core/theme.hpp` | verbatim | |
 | `src/core/url_policy.cpp` | verbatim | Still loopback-only; lane R1 changes it in RP, then CA re-pins. |
 | `src/core/url_policy.hpp` | verbatim | |

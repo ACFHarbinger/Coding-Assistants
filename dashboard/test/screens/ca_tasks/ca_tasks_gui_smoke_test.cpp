@@ -63,6 +63,13 @@ const char* kRetried = R"({"id":"t-new","title":"Fresh plan","workspace_path":nu
   "created_at":"2030-01-02T08:00:00Z","updated_at":"2030-01-02T08:02:00Z","last_message_id":null,
   "attempts":{"0":2},"open_agents":[],"pending_agents":[],"max_parallel":1,
   "require_human_approval":false})";
+// The list after a retry past max_retries: the store marked the task failed while refusing.
+const char* kFailedOnly = R"([
+ {"id":"t-new","title":"Fresh plan","workspace_path":null,"status":"failed","step_index":0,
+  "steps":[{"agent":"claude","instruction":"Plan","parallel_group":null,"max_retries":0}],
+  "created_at":"2030-01-02T08:00:00Z","updated_at":"2030-01-02T08:03:00Z","last_message_id":null,
+  "attempts":{"0":2},"open_agents":[],"pending_agents":[],"max_parallel":1,"require_human_approval":false}
+])";
 const char* kRunningOnly = R"([
  {"id":"t-new","title":"Fresh plan","workspace_path":null,"status":"running","step_index":0,
   "steps":[{"agent":"claude","instruction":"Plan","parallel_group":null,"max_retries":0}],
@@ -232,6 +239,34 @@ int main(int argc, char* argv[]) {
   w->retry_button()->click();
   check(wait_for([&] { return w->problem_text().contains("parallel window is full"); }),
         "the parallel-window refusal is shown");
+
+  // --- A refusal that changed the task: the task is read again ------------------------
+  // tasks.py retry_task: past max_retries the store marks the task failed, then refuses.
+  // (Wait out the refresh the refusal above started, then the all-filter list.)
+  QApplication::processEvents(QEventLoop::AllEvents, 200);
+  fake.reply("GET /ca/tasks", 200, kRunningOnly);
+  const int all_lists = fake.count("GET", "/ca/tasks");
+  w->status_filter()->setCurrentIndex(0);  // all
+  check(wait_for([&] { return fake.count("GET", "/ca/tasks") == all_lists + 1; }), "the all-filter list is read");
+  QApplication::processEvents(QEventLoop::AllEvents, 200);
+  check(w->selected() && w->selected()->id == "t-new" && w->retry_button()->isEnabled(),
+        "running task selected under the all filter");
+  fake.reply("GET /ca/tasks", 200, kFailedOnly);
+  fake.reply("POST /ca/tasks/retry", 400,
+             R"({"error":"invalid argument: max_retries (0) exhausted for stage 0 (attempts=2); task marked failed"})");
+  const int lists_before_refusal = fake.count("GET", "/ca/tasks");
+  w->retry_button()->click();
+  check(wait_for([&] { return w->problem_text().contains("task marked failed"); }), "the refusal is shown");
+  check(wait_for([&] { return fake.count("GET", "/ca/tasks") > lists_before_refusal; }),
+        "a refused action reads the task again");
+  check(wait_for([&] { return w->selected() && w->selected()->status == "failed"; }),
+        "the task the server marked failed shows as failed");
+  QApplication::processEvents(QEventLoop::AllEvents, 100);
+  check(w->problem_text().contains("task marked failed"), "the reload keeps the refusal on screen");
+  check(!w->retry_button()->isEnabled() && !w->cancel_button()->isEnabled(), "failed: no retry or cancel");
+  w->status_filter()->setCurrentIndex(2);  // back to running for the next part
+  check(wait_for([&] { return w->task_table()->rowCount() == 1 && w->selected() && w->selected()->id == "t-new"; }),
+        "running filter again");
 
   // --- Navigating to a task the filter hides: GET /ca/tasks/{id} ---------------------
   fake.reply("GET /ca/tasks/t-done", 200, kDoneTask);

@@ -15,7 +15,8 @@ from src.agents.routes import workspace as workspace_routes
 from src.server import accounts
 from support import ServerCase
 
-OVERSEER_ONLY = {"/ca/workspace/resource", "/ca/workspace/file", "/ca/workspace/bootstrap"}
+# /ca/models runs opencode, ollama and vibe: a route that runs a process is OVERSEER (plan section 5).
+OVERSEER_ONLY = {"/ca/workspace/resource", "/ca/workspace/file", "/ca/workspace/bootstrap", "/ca/models"}
 
 
 class RouteTableTest(unittest.TestCase):
@@ -65,7 +66,6 @@ class WorkspaceOverHttpTest(ServerCase):
             self.q("/ca/workspace/config-files", work_dir="~"): [".agent/mcp.json"],
             "/ca/workspace/processes": [{"pid": 9, "agent": "Claude", "provider": "anthropic",
                                          "model": "external-process", "command": "claude -p hi"}],
-            "/ca/models": {"openai": ["gpt-4o", "gpt-4o-mini"]},
         }
         for path, expected in reads.items():
             with self.subTest(path=path):
@@ -74,7 +74,8 @@ class WorkspaceOverHttpTest(ServerCase):
         self.assertEqual((status, payload["valid"], payload["is_bootstrapped"], payload["path"]), (200, True, True, ws))
         refused = [("GET", self.q("/ca/workspace/resource", work_dir=ws, path=".agent/prompts/p.md"), None),
                    ("GET", self.q("/ca/workspace/file", path=f"{ws}/.agent/prompts/p.md"), None),
-                   ("POST", "/ca/workspace/bootstrap", {"work_dir": f"{ws}/new", "create_dir": True})]
+                   ("POST", "/ca/workspace/bootstrap", {"work_dir": f"{ws}/new", "create_dir": True}),
+                   ("GET", "/ca/models", None)]
         for method, path, body in refused:
             with self.subTest(path=path):
                 self.assertEqual(self.call(method, path, body, token=partner)[::2],
@@ -84,6 +85,7 @@ class WorkspaceOverHttpTest(ServerCase):
     def test_overseer_reads_files_and_bootstraps(self) -> None:
         self.start()  # no accounts: the caller is the local overseer
         ws = str(self.ws)
+        self.assertEqual(self.call("GET", "/ca/models")[::2], (200, {"openai": ["gpt-4o", "gpt-4o-mini"]}))
         self.assertEqual(self.call("GET", self.q("/ca/workspace/resource", work_dir=ws, path=".agent/prompts/p.md"))[::2],
                          (200, "prompt text"))
         self.assertEqual(self.call("GET", self.q("/ca/workspace/file", path="~/.agent/prompts/p.md"))[::2],
