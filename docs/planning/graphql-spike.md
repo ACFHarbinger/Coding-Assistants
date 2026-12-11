@@ -22,7 +22,7 @@ Run the spike with the migration venv; system Python lacks the packages:
 
 ```bash
 cd spikes/graphql
-V=/home/pkhunter/Repositories/Repo/Coding-Assistants/.ca-worktrees/claude-ca-dashboard-migration/.venv/bin/python
+V=~/Repositories/Repo/Coding-Assistants/.ca-worktrees/claude-ca-dashboard-migration/.venv/bin/python
 PYTHONDONTWRITEBYTECODE=1 $V -m unittest test_spike -v   # 9 tests, OK
 PYTHONDONTWRITEBYTECODE=1 $V bench.py > results.json      # about 2 minutes
 ```

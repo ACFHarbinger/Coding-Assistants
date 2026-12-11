@@ -12,7 +12,7 @@ Base: CA `main` `6009fb9d`, RP `main` `664a31a0`. Branch `agent/claude-ca-dashbo
 | --- | --- | --- | --- |
 | D1 | Language boundary | "Move the logic to C++ and Python" | All Rust is ported (§3). The Rust-daemon design of v1 is dropped. |
 | D2 | Event transport | "Ok" | A cursor long-poll, `GET /ca/events?after=<seq>`, until the D3 spike reports. |
-| D3 | API style | "We can explore GraphQL" | A spike lane (G1). Plain JSON routes stay the default until it reports. |
+| D3 | API style | "We can explore GraphQL" | Spike lane G1 reported on 2026-12-11 and recommends keeping the plain JSON routes ([graphql-spike.md](graphql-spike.md)). Awaiting Cross. |
 | D4 | Terminal widget | "We can add a new dependency" | A terminal widget for the C++ terminal screen: libvterm or qtermwidget, both in apt (§4). Lane S4 picks one. |
 | D5 | Loopback-only rule | "Lets break the loopback-only rule"; Q6: "the loopback rule is over-rule" | The rule is gone for every listener. Port 5555 binds `0.0.0.0` as today. Control and A2A get a host setting that defaults to loopback, so nothing opens to the LAN without being asked. A non-loopback control sends bearer tokens over plain HTTP; TLS is a later option. Lane R1 removes the rule from RP's docs and lifts the dashboard Server screen's loopback-only host check. |
 | D6 | Data root | "Ok" | `$ROGUE_PLAY_DATA/ca/`; `CA_HOME` stays an override; existing data is copied, never moved. |
@@ -309,3 +309,27 @@ All four parts are merged: P2 control, P3 dashboard shell, P4 store core, and P4
   - `settings_schedule_trigger_status`.
 - **The S lanes.** `ca-home` is a placeholder; the lanes replace it with the screens in §5.
 
+## 12. Wave A results (2026-12-11)
+
+Ten lanes are merged: P5 memory, P6 messages, P6 journal, P7 workflow, P7 roles, P7 schedule, P9 providers, P12 sync, X1 MCP servers and G1 GraphQL spike. Each lane had two verifiers (fidelity, contract and safety) and up to two fix rounds. Seven passed. P5, P7 schedule and P9 still had findings, and those were fixed after the merge (commit `daa8f24d`):
+
+- **Request bodies are read as `serde_json` reads them.** NaN, Infinity, numbers that overflow an f64, lone surrogates and more than 127 levels of nesting are a 400, `request body is not valid JSON: <reason>`, before any route runs. This closed the schedule findings (NaN handoff metadata stored as null, a surrogate trigger path giving a 500) for every route at once.
+- **Provider parsing** refuses nesting past `serde_json`'s limit before `json.loads` can recurse, and splits and trims whitespace as Rust does.
+- **Memory Unicode tables** (word splitting and lowercasing) are generated from this machine's `rustc` (Unicode 17) by `control/tools/unicode/generate.py`. A test compares every code point when `rustc` is installed. Rerun the generator when the Rust toolchain moves to a new Unicode version.
+
+| Check | Result |
+| --- | --- |
+| Control suite | 776 tests pass on Python 3.14 and 3.12, with `CA_WORKER_PYTHON` set (2 skipped) |
+| Routes | 154 rows in `python3 -m src.main routes` |
+| Dashboard | Builds; ctest 12/12; drift check exits 0 |
+| `tools/verify/run.py` | All pass except `npm test`, which cannot import `three` (fails on main too) |
+| Python writes, Rust reads | Over HTTP, Python wrote 2 memories with 2 vectors (384 floats each), a message, a journal line, a wake and a task. `ca memory list`, `memory search`, `memory semantic-search` (Python's vectors, right memory first), `msg list`, `task list`, `audit verify` and `agents` all read them |
+
+**Accepted differences from Rust:**
+- A provider HTTP response that does not decode gives Python's JSON error text in the quota `detail`; Rust gives reqwest's `error decoding response body for url (...)`. Only the display text differs: the row is unavailable either way.
+- The quota refresh route is `POST /ca/providers/quotas/refresh` (plural); one worker's notes said `quota`.
+
+**Not ported yet:**
+- **The network sampler** (`commands/system/network.rs` and `crates/hub/src/net_samples.rs`, about 850 lines). `system_snapshot` writes no network samples, so Team Scorecard T6 has no data. Proposed for P8.
+- **47 `_borrowed_*` helpers in 13 files.** Lanes ported another lane's query privately rather than wait for it. There are also two pairs of duplicate ports: `schedule_handoff.py` / `tasks_handoff.py` and `schedule_guardrails.py` / `tasks_guardrails.py`. Proposed lane **F1** folds each helper into its owning module and keeps one port of each pair. It also moves the replay recorder from `test_messages_replay.py` into `golden_support.py`.
+- **X1's Python MCP servers** need a P5 `MemoryBackend`, and a pydantic-core wheel for Python 3.14, before they replace the Rust ones.

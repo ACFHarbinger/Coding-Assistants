@@ -36,8 +36,9 @@ replace that deferral with a full port, so the decision is recorded here.
 3. **`crates/tui` stays Rust.** It stops linking `hub` and becomes an HTTP
    client of CA control.
 4. **API style.** Plain JSON routes, `/ca/<family>/<noun>`, are the default.
-   Events use a cursor long-poll, `GET /ca/events?after=<seq>`. GraphQL gets a
-   spike (lane G1) and replaces nothing until that spike reports.
+   Events use a cursor long-poll, `GET /ca/events?after=<seq>`. The GraphQL
+   spike (lane G1) reported on 2026-12-11 and recommends keeping the JSON
+   routes (`docs/planning/graphql-spike.md`); Cross has not decided yet.
 5. **The loopback-only rule is overruled** for every listener. Port 5555
    keeps binding `0.0.0.0`. Control and A2A get a host setting that defaults
    to loopback, so nothing opens to the LAN unless someone asks.
