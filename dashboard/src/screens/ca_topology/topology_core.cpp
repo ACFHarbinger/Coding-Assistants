@@ -873,4 +873,103 @@ const Mark* mark_for(const Constellation& graph, const Pick& pick) {
   return nullptr;
 }
 
+namespace {
+
+// Distance from (px, py) to the nearest point of `box` (0 inside it).
+double box_distance(const LabelBox& box, double px, double py) {
+  const double dx = std::max({box.x - px, 0.0, px - (box.x + box.width)});
+  const double dy = std::max({box.y - py, 0.0, py - (box.y + box.height)});
+  return std::hypot(dx, dy);
+}
+
+bool boxes_overlap(const LabelBox& a, const LabelBox& b) {
+  return a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
+}
+
+}  // namespace
+
+std::vector<std::optional<LabelBox>> place_labels(const Scene& scene, const Frame& frame,
+                                                  const std::vector<LabelSize>& sizes) {
+  const std::size_t count = frame.nodes.size();
+  std::vector<std::optional<LabelBox>> out(count);
+  if (sizes.size() != count) return out;
+  constexpr double kGap = 3.0;
+  auto radius_of = [&](std::size_t i) { return std::max(3.0, frame.nodes[i].radius_px); };
+
+  std::optional<Projected> hub;
+  for (const FrameNode& fn : frame.nodes)
+    if (scene.nodes[fn.index].hub) hub = fn.center;
+
+  std::vector<std::size_t> order(count);
+  for (std::size_t i = 0; i < count; ++i) order[i] = i;
+  std::stable_sort(order.begin(), order.end(), [&](std::size_t a, std::size_t b) {
+    const bool a_hub = scene.nodes[frame.nodes[a].index].hub;
+    const bool b_hub = scene.nodes[frame.nodes[b].index].hub;
+    if (a_hub != b_hub) return a_hub;
+    return frame.nodes[a].center.depth < frame.nodes[b].center.depth;
+  });
+
+  std::vector<LabelBox> taken;
+  auto fits = [&](const LabelBox& box, std::size_t own) {
+    if (box.x < 1 || box.y < 1 || box.x + box.width > frame.width - 1 || box.y + box.height > frame.height - 1)
+      return false;
+    for (const LabelBox& t : taken)
+      if (boxes_overlap(t, box)) return false;
+    const FrameNode& mine = frame.nodes[own];
+    const double own_gap = box_distance(box, mine.center.x, mine.center.y) - radius_of(own);
+    for (std::size_t j = 0; j < count; ++j) {
+      if (j == own) continue;
+      const FrameNode& other = frame.nodes[j];
+      const double gap = box_distance(box, other.center.x, other.center.y) - radius_of(j);
+      if (gap < std::max(0.0, own_gap) + kLabelClearance) return false;
+    }
+    return true;
+  };
+
+  for (const std::size_t i : order) {
+    const FrameNode& fn = frame.nodes[i];
+    const LabelSize& size = sizes[i];
+    const double w = size.width;
+    const double h = size.height;
+    const double cx = fn.center.x;
+    const double cy = fn.center.y;
+    const double r = radius_of(i);
+    std::vector<LabelBox> spots;
+    if (hub && !scene.nodes[fn.index].hub) {
+      const double dx = cx - hub->x;
+      const double dy = cy - hub->y;
+      const double len = std::hypot(dx, dy);
+      if (len > 1e-6) {
+        const double ux = dx / len;
+        const double uy = dy / len;
+        // Push the box's centre out until its edge clears the sphere by kGap.
+        const double reach = r + kGap + std::abs(ux) * w / 2 + std::abs(uy) * h / 2;
+        spots.push_back({cx + ux * reach - w / 2, cy + uy * reach - h / 2, w, h});
+      }
+    }
+    spots.push_back({cx - w / 2, cy + r + kGap, w, h});
+    spots.push_back({cx - w / 2, cy - r - kGap - h, w, h});
+    spots.push_back({cx + r + kGap + 1, cy - h / 2, w, h});
+    spots.push_back({cx - r - kGap - 1 - w, cy - h / 2, w, h});
+
+    std::optional<LabelBox> chosen;
+    for (const LabelBox& spot : spots) {
+      if (fits(spot, i)) {
+        chosen = spot;
+        break;
+      }
+    }
+    if (!chosen && size.must) {
+      LabelBox spot = spots.front();
+      spot.x = std::clamp(spot.x, 2.0, std::max(2.0, frame.width - w - 2.0));
+      spot.y = std::clamp(spot.y, 2.0, std::max(2.0, frame.height - h - 2.0));
+      chosen = spot;
+    }
+    if (!chosen) continue;
+    taken.push_back(*chosen);
+    out[i] = chosen;
+  }
+  return out;
+}
+
 }  // namespace rp::dashboard::ca_topology

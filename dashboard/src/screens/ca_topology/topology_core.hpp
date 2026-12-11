@@ -365,4 +365,33 @@ std::optional<Pick> pick_at(const Scene& scene, const Frame& frame, double x, do
 // The mark of a picked node or link (nullptr when the id is unknown).
 const Mark* mark_for(const Constellation& graph, const Pick& pick);
 
+// ---------------------------------------------------------------- labels
+// Name tags for the painter (an addition of the Qt screen; three.js draws none).
+
+struct LabelSize {
+  double width = 0.0;   // the tag's box, text and padding, in pixels
+  double height = 0.0;
+  bool must = false;    // the Hub, the hovered and the selected node always get a tag
+};
+
+struct LabelBox {
+  double x = 0.0;  // top-left, pixels
+  double y = 0.0;
+  double width = 0.0;
+  double height = 0.0;
+};
+
+// A gap a tag keeps from every sphere but its own, beyond its gap to its own.
+inline constexpr double kLabelClearance = 6.0;
+
+// One tag box per Frame::nodes entry (`sizes` is parallel to it), or none. The Hub and
+// nearer nodes choose first. Each tries, in turn, outward from the Hub along its own
+// screen direction, then below, above, right and left of its sphere. A spot is taken
+// only when it stays in the viewport, overlaps no other tag or sphere, and is nearer
+// its own sphere than any other by kLabelClearance, so a name never reads as a
+// neighbour's. A node with no such spot gets no tag (the hover readout and the marks
+// table still name it), unless `must`: then the outward spot, clamped to the viewport.
+std::vector<std::optional<LabelBox>> place_labels(const Scene& scene, const Frame& frame,
+                                                  const std::vector<LabelSize>& sizes);
+
 }  // namespace rp::dashboard::ca_topology

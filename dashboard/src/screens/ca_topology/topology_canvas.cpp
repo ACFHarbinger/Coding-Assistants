@@ -245,69 +245,26 @@ void paint_topology(QPainter& p, const QSize& size, const Scene& scene, const Ca
     }
   }
 
-  // Labels last, so no sphere covers a name. Nearer nodes place theirs first, below,
-  // above, right or left of the sphere, wherever it overlaps no other label or sphere;
-  // a far name with no free spot is left to the hover readout and the marks table. The
-  // Hub, the hovered and the selected node always get theirs.
+  // Labels last, so no sphere covers a name; the core chooses each tag's spot.
   const QFontMetrics fm(p.font());
-  std::vector<const FrameNode*> by_depth;
-  for (const FrameNode& fn : frame.nodes) by_depth.push_back(&fn);
-  std::stable_sort(by_depth.begin(), by_depth.end(), [&](const FrameNode* a, const FrameNode* b) {
-    const bool a_first = scene.nodes[a->index].hub;
-    const bool b_first = scene.nodes[b->index].hub;
-    if (a_first != b_first) return a_first;
-    return a->center.depth < b->center.depth;
-  });
-  std::vector<QRectF> taken;
-  auto sphere_box = [](const FrameNode& fn) {
-    const double r = std::max(3.0, fn.radius_px) * 0.85;
-    return QRectF(fn.center.x - r, fn.center.y - r, 2 * r, 2 * r);
-  };
-  auto free_spot = [&](const QRectF& box, const FrameNode& own) {
-    if (box.left() < 1 || box.top() < 1 || box.right() > size.width() - 1 || box.bottom() > size.height() - 1)
-      return false;
-    for (const QRectF& t : taken)
-      if (t.intersects(box)) return false;
-    for (const FrameNode& other : frame.nodes)
-      if (&other != &own && sphere_box(other).intersects(box)) return false;
-    return true;
-  };
-  for (const FrameNode* fn : by_depth) {
-    const ScenePoint& node = scene.nodes[fn->index];
-    const QString text = QString::fromStdString(node.label);
-    const double r = std::max(3.0, fn->radius_px);
-    const double w = fm.horizontalAdvance(text) + 10;
-    const double h = fm.height() + 4;
-    const double cx = fn->center.x;
-    const double cy = fn->center.y;
-    const QRectF spots[] = {
-        QRectF(cx - w / 2, cy + r + 3, w, h),
-        QRectF(cx - w / 2, cy - r - 3 - h, w, h),
-        QRectF(cx + r + 4, cy - h / 2, w, h),
-        QRectF(cx - r - 4 - w, cy - h / 2, w, h),
-    };
-    std::optional<QRectF> box;
-    for (const QRectF& spot : spots) {
-      if (free_spot(spot, *fn)) {
-        box = spot;
-        break;
-      }
-    }
+  std::vector<LabelSize> sizes;
+  sizes.reserve(frame.nodes.size());
+  for (const FrameNode& fn : frame.nodes) {
+    const ScenePoint& node = scene.nodes[fn.index];
     const bool must = node.hub || same_pick(state.hover, DrawKind::kNode, node.id) ||
                       same_pick(state.selected, DrawKind::kNode, node.id);
-    if (!box && !must) continue;
-    if (!box) {
-      QRectF spot = spots[0];
-      spot.moveLeft(std::clamp(spot.left(), 2.0, std::max(2.0, size.width() - w - 2.0)));
-      spot.moveTop(std::clamp(spot.top(), 2.0, std::max(2.0, size.height() - h - 2.0)));
-      box = spot;
-    }
-    taken.push_back(*box);
+    sizes.push_back({static_cast<double>(fm.horizontalAdvance(QString::fromStdString(node.label))) + 10.0,
+                     static_cast<double>(fm.height()) + 4.0, must});
+  }
+  const std::vector<std::optional<LabelBox>> boxes = place_labels(scene, frame, sizes);
+  for (std::size_t i = 0; i < frame.nodes.size(); ++i) {
+    if (!boxes[i]) continue;
+    const QRectF box(boxes[i]->x, boxes[i]->y, boxes[i]->width, boxes[i]->height);
     p.setPen(Qt::NoPen);
     p.setBrush(with_alpha(hex(pal.bg), 200));
-    p.drawRoundedRect(*box, 4, 4);
+    p.drawRoundedRect(box, 4, 4);
     p.setPen(hex(pal.text));
-    p.drawText(*box, Qt::AlignCenter, text);
+    p.drawText(box, Qt::AlignCenter, QString::fromStdString(scene.nodes[frame.nodes[i].index].label));
   }
   p.restore();
 }

@@ -3,6 +3,7 @@
 // React tests under src/components/panels/dashboard/orion/.
 
 #include <algorithm>
+#include <cctype>
 #include <cmath>
 #include <cstdio>
 #include <ctime>
@@ -481,6 +482,94 @@ void test_frame_and_pick() {
   check(mark_for(v.graph, Pick{DrawKind::kNode, "nobody"}) == nullptr, "an unknown id has no mark");
 }
 
+// place_labels on a crowded ring (the 17-agent roster of the screenshots): each placed
+// tag is nearer its own sphere than any other by kLabelClearance, stays in view, overlaps
+// no tag, and most names still get one at every turn of the orbit.
+void test_labels() {
+  const int64_t now = parse_hub_time("2026-12-02T12:00:00Z").value();
+  TopologyData d;
+  const char* names[] = {"Claude",   "Codex",  "Gemini", "Grok",      "Cursor",  "Kimi",
+                         "llama.cpp", "Ollama", "Qwen",   "Muse Code", "Hermes",  "OpenCode",
+                         "Vibe",     "Mistral", "Copilot", "Aider",    "Continue"};
+  for (const char* n : names) {
+    std::string id(n);
+    std::transform(id.begin(), id.end(), id.begin(), [](unsigned char c) { return std::tolower(c); });
+    d.agents.push_back({id, n});
+  }
+  const TopologyView v = build_view(d, WindowPreset::k24h, now, std::nullopt);
+  auto sizes_for = [&](const Frame& f) {
+    std::vector<LabelSize> sizes;
+    for (const FrameNode& fn : f.nodes) {
+      const ScenePoint& p = v.scene.nodes[fn.index];
+      sizes.push_back({7.0 * static_cast<double>(p.label.size()) + 10.0, 19.0, p.hub});
+    }
+    return sizes;
+  };
+  auto gap = [](const LabelBox& b, const FrameNode& n) {
+    const double dx = std::max({b.x - n.center.x, 0.0, n.center.x - (b.x + b.width)});
+    const double dy = std::max({b.y - n.center.y, 0.0, n.center.y - (b.y + b.height)});
+    return std::hypot(dx, dy) - std::max(3.0, n.radius_px);
+  };
+
+  for (const auto& [w, h] : {std::pair{900.0, 560.0}, std::pair{1100.0, 700.0}, std::pair{640.0, 480.0}}) {
+    bool owned = true, in_view = true, apart = true, hub_named = true;
+    std::size_t fewest = 99;
+    for (int step = 0; step < 24; ++step) {
+      Camera cam = fit_camera(default_camera(), w, h);
+      cam.yaw = step * (2 * std::acos(-1.0) / 24);
+      const Frame f = project_scene(v.scene, cam, w, h);
+      const auto boxes = place_labels(v.scene, f, sizes_for(f));
+      std::size_t placed = 0;
+      for (std::size_t i = 0; i < boxes.size(); ++i) {
+        if (!boxes[i]) {
+          hub_named = hub_named && !v.scene.nodes[f.nodes[i].index].hub;
+          continue;
+        }
+        ++placed;
+        const LabelBox& b = *boxes[i];
+        in_view = in_view && b.x >= 0 && b.y >= 0 && b.x + b.width <= w && b.y + b.height <= h;
+        const double own = gap(b, f.nodes[i]);
+        for (std::size_t j = 0; j < f.nodes.size(); ++j) {
+          if (j == i) continue;
+          owned = owned && gap(b, f.nodes[j]) >= std::max(0.0, own) + kLabelClearance - 1e-9;
+          if (j < i && boxes[j]) {
+            const LabelBox& o = *boxes[j];
+            apart = apart && !(b.x < o.x + o.width && o.x < b.x + b.width && b.y < o.y + o.height &&
+                               o.y < b.y + b.height);
+          }
+        }
+      }
+      fewest = std::min(fewest, placed);
+    }
+    const std::string at = std::to_string(static_cast<int>(w)) + "x" + std::to_string(static_cast<int>(h));
+    check(hub_named, at + ": the Hub always has its tag");
+    check(owned, at + ": every tag is nearer its own sphere than any other");
+    check(in_view, at + ": every tag is in view");
+    check(apart, at + ": no two tags overlap");
+    const std::size_t want = w >= 900 ? 18 : 12;  // all of them on a screen-sized canvas
+    check(fewest >= want, at + ": at least " + std::to_string(want) + " of 18 names are tagged at every turn (fewest " +
+                              std::to_string(fewest) + ")");
+  }
+
+  // A must-tag node with no free spot still gets one, clamped into the viewport.
+  TopologyData two;
+  two.agents = {{"a", "A"}, {"b", "B"}};
+  const TopologyView tv = build_view(two, WindowPreset::k24h, now, std::nullopt);
+  const Frame tiny = project_scene(tv.scene, fit_camera(default_camera(), 60, 40), 60, 40);
+  std::vector<LabelSize> big;
+  for (const FrameNode& fn : tiny.nodes) big.push_back({200, 30, tv.scene.nodes[fn.index].hub});
+  const auto tiny_boxes = place_labels(tv.scene, tiny, big);
+  std::size_t tagged = 0;
+  for (std::size_t i = 0; i < tiny_boxes.size(); ++i) {
+    if (!tiny_boxes[i]) continue;
+    ++tagged;
+    check(tv.scene.nodes[tiny.nodes[i].index].hub && tiny_boxes[i]->x >= 2 && tiny_boxes[i]->y >= 2,
+          "only the Hub is tagged when nothing fits, at a clamped spot");
+  }
+  check(tagged == 1, "a must tag is placed even with no free spot");
+  check(place_labels(tv.scene, tiny, {}).size() == tiny.nodes.size(), "a size list of the wrong length tags nothing");
+}
+
 }  // namespace
 
 int main() {
@@ -492,6 +581,7 @@ int main() {
   test_theme();
   test_camera();
   test_frame_and_pick();
+  test_labels();
   if (g_failures == 0) {
     std::cout << "ca_topology_core_tests: " << g_checks << " checks passed\n";
     return 0;
