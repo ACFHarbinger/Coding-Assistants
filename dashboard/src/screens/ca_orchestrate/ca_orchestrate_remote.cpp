@@ -1,5 +1,7 @@
 #include "screens/ca_orchestrate/ca_orchestrate_remote.hpp"
 
+#include <stdexcept>
+
 #include "core/json/json_util.hpp"
 
 namespace rp::dashboard::ca_orchestrate {
@@ -19,12 +21,18 @@ std::optional<int64_t> opt_int(const JsonValue& obj, const std::string& key) {
 
 void read_listener(const JsonValue* value, ListenerState& out) {
   if (!value || !value->is_object()) return;
-  auto running = ov::opt_bool_at(*value, "running");
-  if (!running) running = ov::opt_bool_at(*value, "listening");
-  out.running = running.value_or(false);
-  out.address = ov::str_at(*value, "address", ov::str_at(*value, "addr"));
-  out.enabled = ov::opt_bool_at(*value, "enabled");
-  out.detail = ov::str_at(*value, "detail", ov::str_at(*value, "status"));
+  out.running = ov::bool_at(*value, "running");
+  out.address = ov::str_at(*value, "address");
+  out.connections = ov::int_at(*value, "connections");
+}
+
+// A decimal id from a string (Discord) or an integer (Telegram); "" for anything else.
+std::string id_text(const JsonValue& obj, const std::string& key) {
+  const JsonValue* v = obj.find(key);
+  if (!v) return {};
+  if (v->is_string()) return v->as_string();
+  if (v->is_int()) return std::to_string(v->as_int());
+  return {};
 }
 
 }  // namespace
@@ -32,6 +40,7 @@ void read_listener(const JsonValue* value, ListenerState& out) {
 const std::vector<RouteRow>& remote_routes() {
   static const std::vector<RouteRow> rows = {
       {"GET", kListenersPath, "(remote-status, never emitted)", false},
+      {"GET", kListenersIpPath, "get_server_ip", false},
       {"POST", kTcpStartPath, "start_tcp_server", false},
       {"POST", kTcpStopPath, "stop_tcp_server", false},
       {"POST", kA2aStartPath, "start_a2a_server", false},
@@ -42,7 +51,9 @@ const std::vector<RouteRow>& remote_routes() {
       {"GET", kEndpointCredentialPath, "endpoint_credential_status", true},
       {"POST", kEndpointCredentialSetPath, "endpoint_credential_set", true},
       {"POST", kEndpointCredentialClearPath, "endpoint_credential_clear", true},
-      {"GET", "/ca/remote/{platform}", "ca telegram|discord status", false},
+      {"GET", "/ca/remote/{platform}/status", "ca telegram|discord status", false},
+      {"POST", "/ca/remote/{platform}/start", "ca telegram|discord run", false},
+      {"POST", "/ca/remote/{platform}/stop", "(Ctrl-C on ca telegram|discord run)", false},
       {"POST", "/ca/remote/{platform}/pair", "ca telegram|discord pair", false},
       {"POST", "/ca/remote/{platform}/unbind", "ca telegram|discord unbind", false},
   };
@@ -57,15 +68,13 @@ bool parse_listeners(const std::string& body, ListenersView& out) {
   out = ListenersView();
   read_listener(value.find("tcp"), out.tcp);
   read_listener(value.find("a2a"), out.a2a);
-  out.server_ip = ov::str_at(value, "server_ip", ov::str_at(value, "ip"));
   return true;
 }
 
 std::string parse_address(const std::string& body) {
   JsonValue value;
   if (!ov::parse_json(body, value)) return {};
-  if (value.is_string()) return value.as_string();
-  return ov::str_at(value, "address", ov::str_at(value, "ip"));
+  return value.is_string() ? value.as_string() : std::string();
 }
 
 std::string a2a_start_body(const std::string& bind, std::optional<int> port) {
@@ -76,7 +85,7 @@ std::string a2a_start_body(const std::string& bind, std::optional<int> port) {
 }
 
 std::string listener_status(const ListenerState& state) {
-  if (!state.running) return state.detail.empty() ? "Server not started" : state.detail;
+  if (!state.running) return "Server not started";
   return state.address.empty() ? "Server listening" : "Server listening on " + state.address;
 }
 
@@ -90,9 +99,9 @@ std::string credential_set_body(const std::string& endpoint, const std::string& 
   return stringify(JsonObject{{"endpoint", JsonValue(endpoint)}, {"api_key", JsonValue(api_key)}});
 }
 
-std::string health_path(const std::string& endpoint) {
+std::string health_path(const std::string& endpoint, const std::string& endpoint_state) {
   return std::string(kEndpointHealthPath) + "?endpoint=" + ov::query_value(endpoint) +
-         "&endpoint_state=connected";
+         "&endpoint_state=" + ov::query_value(endpoint_state == "disconnected" ? "disconnected" : "connected");
 }
 
 std::string credential_status_path(const std::string& endpoint) {
@@ -141,18 +150,44 @@ ov::Tone health_tone(const EndpointHealth& health) {
 
 // ---- Remote chat clients ---------------------------------------------------------------
 
-std::string remote_status_path(const std::string& platform) { return "/ca/remote/" + platform; }
+std::string remote_status_path(const std::string& platform) { return "/ca/remote/" + platform + "/status"; }
+std::string remote_start_path(const std::string& platform) { return "/ca/remote/" + platform + "/start"; }
+std::string remote_stop_path(const std::string& platform) { return "/ca/remote/" + platform + "/stop"; }
 std::string remote_pair_path(const std::string& platform) { return "/ca/remote/" + platform + "/pair"; }
 std::string remote_unbind_path(const std::string& platform) { return "/ca/remote/" + platform + "/unbind"; }
 
-std::string remote_pair_body(const std::string& platform, std::optional<int64_t> channel) {
-  if (platform == kDiscord) {
-    return stringify(JsonObject{{"channel", channel ? JsonValue(*channel) : JsonValue(nullptr)}});
+bool is_snowflake(const std::string& text) {
+  if (text.empty() || text.size() > 20) return false;
+  for (const char c : text) {
+    if (c < '0' || c > '9') return false;
   }
-  return "{}";
+  // 18446744073709551615 is the largest u64; a 20-digit id compares as text.
+  return text.size() < 20 || text <= "18446744073709551615";
 }
 
-std::string remote_unbind_body(int64_t user_id) { return stringify(JsonObject{{"user_id", JsonValue(user_id)}}); }
+std::optional<std::string> remote_pair_body(const std::string& platform, const std::string& channel) {
+  if (platform != kDiscord) return std::string("{}");
+  if (!is_snowflake(channel)) return std::nullopt;
+  return stringify(JsonObject{{"channel", JsonValue(channel)}});
+}
+
+std::optional<std::string> remote_unbind_body(const std::string& platform, const std::string& user_id) {
+  if (platform == kDiscord) {
+    if (!is_snowflake(user_id)) return std::nullopt;
+    return stringify(JsonObject{{"user_id", JsonValue(user_id)}});
+  }
+  // Telegram ids are signed 64-bit integers.
+  if (user_id.empty() || user_id.size() > 20) return std::nullopt;
+  if (user_id[0] != '-' && (user_id[0] < '0' || user_id[0] > '9')) return std::nullopt;
+  size_t used = 0;
+  try {
+    const long long id = std::stoll(user_id, &used);
+    if (used != user_id.size()) return std::nullopt;
+    return stringify(JsonObject{{"user_id", JsonValue(static_cast<int64_t>(id))}});
+  } catch (const std::exception&) {
+    return std::nullopt;
+  }
+}
 
 bool parse_remote_status(const std::string& platform, const std::string& body, RemoteStatus& out) {
   JsonValue value;
@@ -168,8 +203,8 @@ bool parse_remote_status(const std::string& platform, const std::string& body, R
   for (const JsonValue& item : ov::array_at(value, "bound")) {
     if (!item.is_object()) continue;
     BoundUser user;
-    user.user_id = ov::int_at(item, "user_id");
-    user.target_id = ov::int_at(item, platform == kDiscord ? "channel_id" : "chat_id");
+    user.user_id = id_text(item, "user_id");
+    user.target_id = id_text(item, platform == kDiscord ? "channel_id" : "chat_id");
     user.username = ov::str_at(item, "username");
     user.bound_at = ov::str_at(item, "bound_at");
     out.bound.push_back(std::move(user));
@@ -178,6 +213,10 @@ bool parse_remote_status(const std::string& platform, const std::string& body, R
     out.pairing_code = ov::str_at(*pairing, "code");
     out.pairing_expires_at = ov::str_at(*pairing, "expires_at");
   }
+  out.running = ov::opt_bool_at(value, "running");
+  out.started_at = ov::str_at(value, "started_at");
+  out.stopped_at = ov::str_at(value, "stopped_at");
+  out.error = ov::str_at(value, "error");
   return true;
 }
 
@@ -188,13 +227,20 @@ std::string parse_pairing_code(const std::string& body) {
   return ov::str_at(value, "code");
 }
 
-std::string pairing_hint(const std::string& platform, const std::string& code,
-                         std::optional<int64_t> channel) {
+std::string pairing_hint(const std::string& platform, const std::string& code, const std::string& channel) {
   if (platform == kDiscord) {
-    return "pairing code " + code + " (10 minutes). In channel " +
-           (channel ? std::to_string(*channel) : std::string("<channel>")) + ", post: /start " + code;
+    return "pairing code " + code + " (10 minutes). In channel " + (channel.empty() ? "<channel>" : channel) +
+           ", post: /start " + code;
   }
   return "pairing code " + code + " (10 minutes). DM the bot: /start " + code;
+}
+
+std::string runner_label(const RemoteStatus& status) {
+  if (!status.running) return {};
+  if (*status.running) {
+    return status.started_at.empty() ? "Bot running" : "Bot running since " + status.started_at;
+  }
+  return status.error.empty() ? "Bot stopped" : "Bot stopped: " + status.error;
 }
 
 }  // namespace rp::dashboard::ca_orchestrate

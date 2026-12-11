@@ -56,6 +56,15 @@ std::string roles_to_json(const std::vector<RoleDraft>& roles);
 // Falls back to default_roles() for anything but a non-empty array of roles, as React does.
 std::vector<RoleDraft> roles_from_json(const std::string& text);
 
+// savePersistedRoles: the hub role a form role is saved as. POST /ca/roles {args:
+// UpsertRoleArgs} and POST /ca/roles/provider-defaults {role_id, provider}.
+inline constexpr const char* kRolesPath = "/ca/roles";
+inline constexpr const char* kRoleProviderDefaultsPath = "/ca/roles/provider-defaults";
+// name.toLowerCase().replace(/[^a-z0-9_-]/g, "-"): one "-" per UTF-16 unit replaced.
+std::string role_id_for(const std::string& name);
+std::string role_upsert_body(const RoleDraft& role);
+std::string role_provider_default_body(const RoleDraft& role);
+
 struct RunForm {
   std::vector<RoleDraft> roles;
   std::string work_dir;

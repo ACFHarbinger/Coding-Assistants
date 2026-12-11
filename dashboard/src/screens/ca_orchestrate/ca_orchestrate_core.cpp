@@ -146,6 +146,58 @@ std::vector<RoleDraft> roles_from_json(const std::string& text) {
   return out.empty() ? default_roles() : out;
 }
 
+std::string role_id_for(const std::string& name) {
+  std::string out;
+  size_t i = 0;
+  while (i < name.size()) {
+    const auto byte = static_cast<unsigned char>(name[i]);
+    if (byte < 0x80) {
+      const char c = static_cast<char>(byte >= 'A' && byte <= 'Z' ? byte + ('a' - 'A') : byte);
+      const bool keep = (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '_' || c == '-';
+      out += keep ? c : '-';
+      ++i;
+      continue;
+    }
+    // A multi-byte UTF-8 sequence: decode it to count UTF-16 units as JavaScript does.
+    const int len = byte >= 0xF0 ? 4 : byte >= 0xE0 ? 3 : byte >= 0xC0 ? 2 : 1;
+    uint32_t cp = len == 4 ? (byte & 0x07u) : len == 3 ? (byte & 0x0Fu) : (byte & 0x1Fu);
+    for (int k = 1; k < len && i + static_cast<size_t>(k) < name.size(); ++k) {
+      cp = (cp << 6) | (static_cast<unsigned char>(name[i + static_cast<size_t>(k)]) & 0x3Fu);
+    }
+    i += static_cast<size_t>(len);
+    if (cp == 0x212A) {  // KELVIN SIGN lowercases to "k"
+      out += 'k';
+    } else if (cp == 0x0130) {  // "İ" lowercases to "i" + U+0307
+      out += "i-";
+    } else {
+      out += cp >= 0x10000 ? "--" : "-";
+    }
+  }
+  return out;
+}
+
+std::string role_upsert_body(const RoleDraft& role) {
+  return json_util::json_stringify(JsonValue(JsonObject{
+      {"args", JsonValue(JsonObject{
+                   {"id", JsonValue(role_id_for(role.name))},
+                   {"displayName", JsonValue(role.name)},
+                   {"dailyUngatedQuota", JsonValue(nullptr)},
+                   {"maxBroadcastRecipients", JsonValue(nullptr)},
+                   {"canArchiveMessages", JsonValue(false)},
+                   {"canUpdateAgentRoles", JsonValue(false)},
+                   {"canAllocateTasks", JsonValue(true)},
+                   {"responsibilities", JsonValue(JsonArray{JsonValue(role.provider), JsonValue(role.model)})},
+               })},
+  }));
+}
+
+std::string role_provider_default_body(const RoleDraft& role) {
+  return json_util::json_stringify(JsonValue(JsonObject{
+      {"role_id", JsonValue(role_id_for(role.name))},
+      {"provider", JsonValue(role.provider)},
+  }));
+}
+
 std::string check_run_form(const RunForm& form) {
   if (is_blank(form.task)) return "Write the task for the team first.";
   if (form.roles.empty()) return "Add at least one role.";

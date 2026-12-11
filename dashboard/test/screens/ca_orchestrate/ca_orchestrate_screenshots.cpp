@@ -5,14 +5,17 @@
 //   QT_QPA_PLATFORM=offscreen ./ca_orchestrate_screenshots --port <control port> --out <dir>
 //       [--workspace <seeded workspace>]
 //
-// Writes <dir>/<view>-<theme>.png for the views setup, setup-end, remote, task, approvals-question,
-// approvals-authorization and os-tools, in the themes velvet, obsidian and parchment.
+// Writes <dir>/<view>-<theme>.png for the views setup, setup-end, remote, remote-preview, task,
+// approvals-question, approvals-authorization and os-tools, in the themes velvet, obsidian and
+// parchment.
 // Ports 8877, 8878 and 5555 (live servers) are refused.
 //
 // Everything is read from that control except one thing: a run needs an LLM turn, so the run
 // is scripted. POST /ca/run is held here and never reaches control, /ca/run/input and
 // /ca/run/cancel answer null here, and GET /ca/events answers a scripted run (started, two
-// thoughts, an ASK_USER question, then an ASK_AGENT authorization).
+// thoughts, an ASK_USER question, then an ASK_AGENT authorization). "remote" is what control on
+// this branch answers (the P14/P15 routes are not merged: 404); "remote-preview" answers those
+// routes here with the shapes P14 and P15 return, to show the filled-in tab.
 
 #include <QApplication>
 #include <QDir>
@@ -70,12 +73,41 @@ class ScriptedRun : public CaTransport {
       done(CaReply{200, events(path), {}});
       return;
     }
+    if (remote_preview) {
+      if (const char* reply = preview(verb, path)) {
+        done(CaReply{verb == "GET" && path == "/ca/endpoint/health" ? 400 : 200, reply, {}});
+        return;
+      }
+    }
     live_.send(verb, path, body, std::move(done));
   }
 
   bool authorize = false;
+  bool remote_preview = false;
 
  private:
+  // P14's listeners status() and get_server_ip(), P15's remote status (see the file comment).
+  static const char* preview(const std::string& verb, const std::string& path) {
+    if (verb != "GET") return nullptr;
+    if (path == "/ca/listeners") {
+      return R"({"tcp":{"running":true,"address":"192.168.1.4:5555","bind":"0.0.0.0:5555","connections":1,
+                 "running_tasks":[]},"a2a":{"running":false,"address":null}})";
+    }
+    if (path == "/ca/listeners/ip") return R"("192.168.1.4")";
+    if (path == "/ca/endpoint/health") return R"({"error":"endpoint must be a string"})";
+    if (path == "/ca/remote/telegram/status") {
+      return R"({"token":"set","bound":[{"user_id":5550001,"chat_id":5550001,"username":"overseer",
+                 "bound_at":"2026-12-11T09:00:00+00:00"}],"running":true,"started_at":"2026-12-11T09:05:00+00:00",
+                 "stopped_at":null,"error":null})";
+    }
+    if (path == "/ca/remote/discord/status") {
+      return R"({"token":"missing","bound":[{"user_id":"9007199254740993","channel_id":"1180000000000000001",
+                 "username":null,"bound_at":"2026-12-11T09:00:00+00:00"}],"running":false,"started_at":null,
+                 "stopped_at":null,"error":null})";
+    }
+    return nullptr;
+  }
+
   std::string events(const std::string& path) const {
     if (path == "/ca/events") return R"({"boot":"shot","events":[],"next":0})";
     if (path.find("after=0&") != std::string::npos) {
@@ -195,6 +227,16 @@ int main(int argc, char* argv[]) {
     shoot(w->os_tool_dialog(), "os-tools", theme);
     w->os_tool_dialog()->hide();
   }
+
+  transport.remote_preview = true;
+  for (const auto& theme : themes) {
+    set_theme(theme);
+    w->select_tab("remote");
+    w->refresh();
+    pump(wait_ms);
+    shoot(&frame, "remote-preview", theme);
+  }
+  w->select_tab("setup");
 
   transport.authorize = true;
   w->poll_events_now();

@@ -10,7 +10,6 @@
 #include <QHBoxLayout>
 #include <QHeaderView>
 #include <QScrollArea>
-#include <QSettings>
 #include <QVBoxLayout>
 
 #include <algorithm>
@@ -22,6 +21,7 @@
 #include "screens/ca_overview/ca_widgets.hpp"
 #include "screens/ca_tasks/ca_widgets.hpp"
 #include "screens/ca_terminals/terminal_grid_model.hpp"
+#include "ui/frame/layout_store.hpp"
 
 namespace rp::dashboard::ca_orchestrate {
 
@@ -99,14 +99,17 @@ RoleDraft role_from_item(const QTableWidgetItem* item) {
 
 // ---------------------------------------------------------------------------- lifetime
 
-CaOrchestrateWidget::CaOrchestrateWidget(QWidget* parent, CaTransport* transport) : QWidget(parent) {
+CaOrchestrateWidget::CaOrchestrateWidget(QWidget* parent, CaTransport* transport, CaTransport* long_transport)
+    : QWidget(parent) {
   if (transport) {
     transport_ = transport;
-    long_transport_ = transport;
+    long_transport_ = long_transport ? long_transport : transport;
   } else {
     own_transport_ = std::make_unique<ov::ApiTransport>(this);
     own_long_transport_ = std::make_unique<ov::ApiTransport>(this);
-    own_long_transport_->set_timeout_ms(0);  // POST /ca/run is held until the task ends
+    // POST /ca/run is held until the task ends; an approved OS tool call is answered only after
+    // its command ran (up to os_tool's 30 s timeout).
+    own_long_transport_->set_timeout_ms(0);
     transport_ = own_transport_.get();
     long_transport_ = own_long_transport_.get();
   }
@@ -173,6 +176,7 @@ void CaOrchestrateWidget::refresh_setup() {
 
 void CaOrchestrateWidget::refresh_remote() {
   load_listeners();
+  probe_endpoint_link();
   load_key_status();
   load_remote(kTelegram);
   load_remote(kDiscord);
@@ -345,10 +349,11 @@ QWidget* CaOrchestrateWidget::build_run_card(QWidget* parent) {
   run_row->addWidget(run_btn_);
   col->addLayout(run_row);
 
-  QSettings settings;
-  work_dir_->setText(settings.value(kWorkDirKey).toString());
-  fill_roles(roles_from_json(settings.value(kRolesKey).toString().toStdString()));
-  const QString mcp = settings.value(kMcpKey).toString();
+  // LayoutStore's file, not a bare QSettings: tests and demos point it at a temp INI.
+  const auto settings = rp::dashboard::common::LayoutStore::make_settings();
+  work_dir_->setText(settings->value(kWorkDirKey).toString());
+  fill_roles(roles_from_json(settings->value(kRolesKey).toString().toStdString()));
+  const QString mcp = settings->value(kMcpKey).toString();
   mcp_edit_->setPlainText(mcp.isEmpty() ? qs(default_mcp_config(work_dir_->text().toStdString())) : mcp);
 
   connect(mcp_default, &QPushButton::clicked, this, [this] {
@@ -464,11 +469,11 @@ QWidget* CaOrchestrateWidget::build_listeners_card(QWidget* parent) {
   tcp_row->addWidget(ov::muted_label(card, QStringLiteral("TCP server (port 5555)")));
   tcp_pill_ = ca_work::make_pill(card);
   tcp_row->addWidget(tcp_pill_);
-  tcp_status_ = new QLabel(QStringLiteral("Server not started"), card);
+  tcp_status_ = new QLabel(QString::fromLatin1(kListenerUnknown), card);
   tcp_status_->setObjectName(QStringLiteral("caOrchestrateTcpStatus"));
   tcp_row->addWidget(tcp_status_, 1);
   server_ip_ = new QLabel(card);
-  server_ip_->setObjectName(QStringLiteral("statValue"));
+  server_ip_->setObjectName(QStringLiteral("caOrchestrateServerIp"));
   server_ip_->setTextInteractionFlags(Qt::TextSelectableByMouse);
   tcp_row->addWidget(server_ip_);
   tcp_btn_ = button(card, QStringLiteral("Start server"), "caOrchestrateTcpToggle");
@@ -483,7 +488,7 @@ QWidget* CaOrchestrateWidget::build_listeners_card(QWidget* parent) {
   a2a_row->addWidget(ov::muted_label(card, QStringLiteral("A2A listener")));
   a2a_pill_ = ca_work::make_pill(card);
   a2a_row->addWidget(a2a_pill_);
-  a2a_status_ = new QLabel(QStringLiteral("Server not started"), card);
+  a2a_status_ = new QLabel(QString::fromLatin1(kListenerUnknown), card);
   a2a_status_->setObjectName(QStringLiteral("caOrchestrateA2aStatus"));
   a2a_row->addWidget(a2a_status_, 1);
   a2a_bind_ = new QLineEdit(card);
@@ -505,8 +510,8 @@ QWidget* CaOrchestrateWidget::build_listeners_card(QWidget* parent) {
   col->addWidget(listeners_note_);
   connect(tcp_btn_, &QPushButton::clicked, this, [this] { toggle_tcp(); });
   connect(a2a_btn_, &QPushButton::clicked, this, [this] { toggle_a2a(); });
-  ca_work::set_pill(tcp_pill_, QStringLiteral("Stopped"), QStringLiteral("muted"));
-  ca_work::set_pill(a2a_pill_, QStringLiteral("Stopped"), QStringLiteral("muted"));
+  ca_work::set_pill(tcp_pill_, QStringLiteral("Unknown"), QStringLiteral("muted"));
+  ca_work::set_pill(a2a_pill_, QStringLiteral("Unknown"), QStringLiteral("muted"));
   return card;
 }
 
@@ -548,6 +553,7 @@ QWidget* CaOrchestrateWidget::build_endpoint_card(QWidget* parent) {
   endpoint_note_ = note_label(card, "caOrchestrateEndpointNote");
   col->addWidget(endpoint_note_);
   ca_work::set_pill(endpoint_pill_, QStringLiteral("Not linked"), QStringLiteral("muted"));
+  set_endpoint_link_available(false);
   connect(endpoint_connect_, &QPushButton::clicked, this, [this] { endpoint_link(true); });
   connect(endpoint_disconnect_, &QPushButton::clicked, this, [this] { endpoint_link(false); });
   connect(endpoint_check_, &QPushButton::clicked, this, [this] { check_endpoint(); });
@@ -562,9 +568,18 @@ QWidget* CaOrchestrateWidget::build_remote_card(QWidget* parent, const std::stri
   QVBoxLayout* col = nullptr;
   auto* card = ov::make_card(parent, title, &col);
   RemoteBox box;
+  auto* head = new QHBoxLayout();
   box.token = new QLabel(card);
   box.token->setObjectName(QStringLiteral("caOrchestrateRemoteToken"));
-  col->addWidget(box.token);
+  head->addWidget(box.token);
+  box.runner = new QLabel(card);
+  box.runner->setObjectName(QStringLiteral("caOrchestrateRemoteRunner"));
+  box.runner->setWordWrap(true);
+  head->addWidget(box.runner, 1);
+  box.toggle = button(card, QStringLiteral("Start bot"), "caOrchestrateRemoteToggle");
+  box.toggle->setEnabled(false);
+  head->addWidget(box.toggle);
+  col->addLayout(head);
   box.table = ov::make_table(card,
                              {QStringLiteral("User"),
                               platform == kDiscord ? QStringLiteral("Channel") : QStringLiteral("Chat"),
@@ -583,13 +598,17 @@ QWidget* CaOrchestrateWidget::build_remote_card(QWidget* parent, const std::stri
   }
   box.pair = button(card, QStringLiteral("Pair"), "caOrchestrateRemotePair");
   box.unbind = button(card, QStringLiteral("Unbind selected"), "caOrchestrateRemoteUnbind");
+  box.pair->setEnabled(false);
+  box.unbind->setEnabled(false);
   row->addWidget(box.pair);
   row->addWidget(box.unbind);
   col->addLayout(row);
   box.note = note_label(card, "caOrchestrateRemoteNote");
   col->addWidget(box.note);
   col->addWidget(ov::muted_label(
-      card, QStringLiteral("The bot runner is `ca %1 run`; tokens are in Settings -> Credentials.").arg(qs(platform))));
+      card, QStringLiteral("The bot runs inside CA control (`ca %1 run`); tokens are in Settings -> Credentials.")
+                .arg(qs(platform))));
+  connect(box.toggle, &QPushButton::clicked, this, [this, platform] { toggle_remote(platform); });
   connect(box.pair, &QPushButton::clicked, this, [this, platform] { pair_remote(platform); });
   connect(box.unbind, &QPushButton::clicked, this, [this, platform] { unbind_remote(platform); });
   remote_boxes_[platform] = box;
@@ -604,6 +623,31 @@ QLabel* CaOrchestrateWidget::remote_note(const std::string& platform) const {
 QTableWidget* CaOrchestrateWidget::remote_table(const std::string& platform) const {
   const auto it = remote_boxes_.find(platform);
   return it == remote_boxes_.end() ? nullptr : it->second.table;
+}
+
+QPushButton* CaOrchestrateWidget::remote_toggle(const std::string& platform) const {
+  const auto it = remote_boxes_.find(platform);
+  return it == remote_boxes_.end() ? nullptr : it->second.toggle;
+}
+
+QPushButton* CaOrchestrateWidget::remote_pair(const std::string& platform) const {
+  const auto it = remote_boxes_.find(platform);
+  return it == remote_boxes_.end() ? nullptr : it->second.pair;
+}
+
+QPushButton* CaOrchestrateWidget::remote_unbind(const std::string& platform) const {
+  const auto it = remote_boxes_.find(platform);
+  return it == remote_boxes_.end() ? nullptr : it->second.unbind;
+}
+
+QLineEdit* CaOrchestrateWidget::discord_channel_edit() const {
+  const auto it = remote_boxes_.find(kDiscord);
+  return it == remote_boxes_.end() ? nullptr : it->second.channel;
+}
+
+QLabel* CaOrchestrateWidget::remote_runner(const std::string& platform) const {
+  const auto it = remote_boxes_.find(platform);
+  return it == remote_boxes_.end() ? nullptr : it->second.runner;
 }
 
 // ---------------------------------------------------------------------------- roles
@@ -684,11 +728,32 @@ std::vector<RoleDraft> CaOrchestrateWidget::read_roles() const {
   return out;
 }
 
-void CaOrchestrateWidget::save_form() const {
-  QSettings settings;
-  settings.setValue(kWorkDirKey, work_dir_->text().trimmed());
-  settings.setValue(kRolesKey, qs(roles_to_json(read_roles())));
-  settings.setValue(kMcpKey, mcp_edit_->toPlainText());
+void CaOrchestrateWidget::save_form() {
+  const auto settings = rp::dashboard::common::LayoutStore::make_settings();
+  const std::vector<RoleDraft> roles = read_roles();
+  settings->setValue(kWorkDirKey, work_dir_->text().trimmed());
+  settings->setValue(kRolesKey, qs(roles_to_json(roles)));
+  settings->setValue(kMcpKey, mcp_edit_->toPlainText());
+  settings->sync();
+  sync_roles(roles);
+}
+
+void CaOrchestrateWidget::sync_roles(const std::vector<RoleDraft>& roles) {
+  // savePersistedRoles: each role is upserted in the hub and its provider made the role's
+  // default. React ignored failures; this sends only what changed since the last sync.
+  const std::string key = roles_to_json(roles);
+  if (key == synced_roles_) return;
+  synced_roles_ = key;
+  for (const RoleDraft& role : roles) {
+    send("POST", kRolesPath, role_upsert_body(role), [this](const CaReply& reply) {
+      if (!reply.ok()) run_note_->setToolTip(qs(failure(reply, "Saving the role")));
+    });
+    if (!role.provider.empty()) {
+      send("POST", kRoleProviderDefaultsPath, role_provider_default_body(role), [this](const CaReply& reply) {
+        if (!reply.ok()) run_note_->setToolTip(qs(failure(reply, "Saving the role's provider")));
+      });
+    }
+  }
 }
 
 void CaOrchestrateWidget::load_models() {
@@ -1055,19 +1120,33 @@ void CaOrchestrateWidget::stop_llama() {
 
 // ---------------------------------------------------------------------------- Remote tab
 
+void CaOrchestrateWidget::show_listeners_unknown() {
+  for (auto* pill : {tcp_pill_, a2a_pill_}) ca_work::set_pill(pill, QStringLiteral("Unknown"), QStringLiteral("muted"));
+  tcp_status_->setText(QString::fromLatin1(kListenerUnknown));
+  a2a_status_->setText(QString::fromLatin1(kListenerUnknown));
+}
+
 void CaOrchestrateWidget::load_listeners() {
   send("GET", kListenersPath, "", [this](const CaReply& reply) {
-    const bool missing = ov::is_not_available(reply);
-    tcp_btn_->setEnabled(!missing);
-    a2a_btn_->setEnabled(!missing);
+    listeners_known_ = reply.ok();
+    // Without the state the toggles cannot tell start from stop.
     if (!reply.ok()) {
+      tcp_btn_->setEnabled(false);
+      a2a_btn_->setEnabled(false);
+      show_listeners_unknown();
       set_note(listeners_note_, failure(reply, "Listener status"), failure_tone(reply));
       return;
     }
     if (!parse_listeners(reply.body, listeners_)) {
+      listeners_known_ = false;
+      tcp_btn_->setEnabled(false);
+      a2a_btn_->setEnabled(false);
+      show_listeners_unknown();
       set_note(listeners_note_, "Listener status: the reply is not a JSON object", Tone::kError);
       return;
     }
+    tcp_btn_->setEnabled(true);
+    a2a_btn_->setEnabled(true);
     set_note(listeners_note_, {}, Tone::kMuted);
     auto show = [](QPushButton* pill, QLabel* status, QPushButton* toggle, const ListenerState& s,
                    const QString& start, const QString& stop) {
@@ -1078,12 +1157,21 @@ void CaOrchestrateWidget::load_listeners() {
     };
     show(tcp_pill_, tcp_status_, tcp_btn_, listeners_.tcp, QStringLiteral("Start server"),
          QStringLiteral("Stop server"));
+    if (listeners_.tcp.running && listeners_.tcp.connections > 0) {
+      tcp_status_->setText(tcp_status_->text() +
+                           QStringLiteral(" (%1 connected)").arg(static_cast<qlonglong>(listeners_.tcp.connections)));
+    }
     show(a2a_pill_, a2a_status_, a2a_btn_, listeners_.a2a, QStringLiteral("Start A2A"), QStringLiteral("Stop A2A"));
-    server_ip_->setText(qs(listeners_.server_ip));
+  });
+  send("GET", kListenersIpPath, "", [this](const CaReply& reply) {
+    const std::string ip = reply.ok() ? parse_address(reply.body) : std::string();
+    server_ip_->setText(ip.empty() ? QString() : QStringLiteral("LAN %1").arg(qs(ip)));
+    server_ip_->setToolTip(reply.ok() ? QString() : qs(failure(reply, "The server address")));
   });
 }
 
 void CaOrchestrateWidget::toggle_tcp() {
+  if (!listeners_known_) return;
   const bool stop = listeners_.tcp.running;
   tcp_btn_->setEnabled(false);
   send("POST", stop ? kTcpStopPath : kTcpStartPath, "{}", [this, stop](const CaReply& reply) {
@@ -1093,18 +1181,12 @@ void CaOrchestrateWidget::toggle_tcp() {
       set_note(listeners_note_, failure(reply, "The TCP server"), failure_tone(reply));
       return;
     }
-    if (!stop) {
-      const std::string address = parse_address(reply.body);
-      listeners_.tcp.running = true;
-      listeners_.tcp.address = address;
-    } else {
-      listeners_.tcp = ListenerState{};
-    }
     load_listeners();
   });
 }
 
 void CaOrchestrateWidget::toggle_a2a() {
+  if (!listeners_known_) return;
   const bool stop = listeners_.a2a.running;
   std::optional<int> port;
   if (!stop && !a2a_port_->text().trimmed().isEmpty()) {
@@ -1115,8 +1197,11 @@ void CaOrchestrateWidget::toggle_a2a() {
     }
   }
   const std::string body = stop ? "{}" : a2a_start_body(a2a_bind_->text().trimmed().toStdString(), port);
+  a2a_btn_->setEnabled(false);
   send("POST", stop ? kA2aStopPath : kA2aStartPath, body, [this](const CaReply& reply) {
+    a2a_btn_->setEnabled(true);
     if (!reply.ok()) {
+      // A disabled A2A is a 409 with control's text (orchestration.a2a_enabled is off).
       set_note(listeners_note_, failure(reply, "The A2A listener"), failure_tone(reply));
       return;
     }
@@ -1124,16 +1209,45 @@ void CaOrchestrateWidget::toggle_a2a() {
   });
 }
 
+void CaOrchestrateWidget::set_endpoint_link_available(bool available) {
+  endpoint_link_available_ = available;
+  endpoint_connect_->setEnabled(available);
+  endpoint_disconnect_->setEnabled(available);
+  endpoint_check_->setEnabled(available);
+}
+
+void CaOrchestrateWidget::probe_endpoint_link() {
+  send("GET", kEndpointProbePath, "", [this](const CaReply& reply) {
+    if (ov::is_not_available(reply)) {
+      set_endpoint_link_available(false);
+      set_note(endpoint_note_, failure(reply, "The endpoint link"), failure_tone(reply));
+      return;
+    }
+    if (reply.status <= 0) {
+      set_endpoint_link_available(false);
+      set_note(endpoint_note_, failure(reply, "The endpoint link"), failure_tone(reply));
+      return;
+    }
+    // Any answer from the route itself (400 for the missing query, 403 for a non-overseer).
+    set_endpoint_link_available(true);
+    if (reply.status == 403) {
+      set_note(endpoint_note_, failure(reply, "The endpoint link"), failure_tone(reply));
+    } else if (endpoint_note_->text().contains(QStringLiteral("not available"))) {
+      set_note(endpoint_note_, {}, Tone::kMuted);
+    }
+  });
+}
+
 void CaOrchestrateWidget::endpoint_link(bool connect_it) {
   const std::string endpoint = endpoint_edit_->text().trimmed().toStdString();
-  if (connect_it && endpoint.empty()) {
+  if (endpoint.empty()) {
     set_note(endpoint_note_, "Enter the endpoint address first.", Tone::kError);
     return;
   }
-  send("POST", connect_it ? kEndpointConnectPath : kEndpointDisconnectPath,
-       endpoint_body(connect_it ? endpoint : endpoint_edit_->text().toStdString()),
+  send("POST", connect_it ? kEndpointConnectPath : kEndpointDisconnectPath, endpoint_body(endpoint),
        [this](const CaReply& reply) {
          if (!reply.ok()) {
+           if (ov::is_not_available(reply)) set_endpoint_link_available(false);
            set_note(endpoint_note_, failure(reply, "The endpoint link"), failure_tone(reply));
            return;
          }
@@ -1149,7 +1263,8 @@ void CaOrchestrateWidget::endpoint_link(bool connect_it) {
            return;
          }
          endpoint_edit_->setText(qs(link.endpoint));
-         const bool connected = link.state != "disconnected";
+         endpoint_state_ = link.state == "disconnected" ? "disconnected" : "connected";
+         const bool connected = endpoint_state_ == "connected";
          ca_work::set_pill(endpoint_pill_, connected ? QStringLiteral("Connected") : QStringLiteral("Disconnected"),
                            connected ? QStringLiteral("ok") : QStringLiteral("muted"));
          set_note(endpoint_note_, {}, Tone::kMuted);
@@ -1163,9 +1278,10 @@ void CaOrchestrateWidget::check_endpoint() {
     return;
   }
   endpoint_check_->setEnabled(false);
-  send("GET", health_path(endpoint), "", [this](const CaReply& reply) {
-    endpoint_check_->setEnabled(true);
+  send("GET", health_path(endpoint, endpoint_state_), "", [this](const CaReply& reply) {
+    endpoint_check_->setEnabled(endpoint_link_available_);
     if (!reply.ok()) {
+      if (ov::is_not_available(reply)) set_endpoint_link_available(false);
       set_note(endpoint_note_, failure(reply, "The endpoint check"), failure_tone(reply));
       return;
     }
@@ -1223,12 +1339,18 @@ void CaOrchestrateWidget::load_remote(const std::string& platform) {
   const std::string name = platform == kDiscord ? "Discord" : "Telegram";
   send("GET", remote_status_path(platform), "", [this, platform, name](const CaReply& reply) {
     RemoteBox& box = remote_boxes_[platform];
-    const bool missing = ov::is_not_available(reply);
-    box.pair->setEnabled(!missing);
-    box.unbind->setEnabled(!missing);
     if (!reply.ok()) {
+      // Pair and unbind need the route; without the state the bot toggle cannot tell start
+      // from stop.
+      const bool missing = ov::is_not_available(reply);
+      box.pair->setEnabled(!missing && reply.status > 0);
+      box.unbind->setEnabled(false);
+      box.toggle->setEnabled(false);
+      remotes_.erase(platform);
+      box.table->setRowCount(0);
       box.token->setText(QStringLiteral("Bot token: unknown"));
       ov::set_label_tone(box.token, Tone::kMuted);
+      box.runner->clear();
       set_note(box.note, failure(reply, "The " + name + " remote"), failure_tone(reply));
       return;
     }
@@ -1238,15 +1360,27 @@ void CaOrchestrateWidget::load_remote(const std::string& platform) {
       return;
     }
     remotes_[platform] = status;
+    box.pair->setEnabled(true);
+    box.unbind->setEnabled(!status.bound.empty());
     box.token->setText(!status.token_set ? QStringLiteral("Bot token: unknown")
                        : *status.token_set ? QStringLiteral("Bot token: set")
                                            : QStringLiteral("Bot token: missing"));
     ov::set_label_tone(box.token, status.token_set == true ? Tone::kOk : Tone::kWarn);
+    std::string runner = runner_label(status);
+    if (status.running == true && !status.started_at.empty()) {
+      runner = "Bot running since " + ca_work::short_time(status.started_at);
+    }
+    box.runner->setText(qs(runner));
+    ov::set_label_tone(box.runner, status.running == true ? Tone::kOk
+                                   : status.error.empty() ? Tone::kMuted
+                                                          : Tone::kError);
+    box.toggle->setText(status.running == true ? QStringLiteral("Stop bot") : QStringLiteral("Start bot"));
+    box.toggle->setEnabled(status.running.has_value());
     box.table->setRowCount(static_cast<int>(status.bound.size()));
     for (int i = 0; i < static_cast<int>(status.bound.size()); ++i) {
       const auto& u = status.bound[static_cast<size_t>(i)];
-      box.table->setItem(i, 0, ov::num_cell(std::to_string(u.user_id)));
-      box.table->setItem(i, 1, ov::num_cell(std::to_string(u.target_id)));
+      box.table->setItem(i, 0, ov::num_cell(u.user_id));
+      box.table->setItem(i, 1, ov::num_cell(u.target_id));
       box.table->setItem(i, 2, ov::cell(u.username.empty() ? "-" : u.username));
       box.table->setItem(i, 3, ov::cell(ca_work::short_time(u.bound_at)));
     }
@@ -1261,28 +1395,42 @@ void CaOrchestrateWidget::load_remote(const std::string& platform) {
   });
 }
 
-void CaOrchestrateWidget::pair_remote(const std::string& platform) {
+void CaOrchestrateWidget::toggle_remote(const std::string& platform) {
+  const auto it = remotes_.find(platform);
+  if (it == remotes_.end() || !it->second.running) return;
+  const bool stop = *it->second.running;
   RemoteBox& box = remote_boxes_[platform];
-  std::optional<int64_t> channel;
-  if (platform == kDiscord) {
-    bool ok = false;
-    const qlonglong id = box.channel->text().trimmed().toLongLong(&ok);
-    if (!ok) {
-      set_note(box.note, "Give the Discord channel id to pair in.", Tone::kError);
-      return;
-    }
-    channel = id;
-  }
-  send("POST", remote_pair_path(platform), remote_pair_body(platform, channel),
-       [this, platform, channel](const CaReply& reply) {
+  box.toggle->setEnabled(false);
+  // Discord's {interval_secs} is left to control's default (runner.MIN_POLL_SECS).
+  send("POST", stop ? remote_stop_path(platform) : remote_start_path(platform), "{}",
+       [this, platform](const CaReply& reply) {
          RemoteBox& b = remote_boxes_[platform];
          if (!reply.ok()) {
-           set_note(b.note, failure(reply, "Pairing"), failure_tone(reply));
+           b.toggle->setEnabled(true);
+           set_note(b.note, failure(reply, "The bot"), failure_tone(reply));
            return;
          }
-         const std::string code = parse_pairing_code(reply.body);
-         set_note(b.note, code.empty() ? "Pairing started." : pairing_hint(platform, code, channel), Tone::kOk);
+         load_remote(platform);
        });
+}
+
+void CaOrchestrateWidget::pair_remote(const std::string& platform) {
+  RemoteBox& box = remote_boxes_[platform];
+  const std::string channel = box.channel ? box.channel->text().trimmed().toStdString() : std::string();
+  const auto body = remote_pair_body(platform, channel);
+  if (!body) {
+    set_note(box.note, "Give the Discord channel id to pair in (digits only).", Tone::kError);
+    return;
+  }
+  send("POST", remote_pair_path(platform), *body, [this, platform, channel](const CaReply& reply) {
+    RemoteBox& b = remote_boxes_[platform];
+    if (!reply.ok()) {
+      set_note(b.note, failure(reply, "Pairing"), failure_tone(reply));
+      return;
+    }
+    const std::string code = parse_pairing_code(reply.body);
+    set_note(b.note, code.empty() ? "Pairing started." : pairing_hint(platform, code, channel), Tone::kOk);
+  });
 }
 
 void CaOrchestrateWidget::unbind_remote(const std::string& platform) {
@@ -1293,8 +1441,13 @@ void CaOrchestrateWidget::unbind_remote(const std::string& platform) {
     set_note(box.note, "Select the user to unbind.", Tone::kMuted);
     return;
   }
-  const int64_t user = it->second.bound[static_cast<size_t>(rows.front().row())].user_id;
-  send("POST", remote_unbind_path(platform), remote_unbind_body(user), [this, platform](const CaReply& reply) {
+  const std::string user = it->second.bound[static_cast<size_t>(rows.front().row())].user_id;
+  const auto body = remote_unbind_body(platform, user);
+  if (!body) {
+    set_note(box.note, "The selected user has no usable id (" + user + ").", Tone::kError);
+    return;
+  }
+  send("POST", remote_unbind_path(platform), *body, [this, platform](const CaReply& reply) {
     if (!reply.ok()) {
       set_note(remote_boxes_[platform].note, failure(reply, "Unbind"), failure_tone(reply));
       return;
@@ -1412,7 +1565,9 @@ void CaOrchestrateWidget::decide_os_tool(const std::string& audit_id, bool appro
     os_tool_dialog_->show_proposals(proposals_, os_tool_busy_);
   };
   if (approve) {
-    send("POST", kOsToolApprovePath, os_tool_approve_body(audit_id), done);
+    // Control answers after the command ran, which can outlast the short transport's timeout;
+    // a client timeout would leave a pending row that a second click runs again.
+    send_long("POST", kOsToolApprovePath, os_tool_approve_body(audit_id), done);
   } else {
     send("POST", quarantine_path(audit_id), "{}", done);
   }
@@ -1420,8 +1575,8 @@ void CaOrchestrateWidget::decide_os_tool(const std::string& audit_id, bool appro
 
 // ---------------------------------------------------------------------------- Screen
 
-CaOrchestrateScreen::CaOrchestrateScreen(QWidget* parent, CaTransport* transport) {
-  widget_ = new CaOrchestrateWidget(parent, transport);
+CaOrchestrateScreen::CaOrchestrateScreen(QWidget* parent, CaTransport* transport, CaTransport* long_transport) {
+  widget_ = new CaOrchestrateWidget(parent, transport, long_transport);
 }
 
 rp::dashboard::ScreenDescriptor CaOrchestrateScreen::descriptor() const {

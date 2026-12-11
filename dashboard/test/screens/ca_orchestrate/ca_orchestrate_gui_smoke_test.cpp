@@ -1,18 +1,22 @@
 // Offscreen smoke test for the ca-orchestrate screen against a scripted CaTransport. A run:
-// the form refuses a blank task, the event cursor starts before POST /ca/run, the run's
-// question opens Approvals and the answer goes to /ca/run/input, an ASK_AGENT authorization
-// is approved with "APPROVED", a cancel keeps the run live until the held POST answers.
-// Harness and llama.cpp forms check their input and send Rust's parameter names. The Remote
-// tab says "not available from control yet" while /ca/listeners and /ca/remote answer 404 and
-// works once they answer. Gates resolve their wake; OS tool proposals open their dialog, an
-// unreadable one cannot be approved, approve and reject send their routes. Overseer refusals
-// show in place, and every theme draws the tabs and dialogs.
+// the form refuses a blank task, the event cursor starts before POST /ca/run, the roles are
+// saved to the hub, the run's question opens Approvals and the answer goes to /ca/run/input,
+// an ASK_AGENT authorization is approved with "APPROVED" and another denied with "DENIED", a
+// cancel keeps the run live until the held POST answers. Harness start/stop and llama.cpp
+// forms check their input and send Rust's parameter names. The Remote tab says "not
+// available from control yet" and disables its buttons while the P14/P15 routes answer 404,
+// and drives every button once they answer with those lanes' shapes. Gates resolve their
+// wake; OS tool proposals open their dialog, an unreadable one cannot be approved, approve
+// (on the long transport) and reject send their routes. The form is kept in LayoutStore's
+// file, never the user's config. Overseer refusals show in place, and every theme draws the
+// tabs and dialogs.
 
 #include <QApplication>
 #include <QElapsedTimer>
 #include <QPushButton>
 
 #include <cstdlib>
+#include <filesystem>
 #include <functional>
 #include <iostream>
 #include <string>
@@ -24,6 +28,7 @@
 #include "screens/ca_orchestrate/ca_orchestrate_screen.hpp"
 #include "screens/ca_overview/ca_test_support.hpp"
 #include "support/isolated_settings.hpp"
+#include "ui/frame/layout_store.hpp"
 
 namespace {
 
@@ -79,6 +84,36 @@ class HoldRun : public CaTransport {
   CaReplyFn held_;
 };
 
+// Records what goes over the long (no-timeout) transport, then forwards it.
+class Recorder : public CaTransport {
+ public:
+  explicit Recorder(CaTransport& inner) : inner_(inner) {}
+  void send(const std::string& verb, const std::string& path, const std::string& body, CaReplyFn done) override {
+    paths.push_back(verb + " " + path.substr(0, path.find('?')));
+    inner_.send(verb, path, body, std::move(done));
+  }
+  bool saw(const std::string& entry) const {
+    for (const auto& p : paths) {
+      if (p == entry) return true;
+    }
+    return false;
+  }
+  std::vector<std::string> paths;
+
+ private:
+  CaTransport& inner_;
+};
+
+int files_under(const std::filesystem::path& dir) {
+  std::error_code ec;
+  int n = 0;
+  for (auto it = std::filesystem::recursive_directory_iterator(dir, ec);
+       !ec && it != std::filesystem::recursive_directory_iterator(); it.increment(ec)) {
+    if (it->is_regular_file()) ++n;
+  }
+  return n;
+}
+
 QPushButton* find_button(QWidget* root, const char* name, int index = 0) {
   const auto list = root->findChildren<QPushButton*>(QString::fromLatin1(name));
   return index < list.size() ? list[index] : nullptr;
@@ -90,6 +125,12 @@ const char* kGit = R"({\"kind\":\"os_tool\",\"cmdline\":[\"git\",\"commit\",\"-m
 
 int main(int argc, char* argv[]) {
   rp::dashboard::test::IsolatedSettings isolated_settings;
+  // A bare QSettings would write under $XDG_CONFIG_HOME; point it at an empty temp dir and
+  // check below that nothing lands there.
+  std::string config_template = (std::filesystem::temp_directory_path() / "ca_orch_cfg_XXXXXX").string();
+  const char* config_dir = mkdtemp(config_template.data());
+  if (!config_dir) return EXIT_FAILURE;
+  setenv("XDG_CONFIG_HOME", config_dir, 1);
   QApplication app(argc, argv);
   using namespace rp::dashboard::ca_orchestrate;
 
@@ -137,7 +178,10 @@ int main(int argc, char* argv[]) {
   fake.route("GET", "/ca/endpoint/credential");
   fake.reply("GET", "/ca/endpoint/credential", 200, R"({"is_set":false})");
 
-  CaOrchestrateScreen screen(nullptr, &transport);
+  fake.reply("POST", "/ca/roles", 200, R"({"id":"planner"})");
+  fake.reply("POST", "/ca/roles/provider-defaults", 200, "null");
+  Recorder long_transport(transport);
+  CaOrchestrateScreen screen(nullptr, &transport, &long_transport);
   check(screen.descriptor().id == "ca-orchestrate" && screen.descriptor().group == "Agents",
         "ca-orchestrate in the Agents group");
   CaOrchestrateWidget* w = screen.orchestrate_widget();
@@ -173,6 +217,10 @@ int main(int argc, char* argv[]) {
             field(fake.last("POST", "/ca/os-tool/approve")->body, "audit_id") == "prop-git",
         "approve sends {audit_id}");
   check(w->proposals().size() == 1, "an approved proposal leaves the list");
+  check(long_transport.saw("POST /ca/os-tool/approve"),
+        "approve goes on the long transport (control answers after the command ran)");
+  check(!long_transport.saw("POST /ca/audit/bad/quarantine") && !long_transport.saw("GET /ca/audit"),
+        "short requests stay on the short transport");
   find_button(w->os_tool_dialog()->list(), "caOsToolReject", 0)->click();
   pump(20);
   check(fake.count("POST", "/ca/audit/bad/quarantine") == 1, "reject quarantines and runs nothing");
@@ -202,6 +250,26 @@ int main(int argc, char* argv[]) {
             run->body.find("\"provider\":\"openai\"") != std::string::npos,
         "the run body carries the AgentConfig");
   check(!w->run_button()->isEnabled() && w->cancel_button()->isEnabled(), "one run at a time");
+  check(long_transport.saw("POST /ca/run"), "the held run goes on the long transport");
+  check(fake.count("POST", "/ca/roles/provider-defaults") == 3, "each role's provider is made its default");
+  {
+    int upserts = 0;
+    bool planner = false;
+    for (const auto& sent : fake.sent) {
+      if (sent.verb != "POST" || sent.path != "/ca/roles") continue;
+      ++upserts;
+      planner = planner || (sent.body.find("\"id\":\"planner\"") != std::string::npos &&
+                            sent.body.find("\"displayName\":\"Planner\"") != std::string::npos &&
+                            sent.body.find("\"canAllocateTasks\":true") != std::string::npos);
+    }
+    check(upserts == 3 && planner, "the run saves each role to the hub (savePersistedRoles)");
+  }
+  {
+    const auto stored = rp::dashboard::common::LayoutStore::make_settings();
+    check(stored->value("ca_orchestrate/work_dir").toString() == "/w" &&
+            stored->value("ca_orchestrate/roles").toString().contains("Planner"),
+          "the form is kept in LayoutStore's file");
+  }
 
   pump(60);
   check(w->run().phase() == RunPhase::kRunning && w->run().prompt().kind == Prompt::Kind::kQuestion,
@@ -249,6 +317,22 @@ int main(int argc, char* argv[]) {
   approvals->approve_button()->click();
   check(field(fake.last("POST", "/ca/run/input")->body, "input") == "APPROVED", "approve answers APPROVED");
 
+  fake.reply("GET", "/ca/events?after=8&wait=20&boot=b1", 200, R"({"boot":"b1","next":9,"events":[
+      {"seq":9,"topic":"agent-event","payload":{"source":"System","event_type":"authorization",
+       "content":"{\"question\":\"Drop the old table?\",\"role\":\"Reviewer\"}"},"at":"d"}]})");
+  fake.reply("GET", "/ca/events?after=9&wait=20&boot=b1", 200, R"({"boot":"b1","events":[],"next":9})");
+  w->poll_events_now();
+  pump(30);
+  check(approvals->question_label()->text().contains("Drop the old table?") && approvals->deny_button()->isVisible(),
+        "a second authorization is offered");
+  const size_t inputs = fake.count("POST", "/ca/run/input");
+  approvals->deny_button()->click();
+  const auto* denied = fake.last("POST", "/ca/run/input");
+  check(fake.count("POST", "/ca/run/input") == inputs + 1 && denied && field(denied->body, "input") == "DENIED" &&
+            field(denied->body, "task_id") == "dash-1000-1",
+        "deny answers DENIED to the run");
+  check(w->run().prompt().kind == Prompt::Kind::kNone, "a denied authorization clears the prompt");
+
   w->open_task_dialog();
   TaskDialog* task = w->task_dialog();
   check(task->isVisible() && task->title_label()->text() == "Ship it", "the task dialog shows the run");
@@ -283,6 +367,18 @@ int main(int argc, char* argv[]) {
   check(start && field(start->body, "disk_session_id") == "channel" && field(start->body, "workspace") == "/w",
         "Claude starts managed on its channel");
   check(w->harness_note()->text() == "claude started", "the start detail is shown");
+  fake.reply("POST", "/ca/harness/managed/stop", 200, R"({"harness":"claude","killed_pids":[5],"detail":"stopped pid 5"})");
+  w->harness_stop_button()->click();
+  const auto* stop = fake.last("POST", "/ca/harness/managed/stop");
+  check(stop && field(stop->body, "harness") == "claude" && field(stop->body, "workspace") == "/w" &&
+            stop->body.find("disk_session_id") == std::string::npos,
+        "Stop managed sends {harness, workspace}");
+  check(w->harness_note()->text() == "stopped pid 5", "the stop detail is shown");
+  w->work_dir_edit()->setText("rel");
+  w->harness_stop_button()->click();
+  check(fake.count("POST", "/ca/harness/managed/stop") == 1 && w->harness_note()->text().contains("absolute"),
+        "stop needs an absolute workspace");
+  w->work_dir_edit()->setText("/w");
   w->llama_model_edit()->setText("model.gguf");
   w->llama_launch_button()->click();
   check(fake.count("POST", "/ca/llamacpp/launch") == 0 && w->llama_note()->text().contains("absolute path"),
@@ -296,37 +392,159 @@ int main(int argc, char* argv[]) {
         "the launch sends launch_llamacpp_server's parameters");
   check(w->llama_note()->text() == "llama.cpp listening at http://127.0.0.1:8081", "the launch says where it listens");
 
-  // ---- Remote tab: routes other lanes are writing
+  // ---- Remote tab: P14/P15 routes not merged yet answer 404
   w->select_tab("remote");
   pump(20);
   check(w->listeners_note()->text() == "Listener status is not available from control yet",
         "listeners: not available from control yet");
-  check(!w->tcp_button()->isEnabled(), "no start without the route");
-  check(w->remote_note("telegram")->text() == "The Telegram remote is not available from control yet",
+  check(!w->tcp_button()->isEnabled() && !w->a2a_button()->isEnabled(), "no listener toggle without the route");
+  check(w->tcp_status()->text() == "Status unknown" && w->a2a_status_label()->text() == "Status unknown",
+        "an unknown listener state is not shown as stopped");
+  check(w->remote_note("telegram")->text() == "The Telegram remote is not available from control yet" &&
+            w->remote_note("discord")->text() == "The Discord remote is not available from control yet",
         "remote: not available from control yet");
+  for (const char* platform : {"telegram", "discord"}) {
+    check(!w->remote_pair(platform)->isEnabled() && !w->remote_unbind(platform)->isEnabled() &&
+              !w->remote_toggle(platform)->isEnabled(),
+          std::string(platform) + ": no remote buttons without the route");
+  }
+  check(fake.count("GET", "/ca/remote/telegram/status") == 1, "status is read from /ca/remote/<platform>/status");
+  check(w->endpoint_note()->text() == "The endpoint link is not available from control yet" &&
+            !w->endpoint_connect_button()->isEnabled() && !w->endpoint_disconnect_button()->isEnabled() &&
+            !w->endpoint_check_button()->isEnabled(),
+        "endpoint link: not available, and its buttons are disabled");
   w->endpoint_edit()->setText("http://127.0.0.1:8080/v1");
-  w->endpoint_check_button()->click();
-  check(w->endpoint_note()->text() == "The endpoint check is not available from control yet",
-        "endpoint health: not available from control yet");
   emit w->endpoint_edit()->editingFinished();
   check(w->key_status()->text() == "No API key saved", "the credential route exists and answers");
 
+  // A status read that fails after a good one goes back to unknown.
   fake.reply("GET", "/ca/listeners", 200,
-             R"({"tcp":{"running":true,"address":"0.0.0.0:5555"},"a2a":{"running":false,"enabled":false},"server_ip":"192.168.1.4"})");
-  fake.reply("POST", "/ca/listeners/tcp/stop", 200, "null");
-  fake.reply("GET", "/ca/remote/telegram", 200,
-             R"({"token_set":true,"bound":[{"user_id":7,"chat_id":70,"username":"cross","bound_at":"2026-12-11T09:00:00+00:00"}]})");
-  fake.reply("POST", "/ca/remote/telegram/pair", 200, R"({"code":"ABC123","expires_at":"e"})");
+             R"({"tcp":{"running":false,"address":null,"bind":null,"connections":0,"running_tasks":[]},
+                 "a2a":{"running":false,"address":null}})");
   w->refresh_remote();
-  check(w->tcp_status()->text() == "Server listening on 0.0.0.0:5555" && w->tcp_button()->text() == "Stop server" &&
-            w->tcp_button()->isEnabled(),
+  check(w->tcp_status()->text() == "Server not started" && w->tcp_button()->isEnabled(), "a known stopped listener");
+  fake.reply("GET", "/ca/listeners", 500, R"({"error":"boom"})");
+  w->refresh_remote();
+  check(w->tcp_status()->text() == "Status unknown" && !w->tcp_button()->isEnabled(),
+        "a failed status read is unknown, not stopped");
+
+  // The routes as P14 and P15 answer them.
+  fake.reply("GET", "/ca/listeners", 200,
+             R"({"tcp":{"running":true,"address":"192.168.1.4:5555","bind":"0.0.0.0:5555","connections":1,
+                 "running_tasks":[]},"a2a":{"running":false,"address":null}})");
+  fake.reply("GET", "/ca/listeners/ip", 200, R"("192.168.1.4")");
+  fake.reply("POST", "/ca/listeners/tcp/stop", 200, "null");
+  fake.reply("POST", "/ca/listeners/a2a/start", 200, R"("127.0.0.1:41241")");
+  fake.reply("POST", "/ca/listeners/a2a/stop", 200, "null");
+  fake.reply("GET", "/ca/endpoint/health", 400, R"({"error":"endpoint must be a string"})");
+  fake.reply("POST", "/ca/endpoint/connect", 200,
+             R"({"endpoint":"http://127.0.0.1:8080/v1","state":"connected","owns_process":false})");
+  fake.reply("POST", "/ca/endpoint/disconnect", 200,
+             R"({"endpoint":"http://127.0.0.1:8080/v1","state":"disconnected","owns_process":false})");
+  fake.reply("GET", "/ca/remote/telegram/status", 200,
+             R"({"token":"set","bound":[{"user_id":7,"chat_id":70,"username":"cross","bound_at":"2026-12-11T09:00:00+00:00"}],
+                 "running":false,"started_at":null,"stopped_at":null,"error":null})");
+  fake.reply("GET", "/ca/remote/discord/status", 200,
+             R"({"token":"set","bound":[{"user_id":"9007199254740993","channel_id":"1180000000000000001",
+                 "username":"cross","bound_at":"2026-12-11T09:00:00+00:00"}],
+                 "running":true,"started_at":"2026-12-11T09:00:00+00:00","stopped_at":null,"error":null})");
+  fake.reply("POST", "/ca/remote/telegram/pair", 200, R"({"code":"ABC123"})");
+  fake.reply("POST", "/ca/remote/discord/pair", 200, R"({"code":"DEF456","channel":"1180000000000000001"})");
+  fake.reply("POST", "/ca/remote/telegram/unbind", 200, R"({"removed":1})");
+  fake.reply("POST", "/ca/remote/discord/unbind", 200, R"({"removed":1})");
+  fake.reply("POST", "/ca/remote/telegram/start", 200,
+             R"({"token":"set","bound":[],"running":true,"started_at":"s","stopped_at":null,"error":null})");
+  fake.reply("POST", "/ca/remote/discord/stop", 200,
+             R"({"token":"set","bound":[],"running":false,"started_at":"s","stopped_at":"t","error":null})");
+  w->refresh_remote();
+  check(w->tcp_status()->text() == "Server listening on 192.168.1.4:5555 (1 connected)" &&
+            w->tcp_button()->text() == "Stop server" && w->tcp_button()->isEnabled(),
         "a running TCP listener can be stopped");
-  check(w->remote_table("telegram")->rowCount() == 1, "telegram bound users listed");
+  check(w->server_ip_label()->text() == "LAN 192.168.1.4", "the LAN address comes from /ca/listeners/ip");
+  check(w->endpoint_connect_button()->isEnabled() && w->endpoint_check_button()->isEnabled() &&
+            w->endpoint_note()->isHidden(),
+        "the endpoint route answers (400 for the bare probe), so its buttons come back");
+  check(w->remote_table("telegram")->rowCount() == 1 && w->remote_table("telegram")->item(0, 1)->text() == "70",
+        "telegram bound users listed");
+  check(w->remote_table("discord")->item(0, 0)->text() == "9007199254740993" &&
+            w->remote_table("discord")->item(0, 1)->text() == "1180000000000000001",
+        "discord ids keep every digit");
+  check(w->remote_toggle("telegram")->text() == "Start bot" && w->remote_toggle("discord")->text() == "Stop bot" &&
+            w->remote_runner("discord")->text().startsWith("Bot running since"),
+        "the runner state is shown");
+
   w->tcp_button()->click();
   check(fake.count("POST", "/ca/listeners/tcp/stop") == 1, "stop goes to /ca/listeners/tcp/stop");
-  find_button(w->tabs()->widget(1), "caOrchestrateRemotePair", 0)->click();
-  check(w->remote_note("telegram")->text() == "pairing code ABC123 (10 minutes). DM the bot: /start ABC123",
+  w->a2a_port_edit()->setText("abc");
+  w->a2a_button()->click();
+  check(fake.count("POST", "/ca/listeners/a2a/start") == 0 && w->listeners_note()->text().contains("A2A port"),
+        "a bad A2A port is refused before it is sent");
+  w->a2a_port_edit()->setText("41241");
+  w->a2a_button()->click();
+  const auto* a2a_start = fake.last("POST", "/ca/listeners/a2a/start");
+  check(a2a_start && a2a_start->body.find("\"port\":41241") != std::string::npos &&
+            a2a_start->body.find("\"bind\":null") != std::string::npos,
+        "A2A start sends {bind, port}");
+  fake.reply("GET", "/ca/listeners", 200,
+             R"({"tcp":{"running":false,"address":null,"bind":null,"connections":0,"running_tasks":[]},
+                 "a2a":{"running":true,"address":"127.0.0.1:41241"}})");
+  w->refresh_remote();
+  check(w->a2a_button()->text() == "Stop A2A" && w->a2a_status_label()->text() == "Server listening on 127.0.0.1:41241",
+        "a running A2A listener");
+  w->a2a_button()->click();
+  check(fake.count("POST", "/ca/listeners/a2a/stop") == 1, "A2A stop goes to /ca/listeners/a2a/stop");
+  fake.reply("POST", "/ca/listeners/a2a/start", 409, R"({"error":"A2A is disabled"})");
+  fake.reply("GET", "/ca/listeners", 200,
+             R"({"tcp":{"running":false,"address":null,"bind":null,"connections":0,"running_tasks":[]},
+                 "a2a":{"running":false,"address":null}})");
+  w->refresh_remote();
+  w->a2a_button()->click();
+  check(w->listeners_note()->text().contains("A2A is disabled"), "a disabled A2A says why");
+
+  w->endpoint_connect_button()->click();
+  const auto* connect = fake.last("POST", "/ca/endpoint/connect");
+  check(connect && field(connect->body, "endpoint") == "http://127.0.0.1:8080/v1", "connect sends {endpoint}");
+  fake.reply("GET", "/ca/endpoint/health?endpoint=http%3A%2F%2F127.0.0.1%3A8080%2Fv1&endpoint_state=connected", 200,
+             R"({"kind":"reachable","status":200,"message":"ok"})");
+  w->endpoint_check_button()->click();
+  check(w->endpoint_note()->text() == "ok", "a connected endpoint is checked as connected");
+  w->endpoint_disconnect_button()->click();
+  check(fake.count("POST", "/ca/endpoint/disconnect") == 1, "disconnect goes to /ca/endpoint/disconnect");
+  fake.reply("GET", "/ca/endpoint/health?endpoint=http%3A%2F%2F127.0.0.1%3A8080%2Fv1&endpoint_state=disconnected", 200,
+             R"({"kind":"not_probed","status":null,"message":"Disconnected. Reachability was not checked."})");
+  w->endpoint_check_button()->click();
+  check(w->endpoint_note()->text() == "Disconnected. Reachability was not checked.",
+        "a disconnected endpoint is checked as disconnected");
+
+  w->remote_pair("telegram")->click();
+  check(fake.last("POST", "/ca/remote/telegram/pair")->body == "{}" &&
+            w->remote_note("telegram")->text() == "pairing code ABC123 (10 minutes). DM the bot: /start ABC123",
         "pairing prints the CLI's instruction");
+  w->discord_channel_edit()->clear();
+  w->remote_pair("discord")->click();
+  check(fake.count("POST", "/ca/remote/discord/pair") == 0 &&
+            w->remote_note("discord")->text().startsWith("Give the Discord channel id"),
+        "discord pairing needs a channel and sends nothing without one");
+  w->discord_channel_edit()->setText("1180000000000000001");
+  w->remote_pair("discord")->click();
+  check(fake.last("POST", "/ca/remote/discord/pair") &&
+            fake.last("POST", "/ca/remote/discord/pair")->body == R"({"channel":"1180000000000000001"})" &&
+            w->remote_note("discord")->text().contains("In channel 1180000000000000001, post: /start DEF456"),
+        "discord pairs in the channel, sent as a string");
+  w->remote_table("discord")->selectRow(0);
+  w->remote_unbind("discord")->click();
+  check(fake.last("POST", "/ca/remote/discord/unbind") &&
+            fake.last("POST", "/ca/remote/discord/unbind")->body == R"({"user_id":"9007199254740993"})",
+        "discord unbinds the selected user by string id");
+  w->remote_table("telegram")->selectRow(0);
+  w->remote_unbind("telegram")->click();
+  check(fake.last("POST", "/ca/remote/telegram/unbind") &&
+            fake.last("POST", "/ca/remote/telegram/unbind")->body == R"({"user_id":7})",
+        "telegram unbinds the selected user by number");
+  w->remote_toggle("telegram")->click();
+  check(fake.count("POST", "/ca/remote/telegram/start") == 1, "Start bot starts the control-owned runner");
+  w->remote_toggle("discord")->click();
+  check(fake.count("POST", "/ca/remote/discord/stop") == 1, "Stop bot stops it");
 
   // ---- leaving the screen stops polling when no run is live
   screen.on_deactivated();
@@ -346,6 +564,9 @@ int main(int argc, char* argv[]) {
     check(!w->approval_dialog()->grab().isNull(), std::string("draws Approvals in ") + theme);
     w->approval_dialog()->hide();
   }
+
+  check(files_under(config_dir) == 0, "nothing is written under the user's config dir");
+  std::filesystem::remove_all(config_dir);
 
   if (g_failures > 0) {
     std::cerr << g_failures << " failure(s)\n";

@@ -228,6 +228,11 @@ void test_harness_and_llama() {
   check(!parse_start_outcome(R"({"start":{"status":"failed","detail":"no cli"}})").started, "failed start");
   check(parse_stop_outcome(R"({"harness":"claude","killed_pids":[5],"detail":"stopped 1"})").detail == "stopped 1",
         "stop outcome");
+  // routes/harness.py managed/stop takes {harness, workspace}.
+  const JsonValue stop = parsed(managed_stop_body("claude", "/w"));
+  check(stop.is_object() && stop.as_object()->size() == 2 && stop.find("harness")->as_string() == "claude" &&
+            stop.find("workspace")->as_string() == "/w",
+        "stop body is {harness, workspace}");
 
   std::vector<LlamaJob> jobs;
   check(parse_llama_jobs(R"([{"sessionId":"s1","baseUrl":"http://127.0.0.1:8080","pid":9,"running":false,
@@ -240,32 +245,46 @@ void test_harness_and_llama() {
   check(parsed(llama_stop_body("s1")).find("session_id")->as_string() == "s1", "stop body");
 }
 
+// The shapes below are copied from the lanes writing these routes: P14's
+// control/src/agents/listeners/__init__.py status() and routes/endpoint_link.py, and P15's
+// control/src/agents/routes/remote.py (agent/claude-ca-p15-remote).
 void test_remote() {
-  check(remote_routes().size() == 14, "every Remote route is listed");
+  check(remote_routes().size() == 17, "every Remote route is listed");
   int in_control = 0;
   for (const auto& row : remote_routes()) in_control += row.in_control ? 1 : 0;
-  check(in_control == 3, "only the credential rows are in control today");
+  check(in_control == 3, "only the credential rows are in control on this branch");
 
   ListenersView view;
-  check(parse_listeners(R"({"tcp":{"running":true,"address":"0.0.0.0:5555"},
-      "a2a":{"listening":false,"enabled":false,"status":"A2A listener is disabled"},"ip":"192.168.1.4"})", view),
-        "listeners parse");
-  check(view.tcp.running && listener_status(view.tcp) == "Server listening on 0.0.0.0:5555",
+  check(parse_listeners(R"({"tcp":{"running":true,"address":"192.168.1.4:5555","bind":"0.0.0.0:5555",
+      "connections":2,"running_tasks":[]},"a2a":{"running":false,"address":null}})", view),
+        "listeners parse (P14 status())");
+  check(view.tcp.running && view.tcp.connections == 2 &&
+            listener_status(view.tcp) == "Server listening on 192.168.1.4:5555",
         "RemotePanel's listening line");
-  check(!view.a2a.running && view.a2a.enabled == false && listener_status(view.a2a) == "A2A listener is disabled",
-        "a stopped listener shows its detail");
-  check(view.server_ip == "192.168.1.4", "server ip");
+  check(!view.a2a.running && listener_status(view.a2a) == "Server not started", "a stopped listener");
+  check(!parse_listeners("[]", view), "a non-object is refused");
   check(listener_status(ListenerState{}) == "Server not started", "RemotePanel's initial line");
-  check(parse_address(R"("0.0.0.0:5555")") == "0.0.0.0:5555" && parse_address(R"({"address":"a"})") == "a",
-        "a start answers its address");
+  check(std::string(kListenerUnknown) == "Status unknown", "an unknown state is not shown as stopped");
+  check(parse_address(R"("192.168.1.4:5555")") == "192.168.1.4:5555" && parse_address(R"("10.0.0.2")") == "10.0.0.2" &&
+            parse_address("null").empty() && parse_address(R"({"address":"a"})").empty(),
+        "start and GET /ca/listeners/ip answer a JSON string");
   const JsonValue a2a = parsed(a2a_start_body("", 9000));
   check(a2a.find("bind")->is_null() && a2a.find("port")->as_int() == 9000, "a2a start body");
+  check(std::string(kListenersIpPath) == "/ca/listeners/ip", "server ip route");
 
-  check(health_path("http://h:1/v1") == "/ca/endpoint/health?endpoint=http%3A%2F%2Fh%3A1%2Fv1&endpoint_state=connected",
+  check(std::string(kEndpointConnectPath) == "/ca/endpoint/connect" &&
+            std::string(kEndpointDisconnectPath) == "/ca/endpoint/disconnect",
+        "P14's endpoint link paths");
+  check(health_path("http://h:1/v1", "connected") ==
+            "/ca/endpoint/health?endpoint=http%3A%2F%2Fh%3A1%2Fv1&endpoint_state=connected",
         "health path encodes the endpoint");
+  check(health_path("http://h", "disconnected") == "/ca/endpoint/health?endpoint=http%3A%2F%2Fh&endpoint_state=disconnected" &&
+            health_path("http://h", "bogus") == "/ca/endpoint/health?endpoint=http%3A%2F%2Fh&endpoint_state=connected",
+        "health path carries the link state");
   check(credential_status_path("http://h") == "/ca/endpoint/credential?endpoint=http%3A%2F%2Fh",
         "credential status path");
   check(parsed(credential_set_body("http://h", "k")).find("api_key")->as_string() == "k", "credential body");
+  check(parsed(endpoint_body("http://h")).find("endpoint")->as_string() == "http://h", "connect body");
   EndpointLink link;
   check(parse_endpoint_link(R"({"endpoint":"http://h","state":"disconnected","owns_process":false})", link) &&
             link.state == "disconnected",
@@ -278,25 +297,54 @@ void test_remote() {
   check(parse_credential_status(R"({"is_set":true})") == true && !parse_credential_status("[]"),
         "credential status parse");
 
+  // P15 _telegram_status(): {token, bound: [BoundUser.to_json()], running, started_at, stopped_at, error}.
   RemoteStatus status;
-  check(parse_remote_status(kTelegram, R"({"token_set":false,"bound":[{"user_id":7,"chat_id":70,
-      "username":"cross","bound_at":"t"}],"pairing":{"code":"ABC123","expires_at":"e"}})", status) &&
-            status.token_set == false && status.bound.size() == 1 && status.bound[0].target_id == 70 &&
-            status.pairing_code == "ABC123",
+  check(parse_remote_status(kTelegram, R"({"token":"missing","bound":[{"user_id":7,"chat_id":-70,
+      "username":"cross","bound_at":"t"}],"running":false,"started_at":null,"stopped_at":null,"error":null})", status) &&
+            status.token_set == false && status.bound.size() == 1 && status.bound[0].user_id == "7" &&
+            status.bound[0].target_id == "-70" && status.running == false && runner_label(status) == "Bot stopped",
         "telegram status parse");
-  check(parse_remote_status(kDiscord, R"({"token":"set","bound":[{"user_id":1,"channel_id":99,"username":null,
-      "bound_at":"t"}]})", status) &&
-            status.token_set == true && status.bound[0].target_id == 99 && status.bound[0].username.empty(),
-        "discord status parse, CLI-style token");
-  check(remote_pair_body(kTelegram, std::nullopt) == "{}" &&
-            parsed(remote_pair_body(kDiscord, 99)).find("channel")->as_int() == 99,
-        "pair bodies");
-  check(parsed(remote_unbind_body(7)).find("user_id")->as_int() == 7, "unbind body");
+  // P15 _discord_user(): snowflakes are strings; 9007199254740993 is 2^53 + 1.
+  check(parse_remote_status(kDiscord, R"({"token":"set","bound":[{"user_id":"9007199254740993",
+      "channel_id":"1180000000000000001","username":null,"bound_at":"t"}],"running":true,
+      "started_at":"2026-12-11T09:00:00+00:00","stopped_at":null,"error":null})", status) &&
+            status.token_set == true && status.bound[0].user_id == "9007199254740993" &&
+            status.bound[0].target_id == "1180000000000000001" && status.bound[0].username.empty() &&
+            runner_label(status) == "Bot running since 2026-12-11T09:00:00+00:00",
+        "discord status parse keeps every digit");
+  check(parse_remote_status(kDiscord, R"({"token":"set","bound":[],"running":false,"error":"401 Unauthorized"})",
+                            status) &&
+            runner_label(status) == "Bot stopped: 401 Unauthorized",
+        "a runner that stopped on an error says so");
+  check(parse_remote_status(kTelegram, R"({"bound":[]})", status) && !status.running && runner_label(status).empty(),
+        "no runner fields: nothing to say");
+
+  check(remote_pair_body(kTelegram, "") == "{}", "telegram pairs with no argument");
+  check(remote_pair_body(kDiscord, "1180000000000000001") == R"({"channel":"1180000000000000001"})",
+        "discord pairs in a channel given as a decimal string");
+  check(!remote_pair_body(kDiscord, "") && !remote_pair_body(kDiscord, "12a") &&
+            !remote_pair_body(kDiscord, "18446744073709551616") && !remote_pair_body(kDiscord, "-5"),
+        "a channel id that is not a u64 is refused before it is sent");
+  check(is_snowflake("18446744073709551615") && !is_snowflake("123456789012345678901"), "u64 bounds");
+  check(remote_unbind_body(kTelegram, "7") == R"({"user_id":7})" &&
+            remote_unbind_body(kTelegram, "-70") == R"({"user_id":-70})",
+        "telegram unbinds by number (control's opt_int)");
+  check(remote_unbind_body(kDiscord, "9007199254740993") == R"({"user_id":"9007199254740993"})",
+        "discord unbinds by string, every digit kept");
+  check(!remote_unbind_body(kTelegram, "") && !remote_unbind_body(kTelegram, " 7") &&
+            !remote_unbind_body(kTelegram, "7x") && !remote_unbind_body(kDiscord, ""),
+        "never an empty or null user_id (control reads null as everyone)");
   check(parse_pairing_code(R"({"code":"X1"})") == "X1" && parse_pairing_code(R"("X2")") == "X2", "pair reply");
-  check(pairing_hint(kTelegram, "X1", std::nullopt) == "pairing code X1 (10 minutes). DM the bot: /start X1",
+  check(pairing_hint(kTelegram, "X1", "") == "pairing code X1 (10 minutes). DM the bot: /start X1",
         "telegram hint as the CLI prints it");
-  check(remote_status_path(kDiscord) == "/ca/remote/discord" && remote_unbind_path(kTelegram) == "/ca/remote/telegram/unbind",
-        "remote paths");
+  check(pairing_hint(kDiscord, "X1", "99") == "pairing code X1 (10 minutes). In channel 99, post: /start X1",
+        "discord hint names the channel");
+  check(remote_status_path(kDiscord) == "/ca/remote/discord/status" &&
+            remote_start_path(kTelegram) == "/ca/remote/telegram/start" &&
+            remote_stop_path(kDiscord) == "/ca/remote/discord/stop" &&
+            remote_pair_path(kDiscord) == "/ca/remote/discord/pair" &&
+            remote_unbind_path(kTelegram) == "/ca/remote/telegram/unbind",
+        "P15's remote paths");
 }
 
 AuditEvent audit(const std::string& id, const std::string& op, const std::string& status,
@@ -331,6 +379,12 @@ void test_approvals() {
   check(quarantine_path("prop-git") == "/ca/audit/prop-git/quarantine", "quarantine path");
   check(parsed(os_tool_approve_body("p")).find("audit_id")->as_string() == "p", "approve body");
   std::vector<AuditEvent> events;
+  // JavaScript's typeof is "object" for an array, so osToolProposal.ts reaches the kind check.
+  list = pending_os_tool_proposals({audit("arr", "os_tool.proposed", "pending", "[1,2]"),
+                                    audit("num", "os_tool.proposed", "pending", "5")});
+  check(list.size() == 2 && list[0].unreadable == "The stored command is not an os_tool record." &&
+            list[1].unreadable == "The stored command is not a JSON object.",
+        "osToolProposal: an array is not an os_tool record, a number is not an object");
   check(parse_audit_events(R"([{"id":"a","root_path":"/w","path":"/w","operation":"os_tool.proposed",
       "observed_at":"t","process_json":"{}","event_hash":"h","status":"pending"}])", events) &&
             events.size() == 1 && events[0].status == "pending",
@@ -369,7 +423,40 @@ void test_approvals() {
 
 }  // namespace
 
+// rolesConfig.ts savePersistedRoles: hub_upsert_role and hub_set_role_provider_default.
+void test_role_sync() {
+  check(role_id_for("Planner") == "planner" && role_id_for("Code Reviewer 2") == "code-reviewer-2" &&
+            role_id_for("a_b-C") == "a_b-c",
+        "role id: lowercased, other characters become -");
+  check(role_id_for("Caf\xc3\xa9") == "caf-" && role_id_for("x\xf0\x9f\x98\x80") == "x--" &&
+            role_id_for("\xe2\x84\xaa") == "k",
+        "role id counts UTF-16 units as JavaScript does");
+  RoleDraft role;
+  role.name = "Code Reviewer";
+  role.provider = "anthropic";
+  role.model = "claude-sonnet";
+  const JsonValue upsert = parsed(role_upsert_body(role));
+  const JsonValue* args = upsert.find("args");
+  check(args && args->find("id")->as_string() == "code-reviewer" &&
+            args->find("displayName")->as_string() == "Code Reviewer" && args->find("dailyUngatedQuota")->is_null() &&
+            args->find("maxBroadcastRecipients")->is_null() && args->find("canArchiveMessages")->as_bool() == false &&
+            args->find("canUpdateAgentRoles")->as_bool() == false && args->find("canAllocateTasks")->as_bool() == true &&
+            args->find("responsibilities")->as_array()->size() == 2 &&
+            (*args->find("responsibilities")->as_array())[1].as_string() == "claude-sonnet",
+        "upsert body is React's UpsertRoleArgs");
+  const JsonValue def = parsed(role_provider_default_body(role));
+  check(def.find("role_id")->as_string() == "code-reviewer" && def.find("provider")->as_string() == "anthropic" &&
+            !def.find("workspace"),
+        "provider default body");
+  check(std::string(kRolesPath) == "/ca/roles" && std::string(kRoleProviderDefaultsPath) == "/ca/roles/provider-defaults",
+        "role routes");
+  check(parsed(input_body("t1", kDenied)).find("input")->as_string() == "DENIED" &&
+            parsed(input_body("t1", kApproved)).find("input")->as_string() == "APPROVED",
+        "authorization answers");
+}
+
 int main() {
+  test_role_sync();
   test_run_form();
   test_events_cursor();
   test_run_session();

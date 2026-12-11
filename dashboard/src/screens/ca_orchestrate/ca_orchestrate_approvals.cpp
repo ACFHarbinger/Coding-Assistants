@@ -40,7 +40,8 @@ OsToolProposal read_proposal(const AuditEvent& event) {
   if (!json_util::json_parse(event.process_json, parsed)) {
     return unread(event, "The stored command is not valid JSON.");
   }
-  if (!parsed.is_object()) return unread(event, "The stored command is not a JSON object.");
+  // JavaScript's typeof is "object" for arrays too, so an array reaches the kind check.
+  if (!parsed.is_object() && !parsed.is_array()) return unread(event, "The stored command is not a JSON object.");
   const JsonValue* kind = parsed.find("kind");
   if (!kind || !kind->is_string() || kind->as_string() != "os_tool") {
     return unread(event, "The stored command is not an os_tool record.");

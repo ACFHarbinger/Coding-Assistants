@@ -53,9 +53,11 @@ class CaOrchestrateWidget : public QWidget {
   Q_OBJECT
 
  public:
-  // With `transport` (tests) every request goes to it; otherwise through the ApiClient given
-  // to set_api(), with no timeout on the held POST /ca/run and the event long-poll.
-  explicit CaOrchestrateWidget(QWidget* parent = nullptr, CaTransport* transport = nullptr);
+  // With `transport` (tests) every request goes to it, and the held ones (POST /ca/run, the
+  // event long-poll, OS tool approve) to `long_transport` when given. Otherwise through the
+  // ApiClient given to set_api(), with no timeout on the held ones.
+  explicit CaOrchestrateWidget(QWidget* parent = nullptr, CaTransport* transport = nullptr,
+                               CaTransport* long_transport = nullptr);
   ~CaOrchestrateWidget() override;
 
   void set_api(rp::dashboard::ApiClient* api);
@@ -115,11 +117,20 @@ class CaOrchestrateWidget : public QWidget {
   QLineEdit* endpoint_edit() const { return endpoint_edit_; }
   QPushButton* endpoint_connect_button() const { return endpoint_connect_; }
   QPushButton* endpoint_check_button() const { return endpoint_check_; }
+  QPushButton* endpoint_disconnect_button() const { return endpoint_disconnect_; }
+  QLabel* server_ip_label() const { return server_ip_; }
   QLabel* endpoint_note() const { return endpoint_note_; }
   QLabel* key_status() const { return key_status_; }
   QLineEdit* api_key_edit() const { return api_key_; }
   QLabel* remote_note(const std::string& platform) const;
   QTableWidget* remote_table(const std::string& platform) const;
+  QPushButton* remote_toggle(const std::string& platform) const;
+  QPushButton* remote_pair(const std::string& platform) const;
+  QPushButton* remote_unbind(const std::string& platform) const;
+  QLineEdit* discord_channel_edit() const;
+  QLabel* remote_runner(const std::string& platform) const;
+  QLabel* a2a_status_label() const { return a2a_status_; }
+  QLineEdit* a2a_port_edit() const { return a2a_port_; }
   TaskDialog* task_dialog() const { return task_dialog_; }
   ApprovalDialog* approval_dialog() const { return approval_dialog_; }
   OsToolDialog* os_tool_dialog() const { return os_tool_dialog_; }
@@ -131,6 +142,8 @@ class CaOrchestrateWidget : public QWidget {
  private:
   struct RemoteBox {
     QLabel* token = nullptr;
+    QLabel* runner = nullptr;
+    QPushButton* toggle = nullptr;  // start/stop the control-owned bot runner
     QTableWidget* table = nullptr;
     QLineEdit* channel = nullptr;  // Discord only
     QPushButton* pair = nullptr;
@@ -160,7 +173,8 @@ class CaOrchestrateWidget : public QWidget {
   std::vector<RoleDraft> read_roles() const;
   void add_role_row(const RoleDraft& role);
   void fill_model_box(QComboBox* box, const std::string& provider, const std::string& model);
-  void save_form() const;
+  void save_form();
+  void sync_roles(const std::vector<RoleDraft>& roles);
   void load_models();
 
   void schedule_poll(int ms);
@@ -175,13 +189,17 @@ class CaOrchestrateWidget : public QWidget {
   void stop_llama();
 
   void load_listeners();
+  void show_listeners_unknown();
   void toggle_tcp();
   void toggle_a2a();
+  void probe_endpoint_link();
+  void set_endpoint_link_available(bool available);
   void endpoint_link(bool connect);
   void check_endpoint();
   void load_key_status();
   void save_key(bool clear);
   void load_remote(const std::string& platform);
+  void toggle_remote(const std::string& platform);
   void pair_remote(const std::string& platform);
   void unbind_remote(const std::string& platform);
 
@@ -213,9 +231,13 @@ class CaOrchestrateWidget : public QWidget {
   Prompt::Kind shown_prompt_ = Prompt::Kind::kNone;
   std::map<std::string, std::vector<std::string>> models_;
   bool models_loaded_ = false;
+  std::string synced_roles_;  // roles_to_json of the roles last sent to the hub
   std::vector<HarnessSession> sessions_;
   std::vector<LlamaJob> jobs_;
   ListenersView listeners_;
+  bool listeners_known_ = false;
+  bool endpoint_link_available_ = false;
+  std::string endpoint_state_ = "disconnected";  // EndpointLinkField's endpointState
   std::vector<OsToolProposal> proposals_;
   std::set<std::string> seen_proposals_;
   Gates gates_;
@@ -283,7 +305,8 @@ class CaOrchestrateWidget : public QWidget {
 
 class CaOrchestrateScreen : public rp::dashboard::Screen {
  public:
-  explicit CaOrchestrateScreen(QWidget* parent, CaTransport* transport = nullptr);
+  explicit CaOrchestrateScreen(QWidget* parent, CaTransport* transport = nullptr,
+                               CaTransport* long_transport = nullptr);
 
   rp::dashboard::ScreenDescriptor descriptor() const override;
   QWidget* widget() override { return widget_; }
