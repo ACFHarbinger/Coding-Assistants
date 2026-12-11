@@ -380,6 +380,31 @@ class ByteOrderMarkTest(TempHome):
         self.assertIn(f"1 | {BOM}{BOM}schema_version = 1\n  |    ^\n", reason)
 
 
+class FramePositionTest(TempHome):
+    """Where the frame lands, from toml_edit's translate_position (source-derived, not run).
+
+    Only the frame is checked: the message under it is tomllib's wording here.
+    """
+
+    def frame(self, text: str) -> str:
+        return "\n".join(self.reason(text).split("\n")[:4])
+
+    def test_error_at_end_of_input_stands_past_the_last_line(self) -> None:
+        # The index is one past the final "\n", so toml_edit reports the line before it.
+        self.assertEqual(
+            self.frame(HEAD + "a = [1,\n"),
+            "invalid settings: TOML parse error at line 6, column 9\n"
+            "  |\n6 | a = [1,\n  |         ^",
+        )
+
+    def test_column_counts_bytes_on_a_multi_byte_character(self) -> None:
+        text = 'a = "' + chr(0xE9) + '" ' + chr(0xE9) + "\n"
+        self.assertEqual(
+            self.frame(text),
+            "invalid settings: TOML parse error at line 1, column 10\n"
+            f"  |\n1 | {text[:-1]}\n  |          ^",
+        )
+
 class TableShapeTest(TempHome):
     """Rust's toml_edit accessors care whether a table was written inline or with a header."""
 
