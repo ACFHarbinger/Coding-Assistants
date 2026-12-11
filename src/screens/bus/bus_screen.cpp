@@ -168,6 +168,7 @@ QWidget* BusWidget::build_claims_tab() {
   claims_table_->setHorizontalHeaderLabels({"Since", "Age", "Agent", "GPU", "Claim", "Line"});
   claims_table_->horizontalHeader()->setStretchLastSection(true);
   claims_table_->setEditTriggers(QAbstractItemView::NoEditTriggers);
+  claims_table_->setColumnWidth(0, 210);  // room for the timestamp and the STALE badge
   install_row_style(claims_table_);
   layout->addWidget(claims_table_, 1);
   return tab;
@@ -476,7 +477,7 @@ void BusWidget::render_claims() {
   for (int i = 0; i < static_cast<int>(report_.open_claims.size()); ++i) {
     const auto& c = report_.open_claims[static_cast<size_t>(i)];
     claims_table_->setItem(i, 0, cell(qs(c.ts) + (c.time_known ? "" : " (date only)")));
-    claims_table_->setItem(i, 1, cell(qs(format_age(c.age_minutes)) + (c.stale ? " STALE" : "")));
+    claims_table_->setItem(i, 1, cell(qs(format_age(c.age_minutes))));
     claims_table_->setItem(i, 2, cell(qs(c.agent_label.empty() ? c.agent : c.agent_label)));
     claims_table_->setItem(i, 3, cell(qs(slots_text(c.gpu_slot_ids))));
     claims_table_->setItem(i, 4, cell(qs(c.title)));

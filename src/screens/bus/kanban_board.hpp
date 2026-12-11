@@ -36,8 +36,11 @@ class KanbanCardWidget : public QFrame {
   Q_OBJECT
 
  public:
+  using DragFn = std::function<void(bool active)>;
+
   KanbanCardWidget(const KanbanCard& card, QWidget* parent = nullptr);
   const std::string& card_id() const { return id_; }
+  void set_drag_callback(DragFn fn) { drag_cb_ = std::move(fn); }
   bool movable() const { return movable_; }
 
  protected:
@@ -48,6 +51,7 @@ class KanbanCardWidget : public QFrame {
   std::string id_;
   bool movable_ = false;
   QPoint press_pos_;
+  DragFn drag_cb_{};
 };
 
 class KanbanColumnWidget : public QFrame {
@@ -87,7 +91,11 @@ class KanbanBoard : public QWidget {
   void set_move_handler(MoveHandler handler);
   void reload();
 
+  // While a card is being dragged, a new board is held back (redrawing would delete
+  // the drag source) and drawn when the drag ends.
   void set_board(const ProjectBoard& board);
+  void set_drag_active(bool active);
+  bool drag_active() const { return drag_active_; }
   void show_load_error(const QString& error);
 
   // The drop path. False (and nothing sent) when the card cannot move there.
@@ -116,6 +124,9 @@ class KanbanBoard : public QWidget {
   ProjectBoard board_{};
   bool loaded_ = false;
   bool move_in_flight_ = false;
+  bool drag_active_ = false;
+  bool has_pending_board_ = false;
+  ProjectBoard pending_board_{};
   std::string last_move_body_;
 
   QPushButton* refresh_btn_ = nullptr;

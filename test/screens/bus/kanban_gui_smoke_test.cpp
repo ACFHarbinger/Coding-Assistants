@@ -171,6 +171,26 @@ int main(int argc, char* argv[]) {
   check(index_of(board.column_card_ids(0), "PVTI_item01") < 0, "left Backlog");
   check(board.error_label()->isHidden(), "error cleared");
 
+  // A drop that lands on a card (as a real one does) reaches its column.
+  MoveReply settle;
+  settle.error = "test";
+  QMimeData mime2;
+  mime2.setData(kKanbanCardMime, QByteArray("PVTI_item03"));
+  auto* target = board.card_widget("PVTI_item04");  // in Blocked
+  QDragEnterEvent enter2(QPoint(5, 5), Qt::MoveAction, &mime2, Qt::LeftButton, Qt::NoModifier);
+  QApplication::sendEvent(target, &enter2);
+  QDropEvent drop2(QPointF(5, 5), Qt::MoveAction, &mime2, Qt::LeftButton, Qt::NoModifier);
+  QApplication::sendEvent(target, &drop2);
+  check(moved_id == "PVTI_item03" && moved_status == "Blocked", "drop on a card -> its column");
+  board.apply_move_reply(settle);
+
+  // A board arriving mid-drag waits for the drag to end.
+  board.set_drag_active(true);
+  board.set_board(load_board("project_board_cache.json"));
+  check(board.column_count() == 7, "no redraw while dragging");
+  board.set_drag_active(false);
+  check(board.column_count() == 2, "held board drawn after the drag");
+
   // Cache and none sources show the notice line.
   board.set_board(load_board("project_board_cache.json"));
   check(!board.notice_label()->isHidden() &&

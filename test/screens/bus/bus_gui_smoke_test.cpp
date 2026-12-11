@@ -69,7 +69,9 @@ int main(int argc, char* argv[]) {
     check(widget->gpu_table()->rowCount() == 2, "two slot rows");
     check(widget->gpu_table()->item(0, 1)->text() == "held", "slot 0 held");
     check(widget->gpu_table()->item(1, 1)->text() == "free", "slot 1 free");
-    check(widget->claims_table()->item(1, 1)->text().contains("STALE"), "stale label");
+    check(widget->claims_table()->item(1, 0)->data(Qt::AccessibleTextRole).toString().startsWith(
+              "STALE"),
+          "stale row announced");
     check(!widget->claims_table()->item(0, 1)->text().contains("STALE"), "fresh not stale");
     // Agent fills (lane D1): claude orange with black text, rogueplay teal.
     check(widget->claims_table()->item(0, 4)->background().color() == QColor("#E8833A"),

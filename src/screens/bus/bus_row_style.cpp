@@ -71,6 +71,7 @@ void style_row(QTableWidget* table, int row, const std::string& agent, bool stal
     QTableWidgetItem* item = table->item(row, col);
     if (!item) continue;
     item->setData(kStaleRole, stale);
+    if (stale && col == 0) item->setData(Qt::AccessibleTextRole, "STALE, " + item->text());
     if (col == skip_column || !style.has_fill) continue;
     item->setBackground(QBrush(hex(style.fill)));
     item->setForeground(QBrush(hex(style.text)));

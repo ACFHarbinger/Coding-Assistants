@@ -104,7 +104,10 @@ void KanbanCardWidget::mouseMoveEvent(QMouseEvent* event) {
   drag->setMimeData(mime);
   drag->setPixmap(grab());
   drag->setHotSpot(event->pos());
+  const DragFn cb = drag_cb_;  // the card may be gone once exec() returns
+  if (cb) cb(true);
   drag->exec(Qt::MoveAction);
+  if (cb) cb(false);
 }
 
 // ---- column --------------------------------------------------------------------
@@ -206,7 +209,7 @@ KanbanBoard::KanbanBoard(QWidget* parent) : QWidget(parent) {
   refresh_timer_ = new QTimer(this);
   refresh_timer_->setInterval(kRefreshMs);
   connect(refresh_timer_, &QTimer::timeout, this, [this] {
-    if (isVisible() && !move_in_flight_) reload();
+    if (isVisible() && !move_in_flight_ && !drag_active_) reload();
   });
 }
 
@@ -243,11 +246,24 @@ void KanbanBoard::reload() {
 }
 
 void KanbanBoard::set_board(const ProjectBoard& board) {
+  if (drag_active_) {
+    pending_board_ = board;
+    has_pending_board_ = true;
+    return;
+  }
   board_ = board;
   loaded_ = true;
   error_->clear();
   error_->hide();
   render();
+}
+
+void KanbanBoard::set_drag_active(bool active) {
+  drag_active_ = active;
+  if (!active && has_pending_board_) {
+    has_pending_board_ = false;
+    set_board(pending_board_);
+  }
 }
 
 void KanbanBoard::show_load_error(const QString& error) {
@@ -352,6 +368,7 @@ void KanbanBoard::render() {
         [this, name](const std::string& id) { request_move(id, name); }, strip_);
     for (const auto& card : column.cards) {
       auto* w = new KanbanCardWidget(card, col);
+      w->set_drag_callback([this](bool active) { set_drag_active(active); });
       col->cards_layout()->insertWidget(col->cards_layout()->count() - 1, w);
       cards_.insert(qs(card.id), w);
     }
