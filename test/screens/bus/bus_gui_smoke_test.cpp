@@ -4,6 +4,7 @@
 #include <iostream>
 #include <string>
 
+#include "screens/bus/bus_row_style.hpp"
 #include "screens/bus/bus_screen.hpp"
 #include "screens/bus/register.hpp"
 #include "support/isolated_settings.hpp"
@@ -70,12 +71,30 @@ int main(int argc, char* argv[]) {
     check(widget->gpu_table()->item(1, 1)->text() == "free", "slot 1 free");
     check(widget->claims_table()->item(1, 1)->text().contains("STALE"), "stale label");
     check(!widget->claims_table()->item(0, 1)->text().contains("STALE"), "fresh not stale");
-    check(widget->claims_table()->item(1, 4)->background().color() !=
-              widget->claims_table()->item(0, 4)->background().color(),
-          "stale row highlighted");
+    // Agent fills (lane D1): claude orange with black text, rogueplay teal.
+    check(widget->claims_table()->item(0, 4)->background().color() == QColor("#E8833A"),
+          "claude row fill");
+    check(widget->claims_table()->item(0, 4)->foreground().color() == QColor("#000000"),
+          "claude row text");
+    // Stale keeps its fill and is tagged for the red edge + STALE badge, not repainted.
+    check(widget->claims_table()->item(1, 4)->background().color() == QColor("#1F9E94"),
+          "stale row keeps its agent fill");
+    check(widget->claims_table()->item(1, 0)->data(rp::dashboard::bus::kStaleRole).toBool(),
+          "stale row tagged");
+    check(!widget->claims_table()->item(0, 0)->data(rp::dashboard::bus::kStaleRole).toBool(),
+          "fresh row not tagged");
+    check(dynamic_cast<rp::dashboard::bus::StaleRowDelegate*>(
+              widget->claims_table()->itemDelegate()) != nullptr,
+          "stale delegate installed");
+    check(widget->gpu_table()->item(0, 2)->background().color() == QColor("#1F9E94") &&
+              widget->gpu_table()->item(0, 0)->data(rp::dashboard::bus::kStaleRole).toBool(),
+          "held stale slot: holder fill + stale tag");
+    check(widget->gpu_table()->item(1, 2)->background().style() == Qt::NoBrush,
+          "free slot keeps theme background");
     check(widget->summary_label()->text().contains("2 open claims, 1 stale"), "summary text");
 
-    // Tab 0: Board + status filter
+    // Tab 0: Board is the kanban; /bus/board only feeds the summary line.
+    check(widget->kanban() != nullptr, "board tab is the kanban");
     rp::dashboard::bus::BoardReport board;
     board.bus_path_name = "events.jsonl";
     board.posts = 12;
@@ -86,12 +105,8 @@ int main(int argc, char* argv[]) {
          "agent/claude-provenance", "ev-008"},
     };
     widget->set_board_report(board);
-    check(widget->board_table()->rowCount() == 2, "board shows 2 rows");
-    widget->board_status_filter()->setCurrentText("review");
-    check(widget->board_table()->rowCount() == 1, "board filter reduces to 1 row");
-    check(widget->board_table()->item(0, 0)->text() == "T-0413", "filtered board task");
-    widget->board_status_filter()->setCurrentText("All");
-    check(widget->board_table()->rowCount() == 2, "board filter reset to All");
+    check(widget->summary_label()->text().contains("2 tasks (1 in_progress, 1 review)"),
+          "board summary in header");
 
     // Tab 1: Waiting on Cross + option button answer in place
     rp::dashboard::bus::QuestionsReport qr;
@@ -121,6 +136,8 @@ int main(int argc, char* argv[]) {
     check(widget->tabs()->tabText(1) == "Waiting on Cross (1)", "waiting count badge on tab");
     check(widget->questions_table()->rowCount() == 1, "1 question row");
     check(widget->option_buttons().size() == 2, "2 option buttons created");
+    check(widget->questions_table()->item(0, 1)->background().color() == QColor("#7E57C2"),
+          "question from gemini-1 gets the gemini fill");
     check(widget->question_body()->toPlainText().contains("Generate from log"), "question body");
 
     widget->reply_edit()->setText("Go with dashboard Board");
@@ -139,6 +156,9 @@ int main(int argc, char* argv[]) {
     };
     widget->set_feed_report(feed);
     check(widget->feed_table()->rowCount() == 1, "1 feed row");
+    check(widget->feed_table()->item(0, 0)->background().color() == QColor("#7E57C2") &&
+              widget->feed_table()->item(0, 0)->foreground().color() == QColor("#FFFFFF"),
+          "feed row gemini fill, white text");
     check(widget->feed_body()->toPlainText().contains("Locked JSONL bus"), "feed body preview");
   }
   if (failures == 0) std::cout << "bus_gui_smoke_test OK\n";

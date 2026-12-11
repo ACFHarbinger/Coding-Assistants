@@ -1,10 +1,10 @@
 #pragma once
 
 // Qt 6 Widgets Agent Bus screen: 4-tab view over the app-backed agent bus
-// (/bus/board, /bus/questions + POST /bus/answer, /bus/claims, /bus/feed).
+// (Board = kanban over /board/project, /bus/questions + POST /bus/answer,
+// /bus/claims, /bus/feed). Rows and cards carry their agent's fill (lane D1).
 
 #include <QCheckBox>
-#include <QComboBox>
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QLineEdit>
@@ -19,6 +19,7 @@
 #include <string>
 
 #include "bus_model.hpp"
+#include "kanban_board.hpp"
 #include "core/screen.h"
 #include "ui/frame/screen_status_strip.hpp"
 
@@ -53,8 +54,7 @@ class BusWidget : public QWidget {
   const FeedReport& feed_report() const { return feed_report_; }
 
   QTabWidget* tabs() const { return tabs_; }
-  QTableWidget* board_table() const { return board_table_; }
-  QComboBox* board_status_filter() const { return board_filter_; }
+  KanbanBoard* kanban() const { return kanban_; }
   QTableWidget* questions_table() const { return questions_table_; }
   QCheckBox* show_answered_checkbox() const { return show_answered_; }
   QPlainTextEdit* question_body() const { return question_body_; }
@@ -76,7 +76,6 @@ class BusWidget : public QWidget {
   QWidget* build_feed_tab();
 
   void render_summary();
-  void render_board();
   void render_questions();
   void render_selected_question(int row);
   void clear_option_buttons();
@@ -104,10 +103,8 @@ class BusWidget : public QWidget {
   QLabel* error_label_ = nullptr;
   QTabWidget* tabs_ = nullptr;
 
-  // Tab 0: Board
-  QComboBox* board_filter_ = nullptr;
-  QLabel* board_summary_ = nullptr;
-  QTableWidget* board_table_ = nullptr;
+  // Tab 0: Board (kanban)
+  KanbanBoard* kanban_ = nullptr;
 
   // Tab 1: Waiting on Cross
   QCheckBox* show_answered_ = nullptr;
