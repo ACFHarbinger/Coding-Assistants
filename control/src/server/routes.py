@@ -25,7 +25,7 @@ import re
 from collections.abc import Callable, Iterable
 
 from src.agents import routes as contract
-from src.agents.routes import ANY, JSON, OPEN, OVERSEER, Route
+from src.agents.routes import ANY, OPEN, OVERSEER, Route
 from src.shared.request import Request
 
 # As the content type: the function returns (data, content type).
@@ -42,7 +42,7 @@ else:
     RP_UNAVAILABLE = None
 
 if rp_table is not None:
-    from src.server.rp_table import (  # noqa: F401
+    from src.server.rp_table import (
         _ALL_PATHS,
         _ALL_PREFIXES,
         _PARAMS,

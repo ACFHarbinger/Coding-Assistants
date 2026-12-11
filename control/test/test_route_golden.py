@@ -25,6 +25,7 @@ from unittest.mock import MagicMock, patch
 
 from src.server import ArtLabHandler, serve
 from src.server.routes import ROUTES, claims, overseer_route
+
 from test_route_table_rp import _sample
 
 METHODS = ("GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS", "TRACE")

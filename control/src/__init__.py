@@ -30,7 +30,7 @@ if str(REPO_ROOT) not in sys.path:
     sys.path.append(str(REPO_ROOT))
 
 # The host repository holds game/, pipeline/ and .agent/ when this one is its submodule.
-from common.paths import repo_root as _host_root  # noqa: E402
+from common.paths import repo_root as _host_root
 
 _HOST_ROOT = _host_root()
 if str(_HOST_ROOT) not in sys.path:

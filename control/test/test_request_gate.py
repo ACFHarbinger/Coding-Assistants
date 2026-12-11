@@ -22,7 +22,7 @@ from src.dashboard.overseer import tasks
 from src.server import _host_allowed, serve, session_kind_for
 from src.server.accounts import accounts_initialized, bootstrap_overseer
 
-from common.paths import repo_root  # noqa: E402  (``src`` puts the repo root on sys.path)
+from common.paths import repo_root  # isort: skip  (``src`` puts the repo root on sys.path)
 
 EVIL = "https://evil.example"
 REFUSED = "cross-site request refused"

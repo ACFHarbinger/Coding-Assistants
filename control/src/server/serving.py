@@ -289,6 +289,8 @@ def run(args: argparse.Namespace, server_class=None) -> int:
     bound_host, bound_port = server.server_address[:2]
     shown = f"[{bound_host}]" if ":" in bound_host else bound_host
     print(f"ca control http://{shown}:{bound_port}/", flush=True)
+    # Rogue Play's banner, on the line after CA's: its sandbox runner waits for it.
+    print(f"art dashboard http://{shown}:{bound_port}/", flush=True)
     try:
         server.serve_forever()
     except KeyboardInterrupt:

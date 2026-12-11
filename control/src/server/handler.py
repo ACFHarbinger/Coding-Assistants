@@ -17,6 +17,7 @@ import threading
 import time
 import traceback
 from http.server import BaseHTTPRequestHandler
+from pathlib import Path
 from urllib.parse import urlparse
 
 from src.agents import events
@@ -132,6 +133,17 @@ def _json_reason(exc: BaseException) -> str:
     return "syntax error"
 
 
+def _in_host(filename) -> bool:
+    """True when ``filename`` lies under the host repository (not under the data root)."""
+    from common.paths import repo_root
+
+    try:
+        Path(filename).resolve().relative_to(repo_root().resolve())
+    except (TypeError, ValueError):
+        return False
+    return True
+
+
 class ControlHandler(RPHandlerMixin, BaseHTTPRequestHandler):
     server_version = "CAControl/1.0"
     # Set per request: "ca" for a path under /ca/, "rp" for any other.
@@ -198,7 +210,7 @@ class ControlHandler(RPHandlerMixin, BaseHTTPRequestHandler):
         except JobError as exc:
             self._send(exc.status, {"error": str(exc)})
         except FileNotFoundError as exc:
-            if self._family == "rp" and not routes.host_is_rogue_play():
+            if self._family == "rp" and not routes.host_is_rogue_play() and _in_host(exc.filename):
                 # Rogue Play's handlers read game/, pipeline/ and .agent/ of the host repository.
                 print(f"rogue play route {self.path.split('?')[0]}: missing {exc.filename}", file=sys.stderr)
                 self._send(503, {"error": "this route needs files of the host repository, which "

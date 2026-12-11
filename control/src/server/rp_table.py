@@ -22,7 +22,7 @@ from __future__ import annotations
 
 import importlib
 
-from src.agents.routes import ANY, JSON, OPEN, OVERSEER, Route
+from src.agents.routes import ANY, OPEN, OVERSEER, Route
 from src.shared.errors import JobError
 
 
@@ -37,7 +37,7 @@ class _Unavailable:
         self.__module__ = name.rsplit(".", 1)[0] if "." in name else "unavailable"
         self._name, self._reason = name, reason
 
-    def __getattr__(self, attribute: str) -> "_Unavailable":
+    def __getattr__(self, attribute: str) -> _Unavailable:
         if attribute.startswith("__"):
             raise AttributeError(attribute)
         return _Unavailable(f"{self._name}.{attribute}", self._reason)

@@ -204,8 +204,9 @@ repository is a git submodule, else this repository. That folder is also put on 
 (`src/__init__.py`), which is how `pipeline.src.core.contracts` is found. When the host is not
 Rogue Play (no `pipeline/`), the server still starts: the RP handlers that need it answer
 `503` with the reason (`... is not available here ...; it needs the host repository to be
-Rogue Play's`), a handler module that cannot be imported at all does the same, and
-`python3 -m src.main routes` ends with the import error. CA's `/ca/` routes are unaffected.
+Rogue Play's`), a handler module that cannot be imported at all does the same (its stand-in
+names the import error), and a file such as the model ledger that is missing from the host is a
+503 too. CA's `/ca/` routes are unaffected.
 The RP pipeline supervisor and catalog bridge are made on first use (`serve()` called from
 code, tests) or, for `python3 -m src.main serve`, at start when the host has a `pipeline/`.
 

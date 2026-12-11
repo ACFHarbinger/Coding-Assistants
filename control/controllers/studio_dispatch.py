@@ -186,8 +186,9 @@ _ACCOUNT_ACTIONS = ("bootstrap", "list", "add", "enable", "disable")
 
 
 def main(argv: list[str] | None = None, prog: str = "python -m src.main") -> int:
-    from controllers.cli.arg_parser import build_studio_parser
     from src.shared.errors import JobError
+
+    from controllers.cli.arg_parser import build_studio_parser
 
     words = list(sys.argv[1:] if argv is None else argv)
     # Rogue Play's form, `accounts <name>`, is `accounts bootstrap <name>`.

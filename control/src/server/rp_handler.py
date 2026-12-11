@@ -9,10 +9,10 @@ from __future__ import annotations
 import re
 import uuid
 
+from src.server import routes
 from src.server.accounts import audit, require_role
 from src.shared.errors import JobError
 from src.shared.request import query_map  # noqa: F401
-from src.server import routes
 
 
 class RPHandlerMixin:

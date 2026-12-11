@@ -26,7 +26,7 @@ from src.server.accounts import (
 )
 from src.shared.errors import JobError
 
-from common.paths import repo_root  # noqa: E402  (``src`` puts the repo root on sys.path)
+from common.paths import repo_root  # isort: skip  (``src`` puts the repo root on sys.path)
 
 
 def _host_has(*parts: str) -> bool:
