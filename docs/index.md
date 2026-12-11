@@ -11,3 +11,7 @@ Kotlin/Android companion app for remote control over TCP.
 - [Development](DEVELOPMENT.md) — Local setup, build prerequisites, and workflow
 - [Testing](TESTING.md) — How to run unit, integration, and benchmark tests
 - [Dependencies](DEPENDENCIES.md) — Third-party library policies and dependency management
+
+## Proposals
+
+- [Multi-agent ideas, December 2026](proposals/multi-agent-ideas-2026-12.md) — comparison with CCB and open-maestri; proposal only, no implementation
