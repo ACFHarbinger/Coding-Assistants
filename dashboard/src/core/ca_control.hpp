@@ -27,6 +27,14 @@ inline constexpr const char* kApplicationName = "ca-dashboard";
 // which the CA dashboard ignores so it never polls RP's control server by accident).
 inline constexpr const char* kControlUrlEnv = "CA_CONTROL_URL";
 
+// CA control's account store, relative to the CA data root (P2's
+// control/src/server/accounts.py), and the env var that overrides its token. Rogue
+// Play's are accounts/accounts.json and ROGUE_PLAY_DASHBOARD_TOKEN; the CA dashboard
+// reads neither, so RP's overseer token never reaches a CA server.
+inline constexpr const char* kAccountsDir = "control";
+inline constexpr const char* kAccountsFile = "accounts.json";
+inline constexpr const char* kDashboardTokenEnv = "CA_DASHBOARD_TOKEN";
+
 // Home screen of the Agents group.
 inline constexpr const char* kHomeScreenId = "ca-home";
 
@@ -38,7 +46,23 @@ std::filesystem::path resolve_data_root(std::optional<std::string> ca_home = std
                                         std::optional<std::string> rogue_play_data = std::nullopt);
 
 // True when `body` is a JSON object whose "service" is "ca-control" and whose "ok",
-// if present, is not false.
+// if present, is the boolean true.
 bool is_control_health(const std::string& body);
+
+// Why the dashboard must not use this control port, or "" when it may. Port 8877 is
+// Rogue Play's control server, wherever the port came from (form or CA_CONTROL_URL).
+std::string control_port_refusal(int port);
+
+// The control URL the dashboard uses: `pinned` (CA_CONTROL_URL) when set, a valid
+// loopback URL and not on port 8877; else `form_url` (the Server screen's host and
+// port). When a non-empty `pinned` is passed over, `warning` says why.
+std::string choose_control_url(const std::string& pinned, const std::string& form_url,
+                               std::string* warning = nullptr);
+
+// The body of a raw HTTP reply once it is complete: Content-Length bytes after the
+// headers, or a chunked body up to its last chunk. std::nullopt while more is to come
+// (or the reply is malformed). A reply with neither header is complete only at EOF,
+// so `at_eof` says the peer has closed.
+std::optional<std::string> http_body_if_complete(const std::string& reply, bool at_eof);
 
 }  // namespace rp::dashboard::ca

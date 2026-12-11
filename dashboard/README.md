@@ -41,7 +41,10 @@ QT_QPA_PLATFORM=offscreen build/debug/ca_dashboard --new-instance --no-autostart
   `<repo>/control` with `PYTHONPATH=.` and `CA_HOME=<root>`. The port defaults to
   8878; 8877 (RP's control server) is refused. The dashboard attaches only to a server
   whose `/health` returns `"service": "ca-control"`.
-- Environment: `CA_CONTROL_URL` pins the polled URL (loopback only); `CA_REPO` names
+- Auth: once CA control has accounts (`<root>/control/accounts.json`, mode 0600), the
+  dashboard sends the first enabled overseer's token, or `CA_DASHBOARD_TOKEN` when set.
+  It never reads RP's store or `ROGUE_PLAY_DASHBOARD_TOKEN`.
+- Environment: `CA_CONTROL_URL` pins the polled URL (loopback only, not port 8877); `CA_REPO` names
   the repo; without it the dashboard looks for `control/src/agents/` above the working
   directory, then above the executable.
 - QSettings and the single-instance socket use CA names, so CA and RP dashboards can

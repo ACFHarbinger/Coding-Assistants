@@ -7,8 +7,10 @@
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
+#include <chrono>
 #include <iostream>
 #include <memory>
+#include <optional>
 #include <string>
 #include <thread>
 #include <vector>
@@ -100,6 +102,26 @@ void test_url_policy() {
         "allows RoguePlay-Data output");
 }
 
+// Sets (or, for nullptr, unsets) an environment variable and restores it on scope exit.
+class ScopedEnv {
+ public:
+  ScopedEnv(const char* name, const char* value) : name_(name) {
+    if (const char* old = std::getenv(name); old != nullptr) old_ = old;
+    if (value != nullptr) ::setenv(name, value, 1);
+    else ::unsetenv(name);
+  }
+  ~ScopedEnv() {
+    if (old_.has_value()) ::setenv(name_.c_str(), old_->c_str(), 1);
+    else ::unsetenv(name_.c_str());
+  }
+  ScopedEnv(const ScopedEnv&) = delete;
+  ScopedEnv& operator=(const ScopedEnv&) = delete;
+
+ private:
+  std::string name_;
+  std::optional<std::string> old_;
+};
+
 void test_auth_resolution(const std::filesystem::path& tmp_root) {
   // 1. Missing accounts.json -> uninitialized implicit local overseer, empty Authorization header.
   const auto uninit_dir = tmp_root / "uninit";
@@ -108,13 +130,28 @@ void test_auth_resolution(const std::filesystem::path& tmp_root) {
   check(!a0.accounts_initialized && a0.authorization_header.empty() && a0.error.empty(),
         "uninitialized accounts omits Authorization header");
 
-  // 2. Initialized accounts.json with wrong permissions -> error.
-  const auto acct_dir = tmp_root / "init" / "accounts";
+  // 1b. Rogue Play's store (<root>/accounts/accounts.json) is not CA's: still uninitialized.
+  const auto rp_dir = tmp_root / "rp_store" / "accounts";
+  std::filesystem::create_directories(rp_dir);
+  {
+    std::ofstream out(rp_dir / "accounts.json");
+    out << R"({"rp":{"role":"overseer","enabled":true,"token":"tok_rp"}})";
+  }
+  ::chmod((rp_dir / "accounts.json").c_str(), 0600);
+  auto a_rp = rp::dashboard::resolve_auth(tmp_root / "rp_store", "");
+  check(!a_rp.accounts_initialized && a_rp.authorization_header.empty(),
+        "Rogue Play's accounts/accounts.json is not read");
+
+  // 2. Initialized accounts.json with wrong permissions -> error. CA control (lane P2,
+  // control/src/server/accounts.py) keeps it at <root>/control/accounts.json, written
+  // by json.dump (", " and ": " separators).
+  const auto acct_dir = tmp_root / "init" / "control";
   std::filesystem::create_directories(acct_dir);
   const auto acct_file = acct_dir / "accounts.json";
   {
     std::ofstream out(acct_file);
-    out << R"({"partner":{"role":"partner","enabled":true,"token":"tok_p"},"afonso":{"role":"overseer","enabled":true,"token":"tok_overseer_123"}})";
+    out << R"({"partner": {"role": "partner", "enabled": true, "token": "tok_p"}, )"
+        << R"("afonso": {"role": "overseer", "enabled": true, "token": "tok_overseer_123"}})";
   }
   ::chmod(acct_file.c_str(), 0644);
   auto a_bad_mode = rp::dashboard::resolve_auth(tmp_root / "init", "");
@@ -131,6 +168,23 @@ void test_auth_resolution(const std::filesystem::path& tmp_root) {
   // 4. Env token override when initialized.
   auto a_env = rp::dashboard::resolve_auth(tmp_root / "init", "override_tok");
   check(a_env.authorization_header == "Bearer override_tok", "env token override");
+
+  // 5. From the environment: Rogue Play's token variable is ignored, CA's is used.
+  {
+    ScopedEnv rp_token("ROGUE_PLAY_DASHBOARD_TOKEN", "tok_rogue_play");
+    ScopedEnv ca_token("CA_DASHBOARD_TOKEN", nullptr);
+    auto a_rp_env = rp::dashboard::resolve_auth(tmp_root / "init");
+    check(a_rp_env.authorization_header == "Bearer tok_overseer_123",
+          "ROGUE_PLAY_DASHBOARD_TOKEN is never sent to CA control");
+  }
+  {
+    ScopedEnv rp_token("ROGUE_PLAY_DASHBOARD_TOKEN", "tok_rogue_play");
+    ScopedEnv ca_token("CA_DASHBOARD_TOKEN", "tok_ca_env");
+    auto a_ca_env = rp::dashboard::resolve_auth(tmp_root / "init");
+    check(a_ca_env.authorization_header == "Bearer tok_ca_env" &&
+              a_ca_env.account_name == "env-token",
+          "CA_DASHBOARD_TOKEN overrides the stored token");
+  }
 }
 
 void test_settings_store(const std::filesystem::path& tmp_root) {
@@ -261,9 +315,12 @@ void test_server_config_and_port_probe(const std::filesystem::path& tmp_root) {
         "remove_server_pid_file_if_matches removes file on matching PID");
 
   // probe_control_port attaches only to CA control; everything else is OccupiedByOther.
+  // With `hold_open` the mock keeps the connection open after its reply (ignoring
+  // Connection: close) until the probe hangs up; the probe must stop at the end of the
+  // body, not wait out its poll timeout.
   auto run_mock_http_probe = [&](const std::string& http_response,
                                  rp::dashboard::PortProbeState expected,
-                                 const std::string& label) {
+                                 const std::string& label, bool hold_open = false) {
     const int s = ::socket(AF_INET, SOCK_STREAM, 0);
     check(s >= 0, label + ": socket");
     if (s < 0) return;
@@ -276,19 +333,30 @@ void test_server_config_and_port_probe(const std::filesystem::path& tmp_root) {
     socklen_t alen = sizeof(a);
     ::getsockname(s, reinterpret_cast<sockaddr*>(&a), &alen);
     const int p = ntohs(a.sin_port);
-    std::thread server_thread([s, http_response]() {
+    std::thread server_thread([s, http_response, hold_open]() {
       const int c = ::accept(s, nullptr, nullptr);
       if (c >= 0) {
         char reqbuf[512];
         (void)::recv(c, reqbuf, sizeof(reqbuf), 0);
         (void)::send(c, http_response.data(), http_response.size(), 0);
+        if (hold_open) {
+          char rest[64];
+          while (::recv(c, rest, sizeof(rest), 0) > 0) {
+          }
+        }
         ::close(c);
       }
       ::close(s);
     });
-    const auto res = rp::dashboard::probe_control_port("127.0.0.1", p, 500);
+    const int timeout_ms = hold_open ? 3000 : 500;
+    const auto started = std::chrono::steady_clock::now();
+    const auto res = rp::dashboard::probe_control_port("127.0.0.1", p, timeout_ms);
+    const auto elapsed = std::chrono::steady_clock::now() - started;
     server_thread.join();
     check(res.state == expected, label);
+    if (hold_open) {
+      check(elapsed < std::chrono::milliseconds(1000), label + ": no wait for the peer to close");
+    }
   };
 
   run_mock_http_probe(
@@ -311,6 +379,23 @@ void test_server_config_and_port_probe(const std::filesystem::path& tmp_root) {
       "{\"ok\": false, \"service\": \"ca-control\"}",
       rp::dashboard::PortProbeState::OccupiedByOther,
       "probe_control_port does not attach to a ca-control reporting ok false");
+  run_mock_http_probe(
+      "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\n\r\n"
+      "{\"ok\": \"false\", \"service\": \"ca-control\"}",
+      rp::dashboard::PortProbeState::OccupiedByOther,
+      "probe_control_port needs a boolean ok, not the string \"false\"");
+  run_mock_http_probe(
+      "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: 37\r\n\r\n"
+      "{\"ok\": true, \"service\": \"ca-control\"}",
+      rp::dashboard::PortProbeState::RoguePlayDashboard,
+      "probe_control_port reads a Content-Length /health and stops", true);
+  run_mock_http_probe(
+      "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nTransfer-Encoding: chunked\r\n\r\n"
+      "c\r\n{\"ok\": true,\r\n"
+      "19\r\n \"service\": \"ca-control\"}\r\n"
+      "0\r\n\r\n",
+      rp::dashboard::PortProbeState::RoguePlayDashboard,
+      "probe_control_port decodes a chunked /health and stops", true);
   run_mock_http_probe(
       "HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\n\r\nservice ca-control",
       rp::dashboard::PortProbeState::OccupiedByOther,

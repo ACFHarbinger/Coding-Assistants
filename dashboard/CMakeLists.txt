@@ -73,6 +73,9 @@ if(BUILD_TESTING)
     add_test(NAME upstream_drift
              COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tools/check_upstream_drift.py
                      --root ${CMAKE_CURRENT_SOURCE_DIR})
+    # The checker itself, on scratch trees (needs git; skips without it).
+    add_test(NAME upstream_drift_selftest
+             COMMAND ${Python3_EXECUTABLE} -B ${CMAKE_CURRENT_SOURCE_DIR}/tools/test_check_upstream_drift.py)
   endif()
 endif()
 
@@ -154,7 +157,8 @@ if(RP_DASHBOARD_ENABLE_QT AND Qt6_FOUND)
     target_compile_options(dashboard_server_launcher_test PRIVATE -Wall -Wextra -Wpedantic)
     add_test(NAME dashboard_server_launcher_test COMMAND dashboard_server_launcher_test)
     set_tests_properties(dashboard_server_launcher_test PROPERTIES
-                         ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 120)
+                         ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 120
+                         SKIP_RETURN_CODE 77)
   endif()
 else()
   message(WARNING

@@ -19,10 +19,10 @@ struct AuthResolution {
 std::filesystem::path resolve_data_root(
     std::optional<std::string> env_override = std::nullopt);
 
-// Resolves control server auth matching `control/src/server/accounts.py`:
-// - If `<data_root>/accounts/accounts.json` does NOT exist: sends NO Authorization
+// Resolves control server auth matching CA's `control/src/server/accounts.py`:
+// - If `<data_root>/control/accounts.json` does NOT exist: sends NO Authorization
 //   header (sending one before bootstrap causes HTTP 401 on the control server).
-// - If `accounts.json` exists: uses `token_env_override` (or ROGUE_PLAY_DASHBOARD_TOKEN)
+// - If `accounts.json` exists: uses `token_env_override` (or CA_DASHBOARD_TOKEN)
 //   if non-empty, otherwise reads the first enabled `"overseer"` token from
 //   `accounts.json` (verifying mode 0600).
 AuthResolution resolve_auth(

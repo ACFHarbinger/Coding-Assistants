@@ -165,25 +165,30 @@ PortProbeResult probe_control_port(const std::string& host, int port, int timeou
     sent += static_cast<size_t>(n);
   }
 
+  // Read until the reply is complete (Content-Length or the last chunk), the peer
+  // closes, or 64 KiB: a server that ignores Connection: close costs no extra poll.
   std::string resp;
+  std::optional<std::string> body;
   char buf[1024];
-  while (resp.size() < 65536) {  // whole reply: the JSON body is parsed below
+  while (resp.size() < 65536) {
     pollfd pfd {};
     pfd.fd = fd;
     pfd.events = POLLIN;
     if (::poll(&pfd, 1, timeout_ms) <= 0) break;
     const ssize_t n = ::recv(fd, buf, sizeof(buf), 0);
-    if (n <= 0) break;
+    if (n <= 0) {
+      body = ca::http_body_if_complete(resp, true);
+      break;
+    }
     resp.append(buf, static_cast<size_t>(n));
+    body = ca::http_body_if_complete(resp, false);
+    if (body.has_value()) break;
   }
   ::close(fd);
 
-  // Read to the end (Connection: close), then judge the JSON body as a whole.
   const bool is_http_200 =
       resp.rfind("HTTP/1.0 200", 0) == 0 || resp.rfind("HTTP/1.1 200", 0) == 0;
-  const auto body_at = resp.find("\r\n\r\n");
-  const std::string body = body_at == std::string::npos ? std::string() : resp.substr(body_at + 4);
-  if (is_http_200 && ca::is_control_health(body)) {
+  if (is_http_200 && body.has_value() && ca::is_control_health(*body)) {
     out.state = PortProbeState::RoguePlayDashboard;
     out.detail = "CA control server is responding";
   } else {

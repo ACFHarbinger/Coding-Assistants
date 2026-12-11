@@ -215,9 +215,8 @@ void ServerLauncher::ensure_running() {
   }
 
   QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
-  const QString existing_pp = env.value("PYTHONPATH");
-  const QString ctrl_pp = QString::fromStdString(spec.pythonpath);
-  env.insert("PYTHONPATH", existing_pp.isEmpty() ? ctrl_pp : (ctrl_pp + ":" + existing_pp));
+  // Exactly PYTHONPATH=. (CA control's src package); an inherited path is dropped.
+  env.insert("PYTHONPATH", QString::fromStdString(spec.pythonpath));
   if (!data_root_.empty()) {
     // data_root_ is the CA root itself; CA control reads it from CA_HOME as given.
     env.insert("CA_HOME", QString::fromStdString(data_root_.string()));

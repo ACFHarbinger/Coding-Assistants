@@ -151,14 +151,12 @@ int main(int argc, char* argv[]) {
       rp::dashboard::server::load_server_form(&settings);
   const std::string form_url =
       "http://" + server_form.options.host + ":" + std::to_string(server_form.options.port);
-  const QByteArray pinned_url = qgetenv(rp::dashboard::ca::kControlUrlEnv);
-  std::string url_error;
-  if (pinned_url.isEmpty() || !api.set_base_url(pinned_url.toStdString(), &url_error)) {
-    if (!pinned_url.isEmpty()) {
-      std::cerr << rp::dashboard::ca::kControlUrlEnv << " ignored: " << url_error << "\n";
-    }
-    api.set_base_url(form_url);
-  }
+  // CA_CONTROL_URL wins unless it is invalid or on Rogue Play's port 8877.
+  std::string url_warning;
+  const std::string control_url = rp::dashboard::ca::choose_control_url(
+      qgetenv(rp::dashboard::ca::kControlUrlEnv).toStdString(), form_url, &url_warning);
+  if (!url_warning.empty()) std::cerr << url_warning << "\n";
+  api.set_base_url(control_url);
   const auto& url = api.base_url();
 
   std::optional<rp::dashboard::NavigationRequest> initial_nav;

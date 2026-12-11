@@ -14,6 +14,7 @@
 #include <QTcpServer>
 #include <QThread>
 
+#include <cstdlib>
 #include <filesystem>
 #include <fstream>
 #include <functional>
@@ -78,7 +79,7 @@ def main():
     print("fake control server starting on port %d mode %s" % (port, mode), flush=True)
     print("fake args=%s" % " ".join(args), flush=True)
     print("fake cwd=%s" % os.getcwd(), flush=True)
-    print("fake pythonpath=%s" % os.environ.get("PYTHONPATH", "").split(os.pathsep)[0], flush=True)
+    print("fake pythonpath=%s" % os.environ.get("PYTHONPATH", ""), flush=True)
     print("fake ca_home=%s" % os.environ.get("CA_HOME", ""), flush=True)
     if mode == "exit":
         sys.exit(3)
@@ -155,8 +156,10 @@ int main(int argc, char* argv[]) {
   const QString python = QStandardPaths::findExecutable("python3");
   if (python.isEmpty()) {
     std::cout << "dashboard_server_launcher_test: python3 not found, skipping\n";
-    return 0;
+    return 77;  // ctest SKIP_RETURN_CODE
   }
+  // An inherited PYTHONPATH must not reach the child: CA control runs with PYTHONPATH=.
+  ::setenv("PYTHONPATH", "/nonexistent-inherited-pythonpath", 1);
 
   const auto base = std::filesystem::temp_directory_path() /
                     ("ca_server_launcher_test_" + std::to_string(::getpid()));
@@ -200,7 +203,7 @@ int main(int argc, char* argv[]) {
                                 QString::fromStdString(
                                     std::filesystem::canonical(repo / "control").string())),
           "launched in <repo>/control");
-    check(log_has(launcher, QStringLiteral("fake pythonpath=.")), "launched with PYTHONPATH=.");
+    check(log_has(launcher, QStringLiteral("fake pythonpath=.")), "launched with PYTHONPATH=. exactly (inherited value dropped)");
     check(log_has(launcher, QStringLiteral("fake ca_home=") +
                                 QString::fromStdString(data_root.string())),
           "CA_HOME points the child at the dashboard's CA root");

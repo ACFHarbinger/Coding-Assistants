@@ -1,5 +1,7 @@
 #include "core/auth.hpp"
 
+#include "core/ca_control.hpp"
+
 #include <cstdlib>
 #include <fstream>
 #include <sstream>
@@ -130,7 +132,7 @@ std::filesystem::path resolve_data_root(std::optional<std::string> env_override)
 AuthResolution resolve_auth(const std::filesystem::path& data_root,
                             std::optional<std::string> token_env_override) {
   AuthResolution out;
-  const std::filesystem::path acct_path = data_root / "accounts" / "accounts.json";
+  const std::filesystem::path acct_path = data_root / ca::kAccountsDir / ca::kAccountsFile;
   std::error_code ec;
   if (!std::filesystem::exists(acct_path, ec)) {
     out.accounts_initialized = false;
@@ -143,7 +145,7 @@ AuthResolution resolve_auth(const std::filesystem::path& data_root,
   std::string env_token;
   if (token_env_override.has_value()) {
     env_token = *token_env_override;
-  } else if (const char* env = std::getenv("ROGUE_PLAY_DASHBOARD_TOKEN"); env != nullptr) {
+  } else if (const char* env = std::getenv(ca::kDashboardTokenEnv); env != nullptr) {
     env_token = env;
   }
   if (!env_token.empty()) {

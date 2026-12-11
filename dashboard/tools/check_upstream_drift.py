@@ -8,7 +8,9 @@ UPSTREAM.md lists every file under dashboard/ with one class:
 - ``ca-only``: new here, so it must not exist at the pin.
 
 Without the RP repo or the pinned commit, the comparisons are skipped (exit 0) and only
-the local checks run: every listed file exists and every file is listed.
+the local checks run: every listed file exists, and every file at the top of dashboard/
+or under src/, test/, cmake/ and tools/ is listed. Other top-level directories (build
+trees, editor and clangd caches) are not looked at.
 
 Usage: check_upstream_drift.py [--root DASHBOARD_DIR] [--rp-repo RP_REPO]
 """
@@ -24,7 +26,8 @@ from pathlib import Path
 
 DEFAULT_RP_REPO = "/home/pkhunter/Repositories/Repo/Project-Rogue-Play"
 CLASSES = ("verbatim", "adapted", "ca-only")
-SKIP_DIRS = {"build", "__pycache__"}
+CHECKED_DIRS = ("src", "test", "cmake", "tools")
+SKIP_DIRS = {"__pycache__"}
 PIN_RE = re.compile(r"^Pinned RP commit: `([0-9a-f]{40})`", re.MULTILINE)
 ROW_RE = re.compile(r"^\|\s*`([^`]+)`\s*\|\s*(verbatim|adapted|ca-only)\s*\|(.*)\|\s*$")
 
@@ -48,12 +51,13 @@ def parse_upstream(text: str) -> tuple[str | None, dict[str, tuple[str, str]], l
 
 
 def local_files(root: Path) -> set[str]:
-    """Every file under root, relative and POSIX-style, outside build trees."""
-    out: set[str] = set()
-    for dirpath, dirnames, filenames in os.walk(root):
-        dirnames[:] = [d for d in dirnames if d not in SKIP_DIRS]
-        for name in filenames:
-            out.add((Path(dirpath) / name).relative_to(root).as_posix())
+    """Files that must be listed: top-level files and everything under CHECKED_DIRS."""
+    out = {entry.name for entry in root.iterdir() if entry.is_file()}
+    for top in CHECKED_DIRS:
+        for dirpath, dirnames, filenames in os.walk(root / top):
+            dirnames[:] = [d for d in dirnames if d not in SKIP_DIRS]
+            for name in filenames:
+                out.add((Path(dirpath) / name).relative_to(root).as_posix())
     return out
 
 
@@ -88,8 +92,10 @@ def check(root: Path, rp_repo: Path) -> int:
         errors.append("UPSTREAM.md has no 'Pinned RP commit: `<40 hex>`' line")
 
     present = local_files(root)
-    for path in sorted(set(rows) - present):
-        errors.append(f"{path}: listed in UPSTREAM.md but missing")
+    for path in sorted(rows):
+        if path not in present and not (root / path).is_file():
+            errors.append(f"{path}: listed in UPSTREAM.md but missing")
+    present |= {path for path in rows if (root / path).is_file()}
     for path in sorted(present - set(rows)):
         errors.append(f"{path}: not listed in UPSTREAM.md")
 

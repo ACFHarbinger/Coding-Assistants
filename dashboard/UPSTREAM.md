@@ -7,14 +7,16 @@ merge later (plan Q1). Every file under `dashboard/` is listed below with one cl
 - **adapted**: an RP file changed here; the note says what and why.
 - **ca-only**: new in CA.
 
-`tools/check_upstream_drift.py` checks this list (ctest `upstream_drift`).
+`tools/check_upstream_drift.py` checks this list (ctest `upstream_drift`). It requires a row for
+every file at the top of `dashboard/` and under `src/`, `test/`, `cmake/` and `tools/`; other
+top-level directories (build trees, editor caches) are not looked at.
 
 Pinned RP commit: `bc8fe2c141b25e55d7570cf352880074c91ecbfc`
 
 | Path | Class | Notes |
 | --- | --- | --- |
 | `.gitignore` | verbatim | |
-| `CMakeLists.txt` | adapted | Project `ca_dashboard`; builds the shell, Server and Agents screens only; needs only Qt Widgets/Network (no OpenGLWidgets, Quick, Multimedia, WebEngine, libmpv); drops RP's sandbox and screen-token tests and the WebEngine sanitizer block; adds `ca_control.cpp`, `ca_control_tests` and the `upstream_drift` test. |
+| `CMakeLists.txt` | adapted | Project `ca_dashboard`; builds the shell, Server and Agents screens only; needs only Qt Widgets/Network (no OpenGLWidgets, Quick, Multimedia, WebEngine, libmpv); drops RP's sandbox and screen-token tests and the WebEngine sanitizer block; adds `ca_control.cpp`, `ca_control_tests`, the `upstream_drift` and `upstream_drift_selftest` tests; the launcher test skips with code 77. |
 | `CMakePresets.json` | adapted | Keeps `debug` and `core-only`; drops `static-analysis` and `asan`, whose tool files are not copied. |
 | `README.md` | adapted | Rewritten for the CA shell: build, test, run and re-pin notes. |
 | `UPSTREAM.md` | ca-only | This list. |
@@ -23,19 +25,19 @@ Pinned RP commit: `bc8fe2c141b25e55d7570cf352880074c91ecbfc`
 | `src/app/command_palette_dialog.hpp` | verbatim | |
 | `src/app/launcher_server_control.cpp` | verbatim | |
 | `src/app/launcher_server_control.hpp` | verbatim | |
-| `src/app/main.cpp` | adapted | CA app/org names; CA data root (`CA_HOME`, else `$ROGUE_PLAY_DATA/ca`); always sets the control URL (form, default 8878, or `CA_CONTROL_URL`) so RP's 8877 default is never polled; drops `--video` and the `desk/` migration; adds `--screenshot`/`--screenshot-delay`. |
+| `src/app/main.cpp` | adapted | CA app/org names; CA data root (`CA_HOME`, else `$ROGUE_PLAY_DATA/ca`); always sets the control URL (form, default 8878, or `CA_CONTROL_URL`) so RP's 8877 default is never polled; drops `--video` and the `desk/` migration; adds `--screenshot`/`--screenshot-delay`; a `CA_CONTROL_URL` on port 8877 is ignored (`ca::choose_control_url`). |
 | `src/app/main_window.cpp` | adapted | Registers only `ca-home` and `server`; drops RP screens, the task tray, the tasks badge and the GPU/jobs/bus status pills (their routes are RP-only); health check accepts only `"service": "ca-control"`; home is `ca-home`; CA window title. |
 | `src/app/main_window.hpp` | adapted | Removes the task tray, tasks-unread and GPU/jobs/bus status-bar members that `main_window.cpp` no longer has. |
-| `src/app/server_launcher.cpp` | adapted | Launch options are host and port only; passes `CA_HOME` (not `ROGUE_PLAY_DATA`) to the child; CA repo-root error text. |
+| `src/app/server_launcher.cpp` | adapted | Launch options are host and port only; sets `PYTHONPATH=.` exactly (an inherited value is dropped); passes `CA_HOME` (not `ROGUE_PLAY_DATA`) to the child; CA repo-root error text. |
 | `src/app/server_launcher.hpp` | adapted | Default port 8878; comment describes CA control and its attach rule. |
 | `src/app/shortcut_help_dialog.cpp` | verbatim | |
 | `src/app/shortcut_help_dialog.hpp` | verbatim | |
 | `src/app/single_instance.cpp` | adapted | Socket prefix `ca-dashboard-` so it never collides with RP's dashboard. |
 | `src/app/single_instance.hpp` | verbatim | |
-| `src/core/auth.cpp` | verbatim | |
-| `src/core/auth.hpp` | verbatim | |
-| `src/core/ca_control.cpp` | ca-only | CA data root and the `/health` recogniser. |
-| `src/core/ca_control.hpp` | ca-only | CA port, service name, app/QSettings names, `CA_CONTROL_URL`, home screen id. |
+| `src/core/auth.cpp` | adapted | Reads CA control's store `<root>/control/accounts.json` (lane P2) and the `CA_DASHBOARD_TOKEN` override, never RP's `accounts/accounts.json` or `ROGUE_PLAY_DASHBOARD_TOKEN`, so RP's overseer token never goes to a CA server. |
+| `src/core/auth.hpp` | adapted | Comment names the CA store path and `CA_DASHBOARD_TOKEN`. |
+| `src/core/ca_control.cpp` | ca-only | CA data root, the `/health` recogniser, HTTP reply framing for the port probe, and the control-URL choice that refuses port 8877. |
+| `src/core/ca_control.hpp` | ca-only | CA port, service name, app/QSettings names, `CA_CONTROL_URL`, accounts store and token env var, home screen id. |
 | `src/core/command_palette.cpp` | verbatim | |
 | `src/core/command_palette.hpp` | verbatim | |
 | `src/core/json/json.hpp` | verbatim | |
@@ -47,7 +49,7 @@ Pinned RP commit: `bc8fe2c141b25e55d7570cf352880074c91ecbfc`
 | `src/core/nav_registry.cpp` | adapted | Agents group first; descriptors for `ca-home` and `server` only; `""`/`home` alias to `ca-home`; RP aliases dropped. |
 | `src/core/nav_registry.hpp` | adapted | Alias comment matches the CA aliases. |
 | `src/core/screen.h` | verbatim | |
-| `src/core/server_config.cpp` | adapted | Repo marker `control/src/agents/routes/__init__.py` and `CA_REPO`; probe attaches only to a JSON `/health` with `"service": "ca-control"`; rejects port 8877; launch spec is `python3 -m src.main serve --host H --port P` in `<repo>/control` with `PYTHONPATH=.`. |
+| `src/core/server_config.cpp` | adapted | Repo marker `control/src/agents/routes/__init__.py` and `CA_REPO`; probe attaches only to a JSON `/health` with `"service": "ca-control"` and stops reading at the end of the body (Content-Length or chunked); rejects port 8877; launch spec is `python3 -m src.main serve --host H --port P` in `<repo>/control` with `PYTHONPATH=.`. |
 | `src/core/server_config.hpp` | adapted | Drops `cpu_job_cap` and `session_kind`; default port 8878; comments for the CA marker, probe and launch spec. |
 | `src/core/settings_store.cpp` | verbatim | |
 | `src/core/settings_store.hpp` | verbatim | |
@@ -78,10 +80,10 @@ Pinned RP commit: `bc8fe2c141b25e55d7570cf352880074c91ecbfc`
 | `src/ui/frame/screen_status_strip.cpp` | verbatim | |
 | `src/ui/frame/screen_status_strip.hpp` | verbatim | |
 | `test/app/gui_smoke_test.cpp` | adapted | Rewritten for the CA shell: Agents nav, `ca-home`, Server defaults, health against fake CA and RP `/health`, single instance, palette, persistence. RP screen checks dropped. |
-| `test/app/server_launcher_test.cpp` | adapted | Fake `src.main` serves `ca-control` and checks CA's command line, cwd, `PYTHONPATH` and `CA_HOME`; ports picked free; adds the RP-`/health` port-busy case. |
+| `test/app/server_launcher_test.cpp` | adapted | Fake `src.main` serves `ca-control` and checks CA's command line, cwd, `PYTHONPATH` and `CA_HOME`; ports picked free; adds the RP-`/health` port-busy case; an inherited `PYTHONPATH` must not reach the child; exits 77 (skip) without python3. |
 | `test/core/ca_control_test.cpp` | ca-only | Data root, `/health` recogniser, names. |
 | `test/core/core_json_test.cpp` | verbatim | |
-| `test/core/core_test.cpp` | adapted | Server config, probe and nav checks follow the CA versions. |
+| `test/core/core_test.cpp` | adapted | Server config, probe and nav checks follow the CA versions; auth reads `control/accounts.json` and `CA_DASHBOARD_TOKEN`, not RP's; the probe stops at the end of a Content-Length or chunked body. |
 | `test/core/status_bar_model_test.cpp` | verbatim | |
 | `test/screens/agents/ca_home_core_test.cpp` | ca-only | |
 | `test/screens/agents/ca_home_gui_smoke_test.cpp` | ca-only | |
@@ -89,6 +91,7 @@ Pinned RP commit: `bc8fe2c141b25e55d7570cf352880074c91ecbfc`
 | `test/screens/server/server_gui_smoke_test.cpp` | adapted | Same, for the widget. |
 | `test/support/isolated_settings.hpp` | verbatim | |
 | `tools/check_upstream_drift.py` | ca-only | This drift check. |
+| `tools/test_check_upstream_drift.py` | ca-only | Tests for the drift check on scratch trees (ctest `upstream_drift_selftest`). |
 
 ## Not copied
 
