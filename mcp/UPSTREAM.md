@@ -8,6 +8,7 @@ merge later. Pinned RP commit: `bc8fe2c141b25e55d7570cf352880074c91ecbfc`.
 | `.gitignore` | `mcp/.gitignore` | verbatim | none |
 | `<name>/pyproject.toml`, `_bridge/pyproject.toml` | `mcp/godot/pyproject.toml` | adapted | Name and description per server; dependencies only `mcp>=1.2,<2` (no Pillow); `pythonpath` is `["src", "../_bridge/src"]`. |
 | `<name>/src/server.py` (the `sys.path` bootstrap at the top) | `mcp/godot/src/server.py` | adapted | Puts `../_bridge/src` on the path instead of `../_common/src`. The rest of each file is a port of the Rust crate, not RP code. |
+| `krita/pyproject.toml`, `krita/src/server.py` (the `sys.path` bootstrap) | `mcp/godot/pyproject.toml`, `mcp/godot/src/server.py` | adapted | Same changes as the `<name>` rows above (lane X2-krita); the rest of `krita/` is a port of `crates/mcp/krita`, not RP code. |
 
 `README.md` here is CA's own text, not a copy. RP has its own
 `mcp/README.md` at the pin; when the two trees merge, the two READMEs need

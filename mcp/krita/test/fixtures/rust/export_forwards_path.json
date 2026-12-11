@@ -1,0 +1,111 @@
+{
+  "args": [
+    "--port",
+    "$PORT"
+  ],
+  "env": {},
+  "plugin_received": [
+    "{\"args\":{\"path\":\"/tmp/out.png\"},\"op\":\"export_document\"}\n",
+    "{\"args\":{\"path\":\"relative/out.kra\"},\"op\":\"export_document\"}\n",
+    "{\"args\":{},\"op\":\"export_document\"}\n"
+  ],
+  "scenario": "export_forwards_path",
+  "stderr": [],
+  "steps": [
+    {
+      "request": {
+        "method": "initialize",
+        "params": {
+          "capabilities": {},
+          "clientInfo": {
+            "name": "ca-mcp-fixtures",
+            "version": "0"
+          },
+          "protocolVersion": "2024-11-05"
+        }
+      },
+      "response": {
+        "id": 1,
+        "jsonrpc": "2.0",
+        "result": {
+          "capabilities": {
+            "tools": {}
+          },
+          "protocolVersion": "2024-11-05",
+          "serverInfo": {
+            "name": "coding-assistants-mcp-krita",
+            "version": "0.1.0"
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "path": "/tmp/out.png"
+          },
+          "name": "export_document"
+        }
+      },
+      "response": {
+        "id": 2,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "{\n  \"exported\": \"/tmp/out.png\"\n}",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "path": "relative/out.kra"
+          },
+          "name": "export_document"
+        }
+      },
+      "response": {
+        "id": 3,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "{\n  \"exported\": \"relative/out.kra\"\n}",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {},
+          "name": "export_document"
+        }
+      },
+      "response": {
+        "id": 4,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "path is required",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      }
+    }
+  ]
+}
