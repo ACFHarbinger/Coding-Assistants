@@ -83,7 +83,8 @@ class ValuesTest(unittest.TestCase):
     def test_utc_time_is_strict(self) -> None:
         self.assertEqual(store.utc_time("2026-12-09T18:15:00+01:00"), "2026-12-09T17:15:00.000000000Z")
         for raw in ("2026-12-09", "Dec 9 2026", "", "2026-13-01T00:00:00Z", "2026-12-09T17:15:00",
-                    "0001-01-01T00:30:00+01:00", "2026-12-09T17:15:00Z\0"):
+                    "0001-01-01T00:30:00+01:00", "2026-12-09T17:15:00Z\0",
+                    "2026-12-09T17:15:00.\u0661Z", "\u0662026-12-09T17:15:00Z", "2026-12-09T17:15:00+0\u0661:00"):
             with self.subTest(raw=raw):
                 self.assertIsNone(store.utc_time(raw))
 
@@ -155,7 +156,8 @@ class StoreTest(EpisodicHome):
             self.assertEqual(keys({"since": "2026-12-09T17:15:00Z", "until": "2026-12-09T17:15:00Z"}),
                              ["rp_bus:ev-utc-00001"])
             for name in ("since", "until"):
-                for bad in ("garbage", "2026-01-01", "Dec 9 2026", "2026-12-09T17:15:00"):
+                for bad in ("garbage", "2026-01-01", "Dec 9 2026", "2026-12-09T17:15:00",
+                            "2026-12-09T17:15:00.\u0661Z"):
                     with self.subTest(name=name, bad=bad), self.assertRaises(JobError) as caught:
                         keys({name: bad})
                     self.assertEqual(caught.exception.status, 400)
