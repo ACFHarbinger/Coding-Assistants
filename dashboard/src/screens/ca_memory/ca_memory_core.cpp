@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <charconv>
 #include <map>
 #include <set>
 
@@ -238,9 +239,10 @@ std::string tags_text(const Memory& memory) {
 
 std::string score_text(const Memory& memory) {
   if (!memory.has_score) return {};
-  if (memory.score >= 1.0) return "100%";
-  if (memory.score <= 0.0) return "0%";
-  return std::to_string(static_cast<int>(std::lround(memory.score * 100.0))) + "%";
+  // std::to_chars ignores LC_NUMERIC (QApplication sets the user's locale; printf would not).
+  char text[32];
+  const auto done = std::to_chars(text, text + sizeof text, memory.score, std::chars_format::general, 3);
+  return std::string(text, done.ptr);
 }
 
 std::string relation_text(const Link& link) { return link.relation.empty() ? "related" : link.relation; }

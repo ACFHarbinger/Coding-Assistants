@@ -128,9 +128,9 @@ void CaJournalWidget::build_ui() {
   auto* row = new QHBoxLayout();
   agent_edit_ = new QLineEdit(journal_card);
   agent_edit_->setObjectName("caJournalAgentEdit");
-  agent_edit_->setPlaceholderText(QStringLiteral("Agent id, e.g. claude"));
-  agent_edit_->setMaximumWidth(240);
-  row->addWidget(agent_edit_);
+  agent_edit_->setPlaceholderText(QStringLiteral("Agent id (claude)"));
+  agent_edit_->setFixedWidth(200);
+  row->addWidget(agent_edit_, 0, Qt::AlignTop);
   entry_edit_ = new QPlainTextEdit(journal_card);
   entry_edit_->setObjectName("caJournalEntryEdit");
   entry_edit_->setPlaceholderText(QStringLiteral("Entry (markdown)"));
@@ -202,11 +202,22 @@ void CaJournalWidget::rebuild_tree() {
     item->setText(kPath, qs(e.path));
     item->setToolTip(kPath, qs(e.path));
     item->setText(kRoot, qs(e.root_path));
-    item->setText(kObserved, qs(e.observed_at.substr(0, 19)));
+    std::string observed = e.observed_at.substr(0, 19);
+    if (observed.size() > 10 && observed[10] == 'T') observed[10] = ' ';
+    item->setText(kObserved, qs(observed));
     item->setText(kHash, qs(journal::hash_snippet(e)));
     item->setToolTip(kHash, qs(e.event_hash));
     item->setData(0, Qt::UserRole, qs(e.id));
     if (qs(e.id) == keep) event_tree_->setCurrentItem(item);
+  }
+  // Nothing kept: select the first event awaiting review, so its actions are one click away.
+  if (!event_tree_->currentItem()) {
+    for (int i = 0; i < event_tree_->topLevelItemCount(); ++i) {
+      if (journal::can_review(events_[static_cast<size_t>(i)])) {
+        event_tree_->setCurrentItem(event_tree_->topLevelItem(i));
+        break;
+      }
+    }
   }
   for (int col : {kStatus, kCategory, kOperation, kRoot, kObserved, kHash}) {
     event_tree_->resizeColumnToContents(col);

@@ -32,7 +32,7 @@ void test_parsing() {
   check(found.size() == 1 && found[0].tags.size() == 2 && found[0].tags[1] == "payments", "tags_json decoded");
   check(!found[0].has_score && found[0].hops == -1 && found[0].workspace_path.empty(), "no score, no hops");
   check(parse_memories(std::string("[") + kRecord + ",\"score\":0.7349}]", found) && found[0].has_score &&
-            score_text(found[0]) == "73%",
+            score_text(found[0]) == "0.735",
         "search hits carry a score");
   std::string error;
   check(!parse_memories("{}", found, &error) && !error.empty(), "an object is not a list");
@@ -118,9 +118,9 @@ void test_bodies_and_labels() {
   Memory scored;
   scored.has_score = true;
   scored.score = 1.4;
-  check(score_text(scored) == "100%", "score capped");
-  scored.score = -0.2;
-  check(score_text(scored) == "0%", "score floored");
+  check(score_text(scored) == "1.4", "raw score");
+  scored.score = 0.032786883;
+  check(score_text(scored) == "0.0328", "hybrid scores are small and stay readable");
   check(tiers().size() == 3 && scopes().size() == 2, "tiers and scopes");
 }
 

@@ -71,7 +71,8 @@ int main(int argc, char* argv[]) {
   scored.score = 0.42;
   w->show_results({scored, record("b", "Payment options"), record("c", "Old note", -1, true)});
   check(w->result_tree()->topLevelItemCount() == 3, "results listed");
-  check(w->result_tree()->topLevelItem(0)->text(3) == "42%", "score column");
+  check(w->result_tree()->topLevelItem(0)->text(3) == "0.42", "score column");
+  check(!w->result_tree()->isColumnHidden(3), "score column shown for search hits");
   check(w->result_tree()->topLevelItem(2)->text(1) == "episodic (stale)", "stale flagged");
 
   w->result_tree()->setCurrentItem(w->result_tree()->topLevelItem(0));
@@ -108,6 +109,7 @@ int main(int argc, char* argv[]) {
   MemoryGraphView* view = w->graph_view();
   check(view->node_items() == 4, "four nodes drawn");
   check(view->edge_items() == 3, "parallel links drawn as one edge");
+  check(view->visible_edge_labels() >= 1, "relation labels shown where they fit");
   check(w->graph_summary()->text().contains("nearest 4 of 7"), "the cut is reported");
 
   // Click node e: it becomes the current memory and shows its detail from the graph reply.
@@ -125,6 +127,8 @@ int main(int argc, char* argv[]) {
   check(view->backgroundBrush().color() == QColor(QString::fromLatin1(rp::dashboard::palette_for("parchment").bg_input)),
         "graph background follows the theme");
 
+  w->show_results({record("z", "Unscored")});
+  check(w->result_tree()->isColumnHidden(3), "score column hidden for a plain list");
   w->show_results({});
   check(w->status_strip()->state() == rp::dashboard::common::ScreenStatusStrip::State::Empty, "empty state");
 

@@ -231,7 +231,8 @@ QWidget* CaMemoryWidget::build_links_tab() {
   add_row->addWidget(link_target_edit_, 2);
   link_relation_edit_ = new QLineEdit(page);
   link_relation_edit_->setObjectName("caMemoryLinkRelationEdit");
-  link_relation_edit_->setPlaceholderText(QStringLiteral("Relation (optional: cites, builds_on...)"));
+  link_relation_edit_->setPlaceholderText(QStringLiteral("Relation (optional)"));
+  link_relation_edit_->setToolTip(QStringLiteral("Free text, e.g. cites, builds_on, contradicts; empty means related"));
   add_row->addWidget(link_relation_edit_, 2);
   link_btn_ = new QPushButton(QStringLiteral("Link"), page);
   link_btn_->setObjectName("caMemoryLinkButton");
@@ -348,6 +349,9 @@ void CaMemoryWidget::show_results(const std::vector<memory::Memory>& results) {
     if (qs(m.id) == current_id_) current = item;
   }
   if (current) result_tree_->setCurrentItem(current);
+  bool scored = false;
+  for (const memory::Memory& m : results_) scored = scored || m.has_score;
+  result_tree_->setColumnHidden(3, !scored);
   result_count_->setText(QStringLiteral("%1 shown").arg(results_.size()));
   if (results_.empty()) {
     status_strip_->set_empty(QStringLiteral("No memories found"),

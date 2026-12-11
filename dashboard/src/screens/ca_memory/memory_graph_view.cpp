@@ -30,6 +30,25 @@ const rp::dashboard::ThemePalette& theme_of(const QWidget* widget) {
 
 QColor colour(const char* hex) { return QColor(QString::fromLatin1(hex)); }
 
+// Text that keeps its size at any zoom: anchored at `at` in scene units, centred on it
+// (`middle`) or hanging below it, offset in device pixels.
+QGraphicsItem* add_label(QGraphicsScene* scene, const QString& text, const QFont& font, const QColor& colour_,
+                         QPointF at, bool middle, double z, const QColor& plate = QColor()) {
+  constexpr double kPad = 2.0;
+  auto* label = new QGraphicsSimpleTextItem(text);
+  label->setFont(font);
+  label->setBrush(colour_);
+  const QRectF box = label->boundingRect().adjusted(-kPad, -kPad, kPad, kPad);
+  // A plate behind the text (transparent when `plate` is invalid) keeps lines from crossing it.
+  auto* back = scene->addRect(box, Qt::NoPen, plate.isValid() ? QBrush(plate) : QBrush(Qt::NoBrush));
+  label->setParentItem(back);
+  back->setFlag(QGraphicsItem::ItemIgnoresTransformations, true);
+  back->setPos(at);
+  back->setTransform(QTransform::fromTranslate(-box.width() / 2.0 + kPad, middle ? -box.height() / 2.0 + kPad : 3.0));
+  back->setZValue(z);
+  return back;
+}
+
 QString tier_mark(const std::string& tier) {
   if (tier == "short_term") return QStringLiteral("ST");
   if (tier == "episodic") return QStringLiteral("EP");
@@ -75,6 +94,8 @@ void MemoryGraphView::rebuild() {
   const auto& pal = theme_of(this);
   QGraphicsScene* s = scene();
   s->clear();
+  edge_labels_.clear();
+  obstacles_.clear();
   node_items_ = 0;
   edge_items_ = 0;
   setBackgroundBrush(colour(pal.bg_input));
@@ -94,14 +115,19 @@ void MemoryGraphView::rebuild() {
   for (const memory::EdgeGroup& edge : memory::group_edges(graph_)) {
     const auto& a = places_[static_cast<size_t>(edge.a)];
     const auto& b = places_[static_cast<size_t>(edge.b)];
-    QPen pen(colour(pal.border), edge.count > 1 ? 2.6 : 1.6);
+    QColor line = colour(pal.text_muted);
+    line.setAlpha(170);
+    QPen pen(line, edge.count > 1 ? 2.6 : 1.6);
     pen.setCosmetic(true);
-    s->addLine(a.x, a.y, b.x, b.y, pen)->setZValue(0);
-    auto* label = s->addSimpleText(QString::fromStdString(edge.label), small);
-    label->setBrush(colour(pal.text_muted));
-    const QRectF box = label->boundingRect();
-    label->setPos((a.x + b.x) / 2.0 - box.width() / 2.0, (a.y + b.y) / 2.0 - box.height() / 2.0);
-    label->setZValue(1);
+    auto* drawn = s->addLine(a.x, a.y, b.x, b.y, pen);
+    drawn->setZValue(0);
+    drawn->setToolTip(QString::fromStdString(edge.label));
+    // Nodes come in hop order, so `a` is the inner end. place_edge_labels() moves the label.
+    QColor plate = colour(pal.bg_input);
+    plate.setAlpha(210);
+    edge_labels_.push_back({add_label(s, QString::fromStdString(edge.label), small, colour(pal.text_muted),
+                                      QPointF(a.x, a.y), true, 1, plate),
+                            QPointF(a.x, a.y), QPointF(b.x, b.y)});
     ++edge_items_;
   }
 
@@ -117,38 +143,75 @@ void MemoryGraphView::rebuild() {
     auto* circle = s->addEllipse(place.x - r, place.y - r, 2 * r, 2 * r, outline, QBrush(fill));
     circle->setData(kIdRole, QString::fromStdString(node.id));
     circle->setZValue(2);
+    obstacles_.push_back(circle);
     circle->setToolTip(QString::fromStdString(memory::memory_label(node, 200)) +
                        QStringLiteral("\n") + QString::fromStdString(node.tier) +
                        (node.stale ? QStringLiteral(", stale") : QString()) +
                        QStringLiteral("\nhops: ") + QString::number(std::max(node.hops, 0)));
 
-    auto* mark = s->addSimpleText(tier_mark(node.tier), small);
-    mark->setBrush(colour(centre ? pal.accent_text : (node.stale ? pal.disabled_text : pal.text)));
-    const QRectF mark_box = mark->boundingRect();
-    mark->setPos(place.x - mark_box.width() / 2.0, place.y - mark_box.height() / 2.0);
-    mark->setZValue(3);
-    mark->setData(kIdRole, QString::fromStdString(node.id));
-
-    auto* label = s->addSimpleText(QString::fromStdString(memory::memory_label(node, 26)));
-    label->setBrush(colour(node.stale ? pal.disabled_text : pal.text));
-    const QRectF box = label->boundingRect();
-    label->setPos(place.x - box.width() / 2.0, place.y + r + 4.0);
-    label->setZValue(3);
-    label->setData(kIdRole, QString::fromStdString(node.id));
+    const QString id = QString::fromStdString(node.id);
+    QColor plate = colour(pal.bg_input);
+    plate.setAlpha(225);
+    for (QGraphicsItem* item :
+         {add_label(s, tier_mark(node.tier), small,
+                    colour(centre ? pal.accent_text : (node.stale ? pal.disabled_text : pal.text)),
+                    {place.x, place.y}, true, 3),
+          add_label(s, QString::fromStdString(memory::memory_label(node, 26)), font(),
+                    colour(node.stale ? pal.disabled_text : pal.text), {place.x, place.y + r}, false, 4, plate)}) {
+      item->setData(kIdRole, id);
+      for (QGraphicsItem* child : item->childItems()) child->setData(kIdRole, id);
+      obstacles_.push_back(item);
+    }
     ++node_items_;
   }
-  s->setSceneRect(s->itemsBoundingRect().adjusted(-30, -30, 30, 30));
+  s->setSceneRect(s->itemsBoundingRect().adjusted(-70, -40, 70, 60));
   fit();
 }
 
 void MemoryGraphView::fit() {
-  if (user_zoomed_) return;
+  if (user_zoomed_) return place_edge_labels();
   resetTransform();
   const QRectF rect = sceneRect();
-  if (rect.isEmpty() || viewport()->width() < 10 || viewport()->height() < 10) return;
+  if (rect.isEmpty() || viewport()->width() < 10 || viewport()->height() < 10) return place_edge_labels();
   const double scale = std::min({1.0, viewport()->width() / rect.width(), viewport()->height() / rect.height()});
   this->scale(scale, scale);
   centerOn(rect.center());
+  place_edge_labels();
+}
+
+QRectF MemoryGraphView::device_rect(const QGraphicsItem* item) const {
+  if (!item->flags().testFlag(QGraphicsItem::ItemIgnoresTransformations)) {
+    return mapFromScene(item->sceneBoundingRect()).boundingRect();
+  }
+  const QPointF anchor = mapFromScene(item->pos());
+  const QRectF box = item->boundingRect();
+  return box.translated(anchor + QPointF(item->transform().dx(), item->transform().dy()));
+}
+
+void MemoryGraphView::place_edge_labels() {
+  std::vector<QRectF> taken;
+  for (const QGraphicsItem* item : obstacles_) taken.push_back(device_rect(item).adjusted(-2, -2, 2, 2));
+  for (const EdgeLabel& label : edge_labels_) {
+    bool placed = false;
+    for (double t : {0.5, 0.62, 0.38, 0.72, 0.28, 0.8}) {
+      label.item->setPos(label.a + (label.b - label.a) * t);
+      const QRectF rect = device_rect(label.item);
+      const bool clear = std::none_of(taken.begin(), taken.end(),
+                                      [&rect](const QRectF& other) { return other.intersects(rect); });
+      if (clear) {
+        taken.push_back(rect);
+        placed = true;
+        break;
+      }
+    }
+    label.item->setVisible(placed);
+  }
+}
+
+int MemoryGraphView::visible_edge_labels() const {
+  int count = 0;
+  for (const EdgeLabel& label : edge_labels_) count += label.item->isVisible() ? 1 : 0;
+  return count;
 }
 
 void MemoryGraphView::changeEvent(QEvent* event) {
@@ -215,6 +278,7 @@ void MemoryGraphView::wheelEvent(QWheelEvent* event) {
   const double factor = event->angleDelta().y() > 0 ? 1.15 : 1.0 / 1.15;
   user_zoomed_ = true;
   scale(factor, factor);
+  place_edge_labels();
   event->accept();
 }
 

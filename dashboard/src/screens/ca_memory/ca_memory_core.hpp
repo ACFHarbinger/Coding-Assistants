@@ -94,7 +94,7 @@ std::string promote_body(const std::string& to_tier);
 // Display helpers.
 std::string memory_label(const Memory& memory, size_t max_chars = 60);  // title, else body start
 std::string tags_text(const Memory& memory);
-std::string score_text(const Memory& memory);  // "73%", "" without a score
+std::string score_text(const Memory& memory);  // the raw score, 3 significant digits; "" without one
 std::string relation_text(const Link& link);    // relation, else "related"
 // The other end of `link` seen from `memory_id`, with an arrow for the stored direction.
 std::string other_end(const Link& link, const std::string& memory_id);

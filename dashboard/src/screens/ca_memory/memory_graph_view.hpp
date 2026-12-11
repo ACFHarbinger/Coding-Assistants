@@ -24,6 +24,7 @@ class MemoryGraphView : public QGraphicsView {
   const memory::Graph& graph() const { return graph_; }
   int node_items() const { return node_items_; }
   int edge_items() const { return edge_items_; }
+  int visible_edge_labels() const;
   QString selected() const { return selected_; }
   // The id of the node drawn nearest `scene_pos`, or "" (tests).
   QString node_at(const QPointF& scene_pos) const;
@@ -41,12 +42,24 @@ class MemoryGraphView : public QGraphicsView {
   void wheelEvent(QWheelEvent* event) override;
 
  private:
+  struct EdgeLabel {
+    QGraphicsItem* item;
+    QPointF a;  // inner end, scene
+    QPointF b;  // outer end, scene
+  };
+
   void rebuild();
   void fit();
+  // Moves each relation label along its edge to a spot clear of node labels, circles and the
+  // labels already placed; hides it (the edge keeps a tooltip) when no spot is clear.
+  void place_edge_labels();
+  QRectF device_rect(const QGraphicsItem* item) const;
   QString id_at(const QPoint& view_pos) const;
 
   memory::Graph graph_;
   std::vector<memory::NodePlace> places_;
+  std::vector<EdgeLabel> edge_labels_;
+  std::vector<QGraphicsItem*> obstacles_;  // node circles and node labels
   QString message_;
   QString selected_;
   int node_items_ = 0;

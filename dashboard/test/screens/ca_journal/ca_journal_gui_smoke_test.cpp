@@ -62,8 +62,10 @@ int main(int argc, char* argv[]) {
             w->event_tree()->topLevelItem(2)->text(1) == "budget",
         "categories");
   check(w->event_tree()->topLevelItem(0)->text(6) == "abcdef0123", "hash snippet");
-  check(w->event_tree()->topLevelItem(0)->text(5) == "2026-12-11T10:00:00", "observed time");
+  check(w->event_tree()->topLevelItem(0)->text(5) == "2026-12-11 10:00:00", "observed time");
 
+  check(w->event_tree()->currentItem() == w->event_tree()->topLevelItem(0),
+        "the first reviewable event is selected");
   w->event_tree()->setCurrentItem(w->event_tree()->topLevelItem(0));
   app.processEvents();
   check(w->approve_button()->isEnabled() && w->quarantine_button()->isEnabled(), "pending fs event reviewable");
