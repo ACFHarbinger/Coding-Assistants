@@ -6,8 +6,10 @@
 
 namespace rp::dashboard {
 
-// User-tunable launch options for the loopback control server (Server screen).
+// User-tunable launch options for the control server (Server screen).
 // Mirrors `python3 -m src.main serve --host --port --cpu-job-cap --session-kind`.
+// The host defaults to loopback; any other address is allowed when the
+// overseer chooses it, and the Server screen then shows a warning.
 struct ServerLaunchOptions {
   std::string host = "127.0.0.1";
   int port = 8877;
@@ -15,9 +17,31 @@ struct ServerLaunchOptions {
   std::string session_kind = "loopback";  // "loopback" | "ssh-forwarded"
 };
 
-// Loopback-only guard: the dashboard may only ever launch/attach to a control
-// server bound to this machine. Mirrors the control-URL policy in url_policy.
+// True for 127.0.0.1, localhost and ::1 (case-insensitive, IPv6 brackets ok).
 bool is_loopback_host(const std::string& host);
+
+// True for an IPv4 or IPv6 literal (0.0.0.0 and :: included) or an RFC 1123
+// hostname. Rejects empty, whitespace, brackets and a leading '-' (the value
+// goes into argv after --host).
+bool is_valid_bind_host(const std::string& host);
+
+// Address a client on this machine dials to reach a server bound to `host`:
+// the wildcard 0.0.0.0 maps to 127.0.0.1 and :: to ::1; anything else is itself.
+std::string connect_host_for_bind(const std::string& host);
+
+// `host` as it goes in a URL authority: IPv6 literals get brackets.
+std::string url_host(const std::string& host);
+
+// Empty for a loopback host, else the warning the Server screen shows:
+// the server is reachable from other machines, bearer tokens travel over
+// plain HTTP, and only loopback names, the bound address and the
+// allowed_hosts entries pass the server's Host check.
+std::string non_loopback_warning(const std::string& host);
+
+// The --session-kind the launcher passes: the form's kind, except that
+// "loopback" on a non-loopback host becomes "network" (the server refuses a
+// declared loopback kind there).
+std::string server_session_kind_arg(const ServerLaunchOptions& options);
 
 // Returns an empty string when the options are valid, else a human-readable error.
 std::string validate_server_launch_options(const ServerLaunchOptions& options);
@@ -42,7 +66,8 @@ std::filesystem::path resolve_repo_root(const std::filesystem::path& start_dir,
                                         const std::filesystem::path& exe_path = {},
                                         const std::string& env_override = {});
 
-// Non-blocking loopback TCP reachability probe for `host:port`.
+// Non-blocking TCP reachability probe for `host:port` (IPv4, IPv6 or a
+// hostname; a wildcard bind host is probed on loopback).
 bool is_loopback_port_open(const std::string& host, int port, int timeout_ms = 200);
 
 enum class PortProbeState {

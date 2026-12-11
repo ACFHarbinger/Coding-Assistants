@@ -31,6 +31,18 @@ std::string validate_server_form(const ServerFormState& form) {
   return rp::dashboard::validate_server_launch_options(form.options);
 }
 
+std::string host_warning_text(const std::string& form_host, const std::string& pinned_api_host) {
+  std::string warning = rp::dashboard::non_loopback_warning(form_host);
+  if (warning.empty() && !pinned_api_host.empty() &&
+      !rp::dashboard::is_loopback_host(pinned_api_host)) {
+    warning = "Not loopback: ROGUE_PLAY_CONTROL_URL points this dashboard at " + pinned_api_host +
+              ". Bearer tokens travel over plain HTTP (no TLS yet); use this only on a "
+              "network you trust. That server must list " + pinned_api_host +
+              " in its allowed_hosts unless it is bound to that address.";
+  }
+  return warning;
+}
+
 std::string format_uptime(long long seconds) {
   if (seconds < 0) return "\xE2\x80\x94";  // em dash: unknown / external
   const long long days = seconds / 86400;

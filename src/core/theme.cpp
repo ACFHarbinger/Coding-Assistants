@@ -261,6 +261,9 @@ std::string stylesheet_for_theme(std::string_view theme_id, double font_scale) {
       QPushButton#statusPill[pillTone="warn"] { border: 1px solid @warn; color: @warn; }
       QPushButton#statusPill[pillTone="error"] { border: 1px solid @error; color: @error; }
       QPushButton#statusPill[pillTone="muted"] { border: 1px solid @border; color: @muted; }
+      QLabel#serverHostWarning {
+        border: 1px solid @warn; border-radius: 4px; color: @warn; padding: 6px 8px;
+      }
       QFrame#toastOverlay {
         background: @raised; border: 1px solid @border; border-radius: 8px;
       }

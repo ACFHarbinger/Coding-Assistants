@@ -41,7 +41,7 @@ Sources are under `dashboard/src/` (includes are written from there: `core/…`,
 - `dashboard/src/app/` — `MainWindow` (left nav, filter, themes, control health pill, persistent stacked screens), `ServerLauncher` (`python3 -m src.main serve` child process: start/stop/restart with the Server screen's launch options, attaches to a healthy server already on the port instead of launching a second, stopped on exit only if started by us), `LauncherServerControl` (adapter exposing the launcher to the Server screen), `main.cpp`.
 - `dashboard/src/ui/` — widgets shared by screens: `frame/` (status strip, `LayoutStore`) and `data/` (query chips, query desk).
 - `dashboard/cmake/DashboardScreen.cmake` — the screen build helpers (`add_screen`, `add_screen_test`, `add_screen_demo`). `dashboard/src/screens/CMakeLists.txt` lists the screens; `dashboard/src/screens/{atlas,extract,research}/CMakeLists.txt` hold those three families.
-- `dashboard/src/screens/server/` — Server screen (lane 29): launch form (loopback host, port, `--cpu-job-cap`, `--session-kind`), attach detection, `/health` state, PID, uptime, live log tail, and the opt-in auto-start setting (`server.auto_start`, default off).
+- `dashboard/src/screens/server/` — Server screen (lane 29): launch form (host, default loopback; port, `--cpu-job-cap`, `--session-kind`), attach detection, `/health` state, PID, uptime, live log tail, and the opt-in auto-start setting (`server.auto_start`, default off).
 - `dashboard/demo/` — demo programs for the Atlas views and the Extract player (`-DDASHBOARD_BUILD_DEMOS=OFF` leaves them out).
 - `dashboard/test/` — mirrors `src/` (`core/`, `app/`, `screens/<name>/`, plus `support/` for shared helpers): `dashboard_core_tests` (Qt-free ctest), `dashboard_gui_smoke` (`QT_QPA_PLATFORM=offscreen`), `dashboard_server_launcher_test` (start/attach/stop/crash-restart against a fake `src.main`; skips without python3).
 
@@ -55,9 +55,13 @@ The **Server** screen (nav: Command & Telemetry) owns the control-server lifecyc
   one, and Stop/Restart are disabled — the dashboard never stops a server it did
   not start (the PID file under `<data_root>/dashboard/control_server.pid` is
   cleaned only for dead or recycled PIDs).
-- The **form** sets `--host` (loopback only: `127.0.0.1` or `localhost`),
+- The **form** sets `--host` (default `127.0.0.1`; any IPv4/IPv6 address or hostname,
+  and a non-loopback host shows a warning in the theme warning colour, since
+  bearer tokens then travel over plain HTTP and the server still serves only
+  loopback names, the bound address and its `allowed_hosts` entries),
   `--port`, `--cpu-job-cap` (1–64) and `--session-kind`
-  (`loopback` / `ssh-forwarded`); values persist under `server.*` in
+  (`loopback` / `ssh-forwarded`; `loopback` on a non-loopback host is launched as
+  `network`, the kind the server reports there); values persist under `server.*` in
   `native_settings.json` and are applied to the API client unless
   `ROGUE_PLAY_CONTROL_URL` pins the endpoint.
 - The status card shows the `/health`-derived state, PID, uptime (owned servers

@@ -52,9 +52,10 @@ struct ApiRequest {
   bool parse_json = true;  // false for images and other binary replies
 };
 
-// Loopback-only JSON + binary HTTP client for the Python control server
-// (`http://127.0.0.1:8877`). Uses `dashboard/src/core/url_policy` and `dashboard/src/core/auth`
-// so requests never leave loopback and match `control/src/server/accounts.py`.
+// JSON + binary HTTP client for the Python control server (default
+// `http://127.0.0.1:8877`). Uses `dashboard/src/core/url_policy` and `dashboard/src/core/auth`
+// to match `control/src/server/accounts.py`. A non-loopback control URL sends the
+// bearer token over plain HTTP (no TLS yet).
 class ApiClient : public QObject {
   Q_OBJECT
 

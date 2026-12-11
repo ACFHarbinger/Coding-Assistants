@@ -14,7 +14,7 @@ inline constexpr int kDefaultControlPort = 8877;
 
 struct ParsedControlUrl {
   std::string scheme;  // "http" or "https"
-  std::string host;    // "127.0.0.1" or "localhost"
+  std::string host;    // "127.0.0.1" by default; IPv6 without brackets
   int port = 8877;
   std::string origin;  // e.g. "http://127.0.0.1:8877"
 };
@@ -25,9 +25,9 @@ struct ValidationResult {
   ParsedControlUrl url;
 };
 
-// Loopback-only control URL policy (mirrors dashboard/src/api.ts):
-// allows only http/https to 127.0.0.1 or localhost, with no credentials,
-// path, query, or fragment.
+// Control URL policy: http/https to any valid host (IPv4, [IPv6] or a
+// hostname; loopback is the default), with no credentials, path, query, or
+// fragment.
 ValidationResult validate_control_url(std::string_view raw);
 
 // Resolves ROGUE_PLAY_CONTROL_URL env var or falls back to kDefaultControlUrl.

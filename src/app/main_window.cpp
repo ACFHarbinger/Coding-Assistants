@@ -318,7 +318,7 @@ void MainWindow::register_default_screens() {
               "Dense live view: GPU slots, job queue, HPO studies, bench trends, agent bus (read-only)"),
       []() { return telemetry::create_telemetry_screen(); });
   reg(desc_or("server", "Server", "Command & Telemetry",
-              "Start, stop and attach the loopback control server: health, PID, uptime, live log"),
+              "Start, stop and attach the control server: health, PID, uptime, live log"),
       [this]() { return server::create_server_screen(stack_, server_control_); });
   reg(desc_or("report", "Report", "Command & Telemetry", "Exportable pipeline reports"),
       []() { return std::make_unique<report::ReportScreen>(); });

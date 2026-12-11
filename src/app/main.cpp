@@ -143,13 +143,15 @@ int main(int argc, char* argv[]) {
 
   rp::dashboard::ApiClient api(data_root);
   // The Server screen (lane 29) persists its launch form under server.*; aim
-  // the API client at the saved loopback endpoint unless the operator pinned
-  // one via ROGUE_PLAY_CONTROL_URL.
+  // the API client at the saved endpoint (a wildcard bind is dialled on
+  // loopback) unless the operator pinned one via ROGUE_PLAY_CONTROL_URL.
   const rp::dashboard::server::ServerFormState server_form =
       rp::dashboard::server::load_server_form(&settings);
   if (!qEnvironmentVariableIsSet("ROGUE_PLAY_CONTROL_URL")) {
-    api.set_base_url("http://" + server_form.options.host + ":" +
-                     std::to_string(server_form.options.port));
+    api.set_base_url(
+        "http://" +
+        rp::dashboard::url_host(rp::dashboard::connect_host_for_bind(server_form.options.host)) +
+        ":" + std::to_string(server_form.options.port));
   }
   const auto& url = api.base_url();
 

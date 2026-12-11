@@ -1,6 +1,6 @@
 #pragma once
 
-// Qt 6 "Server" screen (TASKS lane 29): start/stop/restart the loopback
+// Qt 6 "Server" screen (TASKS lane 29): start/stop/restart the
 // control server as a dashboard child process, attach to an already-running
 // one, and watch its state — /health endpoint, PID, uptime and a live log
 // tail. All launcher access goes through the Qt-free ServerControl interface
@@ -55,6 +55,7 @@ class ServerWidget : public QWidget {
   QPushButton* stop_button() const { return stop_btn_; }
   QPushButton* restart_button() const { return restart_btn_; }
   QLineEdit* host_edit() const { return host_edit_; }
+  QLabel* host_warning() const { return host_warning_; }
   QSpinBox* port_spin() const { return port_spin_; }
   QSpinBox* cap_spin() const { return cap_spin_; }
   QComboBox* session_combo() const { return session_combo_; }
@@ -72,6 +73,7 @@ class ServerWidget : public QWidget {
   void on_stop();
   void on_restart();
   void apply_endpoint_to_api(const ServerLaunchOptions& options);
+  void update_host_warning();
 
   std::shared_ptr<ServerControl> control_;
   rp::dashboard::ApiClient* api_ = nullptr;
@@ -90,6 +92,7 @@ class ServerWidget : public QWidget {
   QPushButton* restart_btn_ = nullptr;
   QLabel* env_note_ = nullptr;
   QLineEdit* host_edit_ = nullptr;
+  QLabel* host_warning_ = nullptr;
   QSpinBox* port_spin_ = nullptr;
   QSpinBox* cap_spin_ = nullptr;
   QComboBox* session_combo_ = nullptr;

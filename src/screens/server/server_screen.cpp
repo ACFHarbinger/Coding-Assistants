@@ -1,5 +1,6 @@
-// Server screen: start/stop/restart the loopback control server, attach to a
-// running one, and watch health, PID, uptime and the live log tail.
+// Server screen: start/stop/restart the control server, attach to a running
+// one, and watch health, PID, uptime and the live log tail. The host defaults
+// to loopback; any other host shows a warning under the field.
 
 #include "server_screen.hpp"
 
@@ -109,7 +110,16 @@ void ServerWidget::build_ui() {
   form->addRow(card_title(form_card, QStringLiteral("Launch options")));
   host_edit_ = new QLineEdit(QStringLiteral("127.0.0.1"), form_card);
   host_edit_->setObjectName("serverHostEdit");
-  form->addRow(QStringLiteral("Host (loopback only)"), host_edit_);
+  host_edit_->setPlaceholderText(QStringLiteral("127.0.0.1"));
+  host_edit_->setToolTip(QStringLiteral(
+      "Address the control server binds. 127.0.0.1 (loopback) is the default; "
+      "0.0.0.0, a LAN address or a hostname exposes it to other machines."));
+  form->addRow(QStringLiteral("Host"), host_edit_);
+  host_warning_ = new QLabel(form_card);
+  host_warning_->setObjectName("serverHostWarning");
+  host_warning_->setWordWrap(true);
+  host_warning_->setVisible(false);
+  form->addRow(host_warning_);
   port_spin_ = new QSpinBox(form_card);
   port_spin_->setObjectName("serverPortSpin");
   port_spin_->setRange(1, 65535);
@@ -131,7 +141,7 @@ void ServerWidget::build_ui() {
   autostart_check_->setChecked(false);
   form->addRow(QString(), autostart_check_);
   form->addRow(muted(form_card, QStringLiteral(
-      "Loopback only: the dashboard never binds a non-loopback host, attaches to a "
+      "Loopback (127.0.0.1) is the default host. The dashboard attaches to a "
       "healthy server already on the port instead of launching a second one, and "
       "never stops a server it did not start.")));
   layout->addWidget(form_card);
@@ -158,6 +168,7 @@ void ServerWidget::build_ui() {
 
   // Persist the form as the user edits it (guarded while loading).
   connect(host_edit_, &QLineEdit::editingFinished, this, [this] { persist_form(); });
+  connect(host_edit_, &QLineEdit::textChanged, this, [this](const QString&) { update_host_warning(); });
   connect(port_spin_, QOverload<int>::of(&QSpinBox::valueChanged), this,
           [this](int) { persist_form(); });
   connect(cap_spin_, QOverload<int>::of(&QSpinBox::valueChanged), this,
@@ -199,6 +210,18 @@ void ServerWidget::set_form_state(const ServerFormState& form) {
   session_combo_->setCurrentIndex(idx >= 0 ? idx : 0);
   autostart_check_->setChecked(form.auto_start);
   loading_form_ = false;
+  update_host_warning();
+}
+
+void ServerWidget::update_host_warning() {
+  const std::string host = host_edit_->text().trimmed().toStdString();
+  std::string pinned;
+#if defined(RP_DASHBOARD_HAS_API_CLIENT) && RP_DASHBOARD_HAS_API_CLIENT
+  if (api_ && qEnvironmentVariableIsSet("ROGUE_PLAY_CONTROL_URL")) pinned = api_->base_url().host;
+#endif
+  const std::string warning = host_warning_text(host, pinned);
+  host_warning_->setText(QString::fromStdString(warning));
+  host_warning_->setVisible(!warning.empty());
 }
 
 void ServerWidget::reload_form() {
@@ -216,7 +239,9 @@ void ServerWidget::apply_endpoint_to_api(const ServerLaunchOptions& options) {
   // Follow the server we just launched/attached so the shell health pill polls
   // the same endpoint. An explicit env override always wins.
   if (!api_ || qEnvironmentVariableIsSet("ROGUE_PLAY_CONTROL_URL")) return;
-  api_->set_base_url("http://" + options.host + ":" + std::to_string(options.port));
+  // A wildcard bind (0.0.0.0, ::) is dialled on loopback.
+  api_->set_base_url("http://" + url_host(connect_host_for_bind(options.host)) + ":" +
+                     std::to_string(options.port));
 #else
   (void)options;
 #endif
@@ -322,7 +347,7 @@ ServerScreen::ServerScreen(QWidget* parent, std::shared_ptr<ServerControl> contr
 
 rp::dashboard::ScreenDescriptor ServerScreen::descriptor() const {
   return {"server", "Server", "Command & Telemetry",
-          "Start, stop and attach the loopback control server: health, PID, uptime, live log"};
+          "Start, stop and attach the control server: health, PID, uptime, live log"};
 }
 
 void ServerScreen::attach(const rp::dashboard::ScreenContext& ctx) {
