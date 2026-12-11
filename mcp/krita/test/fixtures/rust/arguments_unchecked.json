@@ -1,0 +1,221 @@
+{
+  "args": [
+    "--port",
+    "$PORT"
+  ],
+  "env": {},
+  "plugin_received": [
+    "{\"args\":{\"color_model\":\"LAB\",\"height\":0,\"width\":\"wide\"},\"op\":\"create_document\"}\n",
+    "{\"args\":{\"height\":-3,\"resolution\":\"dpi\",\"width\":1.5},\"op\":\"create_document\"}\n",
+    "{\"args\":{\"extra\":[1,{\"a\":1,\"b\":2}],\"name\":7},\"op\":\"create_paint_layer\"}\n",
+    "{\"args\":{\"name\":\"Ink\"},\"op\":\"set_layer_visible\"}\n",
+    "{\"args\":{\"name\":\"Ink\",\"opacity\":250},\"op\":\"set_layer_opacity\"}\n",
+    "{\"args\":{\"name\":\"Ink\",\"opacity\":-0.0},\"op\":\"set_layer_opacity\"}\n",
+    "{\"args\":{\"unused\":true},\"op\":\"list_layers\"}\n"
+  ],
+  "scenario": "arguments_unchecked",
+  "stderr": [],
+  "steps": [
+    {
+      "request": {
+        "method": "initialize",
+        "params": {
+          "capabilities": {},
+          "clientInfo": {
+            "name": "ca-mcp-fixtures",
+            "version": "0"
+          },
+          "protocolVersion": "2024-11-05"
+        }
+      },
+      "response": {
+        "id": 1,
+        "jsonrpc": "2.0",
+        "result": {
+          "capabilities": {
+            "tools": {}
+          },
+          "protocolVersion": "2024-11-05",
+          "serverInfo": {
+            "name": "coding-assistants-mcp-krita",
+            "version": "0.1.0"
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "color_model": "LAB",
+            "height": 0,
+            "width": "wide"
+          },
+          "name": "create_document"
+        }
+      },
+      "response": {
+        "id": 2,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "null",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "height": -3,
+            "resolution": "dpi",
+            "width": 1.5
+          },
+          "name": "create_document"
+        }
+      },
+      "response": {
+        "id": 3,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "null",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "extra": [
+              1,
+              {
+                "a": 1,
+                "b": 2
+              }
+            ],
+            "name": 7
+          },
+          "name": "create_paint_layer"
+        }
+      },
+      "response": {
+        "id": 4,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "null",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "name": "Ink"
+          },
+          "name": "set_layer_visible"
+        }
+      },
+      "response": {
+        "id": 5,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "null",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "name": "Ink",
+            "opacity": 250
+          },
+          "name": "set_layer_opacity"
+        }
+      },
+      "response": {
+        "id": 6,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "null",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "name": "Ink",
+            "opacity": -0.0
+          },
+          "name": "set_layer_opacity"
+        }
+      },
+      "response": {
+        "id": 7,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "null",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "unused": true
+          },
+          "name": "list_layers"
+        }
+      },
+      "response": {
+        "id": 8,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "null",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}
