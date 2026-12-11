@@ -203,6 +203,7 @@ class CaOrchestrateWidget : public QWidget {
   QTimer* poll_timer_ = nullptr;
   QTimer* os_tool_timer_ = nullptr;
   bool os_tool_loading_ = false;
+  bool os_tool_auto_opened_ = false;  // only a dialog that opened by itself closes by itself
   std::string os_tool_busy_;  // the proposal an approve/reject is out for
 
   EventCursor cursor_;

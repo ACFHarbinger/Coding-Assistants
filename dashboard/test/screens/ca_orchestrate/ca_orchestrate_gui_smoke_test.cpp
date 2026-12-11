@@ -178,6 +178,14 @@ int main(int argc, char* argv[]) {
   check(fake.count("POST", "/ca/audit/bad/quarantine") == 1, "reject quarantines and runs nothing");
   check(w->proposals().empty(), "both proposals decided");
   w->os_tool_dialog()->hide();
+  fake.reply("GET", "/ca/audit?pending_only=true", 200, "[]");
+  w->open_os_tool_dialog();
+  pump(20);
+  auto empty = w->os_tool_dialog()->list()->findChildren<QLabel*>();
+  bool says_empty = false;
+  for (QLabel* l : empty) says_empty = says_empty || l->text() == "No tool call is waiting for approval.";
+  check(w->os_tool_dialog()->isVisible() && says_empty, "opened by hand, an empty list stays open and says so");
+  w->os_tool_dialog()->hide();
 
   // ---- the run form
   w->work_dir_edit()->setText("/w");
@@ -221,6 +229,11 @@ int main(int argc, char* argv[]) {
   check(fake.last("POST", "/ca/wakes/w1/resolve") &&
             field(fake.last("POST", "/ca/wakes/w1/resolve")->body, "status") == "delivered",
         "approving a gate delivers its wake");
+  approvals->gates_table()->selectRow(0);
+  approvals->gate_reject_button()->click();
+  check(fake.count("POST", "/ca/wakes/w1/resolve") == 2 &&
+            field(fake.last("POST", "/ca/wakes/w1/resolve")->body, "status") == "cancelled",
+        "rejecting a gate cancels its wake");
 
   fake.reply("GET", "/ca/events?after=7&wait=20&boot=b1", 200, R"({"boot":"b1","next":8,"events":[
       {"seq":8,"topic":"agent-event","payload":{"source":"System","event_type":"authorization",
@@ -232,6 +245,7 @@ int main(int argc, char* argv[]) {
             approvals->question_label()->text().contains("Is the schema right?") &&
             approvals->approve_button()->isVisible() && !approvals->submit_button()->isVisible(),
         "an ASK_AGENT authorization offers approve and deny");
+  check(approvals->deny_button()->isVisible(), "deny is offered with approve");
   approvals->approve_button()->click();
   check(field(fake.last("POST", "/ca/run/input")->body, "input") == "APPROVED", "approve answers APPROVED");
 
@@ -241,8 +255,15 @@ int main(int argc, char* argv[]) {
   check(task->log_table()->rowCount() >= 4, "the transcript lists the run's events");
   check(task->send_button()->isEnabled(), "input can be sent while the run is live");
 
+  fake.reply("POST", "/ca/run/cancel", 500, R"({"error":"cancel failed"})");
+  task->cancel_button()->click();
+  check(w->run().phase() == RunPhase::kRunning && task->cancel_button()->isEnabled() &&
+            task->send_button()->isEnabled(),
+        "a failed cancel leaves the run live and the dialog usable");
+  check(w->run_note()->text().contains("cancel failed"), "a failed cancel says why: " + w->run_note()->text().toStdString());
+  fake.reply("POST", "/ca/run/cancel", 200, "null");
   w->cancel_button()->click();
-  check(fake.count("POST", "/ca/run/cancel") == 1 && w->run().phase() == RunPhase::kCancelling && w->run().live(),
+  check(fake.count("POST", "/ca/run/cancel") == 2 && w->run().phase() == RunPhase::kCancelling && w->run().live(),
         "cancel keeps the run live until it ends");
   transport.release(CaReply{400, R"({"error":"Task cancelled"})", {}});
   pump(10);

@@ -157,6 +157,8 @@ void CaOrchestrateWidget::deactivate() {
 }
 
 void CaOrchestrateWidget::refresh() {
+  shown_revision_ = -1;  // repaint the run note in the current theme
+  update_run_view();
   if (tabs_->currentIndex() == 1) {
     refresh_remote();
   } else {
@@ -754,6 +756,7 @@ void CaOrchestrateWidget::cancel_run() {
     } else {
       set_note(run_note_, failure(reply, "Cancel"), failure_tone(reply));
     }
+    task_dialog_->set_busy(false);
     update_run_view();
   });
 }
@@ -766,12 +769,13 @@ void CaOrchestrateWidget::send_input(const std::string& task_id, const std::stri
       approval_dialog_->set_note(QString(), false);
       approval_dialog_->answer_edit()->clear();
       task_dialog_->input_edit()->clear();
+      shown_revision_ = -1;
     } else {
       const std::string text = failure(reply, "Sending input");
       approval_dialog_->set_note(qs(text), true);
       set_note(run_note_, text, failure_tone(reply));
     }
-    shown_revision_ = -1;
+    task_dialog_->set_busy(false);
     update_run_view();
   });
 }
@@ -875,6 +879,7 @@ void CaOrchestrateWidget::open_approval_dialog() {
 }
 
 void CaOrchestrateWidget::open_os_tool_dialog() {
+  os_tool_auto_opened_ = false;
   os_tool_dialog_->show_proposals(proposals_, os_tool_busy_);
   os_tool_dialog_->show();
   os_tool_dialog_->raise();
@@ -970,6 +975,7 @@ void CaOrchestrateWidget::load_llama_jobs() {
   send("GET", "/ca/llamacpp/jobs", "", [this](const CaReply& reply) {
     if (!reply.ok()) {
       set_note(llama_note_, failure(reply, "llama.cpp jobs"), failure_tone(reply));
+      llama_note_->setProperty("from_list", true);
       return;
     }
     std::string error;
@@ -990,10 +996,16 @@ void CaOrchestrateWidget::load_llama_jobs() {
     }
     ov::fit_columns(llama_table_, 320);
     llama_stop_->setEnabled(!jobs_.empty());
+    // A launch or stop result stays; the list's own note says when there is nothing to show.
+    if (llama_note_->isHidden() || llama_note_->property("from_list").toBool()) {
+      set_note(llama_note_, jobs_.empty() ? "No llama.cpp jobs. Launch one above." : "", Tone::kMuted);
+      llama_note_->setProperty("from_list", true);
+    }
   });
 }
 
 void CaOrchestrateWidget::launch_llama() {
+  llama_note_->setProperty("from_list", false);
   const std::string model = llama_model_->text().trimmed().toStdString();
   const std::string workspace = work_dir_->text().trimmed().toStdString();
   if (!ca_terminals::is_absolute_path(model)) {
@@ -1024,6 +1036,7 @@ void CaOrchestrateWidget::launch_llama() {
 }
 
 void CaOrchestrateWidget::stop_llama() {
+  llama_note_->setProperty("from_list", false);
   const auto rows = llama_table_->selectionModel()->selectedRows();
   if (rows.isEmpty() || rows.front().row() >= static_cast<int>(jobs_.size())) {
     set_note(llama_note_, "Select the job to stop.", Tone::kMuted);
@@ -1371,11 +1384,12 @@ void CaOrchestrateWidget::poll_os_tools() {
       os_tool_dialog_->show_proposals(proposals_, os_tool_busy_);
     }
     // OsToolApprovalModal opened by itself while a proposal was pending; this opens once per new one.
-    if (fresh) {
+    if (fresh && !os_tool_dialog_->isVisible()) {
+      os_tool_auto_opened_ = true;
       os_tool_dialog_->show();
       os_tool_dialog_->raise();
     }
-    if (proposals_.empty() && os_tool_dialog_->isVisible()) os_tool_dialog_->hide();
+    if (proposals_.empty() && os_tool_auto_opened_ && os_tool_dialog_->isVisible()) os_tool_dialog_->hide();
   });
 }
 
