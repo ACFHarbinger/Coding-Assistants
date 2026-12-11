@@ -14,7 +14,7 @@ is on ``/ca/events``: ``task-lifecycle`` (``started``, ``finished``, ``failed``,
 
 A refused start (bad id, sync lock) is 400 or 409; a task that fails is 400 with the task's
 error, after its ``failed`` event, or 501 when it failed on a part of the port that is not
-wired yet (``not ported yet: ...``, e.g. the LLM clients before lane P11 part 1). As in Rust, a cancel does not wake a task that waits for
+wired yet (``not ported yet: ...``). As in Rust, a cancel does not wake a task that waits for
 input (ASK_USER, or the ASK_AGENT authorization): it ends at the next input, so the request
 and its task id stay held until then.
 
@@ -27,7 +27,7 @@ the background loops (``src.agents.background``). They stop at exit.
 
 from __future__ import annotations
 
-from src.agents import background
+from src.agents import background, seam_wiring  # noqa: F401  (importing it registers the start and stop hooks)
 from src.agents.agent import commands
 from src.agents.agent.types import ConfigError, parse_agent_config
 from src.agents.routes import OVERSEER, Route

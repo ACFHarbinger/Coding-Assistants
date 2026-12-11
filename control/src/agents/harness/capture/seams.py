@@ -1,8 +1,10 @@
 """What capture and the channels need from code other lanes own, behind one injectable object.
 
-Each field is a plain callable. ``Seams()`` is the production wiring: a function whose owner
-has not ported it yet raises ``JobError("not ported yet: <name>", 501)``. Tests pass fakes.
-When the owner lands, wiring it is one edit here.
+Each field is a plain callable. A field whose owner has not been wired raises
+``JobError("not ported yet: <name>", 501)``. Tests pass fakes. The owners exist; control's start
+hook (``src.agents.seam_wiring``) installs them in ``WIRED`` while it serves, and the defaults
+here are ``Late`` objects that call them, so ``Seams()`` is the stub set before control starts
+(the tests that pin the 501s) and the real one while it runs.
 
 | Field | Rust | Owner | Signature (Python) |
 | --- | --- | --- | --- |
@@ -28,6 +30,29 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 
 from src.shared.errors import JobError
+
+
+# The owner functions control's start hook installed, by field name. Empty outside a running control.
+WIRED: dict[str, Callable[..., object]] = {}
+
+
+class Late:
+    """A field default that calls ``WIRED[name]`` when it is installed, else refuses with the 501.
+    ``not_ported`` is read by ``require`` before work starts, so it follows ``WIRED`` too."""
+
+    def __init__(self, name: str) -> None:
+        self.name = name
+        self.__name__ = name
+
+    @property
+    def not_ported(self) -> bool:
+        return self.name not in WIRED
+
+    def __call__(self, *args: object, **kwargs: object) -> object:
+        owner = WIRED.get(self.name)
+        if owner is None:
+            raise JobError(f"not ported yet: {self.name}", 501)
+        return owner(*args, **kwargs)
 
 
 def not_ported(name: str) -> Callable[..., object]:
@@ -62,14 +87,14 @@ def get_harness_session(hub, harness: str, workspace: str) -> dict | None:  # no
 class Seams:
     get_harness_session: Callable[..., dict | None] = get_harness_session
     register_harness_session: Callable[..., dict] = field(
-        default_factory=lambda: not_ported("register_harness_session"))
+        default_factory=lambda: Late("register_harness_session"))
     register_managed_harness_session: Callable[..., dict] = field(
-        default_factory=lambda: not_ported("register_managed_harness_session"))
+        default_factory=lambda: Late("register_managed_harness_session"))
     muse_disk_session_id: Callable[[str], str | None] = field(
-        default_factory=lambda: not_ported("muse_disk_session_id"))
+        default_factory=lambda: Late("muse_disk_session_id"))
     qwen_disk_session_id: Callable[[str], str | None] = field(
-        default_factory=lambda: not_ported("qwen_disk_session_id"))
+        default_factory=lambda: Late("qwen_disk_session_id"))
     vibe_disk_session_id: Callable[[str], str | None] = field(
-        default_factory=lambda: not_ported("vibe_disk_session_id"))
+        default_factory=lambda: Late("vibe_disk_session_id"))
     list_process_lines: Callable[[], list[tuple[int, str]]] = field(
-        default_factory=lambda: not_ported("list_process_lines"))
+        default_factory=lambda: Late("list_process_lines"))

@@ -50,6 +50,23 @@ def _module(name: str, what: str):
         raise not_ported(what) from err
 
 
+def _bind(call, known: dict) -> dict:
+    """The keyword arguments of ``call`` taken from ``known``; a required one this module does
+    not know is a 501."""
+    kwargs = {}
+    for name, param in inspect.signature(call).parameters.items():
+        if param.kind in (param.VAR_POSITIONAL, param.VAR_KEYWORD):
+            continue
+        if name in known:
+            kwargs[name] = known[name]
+        elif param.default is param.empty:
+            raise JobError(f"not ported yet: chat_completion argument {name}", 501)
+    return kwargs
+
+
+_KNOWN_ARGS = ("config", "prompt", "work_dir", "bus", "source", "mcp_config_path", "token")
+
+
 class PortedClient:
     """Calls ``src.agents.llm`` (part 1)."""
 
@@ -65,15 +82,7 @@ class PortedClient:
         call = client_type().chat_completion
         known = {"config": model, "prompt": prompt, "work_dir": work_dir, "bus": None,
                  "source": source, "mcp_config_path": mcp_config_path, "token": token}
-        kwargs = {}
-        for name, param in inspect.signature(call).parameters.items():
-            if param.kind in (param.VAR_POSITIONAL, param.VAR_KEYWORD):
-                continue
-            if name in known:
-                kwargs[name] = known[name]
-            elif param.default is param.empty:
-                raise JobError(f"not ported yet: chat_completion argument {name}", 501)
-        reply = call(**kwargs)
+        reply = call(**_bind(call, known))
         if not isinstance(reply, str):
             raise JobError("chat_completion returned no text", 502)
         return reply
@@ -84,6 +93,19 @@ class PortedClient:
         if check is None:
             raise not_ported("is_direct_http_provider")
         return bool(check(provider, endpoint))
+
+
+def check_wired() -> None:
+    """Raise the 501 a call would raise when part 1 is missing or its signature does not fit,
+    without calling it (the wiring audit uses this)."""
+    llm = _module("src.agents.llm.llm", "chat_completion")
+    client_type = getattr(llm, "LLMClient", None)
+    if client_type is None:
+        raise not_ported("LLMClient")
+    _bind(client_type.chat_completion, dict.fromkeys(("self", *_KNOWN_ARGS)))
+    http = _module("src.agents.llm.http", "is_direct_http_provider")
+    if getattr(http, "is_direct_http_provider", None) is None:
+        raise not_ported("is_direct_http_provider")
 
 
 _override: Client | None = None

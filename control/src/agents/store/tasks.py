@@ -9,7 +9,8 @@ task (``sub_task_id``); ``guardrails`` screens what is sent and accepted back;
 routes a stage with a ``branch``.
 
 Not ported (refused with 501 rather than skipped): remote ``peer`` steps (TCP delegation and the
-pairing secret), and evaluating branch criteria until Schedule's gate evaluator is installed.
+pairing secret; ``crates/hub/src/peer.rs``). Branch criteria need Schedule's gate evaluator, which a
+serving control installs (``src.agents.seam_wiring``).
 """
 
 from __future__ import annotations
@@ -60,8 +61,14 @@ _COLUMNS = (
 )
 
 
+PEER_HINT = (
+    "there is no CA route or command for it yet (Rust: crates/hub/src/peer.rs); clear the step's"
+    " `peer` to run it on a local agent"
+)
+
+
 def not_ported(what: str) -> JobError:
-    return JobError(f"{what} is not ported to CA control yet; use the Tauri app for this task", NOT_PORTED)
+    return JobError(f"{what} is not ported to CA control yet: {PEER_HINT}", NOT_PORTED)
 
 
 # ---------------------------------------------------------------------------- records
