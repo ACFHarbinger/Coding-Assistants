@@ -38,3 +38,19 @@ add_screen(agents
 add_screen_test(NAME ca_home_core_tests DIR agents SOURCES ca_home_core_test.cpp LINK agents_core)
 add_screen_test(NAME ca_home_gui_smoke_test DIR agents SOURCES ca_home_gui_smoke_test.cpp
   LINK agents_qt GUI)
+
+# ---- ca_tasks (CA, lane S2) --------------------------------------------------
+# Tasks ("ca-tasks"): workflow tasks, stages, timeline and actions. ca_reply and
+# ca_widgets.hpp are shared by the other S2 screens (ca_board, ca_schedule, ca_channels).
+add_screen(ca_tasks
+  CORE ca_reply.cpp ca_reply.hpp ca_tasks_core.cpp ca_tasks_core.hpp
+  CORE_LINK dashboard_core
+  QT register.cpp register.hpp ca_tasks_screen.cpp ca_tasks_screen.hpp ca_widgets.hpp)
+add_screen_test(NAME ca_tasks_core_tests DIR ca_tasks SOURCES ca_tasks_core_test.cpp
+  LINK ca_tasks_core DEFINES CA_GOLDEN_DIR="${PROJECT_SOURCE_DIR}/../fixtures/golden")
+add_screen_test(NAME ca_tasks_gui_smoke_test DIR ca_tasks SOURCES ca_tasks_gui_smoke_test.cpp
+  fake_control.hpp LINK ca_tasks_qt GUI)
+# The shell links agents_qt (top-level CMakeLists.txt); this brings ca_tasks_qt with it.
+if(TARGET agents_qt AND TARGET ca_tasks_qt)
+  target_link_libraries(agents_qt PUBLIC ca_tasks_qt)
+endif()

@@ -71,6 +71,15 @@ Pinned RP commit: `bc8fe2c141b25e55d7570cf352880074c91ecbfc`
 | `src/screens/agents/register.hpp` | ca-only | |
 | `src/screens/server/register.cpp` | verbatim | |
 | `src/screens/server/register.hpp` | verbatim | |
+| `src/screens/ca_tasks/ca_reply.cpp` | ca-only | Failed-reply text (403 names the overseer) and JSON field reads, shared by the S2 screens. |
+| `src/screens/ca_tasks/ca_reply.hpp` | ca-only | |
+| `src/screens/ca_tasks/ca_tasks_core.cpp` | ca-only | Task and timeline parsing, stages, allowed actions, request bodies. |
+| `src/screens/ca_tasks/ca_tasks_core.hpp` | ca-only | |
+| `src/screens/ca_tasks/ca_tasks_screen.cpp` | ca-only | The `ca-tasks` screen (lane S2). |
+| `src/screens/ca_tasks/ca_tasks_screen.hpp` | ca-only | |
+| `src/screens/ca_tasks/ca_widgets.hpp` | ca-only | Banner, status pill and stat tile shared by the S2 screens. |
+| `src/screens/ca_tasks/register.cpp` | ca-only | |
+| `src/screens/ca_tasks/register.hpp` | ca-only | |
 | `src/screens/server/server_core.cpp` | adapted | Form persists host, port and auto-start only (CA control has no `--cpu-job-cap`/`--session-kind`). |
 | `src/screens/server/server_core.hpp` | adapted | Drops the cpu-cap and session-kind keys; comments name port 8878 and the 8877 refusal. |
 | `src/screens/server/server_screen.cpp` | adapted | Drops the cpu-cap and session-kind fields; port defaults to 8878; `CA_CONTROL_URL` note; CA wording. |
@@ -87,6 +96,9 @@ Pinned RP commit: `bc8fe2c141b25e55d7570cf352880074c91ecbfc`
 | `test/core/status_bar_model_test.cpp` | verbatim | |
 | `test/screens/agents/ca_home_core_test.cpp` | ca-only | |
 | `test/screens/agents/ca_home_gui_smoke_test.cpp` | ca-only | |
+| `test/screens/ca_tasks/ca_tasks_core_test.cpp` | ca-only | |
+| `test/screens/ca_tasks/ca_tasks_gui_smoke_test.cpp` | ca-only | |
+| `test/screens/ca_tasks/fake_control.hpp` | ca-only | Canned CA control on 127.0.0.1 port 0 for the S2 smoke tests. |
 | `test/screens/server/server_core_test.cpp` | adapted | Drops cpu-cap and session-kind cases; port 8878; 8877 refused. |
 | `test/screens/server/server_gui_smoke_test.cpp` | adapted | Same, for the widget. |
 | `test/support/isolated_settings.hpp` | verbatim | |
