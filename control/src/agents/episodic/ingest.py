@@ -15,7 +15,8 @@ nothing does. Then the batch goes to the ``seams`` observers.
 Cursors:
 
 * ``ca_*``: ``{"created_at", "id"}`` of the last row read, in ``(created_at, id)`` order. A row
-  written later with an older ``created_at`` (a sync import) is only seen by a ``rescan``.
+  committed after the read with an older ``created_at`` (a sync import, or a writer that stamped
+  its row before a later-stamped one was read) is only seen by a ``rescan``.
 * ``rp_bus``: ``{"offset"}``, the bytes of complete lines read. A partial last line waits for its
   newline. A file shorter than the offset is read again from 0. A line that is not a bus event
   is counted in ``skipped`` and passed over.
@@ -126,7 +127,7 @@ def _hub_fields(kind: str, row: sqlite3.Row) -> dict:
                                     "message_id": row["message_id"]})}
     if kind == "ca_bus":  # mapped onto the RP envelope as plan §6 says
         return {"ts": row["created_at"], "actor": row["agent"], "type": row["topic"], "task": row["task_id"],
-                "body": row["body"], "refs": _drop_none({"issue": row["issue_ref"]})}
+                "body": row["body"], "refs": {"refs": {"issue": row["issue_ref"]}} if row["issue_ref"] else {}}
     return {"ts": row["created_at"], "actor": row["from_agent"], "type": row["kind"], "task": row["task_id"],
             "title": row["subject"], "body": row["body"],
             "refs": _drop_none({"to": row["to_agent"], "workspace": row["workspace_path"]})}
@@ -222,11 +223,15 @@ def _ingest_rp_bus(conn: sqlite3.Connection, kind: str, name: str, location: str
 GIT_FORMAT = "%H%x1f%P%x1f%an%x1f%ae%x1f%aI%x1f%cn%x1f%ce%x1f%cI%x1f%B"
 
 
-def _git_env() -> dict[str, str]:
-    """No ``GIT_*`` from the server's environment, no user or system config, fixed locale."""
+def _git_env(repo: str) -> dict[str, str]:
+    """No ``GIT_*`` from the server's environment, no user or system config, fixed locale.
+
+    The ceiling is the repo's parent, so a path inside some other repository is not taken for it.
+    """
     env = {key: value for key, value in os.environ.items() if not key.startswith("GIT_")}
     env.update({"GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_NOSYSTEM": "1", "GIT_TERMINAL_PROMPT": "0",
-                "GIT_OPTIONAL_LOCKS": "0", "LC_ALL": "C", "LANG": "C", "TZ": "UTC"})
+                "GIT_OPTIONAL_LOCKS": "0", "GIT_CEILING_DIRECTORIES": os.path.dirname(repo) or os.sep,
+                "LC_ALL": "C", "LANG": "C", "TZ": "UTC"})
     return env
 
 
@@ -235,7 +240,7 @@ def run_git(repo: str, *args: str) -> subprocess.CompletedProcess[bytes]:
     command = ["git", "--no-pager", "-c", "core.fsmonitor=false", "-c", "log.showSignature=false",
                "-c", "core.hooksPath=" + os.devnull, "-C", repo, *args]
     try:
-        return subprocess.run(command, env=_git_env(), stdin=subprocess.DEVNULL, capture_output=True,
+        return subprocess.run(command, env=_git_env(repo), stdin=subprocess.DEVNULL, capture_output=True,
                               timeout=GIT_TIMEOUT, check=False)
     except FileNotFoundError as exc:
         raise JobError("git is not installed", 503) from exc

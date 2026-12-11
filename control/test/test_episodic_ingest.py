@@ -146,7 +146,8 @@ class HubTest(EpisodicHome):
         self.assertEqual(result["cursor"], {"created_at": "2026-12-11T09:05:00.250+00:00", "id": "b-0003"})
         entry = _event("ca_bus:b-0002")
         self.assertEqual((entry["actor"], entry["type"], entry["task"], entry["refs"]),
-                         ("kimi", "status", None, {"issue": "#42"}))
+                         ("kimi", "status", None, {"refs": {"issue": "#42"}}))  # the RP envelope's refs.issue
+        self.assertEqual(_event("ca_bus:b-0001")["refs"], {})
         self.assertEqual(entry["ts"], "2026-12-11T09:05:00.250000000Z")
 
     def test_messages_keep_only_fields_that_never_change(self) -> None:
@@ -256,6 +257,13 @@ class GitTest(EpisodicHome):
         with self.assertRaisesRegex(JobError, "not a git repository"):
             ingest.ingest("git", path=str(plain))
 
+    def test_a_folder_inside_a_repo_is_not_that_repo(self) -> None:
+        inner = self.repo / "inner"
+        inner.mkdir()
+        with self.assertRaisesRegex(JobError, "not a git repository"):
+            ingest.ingest("git", path=str(inner))
+        self.assertEqual(_keys("git"), [])
+
     def test_server_git_variables_do_not_leak_in(self) -> None:
         other = [("main", "z.txt", "z\n", "Other repo", "2026-12-03T00:00:00+00:00")]
         elsewhere = make_repo(self.inputs / "elsewhere", commits=other, merge=False)
@@ -281,6 +289,7 @@ class GitTest(EpisodicHome):
             self.assertEqual(command[:2], ["git", "--no-pager"])
             self.assertEqual(options["env"]["GIT_CONFIG_GLOBAL"], os.devnull)
             self.assertEqual(options["env"]["GIT_CONFIG_NOSYSTEM"], "1")
+            self.assertEqual(options["env"]["GIT_CEILING_DIRECTORIES"], str(self.inputs))
             self.assertIn("timeout", options)
         log = [command for command, _o in calls if "log" in command][0]
         for flag in ("--reverse", "--topo-order", "-z", "--no-mailmap", "--no-show-signature", "--"):

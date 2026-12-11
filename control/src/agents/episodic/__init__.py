@@ -11,8 +11,10 @@ file, ``<data root>/episodic.db``, never in ``hub.db``. There is no Rust counter
 | ``seams`` | the hook later tiers (T3 salience, consolidation) attach to |
 
 Each event has a stable key, ``<kind>:<id in the source>``, and an integer id derived from that
-key, so a row never depends on when or in which order it was ingested. Ingesting the same input
-again adds nothing; a source's cursor lets the next run start where the last one stopped.
+key, so a row does not depend on when or in which order it was ingested. Ingesting the same input
+again adds nothing; a source's cursor lets the next run start where the last one stopped. The
+key does not name the source: when two sources hold the same event (two clones of one repo share
+commits), the first source to ingest it keeps it, and the other counts it as a duplicate.
 
 Kinds and keys:
 
