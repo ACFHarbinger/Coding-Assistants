@@ -22,6 +22,8 @@ from src.dashboard.overseer import tasks
 from src.server import _host_allowed, serve, session_kind_for
 from src.server.accounts import accounts_initialized, bootstrap_overseer
 
+from common.paths import repo_root  # noqa: E402  (``src`` puts the repo root on sys.path)
+
 EVIL = "https://evil.example"
 REFUSED = "cross-site request refused"
 BAD_HOST = "host not allowed"
@@ -367,9 +369,13 @@ class NetworkBindTests(GateBase):
         self.assertEqual(self.not_refused("GET", "/health", host="studio.example:8443")[0], 200)
         self.assertEqual(self.send("GET", "/health", host=f"studio.example:{self.port}")[0], 403)
 
-    def test_health_and_overview_report_a_network_session(self):
+    def test_health_reports_a_network_session(self):
         status, parsed, _ = self.not_refused("GET", "/health", host=f"127.0.0.1:{self.port}")
         self.assertEqual((status, parsed["session"]["kind"]), (200, "network"))
+
+    @unittest.skipUnless(repo_root().joinpath("pipeline", "data", "generation", "models-ledger.csv").exists(),
+                         "/overview reads the host repository's model ledger (Rogue Play's)")
+    def test_overview_reports_a_network_session(self):
         status, parsed, _ = self.not_refused("GET", "/overview", host=f"127.0.0.1:{self.port}")
         self.assertEqual((status, parsed["session"]["kind"]), (200, "network"))
 

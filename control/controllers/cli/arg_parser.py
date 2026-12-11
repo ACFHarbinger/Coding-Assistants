@@ -1,7 +1,7 @@
 """Argument parsers for the control entrypoints.
 
 ``build_studio_parser`` is the studio CLI parser that used to live in
-``src/main.py`` (serve, task, jobs, lore-*, research-*, meta, ...). Modules that own
+``src/main.py`` (serve, accounts, routes, task, jobs, lore-*, research-*, meta, ...). Modules that own
 their subcommands (``src.dashboard.overseer.tasks``, ``meta``, ``research_journals``,
 ``research_runs``) still add them through their ``add_cli_parser(s)`` hooks.
 """
@@ -12,21 +12,27 @@ import argparse
 
 
 def build_studio_parser(prog: str = "python -m src.main") -> argparse.ArgumentParser:
-    from src.config import host, port
     from src.dashboard.overseer import tasks
     from src.dashboard.research import journals as research_journals
     from src.dashboard.research import runs as research_runs
     from src.dashboard.review import meta
+    from src.server.serving import add_serve_arguments
 
     parser = argparse.ArgumentParser(prog=prog)
     sub = parser.add_subparsers(dest="command", required=True)
-    serve = sub.add_parser("serve", help="Serve the dashboard (default host 127.0.0.1)")
-    serve.add_argument("--host", default=host())
-    serve.add_argument("--port", type=int, default=port())
-    serve.add_argument("--cpu-job-cap", type=int, default=2)
-    # Left out, the server reports loopback, or network for a non-loopback --host.
-    serve.add_argument("--session-kind", choices=("loopback", "ssh-forwarded", "network"),
-                       default=None)
+    add_serve_arguments(sub.add_parser(
+        "serve", help="Serve control: CA's /ca/ routes and Rogue Play's (default 127.0.0.1:8878)"))
+    accounts = sub.add_parser(
+        "accounts", help="Manage bearer-token accounts (`accounts <name>` bootstraps the first overseer)")
+    actions = accounts.add_subparsers(dest="action", required=True)
+    actions.add_parser("bootstrap", help="Create the first overseer; prints its token once").add_argument("name")
+    actions.add_parser("list", help="Names, roles and enabled flags (never tokens)")
+    add = actions.add_parser("add", help="Create an account, or rotate its token; prints the token once")
+    add.add_argument("name")
+    add.add_argument("--role", choices=("overseer", "partner"), default=None,
+                     help="new accounts default to partner; an existing account keeps its role")
+    actions.add_parser("enable", help="Enable an account (rotates its token)").add_argument("name")
+    actions.add_parser("disable", help="Disable an account").add_argument("name")
     sub.add_parser("jobs", help="List persisted pipeline jobs")
     sub.add_parser("routes", help="Print the HTTP route table and who may call each route")
     sub.add_parser("stats", help="Print the current telemetry report")

@@ -1,5 +1,6 @@
 """Control tool entrypoints that have their own ``main``: board, artlab and dashboard tools.
 
+``python -m controllers accounts <name>`` is a studio command (``src.main accounts``).
 ``python -m controllers <tool> [args]`` runs the same code as the old
 ``python -m src.board ...`` / ``python -m src.dashboard.<tool> ...`` forms, which
 still work.
@@ -14,7 +15,6 @@ from controllers.cli.runner import call_main
 # name -> "module:main". main(argv) is preferred; main() reads sys.argv.
 TOOLS: dict[str, str] = {
     "board": "src.board.cli:main",
-    "accounts": "src.server.accounts:main",
     "lore-lint": "src.dashboard.lore.lint:main",
     "lore-sync": "src.dashboard.lore.sync:main",
     "lore-changes": "src.dashboard.lore.changes:main",
@@ -27,7 +27,6 @@ TOOLS: dict[str, str] = {
 
 HELP: dict[str, str] = {
     "board": "GitHub Project #34 board CLI (list/claim/start/beat/block/done/stale/mirror)",
-    "accounts": "bootstrap the first local dashboard overseer account",
     "lore-lint": "lore lint on the live repo",
     "lore-sync": "report-only engine-vs-lore sync",
     "lore-changes": "lore change feed",

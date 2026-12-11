@@ -1,7 +1,9 @@
-"""Named control accounts and the append-only access log of overseer calls.
+"""Named control accounts and the append-only logs of privileged calls.
 
-The access log is not the hub's ``audit_events`` hash chain (lane P6): it records who called
-an overseer route and how it ended, nothing more."""
+One account store serves both route families. CA's ``/ca/`` routes log to the access log
+(``access_log``, ``<data root>/control/access.jsonl``), which is not the hub's ``audit_events``
+hash chain (lane P6). Rogue Play's routes keep their own audit file (``audit``,
+``<hot folder>/audit.jsonl``). Both record who called what and how it ended, nothing more."""
 
 from __future__ import annotations
 
@@ -19,10 +21,27 @@ from src.shared.errors import JobError
 
 _LOCK = threading.RLock()
 _ROLES = {"overseer", "partner"}
+_GRANTS = {"dataset_export"}
 
 
 def accounts_path() -> Path:
-    return data_root() / "control" / "accounts.json"
+    """CA's store, ``<data root>/control/accounts.json``.
+
+    A Rogue Play install that has no CA store yet keeps its accounts in
+    ``$ROGUE_PLAY_DATA/accounts/accounts.json``; that file is used until the CA one exists, so
+    the first merged start does not drop the install back to "no accounts, every caller is the
+    overseer". It is looked up only when ``CA_HOME`` is unset (a CA home names its own store)."""
+    own = data_root() / "control" / "accounts.json"
+    if own.exists() or os.environ.get("CA_HOME", "").strip():
+        return own
+    legacy = _rp_data_root() / "accounts" / "accounts.json"
+    return legacy if legacy.exists() else own
+
+
+def _rp_data_root() -> Path:
+    from src.shared.paths import data_root as rp_data_root
+
+    return rp_data_root()
 
 
 def access_log_path() -> Path:
@@ -54,10 +73,7 @@ def _write(rows: dict) -> None:
         temporary.unlink(missing_ok=True)
 
 
-def access_log(account: str, action: str, outcome: str) -> None:
-    """Append metadata only; tokens and request bodies never enter the log."""
-    path = access_log_path()
-    path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+def _append(path: Path, account: str, action: str, outcome: str) -> None:
     record = {"who": account, "when": datetime.now(UTC).isoformat(),
               "what": action, "outcome": outcome}
     data = (json.dumps(record) + "\n").encode()
@@ -73,6 +89,25 @@ def access_log(account: str, action: str, outcome: str) -> None:
             os.close(fd)
 
 
+def access_log(account: str, action: str, outcome: str) -> None:
+    """Append metadata only; tokens and request bodies never enter the log."""
+    path = access_log_path()
+    path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+    _append(path, account, action, outcome)
+
+
+def audit_log_path() -> Path:
+    """Rogue Play's audit file: ``$ROGUE_PLAY_HOT``, else ``<data>/hot``, ``audit.jsonl``."""
+    return Path(os.environ.get("ROGUE_PLAY_HOT") or _rp_data_root() / "hot").expanduser() / "audit.jsonl"
+
+
+def audit(account: str, action: str, outcome: str) -> None:
+    """Rogue Play's privileged-action record: metadata only, as ``access_log``."""
+    path = audit_log_path()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    _append(path, account, action, outcome)
+
+
 def bootstrap_overseer(name: str) -> str:
     """Local-only first-account bootstrap; refuse to replace an existing store."""
     with _LOCK:
@@ -84,16 +119,24 @@ def bootstrap_overseer(name: str) -> str:
         return token
 
 
-def save_account(name: str, role: str, enabled: bool = True) -> dict:
-    """Create or rotate an account; preserve at least one enabled overseer."""
+def save_account(name: str, role: str, enabled: bool = True, *, grants: list[str] | None = None) -> dict:
+    """Create or rotate an account; preserve at least one enabled overseer.
+
+    ``grants`` (Rogue Play's ``dataset_export``) are kept across a rotation unless given."""
     if not isinstance(name, str) or not re.fullmatch(r"[a-zA-Z0-9_-]{1,64}", name):
         raise JobError("invalid account name")
     if not isinstance(role, str) or role not in _ROLES or not isinstance(enabled, bool):
         raise JobError("invalid role or enabled flag")
+    if grants is not None and (not isinstance(grants, list)
+                               or not all(isinstance(g, str) and g in _GRANTS for g in grants)):
+        raise JobError("invalid account grants")
     with _LOCK:
         rows = _read()
+        effective_grants = grants if grants is not None else rows.get(name, {}).get("grants", [])
         token = secrets.token_urlsafe(32)
         rows[name] = {"role": role, "enabled": enabled, "token": token}
+        if effective_grants:
+            rows[name]["grants"] = sorted(set(effective_grants))
         if not any(row["role"] == "overseer" and row["enabled"] for row in rows.values()):
             raise JobError("an enabled overseer is required", 409)
         _write(rows)
@@ -118,7 +161,8 @@ def role_of(name: str) -> str | None:
 
 def list_accounts() -> list[dict]:
     with _LOCK:
-        return [{"name": name, "role": row["role"], "enabled": row["enabled"]}
+        return [{"name": name, "role": row["role"], "enabled": row["enabled"],
+                 **({"grants": row["grants"]} if row.get("grants") else {})}
                 for name, row in _read().items()]
 
 
@@ -130,18 +174,12 @@ def accounts_initialized() -> bool:
 
 
 def authenticate(authorization: str) -> dict:
-<<<<<<< CA
     """Resolve the caller. Before the first overseer is bootstrapped the server is the
     overseer's own loopback process, so an unauthenticated request acts as the
-    implicit local overseer and the access log names it ``local``. Once an accounts
-    store exists every request needs a bearer token."""
-=======
-    """Resolve the caller. Before the first overseer is bootstrapped the dashboard is
-    the overseer's own loopback process, so an unauthenticated request acts as the
-    implicit local overseer and the audit log names it ``local``. On a non-loopback
-    bind that is anyone who can reach the port, so the server warns at startup. Once an
-    accounts store exists every request needs a bearer token."""
->>>>>>> RP
+    implicit local overseer and the logs name it ``local``. On a non-loopback bind that is
+    anyone who can reach the port: the server refuses to start there until an account exists
+    (``src.server.serving.check_start``). Once an accounts store exists every request needs a
+    bearer token."""
     if not accounts_initialized():
         if authorization:
             raise JobError("accounts are not initialized; bootstrap an overseer first", 401)
@@ -152,10 +190,35 @@ def authenticate(authorization: str) -> dict:
     with _LOCK:
         for name, row in _read().items():
             if hmac.compare_digest(token, row["token"]) and row["enabled"]:
-                return {"name": name, "role": row["role"]}
+                return {"name": name, "role": row["role"],
+                        **({"grants": row["grants"]} if row.get("grants") else {})}
     raise JobError("invalid or disabled account", 401)
 
 
 def require_role(account: dict, role: str = "overseer") -> None:
     if role not in _ROLES or account.get("role") != role:
         raise JobError(f"{role} role required", 403)
+
+
+def require_grant(account: dict, grant: str) -> None:
+    if grant not in _GRANTS or not (account.get("role") == "overseer"
+                                   or account.get("role") == "partner" and grant in account.get("grants", [])):
+        raise JobError(f"overseer or {grant} grant required", 403)
+
+
+def main(argv: list[str] | None = None) -> int:
+    """``python3 -m controllers accounts <name>``: bootstrap the first overseer (Rogue Play's form).
+
+    The CA form, ``python3 -m src.main accounts bootstrap|list|add|enable|disable``, is
+    ``src.main``; both write this store."""
+    import argparse
+
+    parser = argparse.ArgumentParser(description="Bootstrap the first local overseer.")
+    parser.add_argument("name")
+    args = parser.parse_args(argv)
+    print(bootstrap_overseer(args.name))
+    return 0
+
+
+if __name__ == "__main__":
+    main()

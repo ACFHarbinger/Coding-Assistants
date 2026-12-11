@@ -1,8 +1,6 @@
-<<<<<<< CA
-"""``python3 -m src.server`` serves CA control (``python3 -m src.main serve`` is the same)."""
-=======
-"""``python3 -m src.server`` serves the art dashboard (loopback by default)."""
->>>>>>> RP
+"""``python3 -m src.server`` serves control: CA's ``/ca/`` routes and Rogue Play's routes.
+
+``python3 -m src.main serve`` is the same server."""
 
 from src.server import main
 

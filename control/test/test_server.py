@@ -1,23 +1,14 @@
-<<<<<<< CA
-"""The control server over HTTP: /health, roles, the access log, errors and the request gate."""
-=======
-"""Dashboard routes and the bind-host policy."""
->>>>>>> RP
+"""The control server over HTTP.
+
+CA's half: /health, roles, the access log, errors and the request gate of the ``/ca/`` routes.
+Rogue Play's half: the dashboard routes and the bind-host policy (``serve``, ``main``,
+session kinds, the worker control URL). Both run under unittest and pytest.
+"""
 
 from __future__ import annotations
 
 import contextlib
-<<<<<<< CA
 import http.client
-import io
-import json
-import os
-
-from src.agents import events
-from src.agents.routes import ANY, OVERSEER, Route, all_params, all_routes
-from src.server import accounts
-from src.shared.errors import JobError
-=======
 import io
 import json
 import os
@@ -30,8 +21,12 @@ import urllib.request
 from contextlib import redirect_stderr
 from unittest.mock import patch
 
+from src.agents import events
+from src.agents.routes import ANY, OVERSEER, Route, all_params, all_routes
+from src.artlab.jobs import workflow_names
 from src.artlab.png_edit import encode_png
 from src.server import (
+    accounts,
     bind_host,
     bind_warnings,
     client_url_host,
@@ -42,7 +37,7 @@ from src.server import (
     worker_control_url,
 )
 from src.server.accounts import bootstrap_overseer
->>>>>>> RP
+from src.shared.errors import JobError
 
 from support import ServerCase
 
@@ -165,7 +160,6 @@ class AccessTest(ServerCase):
         self.start(rows=TEST_ROWS)
         status, _, _ = self.call("POST", "/ca/test/admin", {})
         self.assertEqual(status, 200)
-<<<<<<< CA
         self.assertEqual([(l["who"], l["outcome"]) for l in self._log()],
                          [("local", "attempt"), ("local", "200")])
 
@@ -257,7 +251,70 @@ class DefaultTableTest(ServerCase):
         self.assertEqual(self.server.table.rows, all_routes())
         self.assertEqual(self.call("GET", "/ca/test/refuse")[0], 404)
         self.assertIn("id", all_params())
-=======
+
+
+# ---- Rogue Play: dashboard routes and the bind-host policy ----
+
+
+class ServerTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self._tmp = tempfile.TemporaryDirectory()
+        env = patch.dict(os.environ, {"ROGUE_PLAY_HOT": self._tmp.name + "/hot"})
+        env.start()
+        self.addCleanup(env.stop)
+        self._old = os.environ.get("ROGUE_PLAY_DATA")
+        os.environ["ROGUE_PLAY_DATA"] = self._tmp.name
+        self.token = bootstrap_overseer("test-overseer")
+        self.server = serve("127.0.0.1", 0)
+        self.addCleanup(self.server.server_close)
+        self.addCleanup(self.server.shutdown)
+        host, port = self.server.server_address[:2]
+        self.base = f"http://{host}:{port}"
+
+    def tearDown(self) -> None:
+        self.server.shutdown()
+        self.server.server_close()
+        if self._old is None:
+            os.environ.pop("ROGUE_PLAY_DATA", None)
+        else:
+            os.environ["ROGUE_PLAY_DATA"] = self._old
+        self._tmp.cleanup()
+
+    def _json(self, method: str, path: str, payload: dict | None = None, body: bytes | None = None, content_type: str = "application/json") -> tuple[int, dict]:
+        data = body if body is not None else (None if payload is None else json.dumps(payload).encode())
+        request = urllib.request.Request(self.base + path, data=data, method=method)
+        request.add_header("Authorization", "Bearer " + self.token)
+        if data is not None:
+            request.add_header("Content-Type", content_type)
+        try:
+            with urllib.request.urlopen(request) as response:
+                raw = response.read()
+                return response.status, json.loads(raw.decode()) if raw.startswith((b"{", b"[")) else {"raw": raw}
+        except urllib.error.HTTPError as exc:
+            try:
+                return exc.code, json.loads(exc.read().decode())
+            finally:
+                exc.close()
+
+    def test_queue_upload_and_page(self) -> None:
+        with urllib.request.urlopen(self.base + "/studio") as response:
+            page = response.read().decode()
+        self.assertIn("Rogue Play art dashboard", page)
+        self.assertNotIn("observatory", page.lower())
+        status, health = self._json("GET", "/health")
+        self.assertEqual(status, 200)
+        self.assertTrue(health["ok"])
+        if not workflow_names():
+            self.skipTest("needs the host repository's pipeline/data/comfyui/workflows (Rogue Play's)")
+        status, created = self._json(
+            "POST",
+            "/jobs",
+            {"workflow": "card_art", "prompt": "warm wooden dummy", "seed": 4, "asset_id": "card.advance.art"},
+        )
+        self.assertEqual(status, 201)
+        png = encode_png(1, 1, 3, [bytearray((9, 8, 7))])
+        status, attached = self._json("POST", f"/jobs/{created['id']}/image", body=png, content_type="image/png")
+        self.assertEqual(status, 200)
         self.assertTrue(attached["has_image"])
         with urllib.request.urlopen(urllib.request.Request(
             self.base + f"/jobs/{created['id']}/image",
@@ -321,13 +378,26 @@ class BindHostTests(unittest.TestCase):
         self.assertIn("not loopback", err.getvalue())
 
     def test_serve_accepts_open_host_and_warns(self) -> None:
+        # Once an account exists. Rogue Play's server also started with none (and warned that
+        # every caller was then the local overseer); the merged server refuses that, see below.
         err = io.StringIO()
         with patch("src.server.serving.DashboardHTTPServer", side_effect=_NoBind) as fake, \
-                patch("src.server.serving.accounts_initialized", return_value=False), \
+                patch("src.server.serving.accounts_initialized", return_value=True), \
                 redirect_stderr(err), self.assertRaises(_NoBind):
             serve("0.0.0.0", 0)
         self.assertEqual(fake.call_args.args[0], ("0.0.0.0", 0))
-        self.assertIn("local overseer", err.getvalue())
+        self.assertIn("not loopback", err.getvalue())
+
+    def test_serve_and_main_refuse_open_host_without_accounts(self) -> None:
+        # CA's rule, which replaces Rogue Play's warn-and-serve for the one server (the warning
+        # for this case, bind_warnings(..., accounts_ready=False), stays for callers of that).
+        for start in (lambda: serve("0.0.0.0", 0), lambda: main(["--host", "0.0.0.0", "--port", "0"])):
+            with patch("src.server.serving.DashboardHTTPServer", side_effect=_NoBind) as fake, \
+                    patch("src.server.serving.accounts_initialized", return_value=False), \
+                    redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as refused:
+                start()
+            self.assertIn("accounts bootstrap", str(refused.exception.code))
+            fake.assert_not_called()
 
     def test_loopback_main_prints_no_warning(self) -> None:
         err = io.StringIO()
@@ -478,10 +548,7 @@ class LoopbackBindTests(unittest.TestCase):
                 port = server.server_address[1]
                 self.assertEqual(server.supervisor.control_url, f"http://[::1]:{port}")
                 self.assertEqual(self._health(server.supervisor.control_url), 200)
->>>>>>> RP
 
 
 if __name__ == "__main__":
-    import unittest
-
     unittest.main()

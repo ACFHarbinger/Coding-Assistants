@@ -13,12 +13,12 @@ Layout
 - ``router.py``          top-level router (``__main__`` calls it)
 - ``cli/arg_parser.py``  ``build_studio_parser`` (the studio CLI parser)
 - ``cli/runner.py``      ``import_target`` / ``call_main`` helpers
-- ``studio_dispatch.py`` ``dispatch_<verb>(args)`` for serve, jobs, stats, economy,
+- ``studio_dispatch.py`` ``dispatch_<verb>(args)`` for serve, accounts, routes, jobs, stats, economy,
                          networks, report, workflows, lore-index, lore-concordance,
                          lore-open-questions, lore-decisions, docs-links,
                          research-journals, research-runs, task, meta
 - ``tools_dispatch.py``  ``TOOLS`` table name -> ``"module:main"`` for board,
-                         accounts, lore-lint, lore-sync, lore-changes, sandbox,
+                         lore-lint, lore-sync, lore-changes, sandbox,
                          character-stats, character-cards
 
 Kept entry files (still work, used by the dashboard and other agents)
