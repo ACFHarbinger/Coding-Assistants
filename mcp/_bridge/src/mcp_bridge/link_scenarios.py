@@ -11,7 +11,7 @@ from __future__ import annotations
 import json
 from typing import Any
 
-from .testing import Scenario
+from .testing import INITIALIZE, Scenario
 
 
 def call(name: str | None, arguments: Any = ..., **params: Any) -> dict[str, Any]:
@@ -47,6 +47,39 @@ PLUGIN_REPLIES: list[str | None] = [
     '  {"ok":true,"result":"padded"}  \r\n',
     '{"ok":true,"result":"first"}\n{"ok":true,"result":"second"}\n',
 ]
+
+
+# Replies serde_json refuses or reads in a particular way.
+STRICT_REPLIES: list[str | None] = [
+    '{"ok":true,"result":"\\ud800"}\n',
+    '{"ok":true,"result":"x\\udc00"}\n',
+    '{"ok":true,"result":{"\\ud800":1}}\n',
+    '{"ok":true,"result":"\\ud83d\\ude00"}\n',
+    '{"ok":true,"result":-0}\n',
+    '{"ok":true,"result":[-0,1,-0.0,-1]}\n',
+    '{"ok":true,"result":1e400}\n',
+    '{"ok":true,"result":-1e400}\n',
+    '{"ok":true,"result":1' + "0" * 400 + "}\n",
+    '{"ok":true,"result":1e-400}\n',
+    '{"ok":true,"result":' + "[" * 126 + "]" * 126 + "}\n",
+    '{"ok":true,"result":' + "[" * 127 + "]" * 127 + "}\n",
+    '{"ok":true,"result":' + "[" * 2000 + "]" * 2000 + "}\n",
+    '{"ok":true,"result":{"a":1,"a":2}}\n',
+    '{"ok":false,"ok":true,"result":"last ok wins"}\n',
+    '{"ok":true,"result":"after"}\n',
+]
+
+
+def raw_call(name: str, arguments_json: str, reply: bool = True) -> dict[str, Any]:
+    """A ``tools/call`` line written by hand (numbers JSON cannot round-trip)."""
+    line = (
+        '{"jsonrpc":"2.0","id":$ID,"method":"tools/call","params":{"name":"'
+        + name
+        + '","arguments":'
+        + arguments_json
+        + "}}"
+    )
+    return {"raw": line, "reply": reply}
 
 
 def link_scenarios(
@@ -91,6 +124,81 @@ def link_scenarios(
             ],
             args=PORT_ARGS,
             plugin=['{"ok":true,"result":null}\n'] * 4,
+        ),
+        Scenario(
+            "plugin_replies_strict",
+            [call(first_tool, first_args) for _ in STRICT_REPLIES],
+            args=PORT_ARGS,
+            plugin=STRICT_REPLIES,
+        ),
+        Scenario(
+            "arguments_exotic",
+            [
+                call(first_tool, [1, 2]),
+                call(first_tool, "s"),
+                call(first_tool, 5),
+                call(first_tool, True),
+                call(first_tool, {"big": 18446744073709551616, "small": -9223372036854775809}),
+                call(first_tool, {"edge": 18446744073709551615, "neg": -9223372036854775808}),
+                raw_call(first_tool, '{"z":-0,"f":-0.0,"e":1E2}'),
+                raw_call(first_tool, '{"a":1,"a":2}'),
+                raw_call(first_tool, '{"v":1e400}', reply=False),
+                raw_call(first_tool, '{"s":"\\ud800"}', reply=False),
+                raw_call(first_tool, "[" * 200 + "]" * 200, reply=False),
+                {"raw": "{not json", "reply": False},
+                {"raw": "   ", "reply": False},
+                {"raw": "[1,2]", "reply": False},
+                {"raw": '{"jsonrpc":"2.0","method":"tools/call","params":{"name":"x"}}', "reply": False},
+                {"raw": '{"jsonrpc":"2.0","id":$ID,"method":"tools/call","params":{"name":5}}'},
+                {"raw": '{"jsonrpc":"2.0","id":$ID,"method":"tools/call"}'},
+                {"method": "ping", "reply": False},
+                {"method": "resources/list", "reply": False},
+                {"method": "notifications/cancelled", "params": {"requestId": 1}},
+                call(first_tool, first_args),
+            ],
+            args=PORT_ARGS,
+            plugin=['{"ok":true,"result":null}\n'] * 9,
+        ),
+        Scenario(
+            "pipelined_then_eof",
+            [
+                TOOLS_LIST,
+                call(first_tool, first_args),
+                call("no_such_tool", {}),
+                call("remember", {}),
+                call(first_tool, [1]),
+                {"method": "ping", "reply": False},
+                call("recall", {"query": "x", "limit": 0}),
+                call(first_tool, first_args),
+            ],
+            args=PORT_ARGS,
+            plugin=['{"ok":true,"result":"one"}\n', None, '{"ok":true,"result":"three"}\n'],
+            pipelined=True,
+        ),
+        Scenario(
+            "initialize_newer_protocol",
+            [TOOLS_LIST],
+            args=PORT_ARGS,
+            initialize={
+                "method": "initialize",
+                "params": {
+                    "protocolVersion": "2025-06-18",
+                    "capabilities": {"roots": {}},
+                    "clientInfo": {"name": "newer-client", "version": "9"},
+                },
+            },
+        ),
+        Scenario(
+            "no_initialize",
+            [
+                TOOLS_LIST,
+                call(first_tool, first_args),
+                INITIALIZE,
+                call("remember", {}),
+            ],
+            args=PORT_ARGS,
+            plugin=['{"ok":true,"result":"before init"}\n'],
+            initialize_first=False,
         ),
         Scenario(
             "connection_refused",

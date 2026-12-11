@@ -38,6 +38,25 @@ class Config:
         return [(INPUT, self.input), (WORKING, self.working), (EXPORTS, self.exports)]
 
 
+_FIELDS = (INPUT, WORKING, EXPORTS, "commands", "auto_actions")
+
+
+class _Object(dict):
+    """A parsed JSON object that remembers which keys it saw twice."""
+
+    duplicates: list[str]
+
+
+def _pairs(pairs: list[tuple[str, Any]]) -> _Object:
+    obj = _Object()
+    obj.duplicates = []
+    for key, value in pairs:
+        if key in obj:
+            obj.duplicates.append(key)
+        obj[key] = value
+    return obj
+
+
 def _string_list(raw: dict[str, Any], key: str) -> list[str]:
     value = raw.get(key, [])
     if not isinstance(value, list) or not all(isinstance(v, str) for v in value):
@@ -50,15 +69,24 @@ def load_config(path: str) -> Config:
     try:
         text = Path(path).read_bytes().decode("utf-8")
     except OSError as exc:
-        raise PolicyError(f"read {path}: {serde_text.io_error(exc)}") from None
+        raise PolicyError(f"read {serde_text.lossy(path)}: {serde_text.io_error(exc)}") from None
     except UnicodeDecodeError:
-        raise PolicyError(f"read {path}: stream did not contain valid UTF-8") from None
+        raise PolicyError(f"read {serde_text.lossy(path)}: stream did not contain valid UTF-8") from None
     try:
-        raw = serde_text.loads(text)
+        # Unknown fields are skipped unread by derive(Deserialize), so only
+        # the known ones get serde's value checks.
+        raw = serde_text.loads(text, object_pairs_hook=_pairs, checked=False)
+        if isinstance(raw, dict):
+            for key in _FIELDS:
+                serde_text.check(raw.get(key))
     except ValueError as exc:
         raise PolicyError(f"config json: {exc}") from None
     if not isinstance(raw, dict):
         raise PolicyError("config json: invalid type, expected struct RawConfig")
+    # derive(Deserialize) refuses a repeated field.
+    for key in raw.duplicates:
+        if key in _FIELDS:
+            raise PolicyError(f"config json: duplicate field `{key}`")
     for key in (INPUT, WORKING, EXPORTS):
         if key not in raw:
             raise PolicyError(f"config json: missing field `{key}`")
@@ -84,7 +112,7 @@ def _require_dir(label: str, raw: str) -> Path:
         raise PolicyError(f"{label} root rejects parent segments")
     try:
         meta = os.lstat(text)
-    except OSError as exc:
+    except (OSError, ValueError) as exc:
         raise PolicyError(f"{label} root: {serde_text.io_error(exc)}") from None
     if stat.S_ISLNK(meta.st_mode):
         raise PolicyError(f"{label} root rejects reparse points")
@@ -116,7 +144,7 @@ def _has_extra_colon(raw: str) -> bool:
 def _is_symlink(path: Path | str) -> bool:
     try:
         return stat.S_ISLNK(os.lstat(path).st_mode)
-    except OSError:
+    except (OSError, ValueError):  # ValueError: a NUL byte, which Rust also reads as "no"
         return False
 
 
@@ -160,13 +188,13 @@ def _canonical_candidate(path: PurePosixPath) -> Path:
     if os.path.exists(path):
         try:
             meta = os.lstat(path)
-        except OSError as exc:
+        except (OSError, ValueError) as exc:
             raise PolicyError(f"path: {serde_text.io_error(exc)}") from None
         if stat.S_ISLNK(meta.st_mode):
             raise PolicyError("reparse points are rejected")
         try:
             return Path(path).resolve(strict=True)
-        except OSError as exc:
+        except (OSError, ValueError) as exc:
             raise PolicyError(f"path: {serde_text.io_error(exc)}") from None
     if len(path.parts) <= 1:
         raise PolicyError("path has no parent")
@@ -174,7 +202,7 @@ def _canonical_candidate(path: PurePosixPath) -> Path:
         raise PolicyError("path has no file name")
     try:
         parent = Path(path.parent).resolve(strict=True)
-    except OSError as exc:
+    except (OSError, ValueError) as exc:
         raise PolicyError(f"path: {serde_text.io_error(exc)}") from None
     return parent / path.name
 

@@ -2,13 +2,26 @@
 
 from __future__ import annotations
 
+import json
+import socket
+import subprocess
+import threading
+import time
 from pathlib import Path
 
 import pytest
 
 import scenarios
 from constants import GATED_TOOL, MEMORY_TOOLS, TOOL_NAMES
-from mcp_bridge.testing import Scenario, comparable, load_fixture, python_command, run_scenario
+from mcp_bridge.testing import (
+    INITIALIZE,
+    INITIALIZED,
+    Scenario,
+    comparable,
+    load_fixture,
+    python_command,
+    run_scenario,
+)
 from server import build
 
 SERVER_DIR = Path(__file__).resolve().parents[1]
@@ -35,3 +48,40 @@ def test_gated_tool_is_refused_before_the_link() -> None:
     text, is_error = provider.call(GATED_TOOL, {"code": "result = 1"})
     assert is_error
     assert "--allow-run-lom" in text
+
+
+def test_piped_requests_are_all_answered_in_order_before_eof() -> None:
+    """A slow plugin call, then two quick ones, then EOF at once (Rust answers all, in order)."""
+    plugin = socket.socket()
+    plugin.bind(("127.0.0.1", 0))
+    plugin.listen(1)
+
+    def serve() -> None:
+        conn, _ = plugin.accept()
+        with conn:
+            conn.recv(65536)
+            time.sleep(0.5)
+            conn.sendall(b'{"ok":true,"result":"slow"}\n')
+
+    threading.Thread(target=serve, daemon=True).start()
+    lines = [
+        {"jsonrpc": "2.0", "id": 1, **INITIALIZE},
+        {"jsonrpc": "2.0", **INITIALIZED},
+        {"jsonrpc": "2.0", "id": 2, "method": "tools/call", "params": {"name": "list_tracks"}},
+        {"jsonrpc": "2.0", "id": 3, "method": "tools/call", "params": {"name": "nope"}},
+        {"jsonrpc": "2.0", "id": 4, "method": "tools/call", "params": {"name": "remember", "arguments": {}}},
+    ]
+    with plugin:
+        proc = subprocess.run(
+            [*python_command(SERVER_PY), "--port", str(plugin.getsockname()[1])],
+            input="".join(json.dumps(line) + "\n" for line in lines),
+            capture_output=True,
+            text=True,
+            timeout=30,
+            check=False,
+        )
+    replies = [json.loads(line) for line in proc.stdout.splitlines()]
+    assert [reply["id"] for reply in replies] == [1, 2, 3, 4]
+    assert replies[1]["result"]["content"][0]["text"] == "slow"
+    assert replies[2]["error"]["code"] == -32601
+    assert replies[3]["result"]["isError"] is True

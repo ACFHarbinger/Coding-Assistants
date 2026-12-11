@@ -1,7 +1,9 @@
 """Transcript recording and replay shared by the bridge tests.
 
 A scenario is a list of JSON-RPC requests sent to a server over stdio after
-``initialize``. ``run_scenario`` starts a server command in a scratch
+``initialize``. A step may instead carry ``raw``, a line sent as is (``$ID``
+becomes its id), and ``reply: False`` when Rust sends nothing back. A
+``pipelined`` scenario writes every line, closes stdin, then reads to EOF. ``run_scenario`` starts a server command in a scratch
 directory with a scrubbed environment, an optional fake app plugin on
 127.0.0.1 port 0, and returns a transcript: each request with its response,
 the lines the plugin received, and the server's warning lines on stderr.
@@ -52,6 +54,9 @@ class Scenario:
     # ``None`` closes the connection without replying.
     plugin: list[str | None] | None = None
     setup: Callable[[Path], None] | None = None
+    initialize: dict[str, Any] | None = None
+    initialize_first: bool = True
+    pipelined: bool = False
 
 
 class FakePlugin:
@@ -132,6 +137,42 @@ class _Reader:
             raise RuntimeError("server closed stdout")
         return json.loads(line)
 
+    def rest(self) -> list[dict[str, Any]]:
+        """Every remaining line up to EOF."""
+        out = []
+        while (line := self.lines.get(timeout=RESPONSE_TIMEOUT)) is not None:
+            out.append(json.loads(line))
+        return out
+
+
+def _is_notification(step: dict[str, Any]) -> bool:
+    return "raw" not in step and step["method"].startswith("notifications/")
+
+
+def _ids(sequence: list[dict[str, Any]]) -> list[int]:
+    """Request ids 1, 2, ... in order; notifications take none (0)."""
+    ids, next_id = [], 1
+    for step in sequence:
+        if _is_notification(step):
+            ids.append(0)
+        else:
+            ids.append(next_id)
+            next_id += 1
+    return ids
+
+
+def _line(step: dict[str, Any], request_id: int, names: dict[str, str]) -> tuple[str, bool]:
+    """The wire line for ``step`` and whether a reply is expected."""
+    names = {**names, "$ID": str(request_id)}
+    if "raw" in step:
+        return _substitute(step["raw"], names), step.get("reply", True)
+    body = {k: v for k, v in step.items() if k != "reply"}
+    request = {"jsonrpc": "2.0", **_substitute(body, names)}
+    if _is_notification(step):
+        return json.dumps(request), False
+    request["id"] = request_id
+    return json.dumps(request), step.get("reply", True)
+
 
 def run_scenario(command: list[str], scenario: Scenario) -> dict[str, Any]:
     """Run ``command + scenario.args`` and return the transcript, placeholders restored."""
@@ -164,24 +205,41 @@ def run_scenario(command: list[str], scenario: Scenario) -> dict[str, Any]:
         reader = _Reader(proc.stdout)
         steps: list[dict[str, Any]] = []
         tokens: list[str] = []
+        extra: dict[str, Any] = {}
+        initialize = INITIALIZE if scenario.initialize is None else scenario.initialize
+        opening = [initialize, INITIALIZED] if scenario.initialize_first else []
+        sequence = [*opening, *scenario.steps]
+        ids = _ids(sequence)
         try:
-            next_id = 1
-            for step in [INITIALIZE, INITIALIZED, *scenario.steps]:
-                token = tokens[-1] if tokens else ""
-                request = {"jsonrpc": "2.0", **_substitute(step, {**forward, "$TOKEN": token})}
-                is_request = not request["method"].startswith("notifications/")
-                if is_request:
-                    request["id"] = next_id
-                    next_id += 1
-                proc.stdin.write(json.dumps(request) + "\n")
-                proc.stdin.flush()
-                if not is_request:
-                    continue
-                response = reader.next()
-                tokens += _TOKEN.findall(json.dumps(response))
-                steps.append({"request": step, "response": response})
+            if scenario.pipelined:
+                lines = [_line(step, i, forward)[0] for step, i in zip(sequence, ids)]
+                proc.stdin.write("".join(line + "\n" for line in lines))
+                proc.stdin.close()
+                replies = reader.rest()
+                extra["reply_ids"] = [reply.get("id") for reply in replies]
+                by_id = {reply.get("id"): reply for reply in replies}
+                for step, request_id in zip(sequence, ids):
+                    if _is_notification(step):
+                        continue
+                    steps.append({"request": step, "response": by_id.get(request_id)})
+            else:
+                for step, request_id in zip(sequence, ids):
+                    token = tokens[-1] if tokens else ""
+                    line, reply = _line(step, request_id, {**forward, "$TOKEN": token})
+                    proc.stdin.write(line + "\n")
+                    proc.stdin.flush()
+                    if _is_notification(step):
+                        continue
+                    response = reader.next() if reply else None
+                    tokens += _TOKEN.findall(json.dumps(response))
+                    steps.append({"request": step, "response": response})
+                proc.stdin.close()
+                trailing = reader.rest()
+                if trailing:
+                    extra["trailing"] = trailing
         finally:
-            proc.stdin.close()
+            if not proc.stdin.closed:
+                proc.stdin.close()
             try:
                 proc.wait(timeout=10)
             except subprocess.TimeoutExpired:
@@ -204,6 +262,7 @@ def run_scenario(command: list[str], scenario: Scenario) -> dict[str, Any]:
             "steps": _substitute(steps, backward),
             "plugin_received": _substitute(plugin.received if plugin else [], backward),
             "stderr": _substitute(warnings, backward),
+            **extra,
         }
 
 
@@ -225,15 +284,17 @@ def comparable(transcript: dict[str, Any]) -> dict[str, Any]:
 
     - ``initialize``: capabilities reduce to ``{"tools": {}}`` once both
       advertise tools (the SDK adds ``experimental`` and ``listChanged``).
+    - ``jsonrpc: "2.0"`` is dropped from responses (both always send it).
     - ``tools/call``: a missing ``isError`` equals ``false``.
-    - JSON-RPC errors: ``data`` is dropped. A ``tools/call`` without
-      ``params.name`` is -32602 on both sides, but the SDK rejects it before
-      the handler with its own message, so only the code is compared.
+    - JSON-RPC errors: ``data`` is dropped (the SDK adds it, Rust never does).
     - serde_json parse messages keep only their prefix.
+    - stderr: only lines with ``STDERR_PREFIXES`` were kept when recording.
     """
     out = json.loads(json.dumps(transcript))
     for step in out["steps"]:
         response = step["response"]
+        if response is None:
+            continue
         response.pop("jsonrpc", None)
         result = response.get("result")
         if isinstance(result, dict):
@@ -248,9 +309,6 @@ def comparable(transcript: dict[str, Any]) -> dict[str, Any]:
         error = response.get("error")
         if isinstance(error, dict):
             error.pop("data", None)
-            params = step["request"].get("params", {})
-            if error.get("code") == -32602 and "name" not in params:
-                error["message"] = "<request without params.name>"
     out["stderr"] = [_normalise_text(line) for line in out["stderr"]]
     return out
 

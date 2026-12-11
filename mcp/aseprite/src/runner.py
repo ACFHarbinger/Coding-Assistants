@@ -40,9 +40,13 @@ class CliAsepriteLink:
         self.script = script
 
     def request(self, op: str, args: Any) -> Any:
+        cmd = command(self.binary, self.script, op, args)
+        if any("\0" in part for part in cmd):
+            # std::process::Command refuses an argument with a NUL byte.
+            raise LinkError(self._not_run("nul byte found in provided data"))
         try:
             proc = subprocess.run(
-                command(self.binary, self.script, op, args),
+                cmd,
                 stdin=subprocess.DEVNULL,
                 capture_output=True,
                 timeout=RUN_TIMEOUT_SECS,
@@ -53,10 +57,7 @@ class CliAsepriteLink:
                 f"Aseprite did not finish within {RUN_TIMEOUT_SECS}s: {self.binary}"
             ) from None
         except OSError as exc:
-            raise LinkError(
-                f"could not run {self.binary}: {serde_text.io_error(exc)}. "
-                "Is Aseprite installed and on PATH (or pass --aseprite <path>)?"
-            ) from None
+            raise LinkError(self._not_run(serde_text.io_error(exc))) from None
         stdout = proc.stdout.decode("utf-8", errors="replace")
         for line in reversed(serde_text.rust_lines(stdout)):
             if serde_text.trim_start(line).startswith("{"):
@@ -64,4 +65,10 @@ class CliAsepriteLink:
         stderr = proc.stderr.decode("utf-8", errors="replace")
         raise LinkError(
             f"Aseprite produced no JSON result line. stderr: {serde_text.trim(stderr)}"
+        )
+
+    def _not_run(self, reason: str) -> str:
+        return (
+            f"could not run {self.binary}: {reason}. "
+            "Is Aseprite installed and on PATH (or pass --aseprite <path>)?"
         )

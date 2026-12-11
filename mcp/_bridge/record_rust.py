@@ -5,8 +5,9 @@
 
 Runs every scenario in ``mcp/<name>/test/scenarios.py`` against
 ``coding-assistants-mcp <name>`` and writes
-``mcp/<name>/test/fixtures/rust/<scenario>.json``. The binary defaults to the
-migration worktree's debug build; set ``CA_MCP_RUST_BIN`` to use another.
+``mcp/<name>/test/fixtures/rust/<scenario>.json``. The binary defaults to
+this checkout's ``target/debug/coding-assistants-mcp``; set
+``CA_MCP_RUST_BIN`` to use another build.
 Fake plugins bind 127.0.0.1 port 0; no real app is contacted.
 """
 
@@ -23,10 +24,7 @@ sys.path.insert(0, str(MCP_DIR / "_bridge" / "src"))
 from mcp_bridge.testing import run_scenario, write_fixture  # noqa: E402
 
 SERVERS = ["ableton", "aseprite", "clipstudio", "unity", "unreal"]
-DEFAULT_BIN = (
-    "/home/pkhunter/Repositories/Repo/Coding-Assistants/.ca-worktrees/"
-    "claude-ca-dashboard-migration/target/debug/coding-assistants-mcp"
-)
+DEFAULT_BIN = str(MCP_DIR.parent / "target" / "debug" / "coding-assistants-mcp")
 
 
 def load_scenarios(server: str):  # noqa: ANN201

@@ -53,8 +53,19 @@ after the merge; these servers do not use `_common`. See
 the Rust schema dicts verbatim and answers `tools/call` itself, so an unknown
 tool is JSON-RPC error -32601 and a failed tool is a text result with
 `isError: true`, as in `crates/mcp/core`. Result text goes through
-`mcp_bridge.serde_text`, which prints JSON the way `serde_json` 1.0.151 does
-(sorted keys, `zmij` floats) and OS errors as `… (os error N)`.
+`mcp_bridge.serde_text`, which parses and prints JSON the way `serde_json`
+1.0.151 does (sorted keys, `zmij` floats, big integers as floats, `-0` as
+`-0.0`, refusals for out-of-range numbers, lone surrogates and nesting past
+127) and OS errors as `… (os error N)`. Paths print lossily, as Rust's
+`Path::display` does.
+
+`mcp_bridge.transport.Lockstep` sits between the pipes and the SDK so stdio
+behaves like Rust's loop: one request at a time, answered in order, all
+answered before EOF ends the server; lines serde refuses, and methods other
+than `initialize`, `tools/list` and `tools/call`, get no reply; `initialize`
+always answers `2024-11-05`; a request before `initialize` is served; and
+`tools/call` arguments reach the tool as serde read them, whatever their JSON
+type.
 
 ## Tests and fixtures
 
@@ -63,25 +74,44 @@ uv run --offline --directory mcp/<name> pytest     # also mcp/_bridge
 python3 mcp/_bridge/record_rust.py [name ...]      # re-record from the Rust binary
 ```
 
-The tests run each scenario against `src/server.py` and compare with the
-Rust transcript. The comparison ignores only:
+The recorder runs `target/debug/coding-assistants-mcp` from this checkout, or
+the binary named by `CA_MCP_RUST_BIN`. The tests run each scenario against
+`src/server.py` and compare with the Rust transcript: every response, every
+line the fake plugin received (byte for byte), and the warning lines on
+stderr. Before comparing, `testing.comparable` drops or normalises:
 
+- `jsonrpc: "2.0"` on responses;
 - the SDK's extra `initialize` capabilities (`experimental`, `listChanged`);
 - `isError: false`, which Rust omits;
-- the message of the error for a `tools/call` with no `params.name` (both are -32602);
-- the text of serde_json parse errors after their prefix.
+- the `data` member of JSON-RPC errors, which Rust never sends;
+- the text of serde_json parse errors after their prefix
+  (`plugin sent invalid JSON: `, `parameters_json: `, `config json: `).
+
+Only stderr lines starting with `ignoring `, `--port needs` or
+`clipstudio config:` are recorded. Responses are compared as JSON values;
+the SDK writes keys in its own order.
 
 Scenarios use a fake plugin on 127.0.0.1 port 0, a fake `aseprite` script
-and scratch asset roots. They never contact a real app.
+and scratch asset roots. They never contact a real app. Byte-for-byte
+plugin lines and results hold for the inputs the scenarios cover, which
+include big and negative-zero numbers, non-object arguments, NUL bytes and
+non-UTF-8 file names.
 
 ## Known differences from Rust
 
 - **Memory.** `remember` and `recall` check their arguments exactly as Rust
   does, but no hub store is wired in yet: past the checks they answer
   `could not remember: memory store unavailable: …`. Hub memory is ported in
-  lane P5; `mcp_bridge.memory.MemoryBackend` is the seam for it.
-- Rust sends no reply to `ping` or other unknown methods; the SDK replies.
-- The SDK needs `initialize` before other requests; Rust does not.
+  lane P5; `mcp_bridge.memory.MemoryBackend` is the seam for it. Until then
+  these servers cannot replace the Rust ones in client configs.
+- Rust echoes any JSON `id` (`null`, a float, an object); the Python servers
+  skip requests whose `id` is not an integer or a string.
+- A tool that raises an exception it was not written for answers
+  `internal error: …` with `isError: true`; Rust would panic and exit.
+- A clipstudio config whose unknown field nests deeper than Python's JSON
+  parser allows (about 1000 levels) is refused; Rust skips the field.
 - Aseprite runs are capped at 600 s (Rust waits forever), and the default
   `--script` is the checkout's `plugins/aseprite/dispatch.lua` (Rust looks
   beside its binary, then relative to the working directory).
+- The `ignoring non-absolute MCP workspace path` warning escapes unprintable
+  characters by Unicode category, an approximation of Rust's `{:?}`.

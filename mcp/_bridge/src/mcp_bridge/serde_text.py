@@ -12,6 +12,8 @@ from __future__ import annotations
 import json
 import math
 import os
+import re
+import unicodedata
 from decimal import Decimal
 from typing import Any
 
@@ -46,24 +48,101 @@ def rust_lines(text: str) -> list[str]:
     return [part[:-1] if part.endswith("\r") else part for part in parts]
 
 
+# serde_json's recursion limit: 128 levels of arrays/objects is an error.
+MAX_DEPTH = 127
+_SURROGATE = re.compile("[\ud800-\udfff]")
+
+
 def _parse_int(token: str) -> int | float:
+    if token == "-0":
+        return -0.0  # serde reads a negative zero integer as F64(-0.0)
     value = int(token)
     if _I64_MIN <= value <= _U64_MAX:
         return value
-    return float(token)
+    return _parse_float(token)
+
+
+def _parse_float(token: str) -> float:
+    value = float(token)
+    if math.isinf(value):
+        raise ValueError("number out of range")
+    return value
 
 
 def _reject_constant(token: str) -> Any:
     raise ValueError(f"invalid number {token}")
 
 
-def loads(text: str) -> Any:
-    """Parse JSON the way ``serde_json::from_str`` reads values.
+def _check(value: Any, depth: int) -> None:
+    """Refuse what serde's ``Value`` cannot hold: lone surrogates, deep nesting."""
+    if isinstance(value, str):
+        if _SURROGATE.search(value):
+            raise ValueError("lone surrogate in hex escape")
+    elif isinstance(value, dict):
+        if depth >= MAX_DEPTH:
+            raise ValueError("recursion limit exceeded")
+        for key, item in value.items():
+            _check(key, depth + 1)
+            _check(item, depth + 1)
+    elif isinstance(value, list):
+        if depth >= MAX_DEPTH:
+            raise ValueError("recursion limit exceeded")
+        for item in value:
+            _check(item, depth + 1)
 
-    Integers outside i64/u64 become floats and ``NaN``/``Infinity`` are
-    refused. Raises ``ValueError`` on anything serde would refuse.
+
+def loads(text: str, object_pairs_hook: Any = None, *, checked: bool = True) -> Any:
+    """Parse JSON the way ``serde_json::from_str`` reads a ``Value``.
+
+    Integers outside i64/u64 become floats, ``-0`` is ``-0.0``, and
+    ``NaN``/``Infinity``, out-of-range numbers, lone surrogate escapes and
+    nesting past 127 levels are refused. Duplicate keys keep the last value.
+    Raises ``ValueError`` on anything serde would refuse.
+
+    ``checked=False`` skips the range, surrogate and depth checks, for a
+    struct whose unknown fields serde skips unread; the caller then calls
+    ``check`` on the fields it uses.
     """
-    return json.loads(text, parse_int=_parse_int, parse_constant=_reject_constant)
+    try:
+        value = json.loads(
+            text,
+            parse_int=_parse_int if checked else _parse_int_lenient,
+            parse_float=_parse_float if checked else float,
+            parse_constant=_reject_constant,
+            object_pairs_hook=object_pairs_hook,
+        )
+    except RecursionError:
+        raise ValueError("recursion limit exceeded") from None
+    if checked:
+        check(value)
+    return value
+
+
+def _parse_int_lenient(token: str) -> int | float:
+    return -0.0 if token == "-0" else int(token)
+
+
+def check(value: Any) -> None:
+    """Raise ``ValueError`` where serde's ``Value`` could not hold ``value``."""
+    _check(value, 0)
+
+
+def lossy(text: str) -> str:
+    """``Path::display`` / ``to_string_lossy``: undecodable bytes become U+FFFD.
+
+    ``os`` hands back undecodable file-name bytes as surrogate escapes; any
+    other lone surrogate is replaced too, so the text always encodes as UTF-8.
+    """
+    if not _SURROGATE.search(text):
+        return text
+    raw = text.encode("utf-8", "surrogateescape") if _escapes_only(text) else None
+    if raw is None:
+        return _SURROGATE.sub("\ufffd", text)
+    return raw.decode("utf-8", "replace")
+
+
+def _escapes_only(text: str) -> bool:
+    return all("\udc80" <= ch <= "\udcff" for ch in _SURROGATE.findall(text))
 
 
 def format_float(value: float) -> str:
@@ -175,12 +254,23 @@ def get(arguments: Any, key: str) -> Any:
     return None
 
 
+# std's error for a path with an interior NUL (run_path_with_cstr).
+NUL_PATH = "file name contained an unexpected NUL byte"
+
+
 def io_error(exc: BaseException) -> str:
-    """``std::io::Error`` Display for an OS error."""
+    """``std::io::Error`` Display for an OS error or a path with a NUL byte."""
     errno = getattr(exc, "errno", None)
     if isinstance(errno, int) and errno > 0:
         return f"{os.strerror(errno)} (os error {errno})"
+    if isinstance(exc, ValueError) and "null" in str(exc):
+        return NUL_PATH
     return str(exc)
+
+
+# Categories Rust's ``is_printable`` treats as unprintable (space excepted),
+# plus the grapheme extenders ``{:?}`` escapes (approximated by Mn/Me).
+_UNPRINTABLE = {"Cc", "Cf", "Cs", "Co", "Cn", "Zl", "Zp", "Zs", "Mn", "Me"}
 
 
 def debug_str(text: str) -> str:
@@ -199,7 +289,7 @@ def debug_str(text: str) -> str:
             out.append("\\t")
         elif ch == "\0":
             out.append("\\0")
-        elif ord(ch) < 0x20 or ord(ch) == 0x7F:
+        elif ch != " " and unicodedata.category(ch) in _UNPRINTABLE:
             out.append(f"\\u{{{ord(ch):x}}}")
         else:
             out.append(ch)

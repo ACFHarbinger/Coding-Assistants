@@ -83,6 +83,41 @@ def build_roots(root: Path) -> None:
     (root / "broken.json").write_text("{", encoding="utf-8")
 
 
+def build_odd_roots(root: Path) -> None:
+    """The standard roots plus non-UTF-8 file names and configs serde refuses."""
+    build_roots(root)
+    roots = root / "roots"
+    for parent in (roots / "input", roots / "exports"):
+        fd = os.open(os.fsencode(parent) + b"/bad\xff.png", os.O_WRONLY | os.O_CREAT, 0o644)
+        os.write(fd, b"odd")
+        os.close(fd)
+        os.utime(os.fsencode(parent) + b"/bad\xff.png", ns=(MTIME_NS, MTIME_NS))
+    fields = {
+        "input": str(roots / "input"),
+        "working": str(roots / "working"),
+        "exports": str(roots / "exports"),
+    }
+    body = ",".join(f"{json.dumps(k)}:{json.dumps(v)}" for k, v in fields.items())
+    (root / "dup_field.json").write_text(
+        "{" + f'"input":{json.dumps(fields["input"])},' + body + "}", encoding="utf-8"
+    )
+    (root / "dup_unknown.json").write_text(
+        '{"extra":1,"extra":2,' + body + "}", encoding="utf-8"
+    )
+    (root / "dup_commands.json").write_text(
+        '{"commands":["a"],"commands":["b"],' + body + "}", encoding="utf-8"
+    )
+    (root / "big_number.json").write_text('{"extra":1e400,' + body + "}", encoding="utf-8")
+    (root / "surrogate.json").write_text('{"extra":"\\ud800",' + body + "}", encoding="utf-8")
+    (root / "deep_unknown.json").write_text(
+        '{"extra":' + "[" * 200 + "]" * 200 + "," + body + "}", encoding="utf-8"
+    )
+    (root / "surrogate_known.json").write_text(
+        '{"commands":["\\ud800"],' + body + "}", encoding="utf-8"
+    )
+    _config(root, "nul_root.json", **{**fields, "input": str(roots / "in\u0000put")})
+
+
 def _scenario(name: str, steps: list, args: list[str] | None = None, **kw: object) -> Scenario:
     return Scenario(name, steps, args=CONFIG_ARGS if args is None else args, setup=build_roots, **kw)
 
@@ -231,6 +266,81 @@ SCENARIOS = [
             call(None, {}),
         ],
     ),
+    Scenario(
+        "non_utf8_names",
+        [
+            call("csp_list_assets", {"root": "input"}),
+            call("csp_list_assets", {"root": "exports"}),
+            call("csp_scan_exports", {}),
+            call("csp_health", {}),
+        ],
+        args=CONFIG_ARGS,
+        setup=build_odd_roots,
+    ),
+    _scenario(
+        "nul_paths",
+        [
+            validate(f"{R}/working/a\u0000b.png", "write"),
+            validate(f"{R}/working/a\u0000b.png", "read"),
+            validate(f"{R}/working/a\u0000b.png", "overwrite"),
+            validate(f"{R}/working/a\u0000b/c.png", "write"),
+            validate(f"{R}/input/page.png\u0000", "read"),
+            call("csp_file_info", {"path": f"{R}/working/a\u0000b.png"}),
+            call("csp_file_info", {"path": f"{R}/working/a\u0000b/c.png"}),
+            call("csp_wait_for_file", {"path": f"{R}/working/a\u0000b.png", "timeout_ms": 0}),
+            call("csp_open_document", {"path": f"{R}/input/page\u0000.png"}),
+            call("csp_health", {}),
+        ],
+    ),
+    _scenario(
+        "preflight_numbers",
+        [
+            preflight("csp_scroll", '{"steps":18446744073709551616}'),
+            call("csp_scroll", {"captureId": "c", "confirmToken": "$TOKEN", "steps": 18446744073709551616}),
+            preflight("csp_scroll", '{"steps":-0}'),
+            {"raw": '{"jsonrpc":"2.0","id":$ID,"method":"tools/call","params":{"name":"csp_scroll","arguments":{"confirmToken":"$TOKEN","steps":-0}}}'},
+            preflight("csp_scroll", '{"steps":0}'),
+            {"raw": '{"jsonrpc":"2.0","id":$ID,"method":"tools/call","params":{"name":"csp_scroll","arguments":{"confirmToken":"$TOKEN","steps":-0}}}'},
+            preflight("csp_scroll", '{"steps":1e400}'),
+            preflight("csp_scroll", '{"s":"\\ud800"}'),
+            preflight("csp_scroll", "[" * 200 + "]" * 200),
+            preflight("csp_scroll", '{"a":1,"a":2}'),
+            call("csp_scroll", {"confirmToken": "$TOKEN", "a": 2}),
+            call("csp_health", {}),
+        ],
+    ),
+    _scenario(
+        "non_object_arguments",
+        [
+            call("csp_health", [1, 2]),
+            call("csp_list_commands", "s"),
+            call("csp_validate_path", "s"),
+            call("csp_click", 5),
+            call("csp_preflight", [1]),
+            call("csp_scan_exports", True),
+            call("remember", [1]),
+            call("recall", "x"),
+            call("csp_health", {}),
+        ],
+    ),
+    *[
+        Scenario(
+            f"config_{name}",
+            [call("csp_health", {}), call("csp_list_commands", {})],
+            args=["--config", f"$ROOT/{name}.json"],
+            setup=build_odd_roots,
+        )
+        for name in (
+            "dup_field",
+            "dup_unknown",
+            "dup_commands",
+            "big_number",
+            "surrogate",
+            "deep_unknown",
+            "surrogate_known",
+            "nul_root",
+        )
+    ],
     *[
         _scenario(f"config_{name}", [call("csp_health", {})], args=["--config", f"$ROOT/{name}.json"])
         for name in (

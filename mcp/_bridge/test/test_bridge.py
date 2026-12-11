@@ -2,15 +2,21 @@
 
 from __future__ import annotations
 
+import json
 import socket
+import subprocess
+import sys
 import threading
+from pathlib import Path
 
+import anyio
 import pytest
 
 from mcp_bridge import app_link, serde_text
 from mcp_bridge.app_link import LinkError, TcpAppLink, parse_response, result_to_text
 from mcp_bridge.memory import Memory, MemoryTools, clean_workspace
 from mcp_bridge.server import parse_port
+from mcp_bridge.transport import Lockstep
 
 
 @pytest.mark.parametrize(
@@ -43,6 +49,105 @@ def test_loads_matches_serde_number_rules() -> None:
     assert serde_text.loads("18446744073709551615") == 2**64 - 1
     with pytest.raises(ValueError):
         serde_text.loads("NaN")
+
+
+def test_loads_refuses_what_serde_refuses() -> None:
+    assert serde_text.loads("-0") == 0.0 and str(serde_text.loads("[-0]")[0]) == "-0.0"
+    assert serde_text.loads('"\\ud83d\\ude00"') == "\U0001f600"
+    assert serde_text.loads("1e-400") == 0.0
+    assert serde_text.loads("[" * 127 + "]" * 127) is not None
+    for text in ("1e400", "-1e400", "1" + "0" * 400, '"\\ud800"', '{"\\udc00":1}',
+                 "[" * 128 + "]" * 128, "[" * 5000 + "]" * 5000, "Infinity"):
+        with pytest.raises(ValueError):
+            serde_text.loads(text)
+    assert serde_text.loads('{"a":1,"a":2}') == {"a": 2}
+    lenient = serde_text.loads('{"x":1e400,"y":"\\ud800"}', checked=False)
+    assert lenient["x"] == float("inf")
+
+
+def test_lossy_matches_path_display() -> None:
+    assert serde_text.lossy("plain é") == "plain é"
+    assert serde_text.lossy("bad\udcff.png") == "bad\ufffd.png"
+    assert serde_text.lossy("x\ud800") == "x\ufffd"
+    assert serde_text.io_error(ValueError("embedded null byte")) == serde_text.NUL_PATH
+
+
+def test_debug_str_escapes_unprintable_like_rust() -> None:
+    assert serde_text.debug_str("a\u200bb") == '"a\\u{200b}b"'
+    assert serde_text.debug_str("e\u0301 x") == '"e\\u{301} x"'
+    assert serde_text.debug_str("\x7f\x01") == '"\\u{7f}\\u{1}"'
+
+
+def test_lockstep_forwards_only_what_rust_answers() -> None:
+    lockstep = Lockstep()
+    assert lockstep.forward("{bad") is None
+    assert lockstep.forward("[1]") is None
+    assert lockstep.forward('{"jsonrpc":"2.0","id":1,"method":"ping"}') is None
+    assert lockstep.forward('{"jsonrpc":"2.0","method":"tools/call","params":{}}') is None
+    assert lockstep.forward('{"jsonrpc":"2.0","id":null,"method":"tools/list"}') is None
+    assert lockstep.forward('{"jsonrpc":"2.0","id":true,"method":"tools/list"}') is None
+    message, request_id = lockstep.forward(
+        '{"jsonrpc":"2.0","id":"a","method":"initialize","params":{"protocolVersion":"2099-01-01"}}'
+    )
+    assert request_id == "a" and message["params"]["protocolVersion"] == "2024-11-05"
+    message, request_id = lockstep.forward(
+        '{"jsonrpc":"2.0","id":7,"method":"tools/call","params":{"name":"t","arguments":[18446744073709551616,-0]}}'
+    )
+    assert message["params"] == {"name": "t"}
+    assert lockstep.arguments[7] == [1.8446744073709552e19, -0.0]
+    message, _ = lockstep.forward('{"jsonrpc":"2.0","id":8,"method":"tools/call","params":{"name":5}}')
+    assert message["params"] == {"name": ""}
+
+
+class _Stdin:
+    def __init__(self, lines: list[bytes]) -> None:
+        self.lines = list(lines)
+
+    async def readline(self) -> bytes:
+        return self.lines.pop(0) if self.lines else b""
+
+
+class _Stdout:
+    def __init__(self) -> None:
+        self.text = ""
+
+    async def write(self, text: str) -> None:
+        self.text += text
+
+    async def flush(self) -> None:
+        pass
+
+
+def test_lockstep_waits_for_each_reply_and_stops_at_invalid_utf8() -> None:
+    lockstep = Lockstep()
+    sink = _Stdout()
+    stdout = lockstep.watch(sink)
+    stdin = _Stdin([
+        b'{"jsonrpc":"2.0","id":1,"method":"initialize"}\n',
+        b"\n",
+        b'{"jsonrpc":"2.0","id":2,"method":"tools/list"}\n',
+        b'{"jsonrpc":"2.0","id":3,"method":"tools/list"}\xff\n',
+        b'{"jsonrpc":"2.0","id":4,"method":"tools/list"}\n',
+    ])
+    seen: list[int] = []
+
+    async def main() -> None:
+        async with anyio.create_task_group() as tg:
+            async for line in lockstep.lines(stdin):
+                request_id = json.loads(line)["id"]
+                seen.append(request_id)
+                # The previous request was answered before this line was read.
+                assert sink.text.count('"result"') == len(seen) - 1
+
+                async def reply(request_id: int = request_id) -> None:
+                    await anyio.sleep(0.05)
+                    await stdout.write(json.dumps({"jsonrpc": "2.0", "id": request_id, "result": {}}))
+                    await stdout.flush()
+
+                tg.start_soon(reply)
+
+    anyio.run(main)
+    assert seen == [1, 2]
 
 
 def test_canonical_tells_ints_floats_and_bools_apart() -> None:
@@ -158,3 +263,75 @@ def test_parse_port_matches_rust_u16_parsing(capsys: pytest.CaptureFixture[str])
     for bad in ("65536", " 80", "-1", "1_0", "", None, "١"):
         assert parse_port(bad, 9) == 9
     assert "--port needs a u16; using 9" in capsys.readouterr().err
+
+
+def test_lockstep_hides_an_initialize_before_the_first_request() -> None:
+    lockstep = Lockstep()
+    sink = _Stdout()
+    stdout = lockstep.watch(sink)
+    stdin = _Stdin([b'{"jsonrpc":"2.0","id":5,"method":"tools/list"}\n'])
+    sent: list[dict] = []
+
+    async def main() -> None:
+        async with anyio.create_task_group() as tg:
+            async for line in lockstep.lines(stdin):
+                message = json.loads(line)
+                sent.append(message)
+
+                async def reply(request_id=message["id"]) -> None:  # noqa: ANN001
+                    await stdout.write(json.dumps({"jsonrpc": "2.0", "id": request_id, "result": {}}))
+                    await stdout.flush()
+
+                tg.start_soon(reply)
+
+    anyio.run(main)
+    assert [m["method"] for m in sent] == ["initialize", "tools/list"]
+    assert [json.loads(line)["id"] for line in sink.text.replace("}{", "}\n{").splitlines()] == [5]
+
+
+_RAISING_SERVER = """
+import sys
+sys.path.insert(0, sys.argv[1])
+from mcp_bridge.server import BridgeServer
+
+class Provider:
+    server_name = "probe"
+    version = "0"
+
+    def tools(self):
+        schema = {"type": "object"}
+        return [{"name": n, "description": n, "inputSchema": schema} for n in ("boom", "odd", "echo")]
+
+    def call(self, name, arguments):
+        if name == "boom":
+            raise ValueError("embedded null byte")
+        if name == "odd":
+            return "bad\\udcff.png \\ud800", False
+        return repr(arguments), False
+
+BridgeServer(Provider()).run(transport="stdio")
+"""
+
+
+def test_server_survives_provider_exceptions_and_unencodable_text() -> None:
+    src = str(Path(__file__).resolve().parents[1] / "src")
+    lines = [
+        {"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {}},
+        {"jsonrpc": "2.0", "id": 2, "method": "tools/call", "params": {"name": "boom", "arguments": {}}},
+        {"jsonrpc": "2.0", "id": 3, "method": "tools/call", "params": {"name": "odd"}},
+        {"jsonrpc": "2.0", "id": 4, "method": "tools/call", "params": {"name": "echo", "arguments": [1, -0]}},
+    ]
+    payload = "".join(json.dumps(line) + "\n" for line in lines)
+    proc = subprocess.run(
+        [sys.executable, "-c", _RAISING_SERVER, src],
+        input=payload.replace("[1, 0]", "[1, -0]"),
+        capture_output=True,
+        text=True,
+        timeout=30,
+        check=False,
+    )
+    replies = [json.loads(line) for line in proc.stdout.splitlines()]
+    assert [reply["id"] for reply in replies] == [1, 2, 3, 4]
+    texts = [reply["result"]["content"][0]["text"] for reply in replies[1:]]
+    assert texts == ["internal error: embedded null byte", "bad�.png �", "[1, -0.0]"]
+    assert replies[1]["result"]["isError"] is True

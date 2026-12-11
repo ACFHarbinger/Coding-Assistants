@@ -38,7 +38,7 @@ def validate(config: Config, args: Any) -> dict[str, Any]:
         raise PolicyError("write intent refuses an existing file; use overwrite")
     if intent == "overwrite" and resolved.is_dir():
         raise PolicyError("overwrite intent requires a file path")
-    return {"ok": True, "root": kind, "path": str(resolved), "exists": resolved.exists()}
+    return {"ok": True, "root": kind, "path": _display(resolved), "exists": resolved.exists()}
 
 
 def list_assets(config: Config, args: Any) -> dict[str, Any]:
@@ -58,7 +58,7 @@ def _collect(root: Path, directory: Path, out: list[str]) -> None:
     try:
         names = os.listdir(directory)
     except OSError as exc:
-        raise PolicyError(f"list {directory}: {serde_text.io_error(exc)}") from None
+        raise PolicyError(f"list {serde_text.lossy(str(directory))}: {serde_text.io_error(exc)}") from None
     for name in names:
         entry = directory / name
         try:
@@ -70,7 +70,7 @@ def _collect(root: Path, directory: Path, out: list[str]) -> None:
         if stat.S_ISDIR(meta.st_mode):
             _collect(root, entry, out)
         elif stat.S_ISREG(meta.st_mode):
-            out.append(str(entry.relative_to(root)))
+            out.append(serde_text.lossy(str(entry.relative_to(root))))
 
 
 def file_info(config: Config, args: Any) -> dict[str, Any]:
@@ -95,7 +95,7 @@ def scan_exports(config: Config, args: Any) -> dict[str, Any]:
         except OSError as exc:
             raise PolicyError(serde_text.io_error(exc)) from None
         if modified >= since:
-            recent.append({"root": kind, "path": str(resolved), "modified_unix": modified})
+            recent.append({"root": kind, "path": _display(resolved), "modified_unix": modified})
     return {"files": recent}
 
 
@@ -141,7 +141,7 @@ def open_document(config: Config, args: Any) -> dict[str, Any]:
         raise PolicyError("csp_open_document only accepts an existing file in the input root")
     return {
         "dispatched": False,
-        "path": str(resolved),
+        "path": _display(resolved),
         "reason": "no attested CLIPStudioPaint.exe; dispatch was not attempted",
     }
 
@@ -180,11 +180,16 @@ def _info_json(
         raise PolicyError("file changed while hashing")
     return {
         "root": kind,
-        "path": str(path),
+        "path": _display(path),
         "bytes": count,
         "modified_unix": _unix_secs(before[1]),
         "sha256": digest.hexdigest(),
     }
+
+
+def _display(path: Path) -> str:
+    """``Path::display``: lossy for non-UTF-8 names."""
+    return serde_text.lossy(str(path))
 
 
 def _sample(opened: CheckedFile) -> Sample:

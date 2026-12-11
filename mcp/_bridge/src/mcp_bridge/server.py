@@ -7,20 +7,29 @@ dicts as they are, and answers ``tools/call`` itself:
 
 - an empty name is JSON-RPC error -32602 and an unknown name -32601
   (protocol faults, as in Rust ``mcp_core``);
-- a provider result becomes one text block, with ``isError`` set on failure.
+- a provider result becomes one text block, with ``isError`` set on failure;
+  an exception the provider did not turn into a result is a tool error too,
+  and text is made UTF-8 safe as Rust's lossy path display would.
+
+Stdio goes through ``transport.Lockstep`` so requests are answered one at a
+time, in order, before EOF ends the server.
 """
 
 from __future__ import annotations
 
 import sys
+from io import TextIOWrapper
 from typing import Any, Protocol
 
 import anyio
 from mcp import types
 from mcp.server.fastmcp import FastMCP
+from mcp.server.stdio import stdio_server
 from mcp.shared.exceptions import McpError
 
+from . import serde_text
 from .memory import MemoryTools
+from .transport import Lockstep
 
 
 class Provider(Protocol):
@@ -56,8 +65,20 @@ class BridgeServer(FastMCP):
 
     def __init__(self, provider: Provider) -> None:
         self.provider = provider
+        self.lockstep = Lockstep()
         super().__init__(provider.server_name, log_level="WARNING")
         self._mcp_server.version = provider.version
+
+    async def run_stdio_async(self) -> None:
+        stdin = anyio.wrap_file(sys.stdin.buffer)
+        stdout = anyio.wrap_file(TextIOWrapper(sys.stdout.buffer, encoding="utf-8"))
+        async with stdio_server(
+            stdin=self.lockstep.lines(stdin),  # type: ignore[arg-type]
+            stdout=self.lockstep.watch(stdout),  # type: ignore[arg-type]
+        ) as (read_stream, write_stream):
+            await self._mcp_server.run(
+                read_stream, write_stream, self._mcp_server.create_initialization_options()
+            )
 
     def _setup_handlers(self) -> None:
         lowlevel = self._mcp_server
@@ -75,6 +96,8 @@ class BridgeServer(FastMCP):
         ]
 
     async def _handle_call(self, request: types.CallToolRequest) -> types.ServerResult:
+        request_id = self._mcp_server.request_context.request_id
+        arguments = self.lockstep.arguments.pop(request_id, request.params.arguments)
         name = request.params.name
         if not name:
             raise McpError(
@@ -82,11 +105,13 @@ class BridgeServer(FastMCP):
             )
         if not any(tool["name"] == name for tool in self.provider.tools()):
             raise McpError(types.ErrorData(code=-32601, message=f"unknown tool {name}"))
-        arguments = request.params.arguments
-        text, is_error = await anyio.to_thread.run_sync(self.provider.call, name, arguments)
+        try:
+            text, is_error = await anyio.to_thread.run_sync(self.provider.call, name, arguments)
+        except Exception as exc:  # Rust would have panicked; keep serving instead
+            text, is_error = f"internal error: {exc}", True
         return types.ServerResult(
             types.CallToolResult(
-                content=[types.TextContent(type="text", text=text)],
+                content=[types.TextContent(type="text", text=serde_text.lossy(text))],
                 isError=is_error,
             )
         )
