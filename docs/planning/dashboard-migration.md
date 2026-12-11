@@ -368,3 +368,13 @@ The Tauri app, the React UI and the replaced Rust crates are deleted (base `fd1d
 - **MCP memory.** `remember`/`recall` in the Python creative servers still answer "memory store unavailable" (`memory.MemoryBackend` is unwired), so in client configs those two tools fail where the Rust bundle's worked.
 - **`.agent/AGENTS.md`** still describes the Tauri/React stack and npm commands; R2 does not own `.agent/`.
 - `docs/website/src/data/docs.json` is a stale generated snapshot that nothing imports.
+
+## 14. Seams still unported (lane WIRE-SEAMS)
+
+A serving control installs the real function behind every seam it can (`src.agents.seam_wiring`, a start and stop hook; a test's own fake is never replaced). `control/test/test_seams_wired.py` measures a running control and fails for any stub missing from this table, which is its `ALLOWED_UNPORTED`. These answer 501. Lines count the Rust functions a port needs (`git show fd1d01ee:<path>`), tests excluded.
+
+| Seam | Rust path | Lines | What depends on it |
+| --- | --- | --- | --- |
+| `bridges.deliver_codex_task` | crates/hub/src/bridge/channels/chat/mod.rs 98-250, turn.rs 1-175, reply.rs 1-63 (app-server JSON-RPC turn, reply routing) | 385 | POST /ca/harness/inject with a task for a live managed session (Codex) |
+| `tasks.remote_peer_dispatch` | crates/hub/src/peer.rs and store/tasks/mod.rs 263-318 (TCP delegation, pairing token) | 225 | workflow steps with a `peer`: creating and advancing a task refuse them with 501; they change the audit order the workflow goldens pin |
+| `episodic.seams.consolidate` | none (D8 design phase 4, not a Rust port; owned by the episodic lane) | 0 | T1 to T2 consolidation of episodic events |

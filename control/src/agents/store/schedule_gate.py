@@ -2,9 +2,9 @@
 
 ``min_tokens_written`` reads ``agent_metrics``. ``command`` and ``max_lines_per_file`` run
 through the P5 ``os_tool`` sandbox in Rust; that sandbox is not ported to CA control yet, so
-they call ``OS_TOOL_SUBMIT``. Until a lane sets it, the hook answers "needs approval" without
-running anything: the criterion waits (the tick reports ``waiting``), uses no attempt and
-never passes or fails on its own. A deadline still ends the schedule. Proposals and approved
+they call ``OS_TOOL_SUBMIT``. Unset, the hook answers "needs approval" without running anything:
+the criterion waits (the tick reports ``waiting``), uses no attempt and never passes or fails on
+its own. A serving control installs ``os_tool_submit`` (below) through ``src.agents.seam_wiring``. A deadline still ends the schedule. Proposals and approved
 runs already on the audit chain (``os_tool.proposed`` / ``os_tool.ran`` rows that name this
 schedule) are read exactly as Rust reads them.
 """
@@ -18,7 +18,7 @@ import stat
 from collections.abc import Callable
 from pathlib import Path
 
-from src.agents.store import audit
+from src.agents.store import audit, slice_stamp
 from src.agents.store.hub import Hub
 from src.agents.store.errors import StoreError
 from src.agents.store.metrics import list_agent_metrics
@@ -28,12 +28,24 @@ from src.agents.store.text import trim
 DETAIL_LIMIT = 480
 GATE_FIELD = "schedule_gate"
 EXCLUDED_DIRS = (".git", "node_modules", "target", ".ca-worktrees", "dist", "build", ".venv", "__pycache__")
-NOT_PORTED = "os_tool is not ported to CA control yet; the check waits for it"
+NOT_PORTED = ("os_tool is not wired in this process (a serving control installs it, src.agents.seam_wiring);"
+              " the check waits for it")
 
 # (hub, request, metadata) -> {"status": "ran" | "needs_approval" | "denied" | ...,
 #   "exit_code": int | None, "stdout": str, "reason": str | None, "audit_id": str}
 OsToolSubmit = Callable[[Hub, dict, dict], dict]
 OS_TOOL_SUBMIT: OsToolSubmit | None = None
+
+
+def os_tool_submit(hub: Hub, request: dict, metadata: dict) -> dict:
+    """``os_tool::submit_with_metadata`` as ``gate.rs`` calls it: the workspace's sandbox
+    strictness, the default timeout, and a slice stamp for the schedule or task that owns the
+    check. The reply is the ``OsToolResult`` the criteria read."""
+    from src.agents import os_tool
+
+    strictness = os_tool.effective_strictness(request["workspace"])
+    stamp = slice_stamp.registered(metadata[GATE_FIELD]["task_id"], None, None)
+    return os_tool.submit(hub, request, strictness, os_tool.DEFAULT_TIMEOUT, stamp, metadata)
 
 
 def _debug_str(text: str) -> str:

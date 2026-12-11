@@ -2,9 +2,10 @@
 
 When a stage with a branch completes, the branch's criteria pick the next stage. Criteria are
 Schedule's gate criteria (``command``, ``max_lines_per_file``, ``min_tokens_written``), run by
-Schedule's gate evaluator through the P5 ``os_tool`` sandbox. That evaluator is not part of
-this lane: it is injected through ``set_gate_evaluator`` and, until a lane provides it,
-evaluating a branch is refused with 501 after every check Rust makes first.
+Schedule's gate evaluator through the P5 ``os_tool`` sandbox. The evaluator is injected through
+``set_gate_evaluator``; a serving control installs ``schedule_gate.evaluate_gate_subject``
+(``src.agents.seam_wiring``). Without it (a bare import, no server) evaluating a branch is
+refused with 501 after every check Rust makes first.
 
 Targets, the back-edge retry budget and the ``task.branch_routed`` audit row are ported here.
 """
@@ -195,8 +196,9 @@ def validate_branches(steps: list[dict], stages: list[list[int]], workspace_path
 def _evaluate(hub: Hub, subject: dict) -> dict:
     if _gate_evaluator is None:
         raise JobError(
-            "branch criteria (Schedule's gate evaluator) are not ported to CA control yet;"
-            " use the Tauri app for this task",
+            "branch criteria need Schedule's gate evaluator, which control installs when it serves"
+            " (src.agents.seam_wiring) and which is not installed in this process; advance the task through a"
+            " running control (POST /ca/tasks/advance on `python -m src.main serve`), or remove the step's `branch`",
             NOT_PORTED,
         )
     return _gate_evaluator(hub, subject)

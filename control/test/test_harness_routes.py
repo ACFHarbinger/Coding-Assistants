@@ -120,9 +120,10 @@ class CommandTest(HarnessServer):
         status, _, out = self.post("/ca/harness/inject", {"harness": "grok", "workspace": ws, "body": "ping",
                                                           "is_task": False, "is_wake": True})
         self.assertEqual((status, out["status"]), (200, "spawned"))
-        status, _, out = self.post("/ca/harness/inject", {"harness": "grok", "workspace": ws, "body": "ping",
+        # Codex is the one task bridge still unported (Grok's is wired by seam_wiring while control serves)
+        status, _, out = self.post("/ca/harness/inject", {"harness": "chat", "workspace": ws, "body": "ping",
                                                           "is_task": True, "is_wake": False})
-        self.assertEqual((status, out["error"]), (501, "not ported yet: deliver_grok_task"))
+        self.assertEqual((status, out["error"]), (501, "not ported yet: deliver_codex_task"))
         status, _, out = self.post("/ca/harness/inject", {"harness": "grok", "workspace": ws, "body": "ping"})
         self.assertEqual((status, out["error"]), (400, "is_task must be a boolean"))
 

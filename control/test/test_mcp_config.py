@@ -108,10 +108,16 @@ class CodexTomlTest(unittest.TestCase):
         self.assertEqual(mcp_config.render_merged(CODEX, [], ""), "")
 
     def test_merging_into_an_existing_config_is_not_ported(self) -> None:
-        # mod.rs codex_toml_writes_a_table_per_server_and_keeps_user_config needs toml_edit
-        with self.assertRaises(JobError) as ctx:
-            mcp_config.render_merged(CODEX, sample(), 'model = "o3"\n')
-        self.assertEqual(ctx.exception.status, 501)
+        # Kept under its first name: it pinned the 501 that lane WIRE-SEAMS removed, and now pins the
+        # merge (mod.rs codex_toml_writes_a_table_per_server_and_keeps_user_config).
+        existing = 'model = "o3"\n\n[mcp_servers.user-thing]\ncommand = "foo"\n'
+        out = mcp_config.render_merged(CODEX, sample(), existing)
+        self.assertIn('model = "o3"', out)
+        self.assertIn("[mcp_servers.user-thing]", out)
+        self.assertIn("[mcp_servers.coding-assistants-mcp-blender]", out)
+        self.assertIn('command = "/opt/ca/bin/coding-assistants-mcp-blender"', out)
+        self.assertIn('args = ["--port", "9765"]', out)
+        self.assertEqual(mcp_config.render_merged(CODEX, sample(), out), out)  # idempotent
 
     def test_string_and_key_styles_follow_toml_write(self) -> None:
         cases = {

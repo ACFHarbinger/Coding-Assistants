@@ -19,9 +19,8 @@ from __future__ import annotations
 from typing import NamedTuple
 
 from src.agents import serde_json
-from src.agents.mcp_config import codex_toml
+from src.agents.mcp_config import codex_merge, codex_toml
 from src.agents.store.jsontext import to_fixture_text
-from src.shared.errors import JobError
 
 CLAUDE = "claude"
 GEMINI = "gemini"
@@ -104,8 +103,5 @@ def render_replacing(client: str, owned_keys: list[str], entries: list[McpServer
         _prune(base, "mcp", to_remove)
         return to_fixture_text(_merge(base, _opencode_shape(entries), "mcp"))
     if client == CODEX:
-        if existing_config:
-            # Rust edits an existing config.toml with toml_edit; no command here ever passes one.
-            raise JobError("not ported yet: merging into an existing Codex config.toml", 501)
-        return codex_toml.render_fresh(entries)
+        return codex_merge.render(entries, codex_merge.prune(existing_config, to_remove))
     raise ValueError(f"unknown MCP client {client!r}")

@@ -1,8 +1,10 @@
 """Shared memories recalled into a role prompt (``agent/memory_recall.rs``).
 
-The search is ``search_memories_for_workspace_recall`` (``store/models/embeddings.rs``), which
-lane P5 owns and has not ported yet. ``RECALL`` is the seam: its default raises
-``JobError(..., 501)``, which Rust's error path turns into "Memory recall skipped" and no recall.
+The search is ``search_memories_for_workspace_recall`` (``store/models/embeddings.rs``). P5's
+``store/memory_vectors.py`` has the hybrid search under it but not this 25-line caller, so it is
+ported here. ``RECALL`` is the seam: its default raises ``JobError(..., 501)``, which Rust's error
+path turns into "Memory recall skipped" and no recall. Control's start hook
+(``src.agents.seam_wiring``) installs ``search_memories_for_workspace_recall`` while it serves.
 """
 
 from __future__ import annotations
@@ -28,6 +30,22 @@ def unported_recall(_hub: Hub, _query: str, _limit: int, _workspace: str) -> lis
 
 
 RECALL: WorkspaceRecall = unported_recall
+
+
+def search_memories_for_workspace_recall(hub: Hub, query: str, limit: int, workspace_path: str) -> list:
+    """Global memories plus this workspace's own, best first, at most ``limit`` (at least one).
+
+    One fused ranking over every scope, then other workspaces' records dropped. Two separate
+    hybrid searches cannot be merged by score: an RRF score encodes the rank inside its own result
+    set. The search is over-fetched (4x, at least 32) so enough candidates survive the filter."""
+    from src.agents.store import memory_vectors
+
+    fetch_limit = max(limit, 1)
+    ranked = memory_vectors.search_memories_hybrid(hub, query, max(fetch_limit * 4, 32))
+    hits = [(record, score) for record, score in ranked
+            if record["scope"] == "global"
+            or (record["scope"] == "workspace" and record["workspace_path"] == workspace_path)]
+    return hits[:fetch_limit]
 
 
 def _search(task: str, workspace: str) -> tuple[int, list] | None:
