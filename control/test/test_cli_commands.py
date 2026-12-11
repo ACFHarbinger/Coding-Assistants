@@ -19,7 +19,7 @@ from unittest import mock
 
 from src.agents import workers
 
-from src.agents.cli import clap, seams, spec
+from src.agents.cli import clap, spec
 from src.agents.cli.agent import guess_image_mime, namespaced_id
 from src.agents.cli.command import harness, schedule as schedule_cmd, tui_command
 from src.agents.cli.errors import CliError
@@ -436,53 +436,53 @@ class MainTests(CliSandbox):
         cleared = json.loads(self.ok("memory", "update", written["id"], "--title", ""))
         self.assertEqual((cleared["title"], cleared["tags_json"]), (None, '["b","c"]'))
 
-    def test_review_and_guardrail_writes_wait_for_their_store_lanes(self) -> None:
-        """Seams: not-ported store functions fail with 501 text and write nothing."""
+    def test_review_guardrail_and_bus_writes_reach_the_store(self) -> None:
+        """Formerly the seam test: the writes now land in the store, and its checks speak."""
         code, _, err = self.ca("review", "finding", "--reviewer", "codex", "--severity", "major", "--origin",
                                "clarification")
-        self.assertEqual((code, err), (1, "Error: not ported yet: record_review_finding\n"))
-        code, _, err = self.ca("guardrail", "add", "--name", "x", "--stage", "input", "--spec", '{"kind":"no_secrets"}')
-        self.assertEqual((code, err), (1, "Error: not ported yet: add_guardrail\n"))
-        code, _, err = self.ca("journal", "list")
-        self.assertEqual((code, err), (1, "Error: not ported yet: list_bus_entries\n"))
+        self.assertEqual((code, err), (1, 'Error: invalid argument: reviewer "codex" is not an enrolled roster agent\n'))
+        added = json.loads(self.ok("guardrail", "add", "--name", "x", "--stage", "input", "--spec",
+                                   '{"kind":"no_secrets"}'))
+        self.assertNotIn("workspace", added)  # skip_serializing_if = "Option::is_none"
+        self.assertEqual(json.loads(self.ok("journal", "list")), [])
 
-    def test_seams_pick_up_a_later_store_port(self) -> None:
-        """A store module that gains the Rust-named function is used without touching the CLI."""
-        import sys
-        import types
-        self.assertTrue(seams.pending("list_bus_entries"))
-        calls = []
+    def test_shared_journal_round_trips_through_bus_entries(self) -> None:
+        """Formerly the seam pick-up test: ``journal append --shared`` then ``journal list`` filters."""
+        first = json.loads(self.ok("journal", "append", "--shared", "--agent", " muse ", "--issue", "#330",
+                                   "claimed C15"))
+        self.assertEqual((first["agent"], first["topic"], first["issue_ref"], first["task_id"]),
+                         ("muse", "log", "#330", None))
+        self.ok("journal", "append", "--shared", "--agent", "grok", "--topic", "task-board", "--task", "t-1", "second")
+        listed = json.loads(self.ok("journal", "list"))
+        self.assertEqual([e["body"] for e in listed], ["second", "claimed C15"])
+        self.assertEqual([e["agent"] for e in json.loads(self.ok("journal", "list", "--task", "t-1"))], ["grok"])
+        self.assertEqual(len(json.loads(self.ok("journal", "list", "--limit=-3"))), 1)  # max(1)
+        code, _, err = self.ca("journal", "append", "--shared", "--agent", "muse", "   ")
+        self.assertEqual((code, err), (1, "Error: invalid argument: bus entry body must not be empty\n"))
 
-        def list_bus_entries(hub, flt):
-            calls.append(flt)
-            return [{"id": "b-1"}]
-        fake = types.ModuleType("src.agents.store.bus_entries")
-        fake.list_bus_entries = list_bus_entries
-        with mock.patch.dict(sys.modules, {"src.agents.store.bus_entries": fake}):
-            self.assertFalse(seams.pending("list_bus_entries"))
-            self.assertTrue(seams.pending("append_bus_entry"))
-            self.assertEqual(json.loads(self.ok("journal", "list")), [{"id": "b-1"}])
-        self.assertEqual(len(calls), 1)
-        self.assertTrue(seams.pending("list_bus_entries"))
+    def test_guardrail_and_review_store_writes_through_the_cli(self) -> None:
+        """Formerly the seam fake test: add, toggle and remove a rule; record and correct a finding."""
+        out = self.ok("guardrail", "add", "--name", "No push", "--stage", " INPUT ", "--spec",
+                      '{"kind":"deny_phrases","phrases":["force push"]}')
+        rule = json.loads(out)
+        self.assertEqual((rule["name"], rule["stage"], rule["mode"], rule["spec"]),
+                         ("No push", "input", "blocking",
+                          {"kind": "deny_phrases", "phrases": ["force push"], "case_insensitive": False}))
+        self.assertFalse(json.loads(self.ok("guardrail", "enable", rule["id"], "--on", "false"))["enabled"])
+        self.assertEqual(self.ok("guardrail", "remove", rule["id"]), f"removed {rule['id']}\n")
+        code, _, err = self.ca("guardrail", "add", "--name", "x", "--stage", "input", "--spec",
+                               '{"kind":"max_chars","max":0}')
+        self.assertEqual((code, err), (1, "Error: invalid argument: max_chars needs max > 0\n"))
 
-    def test_seams_take_a_fake_store_function(self) -> None:
-        calls = []
-
-        def fake_add(hub, name, workspace, stage, mode, spec):
-            calls.append((name, workspace, stage, mode, spec))
-            return {"id": "rule-1", "name": name}
-        with mock.patch.object(seams, "add_guardrail", fake_add):
-            out = self.ok("guardrail", "add", "--name", "No push", "--stage", " INPUT ", "--spec",
-                          '{"kind":"deny_phrases","phrases":["force push"]}')
-        self.assertEqual(json.loads(out), {"id": "rule-1", "name": "No push"})
-        self.assertEqual(calls, [("No push", None, "input", "blocking",
-                                  {"kind": "deny_phrases", "phrases": ["force push"], "case_insensitive": False})])
-
-        def fake_finding(hub, finding):
-            return {"id": "f-1", **finding}
-        with mock.patch.object(seams, "record_review_finding", fake_finding):
-            out = self.ok("review", "finding", "--reviewer", "codex", "--severity", "major", "--origin", "clarification")
-        self.assertEqual(json.loads(out)["reviewer"], "codex")
+        self.ok("agent", "register", "codex", "--name", "Codex")
+        finding = json.loads(self.ok("review", "finding", "--reviewer", "codex", "--severity", "major", "--origin",
+                                     "clarification"))
+        self.assertEqual(finding["operation"], "review.finding")
+        again = json.loads(self.ok("review", "finding", "--reviewer", "codex", "--severity", "major", "--origin",
+                                   "clarification"))
+        self.assertEqual(again["id"], finding["id"])  # an identical retry is the same row
+        corrected = json.loads(self.ok("review", "correct", "--finding-id", finding["id"], "--reason", "moved"))
+        self.assertEqual(json.loads(corrected["process_json"])["original_reviewer"], "codex")
 
     def test_inbox_watch_streams_and_forwards(self) -> None:
         """io/mod.rs: a ready line, then each pending message acked, also written to --forward."""

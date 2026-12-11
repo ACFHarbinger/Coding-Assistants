@@ -3,82 +3,42 @@
 Every recorded invocation runs through ``src.agents.cli.main`` in a fresh sandbox and stdout,
 stderr and the exit code must match byte for byte after the recorder's own normalization (see
 ``test_cli_golden_replay``). The cases that cannot match yet are listed in ``KNOWN`` with the
-exact fields that differ, why, and a check for whether the gap still holds. The list is strict both ways: any
-other difference fails, and a listed case whose gap still holds must still differ in exactly
-those fields (so a stale entry fails too). Once a gap closes (the store port or P15's
-``src.agents.remote`` lands) its entries stop applying and those cases must match.
+exact fields that differ and why. The list is strict both ways: any other difference fails, and
+a listed case must still differ in exactly those fields (so a stale entry fails too).
 ``ADJUST`` holds the one narrow rewrite (worker log files the sync plan counts).
 """
 
 from __future__ import annotations
 
-import importlib.util
 import re
 import unittest
 from pathlib import Path
-from typing import Callable
 
 from test_cli_golden_replay import FAMILIES, Adjust, Sandbox, replay
 
-from src.agents.cli import seams
-
-_EVERYTHING = ("exit_code", "stderr", "stdout")
-_BUS = "journal --shared / journal list need the store's bus entries (append_bus_entry, list_bus_entries), not ported yet"
-_REVIEW = "review findings need store.record_review_finding(_corrected), not ported yet; its checks live there"
-_GUARDRAIL = "guardrail add/enable/remove need store add_guardrail/set_guardrail_enabled/remove_guardrail, not ported yet"
-_REMOTE = "src.agents.remote (lane P15) is not in this tree yet"
 _EMBED = ("the memory worker's offline message (store/memory_vectors.py, workers/memory) differs from "
           "\"invalid argument: ... Failed to retrieve model file 'model.onnx'\"; results and exit codes match")
 _ESCAPE = "the Python store refuses the agent id ../escape; Rust wrote outside journals/"
 _WORKER_LOG = ("workers/__init__.py logs to $CA_HOME/control/workers/<name>.log and the sync policy counts any "
                "unknown file as secret_config; Rust has no such files (upstream note for the workers/sync owners)")
 
-
-def _always() -> bool:
-    return True
+Known = tuple[tuple[str, ...], str]
 
 
-def _seams_pending(*names: str) -> Callable[[], bool]:
-    return lambda: any(seams.pending(n) for n in names)
+def _cases(indices, fields, reason) -> dict[int, Known]:
+    return {i: (tuple(sorted(fields)), reason) for i in indices}
 
 
-def _remote_missing() -> bool:
-    return importlib.util.find_spec("src.agents.remote") is None
+_E = ("stderr",)  # only stderr differs (the rest of the case matches)
 
-
-_bus = _seams_pending("append_bus_entry", "list_bus_entries")
-_review = _seams_pending("record_review_finding", "record_review_finding_corrected")
-_guardrail = _seams_pending("add_guardrail", "set_guardrail_enabled", "remove_guardrail")
-
-Known = tuple[tuple[str, ...], str, Callable[[], bool]]
-
-
-def _cases(indices, fields, reason, holds) -> dict[int, Known]:
-    return {i: (tuple(sorted(fields)), reason, holds) for i in indices}
-
-
-_E, _O = ("stderr",), ("stdout",)  # only stderr / only stdout differs (the rest of the case matches)
-
+# Both gaps are deliberate and live outside the CLI: the store's own refusal (journal.py) and the
+# memory worker's error text. Every other recorded case must match byte for byte.
 KNOWN: dict[str, dict[int, Known]] = {
-    "memory": _cases([102, 103, 104, 105, 106, 107, 108, 110], _E, _EMBED, _always),
+    "memory": _cases([102, 103, 104, 105, 106, 107, 108, 110], _E, _EMBED),
     "journal": {
-        **_cases([4, 9, 10, 12, 13, 14, 15, 16, 17, 18, 19], _EVERYTHING, _BUS, _bus),
-        **_cases([7], _EVERYTHING, _ESCAPE, _always),
-        **_cases([8], ("journal_files",), _ESCAPE + " (follows from case 7)", _always),
+        **_cases([7], ("exit_code", "stderr", "stdout"), _ESCAPE),
+        **_cases([8], ("journal_files",), _ESCAPE + " (follows from case 7)"),
     },
-    "flow": _cases([26, 27], _EVERYTHING, _BUS, _bus),
-    "review": {**_cases([8, 9, 10], _EVERYTHING, _REVIEW, _review),
-               **_cases([4, 5, 6, 7, 11], _E, _REVIEW, _review),
-               **_cases([13, 14], _O, _REVIEW, _review)},
-    "audit": {**_cases([17, 18], _EVERYTHING, _REVIEW + " (seeded rows)", _review),
-              **_cases([15, 16, 19, 22, 23], _O, _REVIEW + " (seeded rows)", _review)},
-    "guardrail": {**_cases([12, 13, 14, 15, 20, 21, 22, 23, 26, 28, 30, 33], _EVERYTHING, _GUARDRAIL, _guardrail),
-                  **_cases([16, 17, 18, 19, 24, 27, 29, 35], _O, _GUARDRAIL, _guardrail),
-                  **_cases([32, 34], _E, _GUARDRAIL, _guardrail)},
-    "telegram": {**_cases([5, 6, 7, 8, 9], _EVERYTHING, _REMOTE, _remote_missing),
-                 **_cases([11], _E, _REMOTE, _remote_missing)},
-    "discord": {**_cases([5, 7, 8, 9, 10], _EVERYTHING, _REMOTE, _remote_missing),
-                **_cases([11, 12], _E, _REMOTE, _remote_missing)},
 }
 
 
@@ -142,7 +102,7 @@ class CliGoldenTest(unittest.TestCase):
             with self.subTest(family=family):
                 total, mismatches = replay(family, ADJUST.get(family))
                 self.assertGreater(total, 0)
-                known = {i: k for i, k in KNOWN.get(family, {}).items() if k[2]()}
+                known = KNOWN.get(family, {})
                 seen: set[int] = set()
                 for m in mismatches:
                     seen.add(m.index)

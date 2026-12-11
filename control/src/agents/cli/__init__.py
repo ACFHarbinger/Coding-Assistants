@@ -11,5 +11,4 @@ modules in-process; ``ca tui`` runs the Rust TUI binary, which stays Rust.
 | ``command`` | ``command/*.rs`` |
 | ``agent``, ``inbox``, ``harness``, ``preflight`` | ``agent/``, ``io/``, ``harness/``, ``preflight.rs`` |
 | ``serde_errors`` | serde_json's error text for typed CLI input |
-| ``seams`` | store functions no lane has ported yet |
 """

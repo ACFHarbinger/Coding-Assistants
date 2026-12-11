@@ -5,21 +5,24 @@ before the workflow or a schedule acts on them. A trip writes one ``guardrail.tr
 row (never the content). Screening has no network, model or shell: the four built-in specs.
 Workflow tasks (``tasks``) and schedule ticks (``schedule_tick``) both read rules here.
 
-Rule writes (``add_guardrail`` and friends) are not ported; this module only reads
-``guardrail_rules``.
+Rule writes are ``add_guardrail``, ``set_guardrail_enabled`` and ``remove_guardrail`` (``ca guardrail``).
+A rule is a dict with the ``GuardrailRule`` fields; ``rule_json`` is what serde writes for one.
 """
 
 from __future__ import annotations
 
+import uuid
+
 from src.agents.serde_json import loads as serde_loads
 from src.agents.settings.text import ascii_lower, rust_debug
+from src.agents.store import sync_lock
 from src.agents.store.audit import record_audit_event
-from src.agents.store.clock import Rfc3339Error, parse_rfc3339
-from src.agents.store.errors import StoreError, invalid
+from src.agents.store.clock import Rfc3339Error, now_rfc3339, parse_rfc3339
+from src.agents.store.errors import StoreError, invalid, not_found
 from src.agents.store.hub import Hub
-from src.agents.store.jsontext import to_compact
+from src.agents.store.jsontext import string_text, to_compact
 from src.agents.store.messages import get_message
-from src.agents.store.text import _WHITE_SPACE, trim
+from src.agents.store.text import _WHITE_SPACE, is_absolute, trim
 
 INPUT, OUTPUT = "input", "output"
 BLOCKING, PARALLEL = "blocking", "parallel"
@@ -193,6 +196,83 @@ def list_guardrails(hub: Hub, workspace: str | None) -> list[dict]:
             (workspace,),
         )
     return [_rule(r) for r in rows.fetchall()]
+
+
+def get_guardrail(hub: Hub, rule_id: str) -> dict | None:
+    """One rule by id, or None."""
+    row = hub.conn.execute(f"{_SELECT} WHERE id = ?", (rule_id,)).fetchone()
+    return None if row is None else _rule(row)
+
+
+def rule_json(rule: dict) -> dict:
+    """``GuardrailRule`` as serde writes it: ``workspace`` is left out when it is None."""
+    return {k: v for k, v in rule.items() if k != "workspace" or v is not None}
+
+
+def validate_spec(spec: dict) -> None:
+    """``GuardrailSpec::validate``: a phrase list needs a non-blank phrase, ``max_chars`` a max above 0."""
+    kind = spec["kind"]
+    if kind in ("deny_phrases", "require_phrases"):
+        if all(not trim(phrase) for phrase in spec["phrases"]):
+            raise invalid(f"{kind} needs at least one non-empty phrase")
+    elif kind == "max_chars" and spec["max"] == 0:
+        raise invalid("max_chars needs max > 0")
+
+
+def spec_json(spec: dict) -> str:
+    """``serde_json::to_string(&spec)``: the ``kind`` tag first, then the variant's fields in order."""
+    kind = spec["kind"]
+    parts = [f'"kind":{string_text(kind)}']
+    if kind in ("deny_phrases", "require_phrases"):
+        phrases = ",".join(string_text(p) for p in spec["phrases"])
+        parts.append(f'"phrases":[{phrases}]')
+        parts.append(f'"case_insensitive":{"true" if spec.get("case_insensitive", False) else "false"}')
+    elif kind == "max_chars":
+        parts.append(f'"max":{spec["max"]}')
+    return "{" + ",".join(parts) + "}"
+
+
+def add_guardrail(hub: Hub, name: str, workspace: str | None, stage: str, mode: str, spec: dict) -> dict:
+    """Store a rule; ``workspace`` None applies hub-wide. ``spec`` is a ``parse_spec`` result."""
+    sync_lock.ensure_mutable(hub.data_dir)
+    name = trim(name)
+    if not name:
+        raise invalid("guardrail name must not be empty")
+    validate_spec(spec)
+    workspace = _normalized_workspace(workspace)
+    if workspace is not None and not is_absolute(workspace):
+        raise invalid("guardrail workspace must be an absolute path")
+    rule_id = str(uuid.uuid4())
+    hub.conn.execute(
+        "INSERT INTO guardrail_rules(id, name, workspace_path, stage, mode, spec_json, enabled, created_at)"
+        " VALUES (?, ?, ?, ?, ?, ?, 1, ?)",
+        (rule_id, name, workspace, stage, mode, spec_json(spec), now_rfc3339()),
+    )
+    rule = get_guardrail(hub, rule_id)
+    if rule is None:
+        raise not_found(rule_id)
+    return rule
+
+
+def set_guardrail_enabled(hub: Hub, rule_id: str, enabled: bool) -> dict:
+    """Enable or disable a rule; ``not found: <id>`` when there is none."""
+    sync_lock.ensure_mutable(hub.data_dir)
+    changed = hub.conn.execute(
+        "UPDATE guardrail_rules SET enabled = ? WHERE id = ?", (1 if enabled else 0, rule_id)
+    ).rowcount
+    if changed == 0:
+        raise not_found(rule_id)
+    rule = get_guardrail(hub, rule_id)
+    if rule is None:
+        raise not_found(rule_id)
+    return rule
+
+
+def remove_guardrail(hub: Hub, rule_id: str) -> None:
+    """Delete a rule; ``not found: <id>`` when there is none."""
+    sync_lock.ensure_mutable(hub.data_dir)
+    if hub.conn.execute("DELETE FROM guardrail_rules WHERE id = ?", (rule_id,)).rowcount == 0:
+        raise not_found(rule_id)
 
 
 def effective_guardrails(hub: Hub, stage: str, workspace: str | None) -> list[dict]:
