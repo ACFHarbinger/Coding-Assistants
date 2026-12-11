@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import re
 from collections.abc import Iterable
 
 from .schema import Edge, EdgeType, Node, NodeType
@@ -18,10 +17,6 @@ _SHAPES = {
 }
 
 
-def _mid(node_id: str) -> str:
-    return "n_" + re.sub(r"[^A-Za-z0-9]", "_", node_id)
-
-
 def _label(text: str) -> str:
     return text.replace('"', "#quot;").replace("|", "/")
 
@@ -29,15 +24,15 @@ def _label(text: str) -> str:
 def to_mermaid(nodes: Iterable[Node], edges: Iterable[Edge], direction: str = "LR") -> str:
     nodes = sorted(nodes, key=lambda n: n.id)
     edges = sorted(edges, key=lambda e: e.id)
-    ids = {n.id for n in nodes}
+    ids = {node.id: f"n{i}" for i, node in enumerate(nodes)}
     lines = [f"graph {direction}"]
     for n in nodes:
         left, right = _SHAPES.get(n.type, ("(", ")"))
-        lines.append(f'  {_mid(n.id)}{left}"{_label(n.title)}<br/><i>{n.type}</i>"{right}')
+        lines.append(f'  {ids[n.id]}{left}"{_label(n.title)}<br/><i>{n.type}</i>"{right}')
     for e in edges:
         if e.source in ids and e.target in ids:
             arrow = "-.->" if e.type in (EdgeType.REFUTES, EdgeType.CONTRADICTS) else "-->"
-            lines.append(f"  {_mid(e.source)} {arrow}|{e.type}| {_mid(e.target)}")
+            lines.append(f"  {ids[e.source]} {arrow}|{e.type}| {ids[e.target]}")
     return "\n".join(lines) + "\n"
 
 

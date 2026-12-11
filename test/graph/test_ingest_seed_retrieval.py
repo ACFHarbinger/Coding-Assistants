@@ -149,3 +149,17 @@ def test_jsonl_neighborhood_roundtrip(tmp_path):
     )
     assert len(target.read_text().splitlines()) == 1
     assert main(["--db", str(tmp_path / "g2.sqlite"), "import", str(target)]) == 0
+
+
+def test_mermaid_preserves_distinct_ids_with_similar_punctuation(prov):
+    from control.src.graph.schema import Edge, EdgeType, Node, NodeType
+
+    a, b = [
+        Node(id=ident, type=NodeType.METHOD, title=ident, provenance=prov)
+        for ident in ("method:a-b", "method:a_b")
+    ]
+    edge = Edge(type=EdgeType.CONTRADICTS, source=a.id, target=b.id, provenance=prov)
+    lines = to_mermaid([b, a], [edge]).splitlines()
+    assert lines[1].lstrip().startswith("n0(") and a.title in lines[1]
+    assert lines[2].lstrip().startswith("n1(") and b.title in lines[2]
+    assert lines[3].strip() == "n0 -.->|contradicts| n1"

@@ -117,3 +117,17 @@ def test_bad_import_rolls_back_even_when_replacing(graph, chain, tmp_path):
         graph.import_json(src, replace=True)
     assert [n.id for n in graph.nodes()] == before
     assert graph.edges()
+
+
+def test_connected_node_type_is_stable_across_writes(graph, chain):
+    paper = graph.get_node(chain["paper"])
+    changed = paper.model_copy(update={"type": NodeType.IDEA})
+    for write in (
+        lambda: graph.add_node(changed, overwrite=True),
+        lambda: graph.update_node(paper.id, type=NodeType.IDEA),
+        lambda: graph.upsert_node(changed),
+    ):
+        with pytest.raises(GraphError, match="node type changed"):
+            write()
+        assert graph.get_node(paper.id).type == NodeType.PAPER
+        assert graph.edges()

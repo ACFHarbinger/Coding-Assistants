@@ -7,7 +7,7 @@ import sqlite3
 from collections.abc import Sequence
 from pathlib import Path
 
-from .schema import Edge, Node, NodeType, check_edge_rule
+from .schema import Edge, GraphError, Node, NodeType, check_edge_rule
 
 _SCHEMA = """
 CREATE TABLE IF NOT EXISTS nodes (
@@ -50,9 +50,12 @@ class SQLiteStore:
             self._write_node(node)
 
     def _write_node(self, node: Node) -> None:
-        self.conn.execute(
-            "INSERT OR REPLACE INTO nodes (id, type, title, summary, status, tags, data)"
-            " VALUES (?, ?, ?, ?, ?, ?, ?)",
+        cursor = self.conn.execute(
+            "INSERT INTO nodes (id, type, title, summary, status, tags, data)"
+            " VALUES (?, ?, ?, ?, ?, ?, ?)"
+            " ON CONFLICT(id) DO UPDATE SET title=excluded.title, summary=excluded.summary,"
+            " status=excluded.status, tags=excluded.tags, data=excluded.data"
+            " WHERE nodes.type=excluded.type",
             (
                 node.id,
                 node.type.value,
@@ -63,6 +66,9 @@ class SQLiteStore:
                 node.model_dump_json(),
             ),
         )
+
+        if cursor.rowcount == 0:
+            raise GraphError(f"node type changed for {node.id}")
 
     def get_node(self, node_id: str) -> Node | None:
         row = self.conn.execute("SELECT data FROM nodes WHERE id = ?", (node_id,)).fetchone()
@@ -179,9 +185,6 @@ def import_json(
             store.conn.execute("DELETE FROM edges")
             store.conn.execute("DELETE FROM nodes")
         for node in nodes:
-            existing = store.get_node(node.id)
-            if existing and existing.type != node.type:
-                raise ValueError(f"node type changed for {node.id}")
             store._write_node(node)
         for edge in edges:
             src, dst = store.get_node(edge.source), store.get_node(edge.target)

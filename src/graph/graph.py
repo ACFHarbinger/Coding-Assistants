@@ -72,6 +72,7 @@ class ResearchGraph:
             return self.add_node(node)
         return self.update_node(
             node.id,
+            type=node.type,
             title=node.title,
             summary=existing.summary or node.summary,
             status=node.status,
