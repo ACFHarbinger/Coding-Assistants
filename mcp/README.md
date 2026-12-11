@@ -1,11 +1,12 @@
 # Coding-Assistants MCP servers (`mcp/`)
 
-Python ports of the CA-only creative-tool bridges in `crates/mcp/`, laid out
+Python ports of the CA-only creative-tool bridges that were in `crates/mcp/`
+(deleted in lane R2; last at `fd1d01ee`), laid out
 the way Rogue Play lays out its servers (plan Q5, lane X1). Each speaks MCP
 over stdio with the official SDK (`mcp>=1.2,<2`, `FastMCP`) and runs from
 its own uv environment.
 
-| Server | Rust crate | Talks to | Gated tool (flag) |
+| Server | Ported from | Talks to | Gated tool (flag) |
 | --- | --- | --- | --- |
 | [ableton](ableton/) | `crates/mcp/ableton` | `plugins/ableton/` Remote Script, TCP 9770 | `run_lom` (`--allow-run-lom`) |
 | [aseprite](aseprite/) | `crates/mcp/aseprite` | `aseprite -b --script plugins/aseprite/dispatch.lua` | `apply_script` (`--allow-apply-script`) |
@@ -32,7 +33,6 @@ becomes `python src/server.py [flags]`.
 ```text
 mcp/
 ├── _bridge/src/mcp_bridge/   # shared: stdio server, app link, memory tools, serde-style text, test harness
-├── _bridge/record_rust.py    # records Rust transcripts as fixtures
 └── <name>/
     ├── pyproject.toml
     ├── README.md
@@ -78,11 +78,11 @@ type.
 
 ```bash
 uv run --offline --directory mcp/<name> pytest     # also mcp/_bridge
-python3 mcp/_bridge/record_rust.py [name ...]      # re-record from the Rust binary
 ```
 
-The recorder runs `target/debug/coding-assistants-mcp` from this checkout, or
-the binary named by `CA_MCP_RUST_BIN`. The tests run each scenario against
+The transcripts were recorded from the Rust `coding-assistants-mcp` binary;
+`crates/mcp` and its recorder were deleted in lane R2 (last at `fd1d01ee`), so
+they are fixed inputs now. The tests run each scenario against
 `src/server.py` and compare with the Rust transcript: every response, every
 line the fake plugin received (byte for byte), and the warning lines on
 stderr. Before comparing, `testing.comparable` drops or normalises:

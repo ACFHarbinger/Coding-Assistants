@@ -1,5 +1,9 @@
 # Coding-Assistants Aseprite bridge
 
+> Since lane R2 the MCP half is the Python server [`mcp/aseprite`](../../mcp/aseprite/)
+> (`python src/server.py`, same flags as `coding-assistants-mcp aseprite`). The Rust
+> `crates/mcp/aseprite` was deleted in R2 (last at `fd1d01ee`).
+
 Aseprite is the odd one out — **no live session, no socket**. Its only
 automation surface is batch-mode Lua. So this bridge shells out to
 `aseprite -b --script dispatch.lua` once per tool call, and every tool

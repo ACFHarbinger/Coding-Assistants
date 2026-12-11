@@ -244,15 +244,9 @@ class Http(TempHome):
 
 class VersionTest(unittest.TestCase):
     def test_card_version_is_src_tauris_package_version(self) -> None:
-        # Fix round 2: Rust's card reports CARGO_PKG_VERSION; tie the constant to it.
-        import tomllib
-        from pathlib import Path
-
-        manifest = Path(__file__).resolve().parents[2] / "src-tauri" / "Cargo.toml"
-        if not manifest.is_file():
-            self.skipTest("src-tauri/Cargo.toml is not in this checkout")
-        with manifest.open("rb") as handle:
-            self.assertEqual(a2a.VERSION, tomllib.load(handle)["package"]["version"])
+        # Fix round 2: Rust's card reports CARGO_PKG_VERSION. src-tauri/Cargo.toml was deleted in
+        # lane R2; its [package] version at fd1d01ee was "1.0.0" (the a2a.json fixture normalises it).
+        self.assertEqual(a2a.VERSION, "1.0.0")
 
 
 if __name__ == "__main__":

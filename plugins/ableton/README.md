@@ -1,5 +1,9 @@
 # Coding-Assistants Ableton Live bridge
 
+> Since lane R2 the MCP half is the Python server [`mcp/ableton`](../../mcp/ableton/)
+> (`python src/server.py`, same flags as `coding-assistants-mcp ableton`). The Rust
+> `crates/mcp/ableton` was deleted in R2 (last at `fd1d01ee`).
+
 **Viability:** Ableton Live has **no Python console**. Automation is the
 Live Object Model (LOM), reached through a **MIDI Remote Script** (Live's
 embedded CPython) or Max for Live. This plugin is a Remote Script that

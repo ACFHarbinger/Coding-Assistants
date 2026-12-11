@@ -1,5 +1,9 @@
 # OpenToonz — viability spike (Tier 4)
 
+> Lane R2 deleted the Rust MCP half, `crates/mcp/opentoonz` (last at `fd1d01ee`). This
+> repo has no Python port of it yet; a `coding-assistants-mcp` binary built
+> before R2 still works.
+
 **Finding: OpenToonz does not fit the "one MCP server per running app"
 model.** There is no plugin to install here — hence no `plugins/opentoonz/`
 code, only this note.

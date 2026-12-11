@@ -10,7 +10,7 @@ reset := '\033[0m'
 [private]
 _print_header:
     @printf '{{bold}}{{cyan}}Coding-Assistants{{reset}}\n'
-    @printf 'Tauri Desktop App (Rust Backend · React/TypeScript Frontend · Kotlin Android Companion)\n\n'
+    @printf 'Qt Dashboard · Python Control · Rust TUI · Kotlin Android Companion\n\n'
 
 # List every recipe across all sub-modules
 help: _print_header

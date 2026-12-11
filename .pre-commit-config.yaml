@@ -5,8 +5,8 @@
 # Update hooks: pre-commit autoupdate
 #
 # Gate philosophy:
-#   - Blocking: eslint, clippy, ktlint, lychee
-#   - Advisory: tsc, cargo audit
+#   - Blocking: clippy, ktlint, lychee
+#   - Advisory: cargo audit
 
 repos:
   # ── General file hygiene ─────────────────────────────────────────────────
@@ -37,36 +37,20 @@ repos:
         types_or: [python, pyi]
         files: ^git/
 
-  # ── TypeScript: type check ───────────────────────────────────────────────
-  - repo: local
-    hooks:
-      - id: tsc-check
-        name: TypeScript type check (src/)
-        language: system
-        entry: bash -c 'npx tsc --noEmit 2>&1'
-        files: ^src/.*\.tsx?$
-        pass_filenames: false
-      - id: eslint
-        name: eslint (src/)
-        language: system
-        entry: bash -c 'npm run lint --if-present'
-        files: ^src/.*\.tsx?$
-        pass_filenames: false
-
   # ── Rust: fmt + clippy ────────────────────────────────────────────────────
   - repo: local
     hooks:
       - id: cargo-fmt
-        name: cargo fmt (src-tauri/)
+        name: cargo fmt (crates/tui/)
         language: system
-        entry: bash -c 'cd src-tauri && cargo fmt -- --check'
-        files: ^src-tauri/.*\.rs$
+        entry: bash -c 'cargo fmt -p tui -- --check'
+        files: ^crates/tui/.*\.rs$
         pass_filenames: false
       - id: cargo-clippy
-        name: cargo clippy (src-tauri/)
+        name: cargo clippy (crates/tui/)
         language: system
-        entry: bash -c 'cd src-tauri && cargo clippy --all-targets -- -D warnings'
-        files: ^src-tauri/.*\.rs$
+        entry: bash -c 'cargo clippy -p tui --all-targets -- -D warnings'
+        files: ^crates/tui/.*\.rs$
         pass_filenames: false
 
   # ── Kotlin: ktlint ────────────────────────────────────────────────────────

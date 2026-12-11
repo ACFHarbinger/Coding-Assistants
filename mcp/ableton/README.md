@@ -36,6 +36,6 @@ uv run --offline --directory mcp/ableton pytest
 ```
 
 `test/test_server.py` replays `test/scenarios.py` against `src/server.py` and
-compares with the Rust transcripts in `test/fixtures/rust/` (re-record with
-`python3 mcp/_bridge/record_rust.py ableton`). See [../README.md](../README.md)
+compares with the Rust transcripts in `test/fixtures/rust/` (recorded before lane R2
+deleted the Rust bridge). See [../README.md](../README.md)
 for what the comparison ignores.

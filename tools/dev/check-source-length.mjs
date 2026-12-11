@@ -7,7 +7,7 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { extname, join } from "node:path";
 
 const MAX_LINES = 500;
-const ROOTS = ["crates", "src-tauri", "src", "docs/website/src"];
+const ROOTS = ["crates", "docs/website/src"];
 const EXTENSIONS = new Set([".rs", ".ts", ".tsx"]);
 const SKIP_DIRS = new Set(["node_modules", "target", "dist", "build", ".git"]);
 

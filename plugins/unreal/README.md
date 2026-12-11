@@ -1,5 +1,9 @@
 # Coding-Assistants Unreal Engine bridge
 
+> Since lane R2 the MCP half is the Python server [`mcp/unreal`](../../mcp/unreal/)
+> (`python src/server.py`, same flags as `coding-assistants-mcp unreal`). The Rust
+> `crates/mcp/unreal` was deleted in R2 (last at `fd1d01ee`).
+
 **Tier 3 — high risk.** Prerequisites you must satisfy yourself:
 
 - **Unreal Engine 5.x** (5.1+ for the subsystem APIs used here).

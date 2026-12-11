@@ -1,3 +1,0 @@
-# Frontend invoke() names that are not registered Tauri commands.
-# One name per line. Remove a line when the command is registered or the
-# call site is updated. See docs/moon/planning/verification_suite.md.

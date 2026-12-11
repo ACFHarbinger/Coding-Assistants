@@ -152,3 +152,43 @@ fn test_persist_defaults_reports_a_control_without_the_route() {
     let err = tui::app::persist_requested_defaults(&opts, fake.control().as_ref()).unwrap_err();
     assert_eq!(err.to_string(), refusal);
 }
+
+// `ca-tui` flags, as control/src/agents/cli/command/tui_command.py `tui_argv` builds them.
+#[test]
+fn test_from_args_reads_every_flag_python_ca_tui_passes() {
+    let opts = TuiOptions::from_args([
+        "--home",
+        "/tmp/h",
+        "--workspace",
+        "/tmp/ws",
+        "--session",
+        "s1",
+        "--set-as-default-workspace-settings",
+        "--set-as-default-session-settings",
+    ])
+    .unwrap()
+    .unwrap();
+    assert_eq!(opts.home, Some(PathBuf::from("/tmp/h")));
+    assert_eq!(opts.workspace, Some(PathBuf::from("/tmp/ws")));
+    assert_eq!(opts.session.as_deref(), Some("s1"));
+    assert!(opts.set_as_default_workspace_settings);
+    assert!(opts.set_as_default_session_settings);
+
+    let inline = TuiOptions::from_args(["--workspace=/tmp/a=b"]).unwrap().unwrap();
+    assert_eq!(inline.workspace, Some(PathBuf::from("/tmp/a=b")));
+    assert!(TuiOptions::from_args(Vec::<String>::new()).unwrap().unwrap().home.is_none());
+}
+
+#[test]
+fn test_from_args_help_and_errors() {
+    assert!(TuiOptions::from_args(["--help"]).unwrap().is_none());
+    assert_eq!(
+        TuiOptions::from_args(["--session"]).unwrap_err(),
+        "--session needs a value"
+    );
+    assert_eq!(
+        TuiOptions::from_args(["--bogus"]).unwrap_err(),
+        "unexpected argument '--bogus'"
+    );
+    assert!(TuiOptions::from_args(["--set-as-default-session-settings=1"]).is_err());
+}

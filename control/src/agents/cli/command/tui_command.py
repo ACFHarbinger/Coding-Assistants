@@ -2,8 +2,8 @@
 
 Rust links ``crates/tui`` and calls ``tui::run`` in-process. Python runs a TUI binary instead:
 ``$CA_TUI_BIN`` when set, else ``ca-tui`` on ``PATH``, with the same options as flags. The binary
-replaces this process (``exec``), so the terminal belongs to it. ``crates/tui`` is a library with
-no bin target yet, so until one is built (upstream note) this fails with "not found".
+replaces this process (``exec``), so the terminal belongs to it. ``crates/tui`` builds that
+binary (``cargo build -p tui --bin ca-tui``, lane R2).
 The hub is opened first (``command.run``), as Rust does before the Tui arm.
 """
 

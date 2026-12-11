@@ -1,5 +1,9 @@
 # Coding-Assistants Blender bridge
 
+> Lane R2 deleted the Rust MCP half, `crates/mcp/blender` (last at `fd1d01ee`). This
+> repo has no Python port of it yet; a `coding-assistants-mcp` binary built
+> before R2 still works.
+
 Two halves:
 
 - **`coding_assistants_bridge.py`** — a Blender add-on. Opens a localhost

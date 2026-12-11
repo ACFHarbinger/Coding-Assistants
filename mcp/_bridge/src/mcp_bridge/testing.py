@@ -8,7 +8,7 @@ directory with a scrubbed environment, an optional fake app plugin on
 127.0.0.1 port 0, and returns a transcript: each request with its response,
 the lines the plugin received, and the server's warning lines on stderr.
 
-``record_rust.py`` saves transcripts of the Rust binary under
+Transcripts of the Rust binary (recorded before lane R2 deleted it) are under
 ``mcp/<name>/test/fixtures/rust/``; each server's tests run the same
 scenarios against ``src/server.py`` and compare with ``comparable``.
 """

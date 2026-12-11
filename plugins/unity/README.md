@@ -1,5 +1,9 @@
 # Coding-Assistants Unity bridge
 
+> Since lane R2 the MCP half is the Python server [`mcp/unity`](../../mcp/unity/)
+> (`python src/server.py`, same flags as `coding-assistants-mcp unity`). The Rust
+> `crates/mcp/unity` was deleted in R2 (last at `fd1d01ee`).
+
 **Tier 3 — high risk.** No Python in Unity, so the plugin half is a C#
 editor script. Target: **Unity 2021.3+**.
 

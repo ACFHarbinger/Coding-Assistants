@@ -12,31 +12,61 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  lint-test-frontend:
+  test-control:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.12", "3.14"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - uses: astral-sh/setup-uv@v5
+      - run: uv sync
+      - run: PYTHONPATH=. python -m unittest discover -s test -v
+        working-directory: control
+
+  test-mcp:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-python@v5
         with:
-          node-version: 22
-          cache: npm
-      - run: npm ci
-      - run: npm run lint --if-present
-      - run: npm run build
+          python-version: "3.12"
+      - uses: astral-sh/setup-uv@v5
+      - run: python -m unittest discover -s test -v
+        working-directory: mcp/claude-channel
+      - run: |
+          for name in _bridge ableton aseprite clipstudio unity unreal; do
+            uv run --directory "mcp/${name}" pytest
+          done
 
-  lint-test-rust:
+  test-dashboard:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake ninja-build qt6-base-dev libvterm-dev
+      - run: |
+          cmake --preset debug
+          cmake --build --preset debug
+          QT_QPA_PLATFORM=offscreen ctest --preset debug
+        working-directory: dashboard
+      - run: python3 dashboard/tools/check_upstream_drift.py --root dashboard
+
+  lint-test-tui:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: rustfmt, clippy
-      - run: cargo fmt -- --check
-        working-directory: src-tauri
-      - run: cargo clippy --all-targets -- -D warnings
-        working-directory: src-tauri
-      - run: cargo test
-        working-directory: src-tauri
+      - run: cargo fmt -p tui -- --check
+      - run: cargo clippy -p tui --all-targets -- -D warnings
+      - run: cargo test -p tui
 
   lint-test-android:
     runs-on: ubuntu-latest

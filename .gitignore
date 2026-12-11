@@ -31,8 +31,6 @@ mcp.json
 target
 /**/build
 /**/.gradle
-src-tauri/binaries/*
-!src-tauri/binaries/.gitkeep
 __pycache__
 coding_assistants.egg-info
 

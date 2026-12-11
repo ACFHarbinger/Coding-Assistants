@@ -1,24 +1,18 @@
-# tools/build — compile the app (frontend + Rust backend + Android companion).
+# tools/build — compile the dashboard, the TUI and the Android companion.
 
 set shell := ["bash", "-c"]
 
 # Build everything
 [no-cd]
-all: frontend backend
+all: dashboard tui
 
 [no-cd]
-frontend:
-    npm run build
+dashboard:
+    cd dashboard && cmake --preset debug && cmake --build --preset debug
 
 [no-cd]
-backend:
-    #!/usr/bin/env bash
-    set -euo pipefail
-    bash tools/dev/ensure-linux-dev-libs.sh
-    # shellcheck disable=SC1091
-    source "${HOME}/.local/share/coding-assistants/dev-env.sh"
-    bash tools/dev/stage-sidecars.sh release
-    cd src-tauri && cargo build --release
+tui:
+    cargo build --release -p tui --bin ca-tui
 
 [no-cd]
 android:

@@ -1,5 +1,9 @@
 # Coding-Assistants Krita bridge
 
+> Lane R2 deleted the Rust MCP half, `crates/mcp/krita` (last at `fd1d01ee`). This
+> repo has no Python port of it yet; a `coding-assistants-mcp` binary built
+> before R2 still works.
+
 Two halves (mirrors `plugins/blender/`):
 
 - **`coding_assistants_bridge.py`** + **`.desktop`** — a PyKrita plugin.

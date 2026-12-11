@@ -2,7 +2,7 @@
 # https://github.com/casey/just
 #
 # Recipes are organized into per-domain sub-modules under tools/. Invoke a
-# sub-module recipe directly (e.g. `just build::backend`, `just test::frontend`),
+# sub-module recipe directly (e.g. `just build::dashboard`, `just test::control`),
 # or use the root shorthands below.
 
 set shell := ["bash", "-c"]
@@ -17,7 +17,6 @@ mod release    "tools/release/justfile"
 mod test       "tools/test/justfile"
 mod validation "tools/validation/justfile"
 mod docs       "tools/docs/justfile"
-mod bench      "tools/bench/justfile"
 mod ci         "tools/ci/justfile"
 
 # --- Default target ---
@@ -46,25 +45,17 @@ pre-commit:
 clean:
     @just dev::clean
 
-# Build and install the `ca` hub CLI onto ~/.local/bin
+# Put a `ca` launcher for the Python CLI onto ~/.local/bin
 install-ca:
     @just dev::install-ca
 
-# Launch the Tauri application in development mode
+# Build and launch the Qt dashboard (its Server screen starts CA control)
 start:
-    @just dev::dev
+    @just dev::dashboard
 
-# Launch the Tauri application in development mode (Windows)
-#
-# Its own shebang, not a plain `@just dev::dev-ws` one-liner: a plain
-# command line still needs this justfile's `set shell := ["bash", "-c"]`
-# just to dispatch, which fails on a stock Windows install with no Git
-# Bash/WSL before ever reaching dev-ws's own shebang. This bypasses
-# `shell` entirely, the same way dev-ws bypasses it for the real work.
-[no-cd]
-start-ws:
-    #!powershell.exe
-    just dev::dev-ws
+# Serve CA control on 127.0.0.1:8878 without the dashboard
+control:
+    @just dev::control
 
 # Launch the keyboard-driven terminal client from the current source
 tui:
@@ -72,26 +63,25 @@ tui:
 
 # --- Build (→ tools/build) ---
 
-# Build the app (frontend + Rust backend)
+# Build the dashboard and the TUI
 build-all:
     @just build::all
 
-# Bump release version sources and refresh their lockfiles
+# Bump the Android companion's version
 release-bump semver:
     @just release::bump "{{semver}}"
 
-# Build locally available release targets and collect their artifacts
+# Build the Android release and collect its artifacts
 package semver:
     @just release::release "{{semver}}"
 
 # --- Test (→ tools/test) ---
 
-# Run the app's test suites
+# Run the control, MCP, dashboard and TUI test suites
 test-all:
     @just test::all
 
-# Offline verification: IPC names, Tauri config shape, relative doc links.
-# Also runs tools/verify/units.sh when that file is present.
+# Offline verification: relative doc links.
 verify:
     python3 tools/verify/run.py
 
@@ -106,12 +96,6 @@ lint:
 # Build the documentation site (MkDocs)
 docs-build:
     @just docs::build
-
-# --- Benchmark (→ tools/bench) ---
-
-# Run all benchmarks
-bench-all:
-    @just bench::all
 
 # --- Docker (→ tools/dev) ---
 

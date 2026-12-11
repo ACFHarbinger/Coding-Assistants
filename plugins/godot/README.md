@@ -1,5 +1,9 @@
 # Coding-Assistants Godot bridge
 
+> Lane R2 deleted the Rust MCP half, `crates/mcp/godot` (last at `fd1d01ee`). This
+> repo has no Python port of it yet; a `coding-assistants-mcp` binary built
+> before R2 still works.
+
 Two halves (mirrors `plugins/blender/`, `plugins/krita/`):
 
 - **`addons/coding_assistants_bridge/`** — a Godot 4 editor plugin

@@ -7,8 +7,8 @@ running ``claude`` with the Channel loaded. The ``--setup`` step is done here in
 (``setup_channel_workspace``).
 
 The bridge written into ``.mcp.json`` is the Python port, ``mcp/claude-channel`` (its launcher
-has the Rust binary's name). ``CA_CLAUDE_CHANNEL_BRIDGE=rust`` picks the Rust binary on
-``PATH`` instead, until ``crates/claude`` is removed. A workspace already set up keeps its
+has the Rust binary's name). ``CA_CLAUDE_CHANNEL_BRIDGE=rust`` picks a Rust binary already on
+``PATH`` instead; ``crates/claude`` was deleted in lane R2 (last at ``fd1d01ee``). A workspace already set up keeps its
 entry, except that a bridge entry of the other kind, or one whose file is gone, is pointed at
 the chosen bridge when it can be found (``retarget_channel_bridge``).
 """
@@ -77,7 +77,7 @@ def bridge_binary(ch: Channel) -> str:
     found = ch.deps.which(CHANNEL_BRIDGE_EXECUTABLE)
     if found is None:
         raise JobError(f"Claude Channel bridge binary {CHANNEL_BRIDGE_EXECUTABLE} not found on PATH — "
-                       "build it with `cargo build -p claude`", 400)
+                       f"its source was removed in lane R2; unset {BRIDGE_CHOICE_ENV} to use the Python bridge", 400)
     return str(found)
 
 

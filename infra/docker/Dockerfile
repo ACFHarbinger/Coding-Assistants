@@ -1,5 +1,5 @@
-# This repo ships a desktop (Tauri) + Android app, not a hosted backend
-# service, so there is nothing here to containerize by default. The one
+# This repo ships a desktop (Qt dashboard over a local Python control service)
+# + Android app, so there is nothing here to containerize by default. The one
 # containerizable artifact today is the static documentation site under
 # docs/website/ — this builds and serves it via nginx.
 #
