@@ -168,12 +168,19 @@ def test_real_cli_without_a_sign_in_reports_it(tmp_path, monkeypatch):
 def test_server_and_root_environment_pin_the_same_cli():
     here = Path(__file__).resolve().parents[1]
 
-    def pin(path: Path, *keys: str) -> str:
+    def pin(path: Path, *keys: str) -> str | None:
         data = tomllib.loads(path.read_text())
         for key in keys:
+            if key not in data:
+                return None
             data = data[key]
-        return next(d.split(";")[0].strip() for d in data if d.startswith("google-colab-cli"))
+        return next((d.split(";")[0].strip() for d in data if d.startswith("google-colab-cli")), None)
 
-    assert pin(here / "pyproject.toml", "project", "dependencies") == pin(
-        here.parents[1] / "pyproject.toml", "dependency-groups", "dev"
-    )
+    server_pin = pin(here / "pyproject.toml", "project", "dependencies")
+    assert server_pin is not None and server_pin.startswith("google-colab-cli==")
+    # Rogue Play pinned the CLI in the repo root's dev group; Coding-Assistants has no such pin,
+    # so the comparison only applies where a root pin exists.
+    root_pin = pin(here.parents[1] / "pyproject.toml", "dependency-groups", "dev")
+    if root_pin is None:
+        pytest.skip("repo root pyproject.toml does not pin google-colab-cli")
+    assert server_pin == root_pin

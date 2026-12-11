@@ -30,7 +30,7 @@ merge later. Pinned RP commit: `bc8fe2c141b25e55d7570cf352880074c91ecbfc`. The u
 | `bridge/test/test_helpers.py` | `mcp/bridge/test/test_helpers.py` | verbatim | none (import) |
 | `bridge/pyproject.toml` | `mcp/bridge/pyproject.toml` | merged | RP's file, plus the `mcp>=1.2,<2` dependency CA's modules need; description names both trees. `pythonpath` stays `["src"]`. |
 | `bridge/test/test_launcher.py` | none | not RP code | Tests `bin/coding-assistants-mcp` for the four copied servers. |
-| `inkscape/`, `media/`, `colab/`, `comfyui/` | `mcp/<name>/` | verbatim | none (import). Each already uses `pythonpath = ["src", "../bridge/src"]`, flat modules and a `_BRIDGE_SRC` bootstrap. |
+| `inkscape/`, `media/`, `colab/`, `comfyui/` | `mcp/<name>/` | verbatim, except `colab/test/test_server.py` | none (import). The colab test that compared its CLI pin with the repo root dev group now skips when the root has no pin (CA has none). Each already uses `pythonpath = ["src", "../bridge/src"]`, flat modules and a `_BRIDGE_SRC` bootstrap. |
 | `bin/coding-assistants-mcp` | none | not RP code | `ART_SERVERS` lists inkscape, media, colab and comfyui beside CA's `PORTED`. |
 | `mcp_servers.example.json` | `mcp/mcp_servers.example.json` | adapted | One entry per server of this tree, paths under `/path/to/Coding-Assistants`. |
 

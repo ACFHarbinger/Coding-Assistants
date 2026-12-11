@@ -59,6 +59,8 @@ are configured as below.
 [`mcp_servers.example.json`](mcp_servers.example.json) has one `uv run --directory` entry per
 server; replace `/path/to/Coding-Assistants` with your checkout (for example `$(pwd)`).
 
+- **Antigravity:** merge the `mcpServers` entries into `~/.gemini/antigravity/mcp_config.json`
+  (or the IDE's MCP Servers > Manage > View raw config).
 - **Claude Code:** copy it to `.mcp.json` at the repo root, or register one server with
   `claude mcp add <name> -- uv run --directory /path/to/Coding-Assistants/mcp/<name> python src/server.py`.
 - **Claude Desktop:** merge `mcpServers` into `~/.config/Claude/claude_desktop_config.json`.
@@ -71,8 +73,9 @@ command = "uv"
 args = ["run", "--directory", "/path/to/Coding-Assistants/mcp/inkscape", "python", "src/server.py"]
 ```
 
-`uv` must be on `PATH`. Each server's `health` tool reports what it found and degrades
-gracefully when an optional binary is missing.
+`uv` must be on `PATH` (each server gets its own `.venv` on first run). Each server's `health`
+tool reports what it found and degrades gracefully when an optional binary is missing. To check
+that one launches over stdio: `uv run --directory mcp/krita python src/server.py`.
 
 ## Binary discovery
 
@@ -105,7 +108,7 @@ variable in the client's `env` block overrides it:
 - **Headless tools** return a JSON-serializable dict with `"ok"` and, on failure, `"error"`
   (missing file or binary, non-zero exit, timeout never crash the server). Responses stay under
   about 25 KB. Paths go through `runtime.safe_path`, subprocesses take an argument list and a
-  timeout (never `shell=True`), and the core tools make no network call.
+  timeout (never `shell=True`), and the local tools make no network call (colab is the online exception).
 - **Health.** Every headless server has a `health` (or `<tool>_info`) tool that reports `ok`,
   `server`, the detected `binary`, `version`, `capabilities` and `tools`.
 - **Editor bridges** follow the Rust contract below instead of the dict contract.
