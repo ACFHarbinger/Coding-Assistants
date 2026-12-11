@@ -314,7 +314,11 @@ void MainWindow::register_default_screens() {
               "Agent team and task runs, harnesses, llama.cpp, remote listeners and approvals"),
       [this]() { return ca_orchestrate::create_ca_orchestrate_screen(stack_); });
   reg(desc_or("server", "Server", "Command & Telemetry",
+<<<<<<< CA
               "Start, stop and attach the loopback CA control server: health, PID, uptime, live log"),
+=======
+              "Start, stop and attach the control server: health, PID, uptime, live log"),
+>>>>>>> RP
       [this]() { return server::create_server_screen(stack_, server_control_); });
 
   defer_nav_rebuild_ = false;

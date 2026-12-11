@@ -29,7 +29,8 @@ server::StatusSnapshot LauncherServerControl::snapshot() const {
   ServerLauncher::State state = launcher_->state();
   // Re-probe when the cached state could be stale: an attached external server
   // may have died, or someone may have started one by hand while we sat idle.
-  // Loopback probes fail fast (ECONNREFUSED), so this stays cheap on the UI timer.
+  // Loopback probes fail fast (ECONNREFUSED), so this stays cheap on the UI timer;
+  // a hostname or an unanswering LAN address can cost up to the probe timeout.
   if (state == ServerLauncher::State::kRunningAttached ||
       state == ServerLauncher::State::kStopped) {
     const auto& opt = launcher_->options();
@@ -47,7 +48,7 @@ server::StatusSnapshot LauncherServerControl::snapshot() const {
   snap.pid = snap.owned ? launcher_->child_pid() : launcher_->attached_pid();
   snap.uptime_seconds = static_cast<long long>(launcher_->uptime_seconds());
   const auto& opt = launcher_->options();
-  snap.endpoint = opt.host + ":" + std::to_string(opt.port);
+  snap.endpoint = url_host(opt.host) + ":" + std::to_string(opt.port);
   snap.detail = launcher_->last_status().toStdString();
   return snap;
 }

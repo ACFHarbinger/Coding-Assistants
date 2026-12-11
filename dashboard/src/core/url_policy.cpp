@@ -1,5 +1,7 @@
 #include "core/url_policy.hpp"
 
+#include "core/server_config.hpp"
+
 #include <algorithm>
 #include <cctype>
 #include <cstdlib>
@@ -74,12 +76,39 @@ ValidationResult validate_control_url(std::string_view raw) {
   }
 
   std::string host = rest;
-  int port = (scheme == "https") ? 443 : 80;
+  std::string port_str;
   bool has_explicit_port = false;
-  const size_t colon = rest.rfind(':');
-  if (colon != std::string::npos) {
-    host = rest.substr(0, colon);
-    const std::string port_str = rest.substr(colon + 1);
+  if (!rest.empty() && rest.front() == '[') {
+    // IPv6 literal: [addr] or [addr]:port.
+    const size_t close = rest.find(']');
+    if (close == std::string::npos) {
+      res.error = "Control URL IPv6 host is missing ']'";
+      return res;
+    }
+    host = rest.substr(1, close - 1);
+    const std::string after = rest.substr(close + 1);
+    if (!after.empty()) {
+      if (after.front() != ':') {
+        res.error = "Control URL port is invalid";
+        return res;
+      }
+      port_str = after.substr(1);
+      has_explicit_port = true;
+    }
+  } else {
+    const size_t colon = rest.rfind(':');
+    if (colon != std::string::npos) {
+      host = rest.substr(0, colon);
+      port_str = rest.substr(colon + 1);
+      has_explicit_port = true;
+    }
+    if (host.find(':') != std::string::npos) {
+      res.error = "Control URL IPv6 host must be in brackets, e.g. http://[::1]:8877";
+      return res;
+    }
+  }
+  int port = (scheme == "https") ? 443 : 80;
+  if (has_explicit_port) {
     if (port_str.empty() || !std::all_of(port_str.begin(), port_str.end(),
                                          [](unsigned char c) { return std::isdigit(c); })) {
       res.error = "Control URL port is invalid";
@@ -95,12 +124,13 @@ ValidationResult validate_control_url(std::string_view raw) {
       res.error = "Control URL port must be in 1..65535";
       return res;
     }
-    has_explicit_port = true;
   }
 
+  // Any valid host is allowed (loopback is only the default); the Server
+  // screen warns when the control server is not on loopback.
   const std::string host_lower = to_lower(host);
-  if (host_lower != "127.0.0.1" && host_lower != "localhost") {
-    res.error = "Control URL host must be loopback (127.0.0.1 or localhost), not " + host;
+  if (!is_valid_bind_host(host_lower)) {
+    res.error = "Control URL host is not a valid address or hostname: " + host;
     return res;
   }
 
@@ -108,7 +138,7 @@ ValidationResult validate_control_url(std::string_view raw) {
   res.url.scheme = scheme;
   res.url.host = host_lower;
   res.url.port = port;
-  res.url.origin = scheme + "://" + host_lower;
+  res.url.origin = scheme + "://" + url_host(host_lower);
   if (has_explicit_port) {
     res.url.origin += ":" + std::to_string(port);
   }

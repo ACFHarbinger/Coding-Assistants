@@ -143,6 +143,7 @@ int main(int argc, char* argv[]) {
   }
 
   rp::dashboard::ApiClient api(data_root);
+<<<<<<< CA
   // The Server screen (lane 29) persists its launch form under server.*; aim the API
   // client at the saved loopback endpoint (default 8878) unless the operator pinned
   // one via CA_CONTROL_URL. Always set it: the client's own default is Rogue Play's
@@ -157,6 +158,19 @@ int main(int argc, char* argv[]) {
       qgetenv(rp::dashboard::ca::kControlUrlEnv).toStdString(), form_url, &url_warning);
   if (!url_warning.empty()) std::cerr << url_warning << "\n";
   api.set_base_url(control_url);
+=======
+  // The Server screen (lane 29) persists its launch form under server.*; aim
+  // the API client at the saved endpoint (a wildcard bind is dialled on
+  // loopback) unless the operator pinned one via ROGUE_PLAY_CONTROL_URL.
+  const rp::dashboard::server::ServerFormState server_form =
+      rp::dashboard::server::load_server_form(&settings);
+  if (!qEnvironmentVariableIsSet("ROGUE_PLAY_CONTROL_URL")) {
+    api.set_base_url(
+        "http://" +
+        rp::dashboard::url_host(rp::dashboard::connect_host_for_bind(server_form.options.host)) +
+        ":" + std::to_string(server_form.options.port));
+  }
+>>>>>>> RP
   const auto& url = api.base_url();
 
   std::optional<rp::dashboard::NavigationRequest> initial_nav;

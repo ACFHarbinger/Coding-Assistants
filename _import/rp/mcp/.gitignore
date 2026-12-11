@@ -1,6 +1,0 @@
-# Local virtual environments, caches, and generated lockfiles
-.venv/
-__pycache__/
-*.pyc
-.pytest_cache/
-uv.lock

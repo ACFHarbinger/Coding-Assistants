@@ -29,6 +29,7 @@ include(cmake/DashboardScreen.cmake)
 # 1. Qt-free core library (`dashboard_core`) — always builds & runs under ctest.
 # ---------------------------------------------------------------------------
 add_library(dashboard_core STATIC
+  src/core/agent_colors.cpp
   src/core/auth.cpp
   src/core/ca_control.cpp
   src/core/command_palette.cpp
@@ -41,7 +42,20 @@ add_library(dashboard_core STATIC
   src/core/theme.cpp
   src/core/url_policy.cpp
 )
-target_include_directories(dashboard_core PUBLIC ${DASHBOARD_INCLUDE_ROOT})
+# Compile the control board's canonical aliases into the standalone dashboard.
+set(alias_file "${CMAKE_CURRENT_SOURCE_DIR}/../control/src/board/client/agent_aliases.json")
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${alias_file}")
+file(READ "${alias_file}" aliases)
+string(JSON alias_count LENGTH "${aliases}")
+set(alias_entries "")
+math(EXPR last_alias "${alias_count} - 1")
+foreach(i RANGE 0 ${last_alias})
+  string(JSON alias MEMBER "${aliases}" ${i})
+  string(JSON name GET "${aliases}" "${alias}")
+  string(APPEND alias_entries "  {R\"alias(${alias})alias\", R\"alias(${name})alias\"},\n")
+endforeach()
+file(GENERATE OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/agent_aliases.inc" CONTENT "${alias_entries}")
+target_include_directories(dashboard_core PUBLIC ${DASHBOARD_INCLUDE_ROOT} PRIVATE "${CMAKE_CURRENT_BINARY_DIR}")
 target_compile_options(dashboard_core PRIVATE -Wall -Wextra -Wpedantic)
 
 if(BUILD_TESTING)

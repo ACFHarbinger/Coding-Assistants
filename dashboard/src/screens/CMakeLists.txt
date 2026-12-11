@@ -282,6 +282,7 @@ if(Python3_Interpreter_FOUND)
            COMMAND ${Python3_EXECUTABLE} -B ${PROJECT_SOURCE_DIR}/test/screens/ca_settings/test_seed_ca_settings.py)
 endif()
 
+<<<<<<< CA
 # ---- ca_orchestrate (CA, lane S3) --------------------------------------------
 # Orchestrate ("ca-orchestrate"): the agent team and task runs (/ca/run, /ca/events), harness
 # interfaces, llama.cpp jobs, the Remote tab (/ca/listeners, /ca/endpoint, /ca/remote) and the
@@ -305,3 +306,70 @@ if(TARGET ca_orchestrate_qt)
     target_link_libraries(agents_qt PUBLIC ca_orchestrate_qt)
   endif()
 endif()
+=======
+# ---- bus, telemetry ----------------------------------------------------------
+add_screen(bus ANY_QT API_CLIENT
+  CORE bus_model.cpp bus_model.hpp kanban_model.cpp kanban_model.hpp
+  CORE_LINK dashboard_core
+  QT register.cpp register.hpp bus_screen.cpp bus_screen.hpp bus_row_style.cpp bus_row_style.hpp
+    kanban_board.cpp kanban_board.hpp)
+add_screen_test(NAME bus_core_tests DIR bus SOURCES bus_core_test.cpp LINK bus_core)
+add_screen_test(NAME bus_agent_colors_tests DIR bus SOURCES agent_colors_test.cpp LINK dashboard_core)
+add_screen_test(NAME bus_kanban_core_tests DIR bus SOURCES kanban_core_test.cpp LINK bus_core
+  DEFINES BUS_FIXTURE_DIR="${DASHBOARD_TEST_ROOT}/screens/bus/fixtures")
+add_screen_test(NAME bus_kanban_gui_smoke_test DIR bus SOURCES kanban_gui_smoke_test.cpp LINK bus_qt
+  DEFINES BUS_FIXTURE_DIR="${DASHBOARD_TEST_ROOT}/screens/bus/fixtures" GUI ANY_QT)
+add_screen_test(NAME bus_gui_smoke_test DIR bus SOURCES bus_gui_smoke_test.cpp LINK bus_qt GUI ANY_QT)
+
+add_screen(telemetry ANY_QT API_CLIENT
+  CORE telemetry_theme.hpp telemetry_model.cpp telemetry_model.hpp
+  QT register.cpp register.hpp telemetry_screen.cpp telemetry_screen.hpp
+    telemetry_widgets.cpp telemetry_widgets.hpp)
+add_screen_test(NAME telemetry_core_tests DIR telemetry SOURCES telemetry_core_test.cpp LINK telemetry_core)
+add_screen_test(NAME telemetry_gui_smoke_test DIR telemetry SOURCES telemetry_gui_smoke_test.cpp
+  LINK telemetry_qt GUI ANY_QT)
+
+# ---- server ------------------------------------------------------------------
+# Core: form and settings model, validation, uptime formatting, ServerControl interface.
+add_screen(server ANY_QT API_CLIENT
+  CORE server_core.cpp server_core.hpp
+  CORE_LINK dashboard_core
+  QT register.cpp register.hpp server_screen.cpp server_screen.hpp
+  QT_LINK screen_common_qt server_core Qt6::Widgets
+  API)
+add_screen_test(NAME server_core_tests DIR server SOURCES server_core_test.cpp LINK server_core)
+add_screen_test(NAME server_gui_smoke_test DIR server SOURCES server_gui_smoke_test.cpp
+  LINK server_qt GUI ANY_QT)
+
+# ---- report, crawl, blind, editor --------------------------------------------
+add_screen(report ANY_QT API_CLIENT
+  CORE report_model.cpp report_model.hpp
+  QT register.cpp register.hpp report_screen.cpp report_screen.hpp)
+add_screen_test(NAME report_core_tests DIR report SOURCES report_core_test.cpp LINK report_core)
+add_screen_test(NAME report_gui_smoke_test DIR report SOURCES report_gui_smoke_test.cpp
+  LINK report_qt GUI ANY_QT)
+
+add_screen(crawl ANY_QT API_CLIENT
+  CORE crawl_model.cpp crawl_model.hpp
+  QT register.cpp register.hpp crawl_screen.cpp crawl_screen.hpp)
+add_screen_test(NAME crawl_core_tests DIR crawl SOURCES crawl_core_test.cpp LINK crawl_core)
+add_screen_test(NAME crawl_gui_smoke_test DIR crawl SOURCES crawl_gui_smoke_test.cpp
+  LINK crawl_qt GUI ANY_QT)
+
+add_screen(blind ANY_QT API_CLIENT
+  CORE blind_model.cpp blind_model.hpp best_of_four_model.cpp best_of_four_model.hpp
+  QT register.cpp register.hpp blind_screen.cpp blind_screen.hpp
+    best_of_four_widget.cpp best_of_four_widget.hpp)
+add_screen_test(NAME blind_core_tests DIR blind SOURCES blind_core_test.cpp LINK blind_core)
+add_screen_test(NAME blind_gui_smoke_test DIR blind SOURCES blind_gui_smoke_test.cpp
+  LINK blind_qt GUI ANY_QT)
+
+add_screen(editor ANY_QT API_CLIENT
+  CORE editor_model.cpp editor_model.hpp
+  QT register.cpp register.hpp editor_screen.cpp editor_screen.hpp)
+add_screen_test(NAME editor_core_tests DIR editor SOURCES editor_core_test.cpp LINK editor_core)
+add_screen_test(NAME editor_gui_smoke_test DIR editor SOURCES editor_gui_smoke_test.cpp
+  LINK editor_qt GUI ANY_QT)
+
+add_subdirectory(atlas)
+>>>>>>> RP

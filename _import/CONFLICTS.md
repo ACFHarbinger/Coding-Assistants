@@ -1,0 +1,77 @@
+# Wave 0 results
+
+## Conflict markers to resolve (CA / RP-pin / RP)
+- mcp/README.md
+- mcp/bridge/pyproject.toml
+- control/README.md
+- control/src/server/__init__.py
+- control/src/server/__main__.py
+- control/src/server/accounts.py
+- control/src/server/routes.py
+- control/src/server/security.py
+- control/src/server/serving.py
+- control/test/test_server.py
+- dashboard/README.md
+- dashboard/src/app/main.cpp
+- dashboard/src/app/main_window.cpp
+- dashboard/src/app/server_launcher.hpp
+- dashboard/src/core/server_config.cpp
+- dashboard/src/core/server_config.hpp
+- dashboard/src/screens/CMakeLists.txt
+- dashboard/src/screens/server/server_core.hpp
+- dashboard/src/screens/server/server_screen.cpp
+- dashboard/src/screens/server/server_screen.hpp
+- dashboard/test/screens/server/server_core_test.cpp
+- dashboard/test/screens/server/server_gui_smoke_test.cpp
+
+## Auto-merged both-changed files (check)
+- dashboard/CMakeLists.txt
+- dashboard/src/core/theme.cpp
+- dashboard/src/screens/server/server_core.cpp
+- dashboard/test/core/core_test.cpp
+
+## Parked for MCP lanes (RP side under _import/rp-pending)
+- mcp/blender/README.md
+- mcp/blender/pyproject.toml
+- mcp/blender/src/data/constants.json
+- mcp/blender/src/operations.py
+- mcp/blender/src/runner.py
+- mcp/blender/src/scripts/create_primitive_scene.py
+- mcp/blender/src/scripts/export_glb.py
+- mcp/blender/src/scripts/inspect_blend.py
+- mcp/blender/src/scripts/probe_info.py
+- mcp/blender/src/scripts/render_preview.py
+- mcp/blender/src/server.py
+- mcp/blender/test/fixtures/echo_args.py
+- mcp/blender/test/test_server.py
+- mcp/krita/README.md
+- mcp/krita/pyproject.toml
+- mcp/krita/src/constants.py
+- mcp/krita/src/discovery.py
+- mcp/krita/src/export.py
+- mcp/krita/src/kra_builder.py
+- mcp/krita/src/kra_xml.py
+- mcp/krita/src/presets.py
+- mcp/krita/src/queries/list_resources.sql
+- mcp/krita/src/server.py
+- mcp/krita/src/templates/documentinfo.xml
+- mcp/krita/src/templates/layer.xml
+- mcp/krita/src/templates/maindoc.xml
+- mcp/krita/test/fixtures/fake_krita.sh
+- mcp/krita/test/fixtures/nested_maindoc.xml
+- mcp/krita/test/fixtures/resourcecache.sql
+- mcp/krita/test/test_server.py
+- mcp/opentoonz/README.md
+- mcp/opentoonz/pyproject.toml
+- mcp/opentoonz/src/constants.py
+- mcp/opentoonz/src/discovery.py
+- mcp/opentoonz/src/levels.py
+- mcp/opentoonz/src/parsers.py
+- mcp/opentoonz/src/server.py
+- mcp/opentoonz/src/tcomposer.py
+- mcp/opentoonz/src/templates/scene_minimal.tnz
+- mcp/opentoonz/src/templates/xsheet_cell.xml
+- mcp/opentoonz/src/utils.py
+- mcp/opentoonz/test/fixtures/sample.tnz
+- mcp/opentoonz/test/fixtures/sample.tpl
+- mcp/opentoonz/test/test_server.py

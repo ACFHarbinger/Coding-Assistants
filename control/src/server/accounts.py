@@ -130,10 +130,18 @@ def accounts_initialized() -> bool:
 
 
 def authenticate(authorization: str) -> dict:
+<<<<<<< CA
     """Resolve the caller. Before the first overseer is bootstrapped the server is the
     overseer's own loopback process, so an unauthenticated request acts as the
     implicit local overseer and the access log names it ``local``. Once an accounts
     store exists every request needs a bearer token."""
+=======
+    """Resolve the caller. Before the first overseer is bootstrapped the dashboard is
+    the overseer's own loopback process, so an unauthenticated request acts as the
+    implicit local overseer and the audit log names it ``local``. On a non-loopback
+    bind that is anyone who can reach the port, so the server warns at startup. Once an
+    accounts store exists every request needs a bearer token."""
+>>>>>>> RP
     if not accounts_initialized():
         if authorization:
             raise JobError("accounts are not initialized; bootstrap an overseer first", 401)

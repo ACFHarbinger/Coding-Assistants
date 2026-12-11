@@ -1,6 +1,0 @@
-[gd_scene load_steps=3 format=3]
-[ext_resource type="Texture2D" path="res://art/hero.png" id="1_abc"]
-[ext_resource type="Texture2D" path="res://art/missing_boss.png" id="2_def"]
-
-[node name="Main" type="Node2D"]
-[node name="Hero" type="Sprite2D" parent="."]

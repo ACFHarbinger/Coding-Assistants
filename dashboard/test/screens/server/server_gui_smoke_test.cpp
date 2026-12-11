@@ -116,26 +116,67 @@ int main(int argc, char* argv[]) {
   check(!widget.stop_button()->isEnabled(), "Stop disabled when stopped");
   check(widget.restart_button()->isEnabled(), "Restart enabled when stopped");
   check(widget.host_edit()->text() == "127.0.0.1", "default host 127.0.0.1");
+<<<<<<< CA
   check(widget.port_spin()->value() == 8878, "default port 8878");
+=======
+  check(widget.host_warning()->isHidden(), "no host warning on loopback");
+  check(widget.port_spin()->value() == 8877, "default port 8877");
+  check(widget.cap_spin()->value() == 2, "default cpu cap 2");
+  check(widget.session_combo()->currentText() == "loopback", "default session kind loopback");
+>>>>>>> RP
   check(!widget.autostart_check()->isChecked(), "auto-start off by default");
   check(widget.log_view()->toPlainText().contains("fake server line one") &&
             widget.log_view()->toPlainText().contains("fake server line two"),
         "log tail renders fake server lines");
   maybe_grab(&widget, "lane29_server_01_stopped.png");
 
-  // 2. Validation: a non-loopback host never reaches the control surface.
-  widget.host_edit()->setText("0.0.0.0");
+  // 2. Validation: a malformed host never reaches the control surface.
+  widget.host_edit()->setText("bad host");
   widget.start_button()->click();
   app.processEvents();
-  check(fake->start_calls == 0, "invalid host: start not attempted");
+  check(fake->start_calls == 0, "malformed host: start not attempted");
   check(widget.state_value()->text() == "Stopped", "state unchanged after invalid start");
 
+<<<<<<< CA
   // 2b. Rogue Play's port 8877 never reaches the control surface either.
   widget.host_edit()->setText("127.0.0.1");
   widget.port_spin()->setValue(8877);
   widget.start_button()->click();
   app.processEvents();
   check(fake->start_calls == 0, "port 8877: start not attempted");
+=======
+  // 2b. A non-loopback host is allowed but shows the warning (theme warn colour
+  // via the serverHostWarning QSS rule); loopback hides it again.
+  widget.host_edit()->setText("0.0.0.0");
+  app.processEvents();
+  check(!widget.host_warning()->isHidden(), "0.0.0.0 shows the host warning");
+  check(widget.host_warning()->objectName() == "serverHostWarning", "warning has its QSS name");
+  check(widget.host_warning()->text().contains("every network interface") &&
+            widget.host_warning()->text().contains("plain HTTP"),
+        "warning names the exposure and plain-HTTP tokens");
+  check(widget.host_warning()->text().contains("allowed_hosts"),
+        "warning points at allowed_hosts (Host check kept on every bind)");
+  maybe_grab(&widget, "lane29_server_01b_open_host_warning.png");
+  widget.start_button()->click();
+  app.processEvents();
+  widget.refresh_now();
+  check(fake->start_calls == 1 && fake->last_options.host == "0.0.0.0",
+        "0.0.0.0 start forwarded to the control surface");
+  widget.stop_button()->click();
+  app.processEvents();
+  widget.refresh_now();
+  fake->start_calls = 0;
+  fake->stop_calls = 0;
+  widget.host_edit()->setText("::1");
+  app.processEvents();
+  check(widget.host_warning()->isHidden(), "::1 hides the host warning");
+  ServerFormState lan_form = widget.form_state();
+  lan_form.options.host = "192.168.1.20";
+  widget.set_form_state(lan_form);
+  check(!widget.host_warning()->isHidden() &&
+            widget.host_warning()->text().contains("192.168.1.20"),
+        "loading a LAN host from settings shows the warning");
+>>>>>>> RP
 
   // 3. Valid start: options forwarded, status card flips to owned-running.
   widget.host_edit()->setText("127.0.0.1");
