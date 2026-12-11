@@ -38,3 +38,27 @@ add_screen(agents
 add_screen_test(NAME ca_home_core_tests DIR agents SOURCES ca_home_core_test.cpp LINK agents_core)
 add_screen_test(NAME ca_home_gui_smoke_test DIR agents SOURCES ca_home_gui_smoke_test.cpp
   LINK agents_qt GUI)
+
+# ---- ca_topology (CA, lane S5) -----------------------------------------------
+# Orion Topology ("ca-topology"): the React 3D collaboration view. The core holds the
+# graph, ring layout and camera; the widget draws through QOpenGLWidget when Qt
+# OpenGLWidgets is installed and the platform renders it, else through QPainter.
+add_screen(ca_topology
+  CORE topology_core.cpp topology_core.hpp
+  CORE_LINK dashboard_core
+  QT register.cpp register.hpp ca_topology_screen.cpp ca_topology_screen.hpp
+     topology_canvas.cpp topology_canvas.hpp)
+if(TARGET ca_topology_qt)
+  find_package(Qt6OpenGLWidgets QUIET)
+  if(TARGET Qt6::OpenGLWidgets)
+    target_link_libraries(ca_topology_qt PUBLIC Qt6::OpenGLWidgets)
+    target_compile_definitions(ca_topology_qt PRIVATE CA_TOPOLOGY_HAS_OPENGL=1)
+  endif()
+  # dashboard_shell is defined after this directory; link it there once it exists.
+  cmake_language(DEFER DIRECTORY "${PROJECT_SOURCE_DIR}"
+    CALL target_link_libraries dashboard_shell PUBLIC ca_topology_qt)
+endif()
+add_screen_test(NAME ca_topology_core_tests DIR ca_topology SOURCES topology_core_test.cpp
+  LINK ca_topology_core)
+add_screen_test(NAME ca_topology_gui_smoke_test DIR ca_topology SOURCES ca_topology_gui_smoke_test.cpp
+  LINK ca_topology_qt GUI)

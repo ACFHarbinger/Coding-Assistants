@@ -37,6 +37,7 @@
 #include "core/url_policy.hpp"
 #include "ui/frame/layout_store.hpp"
 #include "screens/agents/register.hpp"
+#include "screens/ca_topology/register.hpp"
 #include "screens/server/register.hpp"
 
 namespace rp::dashboard {
@@ -264,6 +265,9 @@ void MainWindow::register_default_screens() {
   reg(desc_or(ca::kHomeScreenId, "Agents Home", "Agents",
               "CA control health and the agent screens still to come"),
       [this]() { return agents::create_ca_home_screen(stack_); });
+  reg(desc_or("ca-topology", "Orion Topology", "Agents",
+              "3D graph of agents, messages, goals and Hub wakes"),
+      [this]() { return ca_topology::create_ca_topology_screen(stack_); });
   reg(desc_or("server", "Server", "Command & Telemetry",
               "Start, stop and attach the loopback CA control server: health, PID, uptime, live log"),
       [this]() { return server::create_server_screen(stack_, server_control_); });
