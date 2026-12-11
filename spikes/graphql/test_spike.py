@@ -98,6 +98,29 @@ class SchemaTests(unittest.TestCase):
                 self.assertEqual(answers["graphene"], answers["ariadne"])
                 self.assertEqual(answers["strawberry"], answers["ariadne"])
 
+    def test_mutations_answer_alike(self):
+        seed = sorted(c.MEMORY.memories)  # two live short_term memories to promote and link
+        for name, app in APPS.items():
+            with self.subTest(name):
+                wrote = app.execute('mutation { write_memory(args: {tier: short_term, scope: global, '
+                                    'body: "Spike note", tags: ["g1"]}) { id tier tags stale } }')
+                mid = wrote["data"]["write_memory"].pop("id")
+                self.assertEqual(wrote, {"data": {"write_memory": {"tier": "short_term", "tags": ["g1"],
+                                                                   "stale": False}}})
+                promoted = app.execute(f'mutation {{ promote_memory(id: "{mid}", to_tier: semantic) {{ tier }} }}')
+                self.assertEqual(promoted, {"data": {"promote_memory": {"tier": "semantic"}}})
+                linked = app.execute(f'mutation {{ link_memories(args: {{from_memory_id: "{mid}", '
+                                     f'to_memory_id: "{seed[0]}", created_by: "{name}"}}) '
+                                     '{ relation created_by from { body } } }')
+                self.assertEqual(linked, {"data": {"link_memories": {"relation": None, "created_by": name,
+                                                                     "from": {"body": "Spike note"}}}})
+                role = app.execute('mutation { set_agent_role(agent_id: "claude", role: null) { id role } }')
+                self.assertEqual(role, {"data": {"set_agent_role": {"id": "claude", "role": None}}})
+                card = app.execute('mutation { upsert_agent_card(agent: "claude", '
+                                   'card: {name: "Claude", description: "d"}) }')
+                self.assertEqual(card, {"data": {"upsert_agent_card": True}})
+                self.assertTrue(app.execute(f'mutation {{ delete_memory(id: "{mid}") }}')["data"]["delete_memory"])
+
     def test_agents_match_the_json_route(self):
         from src.agents.routes import agents as agent_routes
         from src.shared.request import Request

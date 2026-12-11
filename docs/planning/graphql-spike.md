@@ -13,7 +13,7 @@ The spike code is in `spikes/graphql/` and is throwaway. Nothing under `control/
 | `spikes/graphql/schema.graphql` | The SDL for the agents family (P4, 6 commands), the memory family (P5, 19 commands, typed from `crates/hub/src/store/types.rs` and the `store_memory` fixtures) and the events family |
 | `ariadne_app.py`, `graphene_app.py`, `strawberry_app.py` | The same schema in each library. Agents resolve through `control/src/agents/routes/agents.py` and events through `control/src/agents/events.py` (and `routes/events.py` for the query form). Memory resolves through an in-memory stub seeded from `fixtures/golden/store_memory/_seed.json`, because P5 has not landed |
 | `common.py` | Shared code: the temp `CA_HOME`, the memory stub, the event stream, and a stdlib `ThreadingHTTPServer` with `POST /graphql`. With `Accept: text/event-stream`, a subscription is served as Server-Sent Events (SSE) |
-| `test_spike.py` | Eight tests. All three schemas match the SDL (types, fields, arguments, defaults) and give identical answers. `agents` equals `GET /ca/agents` field for field. The SSE stream delivers events, reconnects with `Last-Event-ID`, returns 410 before the stream starts, and ends with a 410 error on an overrun |
+| `test_spike.py` | Nine tests. All three schemas match the SDL (types, fields, arguments, defaults) and give identical answers to the same reads and mutations. `agents` equals `GET /ca/agents` field for field. The SSE stream delivers events, reconnects with `Last-Event-ID`, returns 410 before the stream starts, and ends with a 410 error on an overrun |
 | `bench.py`, `results.json` | The measurements below and the raw output of the run they come from |
 
 Every server binds `127.0.0.1` on port 0 and uses a temp `CA_HOME`.
@@ -23,7 +23,7 @@ Run the spike with the migration venv; system Python lacks the packages:
 ```bash
 cd spikes/graphql
 V=/home/pkhunter/Repositories/Repo/Coding-Assistants/.ca-worktrees/claude-ca-dashboard-migration/.venv/bin/python
-PYTHONDONTWRITEBYTECODE=1 $V -m unittest test_spike -v   # 8 tests, OK
+PYTHONDONTWRITEBYTECODE=1 $V -m unittest test_spike -v   # 9 tests, OK
 PYTHONDONTWRITEBYTECODE=1 $V bench.py > results.json      # about 2 minutes
 ```
 
@@ -61,15 +61,16 @@ PYTHONDONTWRITEBYTECODE=1 $V bench.py > results.json      # about 2 minutes
 - **Strawberry:**
   - gives every `Optional` argument a `= null` default in the printed schema;
   - needs `default_resolver=getitem` to resolve dicts;
-  - collapses "field missing" and "field null" in input objects unless each field uses `UNSET`.
-- **The same missing-versus-null problem in the card upsert, for all three libraries.** serde's `#[serde(default)]` takes a missing `specializations` but refuses `null`. A GraphQL input object delivers `null`, so the spike drops `None` keys before calling the route.
+  - collapses "field missing" and "field null" in input objects unless each field defaults to `UNSET`.
+
+  That last point broke the card upsert. serde's `#[serde(default)]` takes a missing `specializations` but refuses `null`, and strawberry delivered `null` for an omitted field. Ariadne and graphene leave the key out. The spike drops `None` keys before calling the route. A client that sends an explicit `null` is refused in all three, as it is by Rust.
 - **Graphene:**
   - `args` is a keyword argument of `graphene.Field`, so a GraphQL argument named `args` must be passed as `args={"args": …}`;
   - `global` cannot be a class attribute, so `MemoryScope` uses the functional Enum API;
   - subscriptions need an explicit `resolve_events` that returns the root.
 - **Ariadne:**
   - leaves `data` out when validation fails, as the spec says; strawberry and graphene send `data: null`;
-  - by default logs every resolver error with a traceback, and so does strawberry.
+  - by default logs every resolver error with a traceback to stderr, and so does strawberry; graphene does not. Observed with one refused `search_memories` call per library.
 - **Non-null root fields.** Every root field here is non-null. One failing field therefore nulls the whole `data`, and other fields in the same request are lost. That is normal GraphQL. A batched screen query would have to use nullable root fields to get partial results.
 
 ## 3. Measurements
@@ -114,7 +115,7 @@ Each figure includes `json.dumps` of the result. The JSON route figure includes 
 
 **What the numbers show:**
 - GraphQL execution costs about 1.7–1.8 µs per resolved field, taken from the pre-parsed rows minus the plain call. For a 65-row list the whole request is about 5× the JSON route; for 205 memories it is about 27× the stub.
-- Parsing and validating a small query costs about 0.6 ms.
+- Parsing and validating a small query costs about 0.3–0.6 ms: the full ariadne call minus the pre-parsed one.
 - The library on top hardly matters. All three run the same graphql-core executor, and strawberry is about 5–11% slower than the other two.
 
 ### Over loopback HTTP
@@ -126,7 +127,7 @@ Each figure includes `json.dumps` of the result. The JSON route figure includes 
 | graphene `POST /graphql` agents | 2,919 | 3,818 |
 | strawberry `POST /graphql` agents | 3,057 | 4,069 |
 
-These are milliseconds. A dashboard would not feel either one.
+Control's request also passes its Host check and account gate, and the spike server has neither, so this comparison flatters GraphQL. These are milliseconds. A dashboard would not feel either one.
 
 ### Cold import
 
@@ -169,7 +170,12 @@ Ariadne requires starlette and anyio even though this spike uses neither. All th
   - The cases are a cursor whose events were dropped, a cursor ahead of the server, and a boot mismatch.
   - The server checks them before it sends the 200, so the reply is a plain HTTP 410 whose body is `{"errors": [{..., "extensions": {"code": "CURSOR_GONE", "status": 410, "boot", "oldest", "latest"}}]}`.
 - **Overrun during the stream.** Once the 200 has gone out, the status can't change. An overrun therefore arrives as a `next` message with that error, followed by `complete`. The client reloads its state and starts again from `latest`, as with the long-poll.
-- **Keep-alive.** A comment line goes out every 15 s, so a dead client is noticed.
+- **Keep-alive.** A comment line goes out every 15 s, so a dead client is noticed. No test exercised this path.
+
+**Where the SSE cursor mapping falls short of the long-poll.** The mapping needs new client state in three places:
+- **No cursor before the first event.** A client that subscribes without `after` and drops before any event arrives has no id. It reconnects "from now" and silently loses the gap. The long-poll always returns `next`, so the client always holds a cursor. A subscriber should therefore first read `{ events { boot next } }` and subscribe with `after` and `boot`, as the sketch in §5 does.
+- **Resuming after a 410.** The client must reload and then continue from the `latest` in the error's extensions. Clearing the id and reopening "from now" would lose events published during the reload.
+- **The `topics` filter.** It makes `Last-Event-ID` lag behind the stream. A quiet filter can then reconnect with a cursor that has fallen out of the 1024-event buffer and get a 410 that need not have happened.
 
 **Delivery latency** is the time from `publish()` to the client holding the event, with both servers in the same process and real loopback sockets:
 
@@ -181,12 +187,12 @@ Ariadne requires starlette and anyio even though this spike uses neither. All th
 
 **Single events** arrive equally fast on both, under 1 ms. The long-poll has no gap to lose, because a held poll is waiting when the event is published.
 
-**On a burst** the long-poll wins: one reply carries every event. SSE runs a GraphQL execution and sends a frame for each event.
+**On a burst** the long-poll wins: one reply carries every event. SSE runs a GraphQL execution and sends a frame for each event. Each burst figure is one sample per library.
 
 **What each costs the server:**
 - **Long-poll.** A held poll uses one handler thread for at most 25 s, and the handler is synchronous.
 - **SSE subscription.** It holds one handler thread for its whole life. That thread runs its own asyncio loop and a `to_thread` helper blocked in `EventLog.since()`.
-- **Clean-up after a disconnect is fiddly.** The spike hit one race: the helper thread outlived the loop and raised "cannot schedule new futures after shutdown". It is fixed in `common.py`. After a client leaves, the helper thread can stay blocked for up to 25 s.
+- **Clean-up after a disconnect is fiddly.** The spike hit one race: after a client left, the event stream called `to_thread` once the handler's loop had shut its executor, raising "cannot schedule new futures after shutdown". `common.py` works around it by ending the stream on that error; the cause was not diagnosed. After a client leaves, the helper thread can stay blocked for up to 25 s.
 
 **The client side:**
 - **SSE** needs only QtNetwork (`QNetworkAccessManager`), which the dashboard already links. But `ApiClient` reads a reply once it finishes and judges success by the HTTP status. A stream needs a new class that reads on `readyRead`, parses the SSE lines and reconnects with `Last-Event-ID` (sketch in §5).
@@ -205,7 +211,7 @@ Ariadne requires starlette and anyio even though this spike uses neither. All th
 
 ## 5. Qt client sketch
 
-This is not built; the Qt calls were checked against the Qt 6.8 docs. `nam_` is the screen's `QNetworkAccessManager`, and `token` comes from `core/auth`.
+This is not built. These members were checked in the Qt 6.8 docs (6.10.2 is installed): `QNetworkRequest::setTransferTimeout(std::chrono::milliseconds)` (since 6.7), `HttpStatusCodeAttribute`, `QIODevice::canReadLine`, `QByteArray::chopped`, `QWebSocket::open(QNetworkRequest, QWebSocketHandshakeOptions)` (since 6.4) and `QWebSocketHandshakeOptions::setSubprotocols`. `nam_` is the screen's `QNetworkAccessManager`, and `token` comes from `core/auth`.
 
 **One query:**
 
@@ -227,18 +233,21 @@ connect(reply, &QNetworkReply::finished, this, [this, reply] {
 });
 ```
 
-**One subscription, over SSE:**
+**One subscription, over SSE.** The client first reads the cursor with `{ events { boot next } }`, so it always has an `after` to resume from (§4).
 
 ```cpp
 // Opens POST /graphql with Accept: text/event-stream and reads it line by line.
+// boot_ and after_ come from `{ events { boot next } }` before the first open().
 void EventStream::open() {
   QNetworkRequest req(QUrl("http://127.0.0.1:8878/graphql"));
   req.setHeader(QNetworkRequest::ContentTypeHeader, "application/json");
   req.setRawHeader("Accept", "text/event-stream");
   req.setRawHeader("Authorization", "Bearer " + token_);
-  if (!last_id_.isEmpty()) req.setRawHeader("Last-Event-ID", last_id_);  // "<boot>:<seq>"
   req.setTransferTimeout(std::chrono::seconds(40));  // the server sends a keep-alive every 15 s
-  const QJsonObject body{{"query", "subscription { events { seq topic payload at } }"}};
+  const QJsonObject body{
+      {"query", "subscription($after: Int, $boot: String) "
+                "{ events(after: $after, boot: $boot) { seq topic payload at } }"},
+      {"variables", QJsonObject{{"after", after_}, {"boot", boot_}}}};
   reply_ = nam_->post(req, QJsonDocument(body).toJson(QJsonDocument::Compact));
   connect(reply_, &QIODevice::readyRead, this, &EventStream::read_lines);
   connect(reply_, &QNetworkReply::finished, this, &EventStream::finished);
@@ -250,16 +259,25 @@ void EventStream::read_lines() {
     if (line.isEmpty()) { dispatch(event_, data_); event_.clear(); data_.clear(); continue; }
     if (line.startsWith(':')) continue;                       // keep-alive
     if (line.startsWith("event: ")) event_ = line.mid(7);
-    else if (line.startsWith("id: ")) last_id_ = line.mid(4);
     else if (line.startsWith("data: ")) data_ += line.mid(6);
+    // "id: <boot>:<seq>" is not needed: dispatch() sets after_ from each event's seq.
   }
 }
 
+// dispatch() emits each event and sets after_ = seq. On an error frame with
+// extensions.code == "CURSOR_GONE" it stores gone_latest_ = extensions.latest.
 void EventStream::finished() {
   const int status = reply_->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
+  const QJsonObject body = status == 410 ? QJsonDocument::fromJson(reply_->readAll()).object() : QJsonObject{};
   reply_->deleteLater();
-  if (status == 410 || saw_cursor_gone_) {  // reload what the screen shows, start from now
-    last_id_.clear();
+  if (status == 410) {
+    const QJsonObject ext = body["errors"].toArray().first().toObject()["extensions"].toObject();
+    gone_latest_ = ext["latest"].toInteger();
+    boot_ = ext["boot"].toString();
+  }
+  if (gone_latest_ >= 0) {  // reload what the screen shows, then go on from latest
+    after_ = gone_latest_;
+    gone_latest_ = -1;
     emit reload_needed();
   }
   QTimer::singleShot(backoff_.next(), this, &EventStream::open);
@@ -274,6 +292,17 @@ void EventStream::finished() {
 - the cursor kept in the client and sent in `variables` on each reconnect.
 
 ## 6. Recommendation
+
+**Best candidate of the three: ariadne.**
+- It takes the least code: 64 lines plus the SDL.
+- The SDL is the contract file, which a C++ client can read too.
+- Its speed is level with graphene's.
+
+Its costs:
+- it pulls in starlette and anyio, which nothing here uses;
+- it logs resolver tracebacks by default.
+
+Graphene has the lightest dependency closure but about three times the code. Strawberry has the most code, the slowest import and the heaviest closure. For subscriptions the library makes no measurable difference (§4).
 
 **Keep the JSON routes. Do not add GraphQL beside them now, and do not switch.**
 
