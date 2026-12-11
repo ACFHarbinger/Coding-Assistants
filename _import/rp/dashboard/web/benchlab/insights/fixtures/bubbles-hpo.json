@@ -1,0 +1,430 @@
+{
+ "name": "bubbles",
+ "range": "all",
+ "source": "synthetic fixture (not temp/hpo)",
+ "empty": false,
+ "note": "synthetic fixture; one bubble per study: value = trials, group = strategy",
+ "kind": "hpo",
+ "items": [
+  {
+   "id": "synth-study-01",
+   "label": "synth-study-01",
+   "group": "tpe",
+   "value": 124,
+   "extra": {
+    "best_objective": 0.52,
+    "n_failed": 0,
+    "pareto_n": 0,
+    "evaluator": "synthetic",
+    "source": "hpo",
+    "updated_at": "2026-11-01T12:00:00"
+   }
+  },
+  {
+   "id": "synth-study-02",
+   "label": "synth-study-02",
+   "group": "cmaes",
+   "value": 96,
+   "extra": {
+    "best_objective": 0.705,
+    "n_failed": 7,
+    "pareto_n": 5,
+    "evaluator": "synthetic",
+    "source": "hpo",
+    "updated_at": "2026-11-02T12:00:00"
+   }
+  },
+  {
+   "id": "synth-study-03",
+   "label": "synth-study-03",
+   "group": "random",
+   "value": 88,
+   "extra": {
+    "best_objective": 0.685,
+    "n_failed": 13,
+    "pareto_n": 4,
+    "evaluator": "synthetic",
+    "source": "hpo",
+    "updated_at": "2026-11-03T12:00:00"
+   }
+  },
+  {
+   "id": "synth-study-04",
+   "label": "synth-study-04",
+   "group": "random",
+   "value": 71,
+   "extra": {
+    "best_objective": 0.665,
+    "n_failed": 3,
+    "pareto_n": 3,
+    "evaluator": "synthetic",
+    "source": "hpo",
+    "updated_at": "2026-11-04T12:00:00"
+   }
+  },
+  {
+   "id": "synth-study-05",
+   "label": "synth-study-05",
+   "group": "tpe",
+   "value": 64,
+   "extra": {
+    "best_objective": 0.645,
+    "n_failed": 8,
+    "pareto_n": 2,
+    "evaluator": "synthetic",
+    "source": "hpo",
+    "updated_at": "2026-11-05T12:00:00"
+   }
+  },
+  {
+   "id": "synth-study-06",
+   "label": "synth-study-06",
+   "group": "tpe",
+   "value": 58,
+   "extra": {
+    "best_objective": 0.625,
+    "n_failed": 1,
+    "pareto_n": 1,
+    "evaluator": "synthetic",
+    "source": "hpo",
+    "updated_at": "2026-11-06T12:00:00"
+   }
+  },
+  {
+   "id": "synth-study-07",
+   "label": "synth-study-07",
+   "group": "cmaes",
+   "value": 52,
+   "extra": {
+    "best_objective": 0.605,
+    "n_failed": 5,
+    "pareto_n": 0,
+    "evaluator": "synthetic",
+    "source": "hpo",
+    "updated_at": "2026-11-07T12:00:00"
+   }
+  },
+  {
+   "id": "synth-study-08",
+   "label": "synth-study-08",
+   "group": "random",
+   "value": 47,
+   "extra": {
+    "best_objective": 0.585,
+    "n_failed": 0,
+    "pareto_n": 5,
+    "evaluator": "synthetic",
+    "source": "hpo",
+    "updated_at": "2026-11-08T12:00:00"
+   }
+  },
+  {
+   "id": "synth-study-09",
+   "label": "synth-study-09",
+   "group": "random",
+   "value": 40,
+   "extra": {
+    "best_objective": 0.565,
+    "n_failed": 3,
+    "pareto_n": 4,
+    "evaluator": "synthetic",
+    "source": "hpo",
+    "updated_at": "2026-11-09T12:00:00"
+   }
+  },
+  {
+   "id": "synth-study-10",
+   "label": "synth-study-10",
+   "group": "tpe",
+   "value": 36,
+   "extra": {
+    "best_objective": 0.545,
+    "n_failed": 5,
+    "pareto_n": 3,
+    "evaluator": "synthetic",
+    "source": "hpo",
+    "updated_at": "2026-11-10T12:00:00"
+   }
+  },
+  {
+   "id": "synth-study-11",
+   "label": "synth-study-11",
+   "group": "tpe",
+   "value": 33,
+   "extra": {
+    "best_objective": 0.525,
+    "n_failed": 1,
+    "pareto_n": 2,
+    "evaluator": "synthetic",
+    "source": "hpo",
+    "updated_at": "2026-11-11T12:00:00"
+   }
+  },
+  {
+   "id": "synth-study-12",
+   "label": "synth-study-12",
+   "group": "cmaes",
+   "value": 30,
+   "extra": {
+    "best_objective": 0.71,
+    "n_failed": 3,
+    "pareto_n": 1,
+    "evaluator": "synthetic",
+    "source": "hpo",
+    "updated_at": "2026-11-12T12:00:00"
+   }
+  },
+  {
+   "id": "synth-study-13",
+   "label": "synth-study-13",
+   "group": "random",
+   "value": 27,
+   "extra": {
+    "best_objective": 0.69,
+    "n_failed": 0,
+    "pareto_n": 0,
+    "evaluator": "synthetic",
+    "source": "hpo",
+    "updated_at": "2026-11-13T12:00:00"
+   }
+  },
+  {
+   "id": "synth-study-14",
+   "label": "synth-study-14",
+   "group": "random",
+   "value": 24,
+   "extra": {
+    "best_objective": 0.67,
+    "n_failed": 2,
+    "pareto_n": 5,
+    "evaluator": "synthetic",
+    "source": "hpo",
+    "updated_at": "2026-11-14T12:00:00"
+   }
+  },
+  {
+   "id": "synth-study-15",
+   "label": "synth-study-15",
+   "group": "tpe",
+   "value": 22,
+   "extra": {
+    "best_objective": 0.65,
+    "n_failed": 0,
+    "pareto_n": 4,
+    "evaluator": "synthetic",
+    "source": "hpo",
+    "updated_at": "2026-11-15T12:00:00"
+   }
+  },
+  {
+   "id": "synth-study-16",
+   "label": "synth-study-16",
+   "group": "tpe",
+   "value": 20,
+   "extra": {
+    "best_objective": 0.63,
+    "n_failed": 1,
+    "pareto_n": 3,
+    "evaluator": "synthetic",
+    "source": "hpo",
+    "updated_at": "2026-11-16T12:00:00"
+   }
+  },
+  {
+   "id": "synth-study-17",
+   "label": "synth-study-17",
+   "group": "cmaes",
+   "value": 18,
+   "extra": {
+    "best_objective": 0.61,
+    "n_failed": 2,
+    "pareto_n": 2,
+    "evaluator": "synthetic",
+    "source": "hpo",
+    "updated_at": "2026-11-17T12:00:00"
+   }
+  },
+  {
+   "id": "synth-study-18",
+   "label": "synth-study-18",
+   "group": "random",
+   "value": 16,
+   "extra": {
+    "best_objective": 0.59,
+    "n_failed": 0,
+    "pareto_n": 1,
+    "evaluator": "synthetic",
+    "source": "hpo",
+    "updated_at": "2026-11-18T12:00:00"
+   }
+  },
+  {
+   "id": "synth-study-19",
+   "label": "synth-study-19",
+   "group": "random",
+   "value": 14,
+   "extra": {
+    "best_objective": 0.57,
+    "n_failed": 1,
+    "pareto_n": 0,
+    "evaluator": "synthetic",
+    "source": "hpo",
+    "updated_at": "2026-11-19T12:00:00"
+   }
+  },
+  {
+   "id": "synth-study-20",
+   "label": "synth-study-20",
+   "group": "tpe",
+   "value": 12,
+   "extra": {
+    "best_objective": 0.55,
+    "n_failed": 0,
+    "pareto_n": 5,
+    "evaluator": "synthetic",
+    "source": "hpo",
+    "updated_at": "2026-11-20T12:00:00"
+   }
+  },
+  {
+   "id": "synth-study-21",
+   "label": "synth-study-21",
+   "group": "tpe",
+   "value": 10,
+   "extra": {
+    "best_objective": 0.53,
+    "n_failed": 1,
+    "pareto_n": 4,
+    "evaluator": "synthetic",
+    "source": "hpo",
+    "updated_at": "2026-11-21T12:00:00"
+   }
+  },
+  {
+   "id": "synth-study-22",
+   "label": "synth-study-22",
+   "group": "cmaes",
+   "value": 9,
+   "extra": {
+    "best_objective": 0.715,
+    "n_failed": 0,
+    "pareto_n": 3,
+    "evaluator": "synthetic",
+    "source": "hpo",
+    "updated_at": "2026-11-22T12:00:00"
+   }
+  },
+  {
+   "id": "synth-study-23",
+   "label": "synth-study-23",
+   "group": "random",
+   "value": 8,
+   "extra": {
+    "best_objective": 0.695,
+    "n_failed": 0,
+    "pareto_n": 2,
+    "evaluator": "synthetic",
+    "source": "hpo",
+    "updated_at": "2026-11-23T12:00:00"
+   }
+  },
+  {
+   "id": "synth-study-24",
+   "label": "synth-study-24",
+   "group": "random",
+   "value": 7,
+   "extra": {
+    "best_objective": 0.675,
+    "n_failed": 1,
+    "pareto_n": 1,
+    "evaluator": "synthetic",
+    "source": "hpo",
+    "updated_at": "2026-11-24T12:00:00"
+   }
+  },
+  {
+   "id": "synth-study-25",
+   "label": "synth-study-25",
+   "group": "tpe",
+   "value": 6,
+   "extra": {
+    "best_objective": 0.655,
+    "n_failed": 0,
+    "pareto_n": 0,
+    "evaluator": "synthetic",
+    "source": "hpo",
+    "updated_at": "2026-11-25T12:00:00"
+   }
+  },
+  {
+   "id": "synth-study-26",
+   "label": "synth-study-26",
+   "group": "tpe",
+   "value": 5,
+   "extra": {
+    "best_objective": 0.635,
+    "n_failed": 0,
+    "pareto_n": 5,
+    "evaluator": "synthetic",
+    "source": "hpo",
+    "updated_at": "2026-11-26T12:00:00"
+   }
+  },
+  {
+   "id": "synth-study-27",
+   "label": "synth-study-27",
+   "group": "cmaes",
+   "value": 4,
+   "extra": {
+    "best_objective": 0.615,
+    "n_failed": 0,
+    "pareto_n": 4,
+    "evaluator": "synthetic",
+    "source": "hpo",
+    "updated_at": "2026-11-27T12:00:00"
+   }
+  },
+  {
+   "id": "synth-study-28",
+   "label": "synth-study-28",
+   "group": "random",
+   "value": 3,
+   "extra": {
+    "best_objective": 0.595,
+    "n_failed": 0,
+    "pareto_n": 3,
+    "evaluator": "synthetic",
+    "source": "hpo",
+    "updated_at": "2026-11-01T12:00:00"
+   }
+  },
+  {
+   "id": "synth-study-29",
+   "label": "synth-study-29",
+   "group": "random",
+   "value": 2,
+   "extra": {
+    "best_objective": 0.575,
+    "n_failed": 0,
+    "pareto_n": 2,
+    "evaluator": "synthetic",
+    "source": "hpo",
+    "updated_at": "2026-11-02T12:00:00"
+   }
+  },
+  {
+   "id": "synth-study-30",
+   "label": "synth-study-30",
+   "group": "tpe",
+   "value": 0,
+   "extra": {
+    "best_objective": null,
+    "n_failed": 0,
+    "pareto_n": 1,
+    "evaluator": "synthetic",
+    "source": "hpo",
+    "updated_at": "2026-11-03T12:00:00"
+   }
+  }
+ ]
+}

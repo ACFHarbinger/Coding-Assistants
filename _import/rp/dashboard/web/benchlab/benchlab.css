@@ -1,0 +1,98 @@
+/* Bench Lab web panel. Dark, dense; colour is reserved for data (one accent at rest). */
+:root {
+  --bg: #0b0e13; --panel: #121722; --line: #232b3a; --text: #d8dee9; --muted: #8f9bb3;
+  --accent: #56B4E9; --warn: #E69F00; --err: #e5737f;
+  --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px;
+  font: 13px/1.35 system-ui, sans-serif;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--text); }
+body > header { display: flex; gap: var(--s3); align-items: baseline; padding: var(--s2) var(--s3); border-bottom: 1px solid var(--line); }
+body > header h1 { font-size: 15px; margin: 0; font-weight: 700; }
+body > header .muted, .muted { color: var(--muted); }
+body > header select, body > header button, body > header label { font: inherit; }
+select, button, input { background: #1a2130; color: var(--text); border: 1px solid var(--line); border-radius: 4px; padding: 2px 6px; }
+button:hover { border-color: var(--accent); }
+main.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(380px, 1fr)); grid-auto-rows: minmax(300px, auto); gap: var(--s2); padding: var(--s2); }
+main.grid.dense { grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: auto; }
+.dense .panel { height: 290px; }
+.dense #l-kpi { height: 104px; }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; }
+.panel header { display: flex; gap: var(--s2); align-items: baseline; padding: var(--s1) var(--s2); border-bottom: 1px solid var(--line); white-space: nowrap; }
+.panel h2 { font-size: 12px; margin: 0; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); font-weight: 700; }
+.panel .note { color: var(--muted); font-size: 11px; overflow: hidden; text-overflow: ellipsis; }
+.panel .status { margin-left: auto; font-size: 11px; color: var(--muted); }
+.panel .status.err { color: var(--err); } .panel .status.warn { color: var(--warn); }
+.panel .age { font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; min-width: 64px; text-align: right; }
+.panel .age.stale { color: var(--warn); }
+.panel .body { flex: 1; min-height: 0; overflow: auto; padding: var(--s1); position: relative; }
+svg.chart { width: 100%; height: 100%; min-height: 200px; display: block; }
+svg.chart text { fill: var(--muted); font-size: 10px; font-variant-numeric: tabular-nums; }
+svg.chart .label { fill: var(--text); }
+svg.chart .grid { stroke: var(--line); }
+svg.chart .axis { stroke: #3a4558; }
+svg.chart .line { fill: none; stroke-width: 1.6; }
+svg.chart .line.raw { stroke-width: 1; opacity: .25; }
+svg.chart .cross { stroke: #ffffff55; }
+svg.chart .dot, svg.chart .pc, svg.chart .bar { transition: opacity 160ms; cursor: pointer; }
+svg.chart .pc { fill: none; stroke-width: 1.4; opacity: .8; }
+svg.chart .dim { opacity: .12; }
+svg.chart .sel { stroke: #fff; stroke-width: 2.2; opacity: 1; }
+svg.chart .diag { stroke: #3a4558; stroke-dasharray: 4 3; }
+svg.chart .pd { fill: #56B4E9; opacity: .6; } svg.chart .pd.sig { fill: #E69F00; opacity: 1; }
+.heatwrap { position: relative; width: 100%; height: 100%; }
+.heatwrap canvas, .heatwrap svg { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; }
+.heatover .traj { fill: none; stroke: #fff; stroke-width: .5; }
+.heatover .minmark { fill: #ff3355; }
+table.grid { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; font-size: 12px; }
+table.grid th { position: sticky; top: 0; background: #182031; text-align: left; cursor: pointer; padding: 3px 6px; color: var(--muted); font-weight: 600; }
+table.grid td { padding: 2px 6px; border-top: 1px solid var(--line); white-space: nowrap; }
+table.grid tr.hot td { background: #1c2740; } table.grid tr.sel td { background: #233457; } table.grid tr.dim td { opacity: .35; }
+.alerts { list-style: none; margin: 0; padding: 0; }
+.alerts li { padding: 2px 4px; border-left: 3px solid var(--muted); margin: 2px 0; }
+.alerts li.warn { border-color: var(--warn); } .alerts li.error { border-color: var(--err); }
+.kv { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; font-variant-numeric: tabular-nums; }
+.kv dt { color: var(--muted); } .kv dd { margin: 0; }
+.fallback { color: var(--warn); font-size: 11px; padding: 2px 4px; }
+.empty { color: var(--muted); padding: var(--s3); }
+.tip { position: fixed; z-index: 10; background: #0d121bee; border: 1px solid var(--line); border-radius: 4px; padding: 4px 8px; font-size: 11px; pointer-events: none; max-width: 260px; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px; font-size: 11px; } .legend span::before { content: "■ "; color: var(--c); }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+/* Lab page (step 5) */
+svg.chart .ring { fill: none; stroke: var(--line); stroke-dasharray: 2 4; }
+svg.chart .edge { stroke: #3a4558; stroke-width: 1; transition: stroke 160ms; }
+svg.chart .edge.hot { stroke: var(--accent); stroke-width: 1.8; }
+svg.chart .node { stroke: #0b0e13; stroke-width: 1; cursor: pointer; transition: opacity 160ms; }
+svg.chart .web { fill: none; stroke: var(--line); }
+svg.chart .area { fill-opacity: .18; stroke-width: 1.8; }
+.kpis { display: flex; gap: var(--s4); align-items: stretch; height: 100%; }
+.kpi { flex: 1; background: #0f1520; border: 1px solid var(--line); border-radius: 6px; padding: var(--s2) var(--s3); display: flex; flex-direction: column; justify-content: center; }
+.kpi .v { font-size: 1.25rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+.kpi .l { font-size: .7rem; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+.thumbs { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 6px; }
+.thumbs figure { margin: 0; background: #0f1520; border: 1px solid var(--line); border-radius: 4px; overflow: hidden; }
+.thumbs figure.og { border-color: var(--warn); }
+.thumbs img, .thumbs .ph { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; display: block; }
+.thumbs .ph { display: flex; align-items: center; justify-content: center; color: var(--muted); font-size: 11px; }
+.thumbs figcaption { font-size: 10px; padding: 2px 4px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+td.st.running, td.st.scoring { color: var(--accent); } td.st.failed { color: var(--err); } td.st.queued, td.st.waiting_gpu { color: var(--warn); }
+dd.held { color: var(--warn); }
+table.heat td { text-align: center; }
+/* L4 Analysis & Viz: significance forest plot, parameter importance, run compare, multi-run curves */
+svg.chart .sig-band { fill: #8f9bb31a; stroke: #8f9bb344; stroke-dasharray: 3 3; }
+svg.chart .sig-zero { stroke: #6b7a94; stroke-width: 1; }
+svg.chart .sig-ci { stroke: #9fb0cc; stroke-width: 1.5; }
+svg.chart .sig-row { cursor: pointer; transition: opacity 160ms; }
+svg.chart .imp-row { cursor: default; }
+.badge { display: inline-block; padding: 1px 5px; border-radius: 3px; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .03em; }
+.badge.real { background: #009E7333; color: #5ce6b8; border: 1px solid #009E7388; }
+.badge.noise { background: #8f9bb322; color: var(--muted); border: 1px solid #8f9bb355; }
+.badge.mixed { background: #E69F0033; color: #f6c453; border: 1px solid #E69F0088; }
+.delta-pos { color: #5ce6b8; font-weight: 600; }
+.delta-neg { color: #e5737f; font-weight: 600; }
+.cmp-params { display: flex; flex-wrap: wrap; gap: 4px; margin: 6px 0; }
+.cmp-chip { background: #1a2234; border: 1px solid var(--line); border-radius: 4px; padding: 2px 6px; font-size: 11px; font-variant-numeric: tabular-nums; }
+.cmp-controls { display: flex; gap: 6px; align-items: center; margin-bottom: 6px; flex-wrap: wrap; font-size: 11px; }
+.curve-bar { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin-bottom: 4px; font-size: 11px; }
+.curve-chip { display: inline-flex; align-items: center; gap: 4px; background: #1a2234; border: 1px solid var(--line); border-radius: 4px; padding: 1px 6px; cursor: pointer; }
+.curve-chip input { margin: 0; }

@@ -1,0 +1,15 @@
+#pragma once
+
+// Screen registration entry point for the Research screen (round 11l).
+
+#include <memory>
+
+#include "core/screen.h"
+
+class QWidget;
+
+namespace rp::dashboard::research {
+
+std::unique_ptr<rp::dashboard::Screen> create_research_screen(QWidget* parent = nullptr);
+
+}  // namespace rp::dashboard::research

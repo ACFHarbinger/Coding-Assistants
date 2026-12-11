@@ -1,0 +1,42 @@
+# clang-tidy configuration for the native Qt 6 dashboard (dashboard/).
+#
+# Curated, low-noise set (verification-suite roadmap, layer L0). Findings are
+# ratcheted against dashboard/tools/static-analysis/baseline.txt by
+# dashboard/tools/static-analysis/run_static_analysis.py: only NEW findings
+# fail. No auto-fix: the runner never passes --fix.
+#
+# Excluded on purpose (Qt-hostile or high-noise):
+#   bugprone-easily-swappable-parameters  style opinion, hundreds of hits
+#   bugprone-narrowing-conversions        int/qsizetype churn across Qt APIs
+#   bugprone-exception-escape             Qt event code is not exception-safe by design
+#   bugprone-unchecked-optional-access    slow dataflow check; revisit later
+#   performance-unnecessary-value-param   Qt types are implicitly shared (COW),
+#                                         by-value QString/QList is idiomatic
+#   modernize-* (except use-override/use-nullptr)  style churn, no bug signal
+Checks: >
+  -*,
+  bugprone-*,
+  -bugprone-easily-swappable-parameters,
+  -bugprone-narrowing-conversions,
+  -bugprone-exception-escape,
+  -bugprone-unchecked-optional-access,
+  performance-faster-string-find,
+  performance-for-range-copy,
+  performance-implicit-conversion-in-loop,
+  performance-inefficient-algorithm,
+  performance-move-const-arg,
+  performance-move-constructor-init,
+  performance-noexcept-move-constructor,
+  performance-unnecessary-copy-initialization,
+  modernize-use-override,
+  modernize-use-nullptr,
+  readability-container-size-empty,
+  readability-misleading-indentation,
+  readability-redundant-smartptr-get,
+  misc-redundant-expression
+# Only report diagnostics in dashboard sources, never in Qt/system headers or
+# in generated moc/uic/autogen files under dashboard/build*/.
+HeaderFilterRegex: '.*/dashboard/(src|test|demo)/.*'
+SystemHeaders: false
+WarningsAsErrors: ''
+FormatStyle: none

@@ -1,0 +1,255 @@
+{
+  "head": "fc45aa12",
+  "files_scanned": 5,
+  "lint_ok": true,
+  "lint_error": null,
+  "counts": {
+    "questions": 13,
+    "groups": 6,
+    "aged": 12,
+    "markers": {
+      "todo-overseer": 6,
+      "open": 5,
+      "hypothesis": 1,
+      "question-mark": 1,
+      "lint-gap": 1
+    },
+    "lint_gaps": 1
+  },
+  "groups": [
+    {
+      "id": "charlotte",
+      "label": "Charlotte",
+      "oldest": "2026-11-07T10:00:53Z",
+      "questions": [
+        {
+          "file": "docs/design/characters/character_1_brief.md",
+          "line": 259,
+          "anchor": "#94-relationships-foils-and-pair-gates",
+          "quote": "- **Others**: `TODO(overseer)` \u2014 relationships to other duelists beyond Scarlett and Thalassa.",
+          "markers": [
+            "todo-overseer"
+          ],
+          "source": "doc",
+          "age": {
+            "commit": "bff57685",
+            "date": "2026-11-07T10:00:53Z",
+            "subject": "docs(design): add locked card art style study and character 1 brief (#55, #60)"
+          }
+        },
+        {
+          "file": "docs/design/characters/character_1_brief.md",
+          "line": 263,
+          "anchor": "#95-what-this-needs-from-the-rules-core",
+          "quote": "Strain and Command as two meters that pick her state, a lock status, sapphire-charge burst cards, an Overdrive/Resonance hook, a defeated HP",
+          "markers": [
+            "open"
+          ],
+          "source": "doc",
+          "age": {
+            "commit": "bff57685",
+            "date": "2026-11-07T10:00:53Z",
+            "subject": "docs(design): add locked card art style study and character 1 brief (#55, #60)"
+          }
+        },
+        {
+          "file": "docs/design/characters/character_1_brief.md",
+          "line": 131,
+          "anchor": "#631-overseer-decisions-for-the-neutral-look-brainstorm-draft",
+          "quote": "The approved neutral visual is [`neutral-locked.jpg`](../../../game/art/concepts/character-1/neutral-locked.jpg) (v40a). The bullets below a",
+          "markers": [
+            "open"
+          ],
+          "source": "doc",
+          "age": {
+            "commit": "a2d6c445",
+            "date": "2026-11-08T21:08:28Z",
+            "subject": "feat(art): lock Character 1 neutral state to sketch v40a"
+          }
+        },
+        {
+          "file": "docs/design/characters/character_1_brief.md",
+          "line": 273,
+          "anchor": "#11-open-decisions-and-what-is-not-open",
+          "quote": "## 11. Open decisions, and what is not open",
+          "markers": [
+            "open"
+          ],
+          "source": "doc",
+          "age": {
+            "commit": "cb1edc88",
+            "date": "2026-11-25T08:09:10Z",
+            "subject": "docs(characters): unify playable squad briefs (Charlotte, Scarlett, Sabine, Seraphine, Aurora)"
+          }
+        }
+      ]
+    },
+    {
+      "id": "nyxara+vaelen",
+      "label": "Nyxara + Vaelen (shared brief)",
+      "oldest": "2026-11-12T03:41:38Z",
+      "questions": [
+        {
+          "file": "docs/design/characters/boss_3_brief.md",
+          "line": 3,
+          "anchor": "#boss-3-design-brief--the-twin-sovereigns-vaelen-and-nyxara--draft",
+          "quote": "> **Status**: working draft. Visual sections follow the order of [`character_1_brief.md`](character_1_brief.md). Story, phases and intents f",
+          "markers": [
+            "todo-overseer"
+          ],
+          "source": "doc",
+          "age": {
+            "commit": "9d12aff4",
+            "date": "2026-11-12T03:41:38Z",
+            "subject": "docs(design): add the Boss 3 Twin Sovereigns brief"
+          }
+        },
+        {
+          "file": "docs/design/characters/boss_3_brief.md",
+          "line": 16,
+          "anchor": "#1-proportions--bearing",
+          "quote": "- **Anatomical canon**: 1:7.5 to 1:8 head-to-body, the same ratio as the other humanoids (`enemy_bible.md` \u00a71). They share the same face. Th",
+          "markers": [
+            "todo-overseer"
+          ],
+          "source": "doc",
+          "age": {
+            "commit": "9d12aff4",
+            "date": "2026-11-12T03:41:38Z",
+            "subject": "docs(design): add the Boss 3 Twin Sovereigns brief"
+          }
+        },
+        {
+          "file": "docs/design/characters/boss_3_brief.md",
+          "line": 32,
+          "anchor": "#2-hair-face--constant-signature-features-tier-steam-base",
+          "quote": "- **Face**: The same face on both. `TODO(overseer): facial structure, brows, and any mark that is on the shared face rather than on one twin",
+          "markers": [
+            "todo-overseer"
+          ],
+          "source": "doc",
+          "age": {
+            "commit": "9d12aff4",
+            "date": "2026-11-12T03:41:38Z",
+            "subject": "docs(design): add the Boss 3 Twin Sovereigns brief"
+          }
+        }
+      ]
+    },
+    {
+      "id": "lore_bible",
+      "label": "lore bible",
+      "oldest": "2026-11-12T22:49:45Z",
+      "questions": [
+        {
+          "file": "docs/design/bibles/lore_bible.md",
+          "line": 17,
+          "anchor": "#table-of-contents",
+          "quote": "- [11. Open questions](#11-open-questions)",
+          "markers": [
+            "open"
+          ],
+          "source": "doc",
+          "age": {
+            "commit": "d862c4be",
+            "date": "2026-11-12T22:49:45Z",
+            "subject": "docs(design): record the 12 Nov 2026 owner decisions"
+          }
+        },
+        {
+          "file": "docs/design/bibles/lore_bible.md",
+          "line": 24,
+          "anchor": "#1-canon-rules",
+          "quote": "2. Conflicts between sources with no overseer decision stay open (\u00a711) and this file reports both sides.",
+          "markers": [
+            "open"
+          ],
+          "source": "doc",
+          "age": {
+            "commit": "d862c4be",
+            "date": "2026-11-12T22:49:45Z",
+            "subject": "docs(design): record the 12 Nov 2026 owner decisions"
+          }
+        },
+        {
+          "file": "docs/design/bibles/lore_bible.md",
+          "line": 26,
+          "anchor": "#1-canon-rules",
+          "quote": "4. **[H]** numbers are not lore.",
+          "markers": [
+            "hypothesis"
+          ],
+          "source": "doc",
+          "age": {
+            "commit": "d862c4be",
+            "date": "2026-11-12T22:49:45Z",
+            "subject": "docs(design): record the 12 Nov 2026 owner decisions"
+          }
+        }
+      ]
+    },
+    {
+      "id": "twins_homeland",
+      "label": "Twin Sovereigns' homeland",
+      "oldest": "2026-11-28T05:11:39Z",
+      "questions": [
+        {
+          "file": "game/data/world_map/world_map.json",
+          "line": 265,
+          "anchor": "twins_homeland",
+          "quote": "\"description\": \"North of the Africa-like central continent, above the acid and volcanic wasteland; homeland of Vaelen and Nyxara's ageless a",
+          "markers": [
+            "todo-overseer"
+          ],
+          "source": "json",
+          "age": {
+            "commit": "84705441",
+            "date": "2026-11-28T05:11:39Z",
+            "subject": "Art and lore: lock world base map, draft world_map.json pins, squad-2 inn scene, character 8 art, bus crew update"
+          }
+        }
+      ]
+    },
+    {
+      "id": "world_map",
+      "label": "world_map.json",
+      "oldest": "2026-11-28T05:11:39Z",
+      "questions": [
+        {
+          "file": "game/data/world_map/world_map.json",
+          "line": 4,
+          "anchor": null,
+          "quote": "\"notes\": \"Draft world-level pins and zoom-in building positions for the internal lore atlas. Spatial data only (roadmap rule 2). world_uv is",
+          "markers": [
+            "todo-overseer",
+            "question-mark"
+          ],
+          "source": "json",
+          "age": {
+            "commit": "84705441",
+            "date": "2026-11-28T05:11:39Z",
+            "subject": "Art and lore: lock world base map, draft world_map.json pins, squad-2 inn scene, character 8 art, bus crew update"
+          }
+        }
+      ]
+    },
+    {
+      "id": "char:Tsuki",
+      "label": "Tsuki",
+      "oldest": null,
+      "questions": [
+        {
+          "file": null,
+          "line": null,
+          "anchor": null,
+          "quote": "[no-brief] tsuki (figure) has no brief file \u2014 allowed for figures/anonymous, but it cannot be pinned to art",
+          "markers": [
+            "lint-gap"
+          ],
+          "source": "lint",
+          "age": null
+        }
+      ]
+    }
+  ]
+}

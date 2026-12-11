@@ -1,0 +1,127 @@
+{
+ "name": "flows",
+ "range": "all",
+ "kind": "tasks",
+ "source": "fixtures/flows-tasks.json (synthetic, hand-written for offline rendering)",
+ "empty": false,
+ "note": "synthetic fixture: numbers are made up for layout only; node ids are step:status like the tasks route",
+ "nodes": [
+  {
+   "id": "0:created",
+   "label": "created",
+   "column": 0
+  },
+  {
+   "id": "1:pending",
+   "label": "pending",
+   "column": 1
+  },
+  {
+   "id": "2:done",
+   "label": "done",
+   "column": 2
+  },
+  {
+   "id": "2:in_progress",
+   "label": "in progress",
+   "column": 2
+  },
+  {
+   "id": "2:rejected",
+   "label": "rejected",
+   "column": 2
+  },
+  {
+   "id": "3:done",
+   "label": "done",
+   "column": 3
+  },
+  {
+   "id": "3:pending",
+   "label": "pending",
+   "column": 3
+  },
+  {
+   "id": "3:rejected",
+   "label": "rejected",
+   "column": 3
+  },
+  {
+   "id": "4:done",
+   "label": "done",
+   "column": 4
+  },
+  {
+   "id": "4:in_progress",
+   "label": "in progress",
+   "column": 4
+  },
+  {
+   "id": "5:done",
+   "label": "done",
+   "column": 5
+  }
+ ],
+ "links": [
+  {
+   "source": "0:created",
+   "target": "1:pending",
+   "value": 142
+  },
+  {
+   "source": "1:pending",
+   "target": "2:in_progress",
+   "value": 88
+  },
+  {
+   "source": "1:pending",
+   "target": "2:done",
+   "value": 21
+  },
+  {
+   "source": "1:pending",
+   "target": "2:rejected",
+   "value": 12
+  },
+  {
+   "source": "2:in_progress",
+   "target": "3:done",
+   "value": 61
+  },
+  {
+   "source": "2:in_progress",
+   "target": "3:rejected",
+   "value": 9
+  },
+  {
+   "source": "2:in_progress",
+   "target": "3:pending",
+   "value": 6
+  },
+  {
+   "source": "2:done",
+   "target": "3:pending",
+   "value": 3
+  },
+  {
+   "source": "2:rejected",
+   "target": "3:pending",
+   "value": 2
+  },
+  {
+   "source": "3:pending",
+   "target": "4:in_progress",
+   "value": 8
+  },
+  {
+   "source": "3:pending",
+   "target": "4:done",
+   "value": 2
+  },
+  {
+   "source": "4:in_progress",
+   "target": "5:done",
+   "value": 6
+  }
+ ]
+}

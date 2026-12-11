@@ -1,0 +1,22 @@
+{
+ "schema": "rp-bench-annotations@1",
+ "run": "_agent_claude_bench_base",
+ "updated_at": null,
+ "labels": [
+  "anatomy",
+  "hands",
+  "face",
+  "eyes",
+  "hair",
+  "outfit",
+  "lineart",
+  "colour",
+  "lighting",
+  "background",
+  "artifact",
+  "style-drift",
+  "composition",
+  "other"
+ ],
+ "items": []
+}

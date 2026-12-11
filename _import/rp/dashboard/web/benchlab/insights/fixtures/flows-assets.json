@@ -1,0 +1,212 @@
+{
+ "name": "flows",
+ "range": "all",
+ "kind": "assets",
+ "source": "fixtures/flows-assets.json (synthetic, hand-written for offline rendering)",
+ "empty": false,
+ "note": "synthetic fixture: numbers are made up for layout only; stages: source kind -> tool -> asset folder -> licence",
+ "nodes": [
+  {
+   "id": "src:generator",
+   "label": "generator",
+   "column": 0
+  },
+  {
+   "id": "src:hand-made",
+   "label": "hand-made",
+   "column": 0
+  },
+  {
+   "id": "src:unknown source",
+   "label": "unknown source",
+   "column": 0
+  },
+  {
+   "id": "tool:3d generator",
+   "label": "3d generator",
+   "column": 1
+  },
+  {
+   "id": "tool:clip generator",
+   "label": "clip generator",
+   "column": 1
+  },
+  {
+   "id": "tool:hand-made",
+   "label": "hand-made",
+   "column": 1
+  },
+  {
+   "id": "tool:other generator",
+   "label": "other generator",
+   "column": 1
+  },
+  {
+   "id": "tool:stills generator",
+   "label": "stills generator",
+   "column": 1
+  },
+  {
+   "id": "tool:unknown source",
+   "label": "unknown source",
+   "column": 1
+  },
+  {
+   "id": "area:backgrounds",
+   "label": "backgrounds",
+   "column": 2
+  },
+  {
+   "id": "area:characters",
+   "label": "characters",
+   "column": 2
+  },
+  {
+   "id": "area:models",
+   "label": "models",
+   "column": 2
+  },
+  {
+   "id": "area:ui",
+   "label": "ui",
+   "column": 2
+  },
+  {
+   "id": "area:vfx",
+   "label": "vfx",
+   "column": 2
+  },
+  {
+   "id": "lic:licence recorded",
+   "label": "licence recorded",
+   "column": 3
+  },
+  {
+   "id": "lic:licence unknown (not shippable)",
+   "label": "licence unknown (not shippable)",
+   "column": 3
+  }
+ ],
+ "links": [
+  {
+   "source": "src:generator",
+   "target": "tool:stills generator",
+   "value": 30
+  },
+  {
+   "source": "src:generator",
+   "target": "tool:clip generator",
+   "value": 12
+  },
+  {
+   "source": "src:generator",
+   "target": "tool:3d generator",
+   "value": 9
+  },
+  {
+   "source": "src:generator",
+   "target": "tool:other generator",
+   "value": 7
+  },
+  {
+   "source": "src:hand-made",
+   "target": "tool:hand-made",
+   "value": 14
+  },
+  {
+   "source": "src:unknown source",
+   "target": "tool:unknown source",
+   "value": 4
+  },
+  {
+   "source": "tool:stills generator",
+   "target": "area:characters",
+   "value": 14
+  },
+  {
+   "source": "tool:stills generator",
+   "target": "area:backgrounds",
+   "value": 10
+  },
+  {
+   "source": "tool:stills generator",
+   "target": "area:ui",
+   "value": 6
+  },
+  {
+   "source": "tool:clip generator",
+   "target": "area:characters",
+   "value": 8
+  },
+  {
+   "source": "tool:clip generator",
+   "target": "area:vfx",
+   "value": 4
+  },
+  {
+   "source": "tool:3d generator",
+   "target": "area:models",
+   "value": 9
+  },
+  {
+   "source": "tool:other generator",
+   "target": "area:backgrounds",
+   "value": 3
+  },
+  {
+   "source": "tool:other generator",
+   "target": "area:vfx",
+   "value": 4
+  },
+  {
+   "source": "tool:hand-made",
+   "target": "area:ui",
+   "value": 8
+  },
+  {
+   "source": "tool:hand-made",
+   "target": "area:models",
+   "value": 6
+  },
+  {
+   "source": "tool:unknown source",
+   "target": "area:backgrounds",
+   "value": 4
+  },
+  {
+   "source": "area:characters",
+   "target": "lic:licence recorded",
+   "value": 22
+  },
+  {
+   "source": "area:backgrounds",
+   "target": "lic:licence recorded",
+   "value": 13
+  },
+  {
+   "source": "area:backgrounds",
+   "target": "lic:licence unknown (not shippable)",
+   "value": 4
+  },
+  {
+   "source": "area:ui",
+   "target": "lic:licence recorded",
+   "value": 14
+  },
+  {
+   "source": "area:vfx",
+   "target": "lic:licence recorded",
+   "value": 7
+  },
+  {
+   "source": "area:vfx",
+   "target": "lic:licence unknown (not shippable)",
+   "value": 1
+  },
+  {
+   "source": "area:models",
+   "target": "lic:licence recorded",
+   "value": 15
+  }
+ ]
+}

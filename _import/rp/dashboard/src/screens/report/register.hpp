@@ -1,0 +1,15 @@
+#pragma once
+
+// Screen registration entry point for the Report screen (#230).
+
+#include <memory>
+
+#include "core/screen.h"
+
+class QWidget;
+
+namespace rp::dashboard::report {
+
+std::unique_ptr<rp::dashboard::Screen> create_report_screen(QWidget* parent = nullptr);
+
+}  // namespace rp::dashboard::report

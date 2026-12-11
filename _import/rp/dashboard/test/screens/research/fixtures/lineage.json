@@ -1,0 +1,411 @@
+{
+ "root": "temp/ref-frames/runs",
+ "nodes": [
+  {
+   "name": "_agent_claude_c2_d4a_d6c_d5a",
+   "agent": "claude",
+   "change": "rep('dev4_behind','positive','from behind, looking away, hand pressed against sunlit beige wall','from behind, leaning forward, (both hands on wall:1.2), hips back, looking back over shoulder'); rep('dev6_cheer_shock','positive','bright white background','(plain white wall background:1.2)'); add_neg('dev5_cheer_stand','keyhole, collarbone cutout, multiple cutouts, second cutout')",
+   "shots": "dev4_behind,dev5_cheer_stand,dev6_cheer_shock",
+   "base": null,
+   "base_label": "v2",
+   "parent": "_dev8_t1_baseline_v2_20261130",
+   "parent_via": "journal",
+   "mtime": 1764500028,
+   "dev": {
+    "value": 0.7542,
+    "delta": 0.0034,
+    "delta_from": "summary"
+   },
+   "eval": {
+    "value": 0.6632,
+    "delta": -0.002,
+    "delta_from": "summary"
+   },
+   "seeds": [
+    101,
+    202
+   ],
+   "standard_seeds": true,
+   "verdict": "superseded",
+   "verdict_text": "superseded by c3",
+   "journal": "comfyui-style-recreation",
+   "row_id": "c2"
+  },
+  {
+   "name": "_agent_claude_c3_d4a_d5a",
+   "agent": "claude",
+   "change": "rep('dev4_behind','positive','from behind, looking away, hand pressed against sunlit beige wall','from behind, leaning forward, (both hands on wall:1.2), hips back, looking back over shoulder'); add_neg('dev5_cheer_stand','keyhole, collarbone cutout, multiple cutouts, second cutout')",
+   "shots": "dev4_behind,dev5_cheer_stand",
+   "base": null,
+   "base_label": "v2",
+   "parent": "_dev8_t1_baseline_v2_20261130",
+   "parent_via": "journal",
+   "mtime": 1764500024,
+   "dev": {
+    "value": 0.7549,
+    "delta": 0.0041,
+    "delta_from": "summary"
+   },
+   "eval": {
+    "value": 0.6668,
+    "delta": 0.0016,
+    "delta_from": "summary"
+   },
+   "seeds": [
+    101,
+    202
+   ],
+   "standard_seeds": true,
+   "verdict": "candidate",
+   "verdict_text": "**candidate**",
+   "journal": "comfyui-style-recreation",
+   "row_id": "c3"
+  },
+  {
+   "name": "_agent_claude_d4a_hands_on_wall",
+   "agent": "claude",
+   "change": "rep('dev4_behind','positive','from behind, looking away, hand pressed against sunlit beige wall','from behind, leaning forward, (both hands on wall:1.2), hips back, looking back over shoulder')",
+   "shots": "dev4_behind",
+   "base": null,
+   "base_label": "v2",
+   "parent": "_dev8_t1_baseline_v2_20261130",
+   "parent_via": "journal",
+   "mtime": 1764500031,
+   "dev": {
+    "value": 0.754,
+    "delta": 0.0032,
+    "delta_from": "summary"
+   },
+   "eval": {
+    "value": 0.6661,
+    "delta": 0.0009,
+    "delta_from": "summary"
+   },
+   "seeds": [
+    101,
+    202
+   ],
+   "standard_seeds": true,
+   "verdict": "keep",
+   "verdict_text": "keep",
+   "journal": "comfyui-style-recreation",
+   "row_id": "d4a"
+  },
+  {
+   "name": "_agent_claude_d5a_neg_keyhole",
+   "agent": "claude",
+   "change": "add_neg('dev5_cheer_stand','keyhole, collarbone cutout, multiple cutouts, second cutout')",
+   "shots": "dev5_cheer_stand",
+   "base": null,
+   "base_label": "v2",
+   "parent": "_dev8_t1_baseline_v2_20261130",
+   "parent_via": "journal",
+   "mtime": 1764500029,
+   "dev": {
+    "value": 0.7517,
+    "delta": 0.0009,
+    "delta_from": "summary"
+   },
+   "eval": {
+    "value": 0.666,
+    "delta": 0.0008,
+    "delta_from": "summary"
+   },
+   "seeds": [
+    101,
+    202
+   ],
+   "standard_seeds": true,
+   "verdict": "keep",
+   "verdict_text": "keep",
+   "journal": "comfyui-style-recreation",
+   "row_id": "d5a"
+  },
+  {
+   "name": "_agent_claude_g_cfg30",
+   "agent": "claude",
+   "change": "w['cfg']=3.0",
+   "shots": "all",
+   "base": null,
+   "base_label": "c3",
+   "parent": "_agent_claude_c3_d4a_d5a",
+   "parent_via": "journal",
+   "mtime": 1764500021,
+   "dev": {
+    "value": 0.7546,
+    "delta": -0.0003,
+    "delta_from": "summary"
+   },
+   "eval": {
+    "value": 0.6868,
+    "delta": 0.02,
+    "delta_from": "summary"
+   },
+   "seeds": [
+    101,
+    202
+   ],
+   "standard_seeds": true,
+   "verdict": "candidate",
+   "verdict_text": "candidate",
+   "journal": "comfyui-style-recreation",
+   "row_id": "g_cfg30"
+  },
+  {
+   "name": "_agent_claude_g_cfg35",
+   "agent": "claude",
+   "change": "w['cfg']=3.5",
+   "shots": "all",
+   "base": null,
+   "base_label": "c3",
+   "parent": "_agent_claude_c3_d4a_d5a",
+   "parent_via": "journal",
+   "mtime": 1764500021,
+   "dev": {
+    "value": 0.7586,
+    "delta": 0.0037,
+    "delta_from": "summary"
+   },
+   "eval": {
+    "value": 0.6793,
+    "delta": 0.0125,
+    "delta_from": "summary"
+   },
+   "seeds": [
+    101,
+    202
+   ],
+   "standard_seeds": true,
+   "verdict": "candidate",
+   "verdict_text": "candidate",
+   "journal": "comfyui-style-recreation",
+   "row_id": "g_cfg35"
+  },
+  {
+   "name": "_agent_claude_g_cfg45",
+   "agent": "claude",
+   "change": "w['cfg']=4.5",
+   "shots": "all",
+   "base": null,
+   "base_label": "c3",
+   "parent": "_agent_claude_c3_d4a_d5a",
+   "parent_via": "journal",
+   "mtime": 1764500021,
+   "dev": {
+    "value": 0.7454,
+    "delta": -0.0095,
+    "delta_from": "summary"
+   },
+   "eval": {
+    "value": 0.6621,
+    "delta": -0.0047,
+    "delta_from": "summary"
+   },
+   "seeds": [
+    101,
+    202
+   ],
+   "standard_seeds": true,
+   "verdict": "drop",
+   "verdict_text": "drop",
+   "journal": "comfyui-style-recreation",
+   "row_id": "g_cfg45"
+  },
+  {
+   "name": "_agent_codex_c3_bikini_frame",
+   "agent": "codex",
+   "change": "rep('dev7_bikini_up','positive','cowboy shot, waist up','waist-up portrait, face in upper right')",
+   "shots": "dev7_bikini_up",
+   "base": null,
+   "base_label": "c3",
+   "parent": "_agent_claude_c3_d4a_d5a",
+   "parent_via": "journal",
+   "mtime": 1764500028,
+   "dev": {
+    "value": 0.7567,
+    "delta": 0.0018,
+    "delta_from": "summary"
+   },
+   "eval": {
+    "value": 0.6627,
+    "delta": -0.0041,
+    "delta_from": "summary"
+   },
+   "seeds": [
+    101,
+    202
+   ],
+   "standard_seeds": true,
+   "verdict": "candidate",
+   "verdict_text": "candidate (s202 only)",
+   "journal": "comfyui-style-recreation",
+   "row_id": "x7a"
+  },
+  {
+   "name": "_agent_gemini_a_d5_face_halfclosed",
+   "agent": "gemini_a",
+   "change": "rep('dev5_cheer_stand','positive','playful smile, wide-eyed, thick black eyelashes, heavy blush, parted lips, looking at viewer','(half-closed eyes:1.2), embarrassed, shy, heavy blush, sweatdrop, parted lips, looking at viewer'); add_neg('dev5_cheer_stand','wide-eyed, grin, bright smile, cheerful, teeth')",
+   "shots": "dev5_cheer_stand",
+   "base": null,
+   "base_label": null,
+   "parent": null,
+   "parent_via": null,
+   "mtime": 1764500034,
+   "dev": {
+    "value": 0.7573,
+    "delta": 0.0024,
+    "delta_from": "summary"
+   },
+   "eval": {
+    "value": 0.6706,
+    "delta": 0.0038,
+    "delta_from": "summary"
+   },
+   "seeds": [
+    101,
+    202
+   ],
+   "standard_seeds": true,
+   "verdict": null,
+   "verdict_text": null,
+   "journal": null,
+   "row_id": null
+  },
+  {
+   "name": "_agent_rogue_c2_ova_gloss",
+   "agent": "rogue",
+   "change": null,
+   "shots": "all",
+   "base": null,
+   "base_label": "c2",
+   "parent": "_agent_claude_c2_d4a_d6c_d5a",
+   "parent_via": "journal",
+   "mtime": 1764500025,
+   "dev": {
+    "value": 0.7569,
+    "delta": 0.0027,
+    "delta_from": "parent"
+   },
+   "eval": {
+    "value": 0.6558,
+    "delta": -0.0074,
+    "delta_from": "parent"
+   },
+   "seeds": [
+    101,
+    202
+   ],
+   "standard_seeds": true,
+   "verdict": "drop",
+   "verdict_text": "drop (dev3 s202 see-through)",
+   "journal": "comfyui-style-recreation",
+   "row_id": "r1"
+  },
+  {
+   "name": "_agent_x1_t1_cfg50_s4",
+   "agent": "x1",
+   "change": "w['seeds']=[303,404,505,606]; w['cfg']=5.0",
+   "shots": "dev1_cap,dev2_bucket,dev3_gym,dev4_behind,dev5_cheer_stand,dev6_cheer_shock",
+   "base": null,
+   "base_label": null,
+   "parent": null,
+   "parent_via": null,
+   "mtime": 1764500021,
+   "dev": null,
+   "eval": null,
+   "seeds": [
+    303,
+    404,
+    505,
+    606
+   ],
+   "standard_seeds": false,
+   "verdict": null,
+   "verdict_text": null,
+   "journal": null,
+   "row_id": null
+  },
+  {
+   "name": "_dev8_t1_baseline_v2_20261130",
+   "agent": null,
+   "change": null,
+   "shots": "all",
+   "base": null,
+   "base_label": "v1",
+   "parent": null,
+   "parent_via": null,
+   "mtime": 1764500030,
+   "dev": {
+    "value": 0.7508,
+    "delta": null,
+    "delta_from": null
+   },
+   "eval": {
+    "value": 0.6652,
+    "delta": null,
+    "delta_from": null
+   },
+   "seeds": [
+    101,
+    202
+   ],
+   "standard_seeds": true,
+   "verdict": "locked",
+   "verdict_text": "**locked**",
+   "journal": "comfyui-style-recreation",
+   "row_id": "v2"
+  }
+ ],
+ "edges": [
+  {
+   "from": "_dev8_t1_baseline_v2_20261130",
+   "to": "_agent_claude_c2_d4a_d6c_d5a",
+   "via": "journal"
+  },
+  {
+   "from": "_dev8_t1_baseline_v2_20261130",
+   "to": "_agent_claude_c3_d4a_d5a",
+   "via": "journal"
+  },
+  {
+   "from": "_dev8_t1_baseline_v2_20261130",
+   "to": "_agent_claude_d4a_hands_on_wall",
+   "via": "journal"
+  },
+  {
+   "from": "_dev8_t1_baseline_v2_20261130",
+   "to": "_agent_claude_d5a_neg_keyhole",
+   "via": "journal"
+  },
+  {
+   "from": "_agent_claude_c3_d4a_d5a",
+   "to": "_agent_claude_g_cfg30",
+   "via": "journal"
+  },
+  {
+   "from": "_agent_claude_c3_d4a_d5a",
+   "to": "_agent_claude_g_cfg35",
+   "via": "journal"
+  },
+  {
+   "from": "_agent_claude_c3_d4a_d5a",
+   "to": "_agent_claude_g_cfg45",
+   "via": "journal"
+  },
+  {
+   "from": "_agent_claude_c3_d4a_d5a",
+   "to": "_agent_codex_c3_bikini_frame",
+   "via": "journal"
+  },
+  {
+   "from": "_agent_claude_c2_d4a_d6c_d5a",
+   "to": "_agent_rogue_c2_ova_gloss",
+   "via": "journal"
+  }
+ ],
+ "roots": [
+  "_agent_gemini_a_d5_face_halfclosed",
+  "_agent_x1_t1_cfg50_s4",
+  "_dev8_t1_baseline_v2_20261130"
+ ]
+}

@@ -1,0 +1,46 @@
+# LeakSanitizer suppressions for the `asan` test preset (dashboard/CMakePresets.json).
+# Only third-party leaks belong here: the allocation must happen inside the
+# named library (its frame directly above malloc/calloc/realloc), never in
+# dashboard or Qt code we drive. Each entry says why it is not ours.
+# Leaks allocated in Qt with a dashboard owner (for example the Quick3D
+# offscreen renderer in the atlas tests) are findings, not suppressions.
+
+# fontconfig: FcFontMatch / FcConfigParse caches (font fallback patterns and the
+# parsed fonts.conf) live for the whole process and are never freed unless
+# FcFini() is called, which Qt does not do. Seen via QFontEngineMultiFontConfig
+# and libmpv's subtitle renderer (2026-12-01: atlas_*, extract_player_mpv_live_test).
+leak:libfontconfig.so
+
+# libdbus: message-loader buffers kept by the shared session-bus connection Qt
+# opens for the platform theme / accessibility; freed only at dbus_shutdown().
+# Seen in review_gui_smoke_test (2026-12-01).
+leak:libdbus-1.so
+
+# NVIDIA proprietary GL driver: internal allocations made while Qt probes GL
+# under the offscreen platform; closed-source, not ours. Seen in
+# review_gui_smoke_test (2026-12-01).
+leak:libnvidia-glcore.so
+
+# Qt WebEngine (Chromium): process-lifetime singletons and caches created with the
+# first QWebEngineProfile (V8, Blink, network service, GPU process stubs) and torn
+# down only at Chromium's own exit path, which a test process never reaches. The
+# allocation frame is inside libQt6WebEngineCore. Seen in dashboard_gui_smoke,
+# research_gui_smoke_test, bench_gui_smoke_test, bench_web_*_smoke_test (2026-12-01).
+leak:libQt6WebEngineCore.so
+
+# libudev: device-enumeration contexts Chromium opens for its device monitor and
+# never unrefs before exit. Seen in the same WebEngine tests (2026-12-01).
+leak:libudev.so
+
+# NVIDIA CUDA and the Vulkan loader: driver-side allocations made while Chromium
+# probes GPU features (even with --disable-gpu). Closed-source / loader-owned.
+# Seen in dashboard_gui_smoke (2026-12-01).
+leak:libcuda.so
+leak:libvulkan.so
+
+# Qt font cache: QFontCache entries (FreeType faces, font engines) created on a
+# Chromium-owned thread are never released because Qt only clears the cache of
+# threads it tears down itself. Allocated inside libQt6Gui with no dashboard owner;
+# seen intermittently in bench_gui_smoke_test (2026-12-01).
+leak:QFontCache::insertEngine
+leak:QFreetypeFace::getFace

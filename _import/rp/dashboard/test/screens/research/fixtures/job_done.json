@@ -1,0 +1,27 @@
+{
+  "job": {
+    "id": "job-0001",
+    "status": "done",
+    "name": "_agent_claude_g_cfg30b",
+    "log_tail": [
+      "render 16/16",
+      "scoring dev",
+      "scoring eval",
+      "done"
+    ],
+    "started": 1764500100,
+    "ended": 1764500400,
+    "result": {
+      "dev": {
+        "base": 0.7549,
+        "value": 0.7551,
+        "delta": 0.0002
+      },
+      "eval": {
+        "base": 0.6668,
+        "value": 0.687,
+        "delta": 0.0202
+      }
+    }
+  }
+}

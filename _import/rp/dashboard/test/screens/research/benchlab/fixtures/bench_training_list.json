@@ -1,0 +1,1 @@
+{"root": "/training", "runs": [{"name": "demo_lora", "kind": "lora", "base_model": "demo", "synthetic": true, "steps": 201, "last_step": 400, "last": {"train_loss": 0.10788, "lr": 1e-06, "grad_norm": 0.33036, "reward": 0.93909, "val_loss": 0.31324}, "best_val_loss": 0.1939, "has_landscape": true, "alerts": 2, "mtime": 1796136281}]}

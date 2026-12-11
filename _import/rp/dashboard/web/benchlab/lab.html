@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bench Lab · Lab</title>
+<link rel="stylesheet" href="benchlab.css">
+</head>
+<body>
+<header>
+  <h1>Bench Lab · Lab</h1>
+  <label>score <select id="scorekey"></select></label>
+  <span class="muted" id="selection">click any run in any panel · shift-click to cross-filter</span>
+  <button id="clear">clear selection</button>
+  <span class="muted" id="summary"></span>
+</header>
+<main class="grid dense" id="grid"></main>
+<script type="module">
+import { api, el, fmt, panel, ready, store } from "./benchlab.js";
+import { bars, heatmap, lineChart, parallel, persistenceDiagram, scatter } from "./charts.js";
+import { jobs, kpis, labelHeat, lineage, radar, thumbs } from "./lab_panels.js";
+import { points3d, surface3d } from "./three_panels.js";
+
+const JOBS_POLL_MS = 3000, DATA_POLL_MS = 30000;
+const grid = document.getElementById("grid");
+const P = {
+  kpi: panel(grid, "Overview", { id: "l-kpi", span: 4, rows: 1 }),
+  lineage: panel(grid, "Lineage constellation", { id: "l-lineage", note: "base → child, colour = composite" }),
+  leader: panel(grid, "Leaderboard", { id: "l-leader" }),
+  radar: panel(grid, "Selected vs base", { id: "l-radar", note: "metrics normalised across runs" }),
+  queue: panel(grid, "Job queue", { id: "l-queue", note: `polls every ${JOBS_POLL_MS / 1000}s` }),
+  params: panel(grid, "Parameter space", { id: "l-params", span: 2 }),
+  scatter: panel(grid, "Per-image scores", { id: "l-scatter" }),
+  embed: panel(grid, "Embedding 3D", { id: "l-embed" }),
+  thumbs: panel(grid, "Selected run: OG + every variant", { id: "l-thumbs", span: 2 }),
+  labels: panel(grid, "Annotation labels × runs", { id: "l-labels" }),
+  curves: panel(grid, "Training curves", { id: "l-curves" }),
+  surface: panel(grid, "Loss landscape 3D", { id: "l-surface" }),
+  contour: panel(grid, "Landscape map", { id: "l-contour" }),
+  persist: panel(grid, "Basins (persistence)", { id: "l-persist" }),
+  gpu: panel(grid, "GPU slots", { id: "l-gpu" }),
+};
+
+let data = null, tree = null;
+const keySel = document.getElementById("scorekey");
+const score = (name, metric = "composite_score") => {
+  const r = data && data.runs.find((x) => x.name === name);
+  return r && r.scores[keySel.value] ? r.scores[keySel.value][metric] : undefined;
+};
+
+function renderData() {
+  const key = keySel.value;
+  const runs = data.runs;
+  const scored = runs.filter((r) => Number.isFinite(score(r.name)));
+  const best = scored.reduce((a, r) => (!a || score(r.name) > score(a.name) ? r : a), null);
+  const nReal = runs.filter((r) => r.significance && r.significance.sig === "real").length;
+  kpis(P.kpi.body, [
+    { label: "runs", value: String(runs.length) },
+    { label: "benchmark runs", value: String(runs.filter((r) => r.kind === "benchmark").length), note: nReal ? `${nReal} real vs noise floor` : "" },
+    { label: `best composite (${key})`, value: best ? fmt(score(best.name)) : "—", note: best ? best.name : "" },
+    { label: "scored images", value: String(data.per_image.filter((p) => p.score === key).length) },
+    { label: "annotations", value: String(runs.reduce((a, r) => a + Object.values(r.labels || {}).reduce((x, y) => x + y, 0), 0)) },
+    { label: "params tracked", value: String(data.params.length) },
+  ]);
+  lineage(P.lineage.body, tree, (n) => score(n));
+  bars(P.leader.body, scored.sort((a, b) => score(b.name) - score(a.name)).slice(0, 15)
+    .map((r) => ({ key: r.name, value: score(r.name), run: r.name })), { label: `composite (${key})` });
+  const axes = [...data.params.filter((p) => runs.filter((r) => Number.isFinite(r.params[p])).length >= 2).slice(0, 6), "composite_score"];
+  const rows = scored.map((r) => ({ run: r.name, values: { ...r.params, composite_score: score(r.name) } }));
+  if (axes.length > 1 && rows.length) parallel(P.params.body, rows, axes, { colourAxis: "composite_score" });
+  else P.params.body.replaceChildren(el("div", { class: "empty", text: "No numeric sampling params yet." }));
+  const pts = data.per_image.filter((p) => p.score === key && Number.isFinite(p.dino_style_cos) && Number.isFinite(p.siglip_cos))
+    .map((p) => ({ x: p.dino_style_cos, y: p.siglip_cos, run: p.run, key: p.file, label: `${p.run} · ${p.file}` }));
+  if (pts.length) scatter(P.scatter.body, pts, { xLabel: "dino_style_cos", yLabel: "siglip_cos" });
+  else P.scatter.body.replaceChildren(el("div", { class: "empty", text: `No per-image scores for ${key}.` }));
+  labelHeat(P.labels.body, runs);
+  renderRadar(store.get());
+  [P.kpi, P.lineage, P.leader, P.params, P.scatter, P.labels].forEach((p) => p.touch(DATA_POLL_MS));
+}
+
+function renderRadar(s) {
+  const metrics = ["composite_score", "dino_style_cos", "dino_cos", "siglip_cos"];
+  const span = Object.fromEntries(metrics.map((m) => {
+    const v = data.runs.map((r) => score(r.name, m)).filter(Number.isFinite);
+    return [m, [Math.min(...v), Math.max(...v)]];
+  }));
+  const norm = (name) => Object.fromEntries(metrics.map((m) => {
+    const [lo, hi] = span[m], v = score(name, m);
+    return [m, Number.isFinite(v) ? (hi > lo ? 0.15 + 0.85 * (v - lo) / (hi - lo) : 0.6) : 0];
+  }));
+  const sel = s.selectedRun || (data.runs.find((r) => Number.isFinite(score(r.name))) || {}).name;
+  if (!sel) { P.radar.body.replaceChildren(el("div", { class: "empty", text: "No scored run." })); return; }
+  const base = (data.runs.find((r) => r.name === sel) || {}).base;
+  const series = [{ key: sel, values: norm(sel), colour: "#56B4E9" }];
+  if (base && data.runs.some((r) => r.name === base)) series.push({ key: `base ${base}`, values: norm(base), colour: "#E69F00" });
+  radar(P.radar.body, metrics, series);
+  P.radar.setStatus(base ? "" : "no base");
+}
+
+async function renderThumbs(name) {
+  if (!name) { P.thumbs.body.replaceChildren(el("div", { class: "empty", text: "Select a run." })); return; }
+  try {
+    thumbs(P.thumbs.body, await api(`/research/bench/runs/${encodeURIComponent(name)}`));
+    P.thumbs.setStatus(name);
+    P.thumbs.touch();
+  } catch (err) { P.thumbs.setStatus(String(err.message || err), "err"); }
+}
+
+async function pollJobs() {
+  try {
+    const list = await api("/research/runs/jobs");
+    jobs(P.queue.body, list.jobs || []);
+    const active = (list.jobs || []).filter((j) => !["done", "failed", "cancelled"].includes(j.status)).length;
+    P.queue.setStatus(`${active} active`, active ? "warn" : "");
+    P.queue.touch(JOBS_POLL_MS);
+  } catch (err) { P.queue.setStatus(String(err.message || err), "err"); }
+  try {
+    const gpu = await api("/research/gpu-lock");
+    const slots = gpu.slots && gpu.slots.length ? gpu.slots : [{ index: 0, lock: gpu.lock }];
+    P.gpu.body.replaceChildren(el("dl", { class: "kv" }, slots.flatMap((s, i) => [
+      el("dt", { text: `slot ${s.index ?? i}${s.cuda !== null && s.cuda !== undefined ? ` · cuda ${s.cuda}` : ""}` }),
+      el("dd", { class: s.lock === "held" ? "held" : "", text: `${s.lock || "unknown"}${s.url ? ` · ${s.url}` : ""}` })])));
+    P.gpu.touch(JOBS_POLL_MS);
+  } catch (err) { P.gpu.setStatus(String(err.message || err), "err"); }
+}
+
+async function renderTraining() {
+  const list = await api("/research/bench/training");
+  if (!list.runs.length) {
+    for (const p of [P.curves, P.surface, P.contour, P.persist]) p.body.replaceChildren(el("div", { class: "empty", text: "No training runs." }));
+    return null;
+  }
+  const run = await api(`/research/bench/training/${encodeURIComponent(list.runs[0].name)}`);
+  const keys = Object.keys(run.curves).filter((k) => /loss/.test(k));
+  lineChart(P.curves.body, keys.map((k) => ({ key: k, points: run.curves[k] })), { yLog: true, smooth: 0.8, yLabel: "loss" });
+  P.curves.setStatus(`${run.name} · ${run.alerts.length} alerts`, run.alerts.length ? "warn" : "");
+  let mode = null;
+  if (run.landscape) {
+    const a = run.landscape.analysis;
+    mode = surface3d(P.surface.body, run.landscape, { trajectory: run.trajectory, minimum: a && a.min }).mode;
+    heatmap(P.contour.body, run.landscape, { trajectory: run.trajectory, marker: a && a.min });
+    if (a) { persistenceDiagram(P.persist.body, a.persistence); P.persist.setStatus(`${a.basin} · ${a.n_significant} basins`); }
+  }
+  [P.curves, P.surface, P.contour, P.persist].forEach((p) => p.touch());
+  return mode;
+}
+
+async function loadData() {
+  [data, tree] = await Promise.all([api("/research/bench/analytics"), api("/research/runs/lineage")]);
+  const keys = [...new Set(data.runs.flatMap((r) => Object.keys(r.scores)))].sort();
+  const keep = keySel.value;
+  keySel.replaceChildren(...keys.map((k) => el("option", { value: k, text: k, selected: k === (keep || "dev_t1") })));
+  document.getElementById("summary").textContent = `${data.runs.length} runs · ${tree.edges.length} lineage edges`;
+  renderData();
+}
+
+store.subscribe((s, patch) => {
+  if (!("selectedRun" in patch) && !("filterRuns" in patch)) return;
+  document.getElementById("selection").textContent = s.selectedRun
+    ? `selected ${s.selectedRun}${s.filterRuns.size ? ` · filter ${s.filterRuns.size}` : ""}` : "click any run in any panel · shift-click to cross-filter";
+  if ("selectedRun" in patch) { renderRadar(s); renderThumbs(s.selectedRun); }
+});
+document.getElementById("clear").addEventListener("click", () => store.set({ selectedRun: null, filterRuns: new Set() }));
+keySel.addEventListener("change", renderData);
+
+async function main() {
+  await loadData();
+  const bench = data.runs.filter((r) => r.kind === "benchmark").slice(-6).map((r) => r.name);
+  let embedMode = null;
+  if (bench.length) {
+    try {
+      const emb = await api(`/research/bench/embedding?dims=3&runs=${encodeURIComponent(bench.join(","))}`);
+      embedMode = points3d(P.embed.body, emb.points.map((p) => ({ ...p,
+        tip: [p.kind === "og" ? `OG ${p.shot}` : `${p.run} · ${p.file}`, `computed: ${emb.method}`] }))).mode;
+      P.embed.setStatus(`${emb.points.length} images · ${embedMode}`);
+      P.embed.touch();
+    } catch (err) { P.embed.setStatus(String(err.message || err), "err"); }
+  }
+  const surfaceMode = await renderTraining().catch((err) => { P.curves.setStatus(String(err.message || err), "err"); return null; });
+  const first = data.runs.find((r) => r.kind === "benchmark") || data.runs[0];
+  if (first) store.set({ selectedRun: first.name });
+  await pollJobs();
+  setInterval(() => document.visibilityState !== "hidden" && pollJobs(), JOBS_POLL_MS);
+  setInterval(() => document.visibilityState !== "hidden" && loadData().catch(() => {}), DATA_POLL_MS);
+  ready({ page: "lab", panels: grid.querySelectorAll(".panel").length, runs: data.runs.length,
+          edges: tree.edges.length, embed: embedMode, surface: surfaceMode });
+}
+
+main().catch((err) => {
+  document.getElementById("summary").textContent = `error: ${err.message || err}`;
+  ready({ page: "lab", error: String(err.message || err) });
+});
+</script>
+</body>
+</html>

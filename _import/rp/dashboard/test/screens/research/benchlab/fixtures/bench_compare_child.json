@@ -1,0 +1,87 @@
+{
+ "name": "_agent_claude_bench_child",
+ "kind": "benchmark",
+ "base": "_agent_claude_bench_base",
+ "ref_split": "dev",
+ "tier": "t2",
+ "seeds": [
+  101,
+  202
+ ],
+ "scores": {
+  "dev_t2": {
+   "composite_score": 0.74,
+   "dino_style_cos": 0.95,
+   "dino_cos": 0.67,
+   "siglip_cos": 0.85,
+   "cel_low_zdist": 2.2
+  }
+ },
+ "shots": [
+  {
+   "shot": "dev1_cap",
+   "og": "dev/t1/dev_t1_01.png",
+   "variants": [
+    {
+     "seed": 101,
+     "file": "dev1_cap_s101.png",
+     "exists": true,
+     "elapsed_s": 1.5,
+     "scores": {
+      "dev_t2": {
+       "dino_style_cos": 0.9,
+       "dino_cos": 0.6,
+       "siglip_cos": 0.8
+      }
+     }
+    },
+    {
+     "seed": 202,
+     "file": "dev1_cap_s202.png",
+     "exists": true,
+     "elapsed_s": 1.5,
+     "scores": {
+      "dev_t2": {
+       "dino_style_cos": 0.9,
+       "dino_cos": 0.6,
+       "siglip_cos": 0.8
+      }
+     }
+    }
+   ]
+  },
+  {
+   "shot": "dev2_bucket",
+   "og": "dev/t1/dev_t1_02.png",
+   "variants": [
+    {
+     "seed": 101,
+     "file": "dev2_bucket_s101.png",
+     "exists": true,
+     "elapsed_s": 1.5,
+     "scores": {
+      "dev_t2": {
+       "dino_style_cos": 0.9,
+       "dino_cos": 0.6,
+       "siglip_cos": 0.8
+      }
+     }
+    },
+    {
+     "seed": 202,
+     "file": "dev2_bucket_s202.png",
+     "exists": false,
+     "elapsed_s": 1.5,
+     "scores": {
+      "dev_t2": {
+       "dino_style_cos": 0.9,
+       "dino_cos": 0.6,
+       "siglip_cos": 0.8
+      }
+     }
+    }
+   ]
+  }
+ ],
+ "has_sheet": true
+}
