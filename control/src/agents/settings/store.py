@@ -73,6 +73,7 @@ class SettingsStore:
     profiles: dict[str, ProviderProfile] = field(default_factory=dict)
     harnesses: dict[str, HarnessSettings] = field(default_factory=dict)
     # The whole parsed file, unknown keys included, for the write lane. Empty unless loaded.
+    # Inline values are toml_read.InlineTable / InlineArray, so a writer can keep their shape.
     document: dict = field(default_factory=dict)
 
     @classmethod

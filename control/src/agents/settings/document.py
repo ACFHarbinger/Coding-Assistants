@@ -5,10 +5,13 @@ Ported from ``crates/hub/src/settings/store/{document,orchestration}.rs`` and
 is the one Rust reports. Each field keeps Rust's leniency: some wrong types are an
 error, others fall back to the default.
 
-Known gap: ``tomllib`` does not say whether a table was written inline (``{ ... }``) or
-with a header, and toml_edit does. Rust ignores, for example, ``storage = { ... }`` or
-``profile = [{ ... }]`` and rejects ``[workspace.default_profiles]``; this port accepts
-both shapes. Files Rust wrote always use the shape Rust expects.
+The document must come from ``toml_read.loads``, which marks values written inline.
+Like toml_edit's accessors, ``_table`` takes only a header, dotted or implicit table,
+``_inline_table`` only ``{ ... }`` and ``_tables`` only ``[[...]]`` tables. So Rust's
+answers hold for hand-written shapes too: ``storage = { ... }`` is "missing [storage]
+table", ``profile = [{ ... }]`` and ``tui = { ... }`` are ignored, an inline
+``[harness]`` entry "must be a table", and ``[workspace.orchestration]`` or a dotted
+``orchestration.x`` in a workspace "must be an inline table".
 """
 
 from __future__ import annotations
@@ -32,6 +35,7 @@ from src.agents.settings.model import (
     WorkspaceOverride,
 )
 from src.agents.settings.text import rust_debug, trim
+from src.agents.settings.toml_read import InlineArray, InlineTable
 from src.agents.settings.validation import (
     validate_executable,
     validate_harness,
@@ -69,11 +73,18 @@ def _bool(value: object) -> bool | None:
 
 
 def _table(value: object) -> dict | None:
-    return value if isinstance(value, dict) else None
+    """``Item::as_table``: a header, dotted or implicit table, not ``{ ... }``."""
+    return value if isinstance(value, dict) and not isinstance(value, InlineTable) else None
+
+
+def _inline_table(value: object) -> dict | None:
+    """``Item::as_inline_table``: only ``{ ... }``."""
+    return value if isinstance(value, InlineTable) else None
 
 
 def _tables(value: object) -> list[dict] | None:
-    if isinstance(value, list) and all(isinstance(item, dict) for item in value):
+    """``Item::as_array_of_tables``: ``[[...]]`` tables, not ``[{ ... }]``."""
+    if isinstance(value, list) and not isinstance(value, InlineArray):
         return value
     return None
 
@@ -253,7 +264,7 @@ def orchestration_override_from_table(table: dict) -> OrchestrationOverride:
     """A workspace's ``orchestration = { ... }``. Wrong-typed booleans read as absent."""
     if "orchestration" not in table:
         return OrchestrationOverride()
-    inner = _table(table["orchestration"])
+    inner = _inline_table(table["orchestration"])
     if inner is None:
         raise SettingsError("orchestration override must be an inline table")
     return OrchestrationOverride(
@@ -285,7 +296,7 @@ def _harness_map(table: dict, key: str, what: str, check_value) -> dict[str, str
     """``default_profiles`` / ``default_models`` / ``default_efforts`` of one workspace."""
     if key not in table:
         return {}
-    inner = _table(table[key])
+    inner = _inline_table(table[key])
     if inner is None:
         raise SettingsError(f"workspace {key} must be an inline table")
     out: dict[str, str] = {}

@@ -5,11 +5,12 @@ from __future__ import annotations
 import json
 import os
 import tempfile
+import tomllib
 import unittest
 from pathlib import Path
 from unittest import mock
 
-from src.agents.settings import SettingsError, SettingsStore, harness_ids
+from src.agents.settings import SettingsError, SettingsStore, harness_ids, toml_read
 from src.agents.settings.model import EffectiveSettings, SecretReference
 from src.agents.settings.store import normalize_workspace
 from src.agents.settings.text import rust_debug, trim
@@ -21,6 +22,8 @@ from src.agents.settings.validation import (
 )
 
 HEAD = "schema_version = 1\n\n[storage]\nbackup_retention = 3\n\n"
+FIXTURES = Path(__file__).resolve().parents[2] / "fixtures" / "golden" / "keyring_settings"
+BOM = "\ufeff"
 
 
 class TempHome(unittest.TestCase):
@@ -246,8 +249,13 @@ class TypeRulesTest(TempHome):
         self.assertEqual(
             (row.harness, row.executable, row.selected_model), ("chat", "codex", "gpt-4o")
         )
-        with self.assertRaises(SettingsError):
+        with self.assertRaises(SettingsError) as caught:
             SettingsStore.open().effective_harness(None, "nope")
+        self.assertEqual(
+            str(caught.exception),
+            "invalid settings: invalid argument: unknown harness: nope (expected grok, chat, "
+            "claude, gemini, opencode, deepseek, vibe, muse, cursor, qwen, kimi, or hermes)",
+        )
 
 
 class RustUnitCasesTest(TempHome):
@@ -332,31 +340,262 @@ class RustUnitCasesTest(TempHome):
         )
 
 
+
+
+class ByteOrderMarkTest(TempHome):
+    """toml_edit drops one leading BOM; its error frames still show and count it."""
+
+    def write_bytes(self, data: bytes) -> SettingsStore:
+        (self.home / "settings.toml").write_bytes(data)
+        return SettingsStore.open()
+
+    def test_one_leading_bom_loads(self) -> None:
+        store = self.write_bytes(
+            b"\xef\xbb\xbfschema_version = 1\n\n[storage]\nbackup_retention = 4\n"
+        )
+        self.assertEqual(store.load.to_json(), {"status": "loaded"})
+        self.assertEqual(store.snapshot.backup_retention, 4)
+
+    def test_error_on_the_bom_line_counts_it_as_a_column(self) -> None:
+        self.assertEqual(
+            self.reason(BOM + "[storage\nbackup_retention = 3\n"),
+            "invalid settings: TOML parse error at line 1, column 10\n"
+            "  |\n"
+            f"1 | {BOM}[storage\n"
+            "  |          ^\n"
+            "invalid table header\nexpected `.`, `]`\n",
+        )
+
+    def test_error_after_the_bom_line_is_unchanged(self) -> None:
+        text = "schema_version = 1\n[storage\n"
+        self.assertEqual(self.reason(BOM + text), self.reason(text))
+        self.assertIn("at line 2, column 9\n", self.reason(text))
+
+    def test_a_second_bom_is_invalid(self) -> None:
+        reason = self.reason(BOM + BOM + HEAD)
+        # The second BOM is three bytes: toml_edit's column falls back to a byte count.
+        self.assertTrue(
+            reason.startswith("invalid settings: TOML parse error at line 1, column 4\n"), reason
+        )
+        self.assertIn(f"1 | {BOM}{BOM}schema_version = 1\n  |    ^\n", reason)
+
+
+class TableShapeTest(TempHome):
+    """Rust's toml_edit accessors care whether a table was written inline or with a header."""
+
+    def test_inline_storage_is_missing(self) -> None:
+        self.assertEqual(
+            self.reason("schema_version = 1\nstorage = { backup_retention = 3 }\n"),
+            "invalid settings: missing [storage] table",
+        )
+
+    def test_workspace_override_must_be_inline(self) -> None:
+        orchestration = (
+            "invalid settings: workspace /w: invalid settings: "
+            "orchestration override must be an inline table"
+        )
+        for body in (
+            "[workspace.orchestration]\nconfirm_broadcast = false\n",
+            "orchestration.confirm_broadcast = false\n",
+        ):
+            with self.subTest(body):
+                text = HEAD + '[[workspace]]\npath = "/w"\n' + body
+                self.assertEqual(self.reason(text), orchestration)
+        for key, body in (
+            ("default_profiles", '[workspace.default_profiles]\nclaude = "work"\n'),
+            ("default_models", 'default_models.claude = "opus"\n'),
+            ("default_efforts", '[workspace.default_efforts]\nclaude = "high"\n'),
+        ):
+            with self.subTest(key):
+                text = HEAD + '[[workspace]]\npath = "/w"\n' + body
+                self.assertEqual(
+                    self.reason(text), f"invalid settings: workspace {key} must be an inline table"
+                )
+
+    def test_inline_harness_entry_is_not_a_table(self) -> None:
+        self.assertEqual(
+            self.reason(HEAD + '[harness]\nclaude = { executable = "claude" }\n'),
+            "invalid settings: harness.claude must be a table",
+        )
+
+    def test_inline_top_level_tables_are_ignored(self) -> None:
+        store = self.write(
+            "schema_version = 1\n"
+            "general = { default_session = 's' }\n"
+            "memory = { embedding_provider = 'bogus' }\n"
+            "orchestration = { sandbox_strictness = 'bogus', confirm_broadcast = false }\n"
+            "tui = { high_contrast = 1 }\n"
+            "harness = { claude = { executable = 'x y' } }\n"
+            "profile = [{ name = 'w', provider = 'nope', secret_source = 'zzz' }]\n"
+            "workspace = [{ path = '/w', backup_retention = 9 }]\n"
+            "[storage]\nbackup_retention = 3\n"
+        )
+        self.assertEqual(store.load.to_json(), {"status": "loaded"})
+        effective = store.effective("/w")
+        self.assertIsNone(effective.default_session)
+        self.assertEqual(store.snapshot.embedding_provider, "local")
+        self.assertTrue(effective.orchestration.confirm_broadcast)
+        self.assertEqual(
+            (effective.backup_retention, effective.backup_retention_status), (3, "inherited")
+        )
+        self.assertEqual((store.profiles, store.harnesses, store.workspaces), ({}, {}, {}))
+
+    def test_dotted_tables_are_tables(self) -> None:
+        store = self.write(
+            "schema_version = 1\nstorage.backup_retention = 4\ntui.high_contrast = true\n"
+            'harness.claude.executable = "claude"\n'
+            '[[workspace]]\npath = "/w"\ndefault_profiles = { claude = "work" }\n'
+            "orchestration = { confirm_broadcast = false }\n"
+        )
+        self.assertEqual(store.load.to_json(), {"status": "loaded"})
+        self.assertEqual(store.snapshot.backup_retention, 4)
+        self.assertTrue(store.snapshot.tui.high_contrast)
+        self.assertEqual(list(store.harnesses), ["claude"])
+        self.assertFalse(store.effective("/w").orchestration.confirm_broadcast)
+
+
+TRICKY = (
+    "schema_version = 1 # c ]\n"
+    "\"quoted.key\" . 'lit' = { a = \"}#\", b = ['x]', \"y\\\"]\"] }\n"
+    "[ storage ]\n"
+    "backup_retention = 3\n"
+    'note = """\n[fake]\nfake = { a = 1 }\n\\""" still in"""\n'
+    "lit = 'x' # '''\n"
+    "multi = " + "'" * 3 + "x" + "'" * 5 + "\n"
+    "arr = [\n  1, # ] comment\n  { z = 1 },\n]\n"
+    "[[workspace]]\n"
+    'path = "/a"\n'
+    "[workspace.default_profiles]\n"
+    'claude = "w"\n'
+    "[[workspace]]\n"
+    'path = "/b"\n'
+    'default_profiles = { claude = "w" }\n'
+    "[[workspace.sub]]\n"
+    "k = [ { q = 1 } ]\n"
+)
+
+
+class InlineScanTest(unittest.TestCase):
+    """The scan that tells inline values from header tables, on text tomllib accepted."""
+
+    def assert_consistent(self, text: str) -> set[tuple]:
+        plain = tomllib.loads(text)
+        marked = toml_read.loads(text)
+        self.assertEqual(marked, plain)
+        paths = toml_read._inline_paths(text)
+        for path in paths:
+            node = plain
+            for part in path:
+                node = node[part]
+            self.assertIsInstance(node, (dict, list), path)
+        return paths
+
+    def test_tricky_text(self) -> None:
+        expected = {
+            ("quoted.key", "lit"),
+            ("storage", "arr"),
+            ("workspace", 1, "default_profiles"),
+            ("workspace", 1, "sub", 0, "k"),
+        }
+        self.assertEqual(self.assert_consistent(TRICKY), expected)
+        self.assertEqual(self.assert_consistent(TRICKY.replace("\n", "\r\n")), expected)
+        document = toml_read.loads(TRICKY)
+        storage = document["storage"]
+        self.assertEqual(storage["note"], '[fake]\nfake = { a = 1 }\n""" still in')
+        self.assertEqual((storage["lit"], storage["multi"]), ("x", "x''"))
+        self.assertNotIsInstance(storage, toml_read.InlineTable)
+        self.assertNotIsInstance(document["workspace"], toml_read.InlineArray)
+        first, second = document["workspace"]
+        self.assertNotIsInstance(first["default_profiles"], toml_read.InlineTable)
+        self.assertIsInstance(second["default_profiles"], toml_read.InlineTable)
+        self.assertIsInstance(storage["arr"], toml_read.InlineArray)
+        self.assertIsInstance(storage["arr"][1], toml_read.InlineTable)
+        self.assertIsInstance(second["sub"][0]["k"][0], toml_read.InlineTable)
+
+    def test_every_fixture_and_test_input(self) -> None:
+        texts = [path.read_text(encoding="utf-8") for path in sorted(FIXTURES.glob("*.toml"))]
+        self.assertGreater(len(texts), 10)
+        texts.append(HEAD + '[[workspace]]\npath = "/w"\norchestration = { retention_days = 7 }\n')
+        for text in texts:
+            with self.subTest(text[:40]):
+                self.assert_consistent(text)
+
+
+class KimiExecutableTest(unittest.TestCase):
+    """``kimi_executable`` tries Rust's resolve_kimi_path places in Rust's order."""
+
+    def setUp(self) -> None:
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        root = Path(tmp.name)
+        self.kimi_home, self.user_home = root / "kimi-code-home", root / "home"
+        env = mock.patch.dict(
+            os.environ, {"KIMI_CODE_HOME": str(self.kimi_home), "HOME": str(self.user_home)}
+        )
+        env.start()
+        self.addCleanup(env.stop)
+
+    def plant(self, base: Path) -> str:
+        program = base / "bin" / "kimi"
+        program.parent.mkdir(parents=True)
+        program.write_text("")
+        return str(program)
+
+    def resolve(self, on_path: bool) -> tuple[str, list]:
+        with mock.patch.object(harness_ids, "_answers", return_value=on_path) as probe:
+            return harness_ids.kimi_executable(), probe.call_args_list
+
+    def test_order(self) -> None:
+        self.assertEqual(self.resolve(False), ("kimi", [mock.call("kimi")]))
+        user_kimi = self.plant(self.user_home / ".kimi-code")
+        self.assertEqual(self.resolve(True), ("kimi", [mock.call("kimi")]))
+        self.assertEqual(self.resolve(False)[0], user_kimi)
+        home_kimi = self.plant(self.kimi_home)
+        self.assertEqual(self.resolve(True), (home_kimi, []))
+        with mock.patch.dict(os.environ, {"KIMI_CODE_HOME": "  "}):
+            self.assertEqual(self.resolve(False)[0], user_kimi)
+
+
 class RustStringRulesTest(unittest.TestCase):
+    def assertRaisesError(self, message: str, fn, *args) -> None:  # noqa: N802
+        with self.assertRaises(SettingsError) as caught:
+            fn(*args)
+        self.assertEqual(str(caught.exception), f"invalid settings: {message}")
+
     def test_trim_keeps_what_rust_keeps(self) -> None:
         self.assertEqual(trim(" \t" + chr(0x3000) + "x" + chr(0x1C)), "x" + chr(0x1C))
         self.assertEqual(normalize_workspace(chr(0x1C)), chr(0x1C))
-        with self.assertRaises(SettingsError):
-            normalize_workspace("  ")
+        self.assertRaisesError("workspace path must not be empty", normalize_workspace, "  ")
 
     def test_ascii_only_checks(self) -> None:
-        with self.assertRaises(SettingsError):
-            validate_profile_name("caf" + chr(0xE9))
+        self.assertRaisesError(
+            "profile name may contain only letters, digits, '.', '_' and '-'",
+            validate_profile_name,
+            "caf" + chr(0xE9),
+        )
         # Kelvin sign lowercases to "k" in Python but not in to_ascii_lowercase.
         reject_secret_looking("s" + chr(0x212A) + "-model", "model")
-        with self.assertRaises(SettingsError):
-            reject_secret_looking("SK-live", "model")
+        self.assertRaisesError(
+            "model contains secret-like content or newline; keep secrets in keychain or env vars",
+            reject_secret_looking,
+            "SK-live",
+            "model",
+        )
 
     def test_lengths_count_utf8_bytes(self) -> None:
         validate_secret(SecretReference("keychain", "x" * 128))
-        with self.assertRaises(SettingsError):
-            validate_secret(SecretReference("keychain", chr(0xE9) * 65))
+        self.assertRaisesError(
+            "keychain id must be 1..=128 characters",
+            validate_secret,
+            SecretReference("keychain", chr(0xE9) * 65),
+        )
 
     def test_executable_is_one_program(self) -> None:
         self.assertEqual(validate_executable(" claude "), "claude")
-        for bad in ("claude --flag", "a;b", "echo `id`", ""):
-            with self.assertRaises(SettingsError):
-                validate_executable(bad)
+        shell = "executable must be a single program name or path, not a shell command"
+        for bad in ("claude --flag", "a;b", "echo `id`"):
+            self.assertRaisesError(shell, validate_executable, bad)
+        self.assertRaisesError("executable must not be empty", validate_executable, "")
 
     def test_rust_debug(self) -> None:
         self.assertEqual(rust_debug('a"b\\c\n'), '"a\\"b\\\\c\\n"')
