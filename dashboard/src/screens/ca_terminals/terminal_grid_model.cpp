@@ -188,8 +188,13 @@ struct ControlPresenceRegistrar::State {
   void note(const std::string& text) {
     if (sink && !text.empty()) sink(text);
   }
-  void unregister(const std::string& id) {
-    transport->send("DELETE", embedded_unregister_path(id), embedded_unregister_body(id), [](const CaReply&) {});
+  // A refusal is noted; a 404 (control no longer has it, or no such route) is not.
+  static void unregister(const std::shared_ptr<State>& st, const std::string& id) {
+    st->transport->send("DELETE", embedded_unregister_path(id), embedded_unregister_body(id),
+                        [st](const CaReply& reply) {
+                          if (reply.ok() || reply.status == 404) return;
+                          st->note("Workspace presence: " + reply_failure(reply, "Unregistering the pane"));
+                        });
   }
 };
 
@@ -232,7 +237,7 @@ std::string ControlPresenceRegistrar::pane_started(const EmbeddedPane& pane) {
     }
     if (it->second.ended) {
       st->registrations.erase(it);
-      st->unregister(id);
+      State::unregister(st, id);
       return;
     }
     it->second.id = id;
@@ -253,7 +258,7 @@ void ControlPresenceRegistrar::pane_ended(const std::string& leaf_id) {
   }
   const std::string id = it->second.id;
   state_->registrations.erase(it);
-  state_->unregister(id);
+  State::unregister(state_, id);
 }
 
 std::map<std::string, std::string> ControlPresenceRegistrar::live_ids() const {

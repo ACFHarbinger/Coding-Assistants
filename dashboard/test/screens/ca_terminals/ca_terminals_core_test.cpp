@@ -1085,6 +1085,29 @@ void registrar_tests(const std::filesystem::path& tmp) {
     registrar.pane_ended(pane.leaf_id);
     check(control.deletes().empty(), "a failed registration is not taken back");
   }
+  {
+    // A refused unregister is noted; a 404 for it (already gone) is not.
+    DeferredControl control;
+    int ids = 0;
+    control.handler = [&](const Sent& s) -> CaReply {
+      if (s.verb == "DELETE") {
+        return s.path.find("e1") != std::string::npos ? CaReply{500, R"({"error":"database is locked"})", ""}
+                                                       : CaReply{404, R"({"error":"no such embedded session"})", ""};
+      }
+      return embedded_control(s, ids);
+    };
+    control.immediate = true;
+    ControlPresenceRegistrar registrar(&control);
+    std::vector<std::string> notes;
+    registrar.set_note_sink([&](const std::string& n) { notes.push_back(n); });
+    (void)registrar.pane_started(pane);
+    registrar.pane_ended(pane.leaf_id);
+    check(notes.size() == 1 && contains(notes[0], "database is locked"),
+          "a refused unregister is noted: " + (notes.empty() ? std::string() : notes[0]));
+    (void)registrar.pane_started(pane);
+    registrar.pane_ended(pane.leaf_id);
+    check(notes.size() == 1 && control.deletes().size() == 2, "a 404 on unregister is quiet");
+  }
 
   // A reply after the registrar is gone does not touch freed memory (the state is shared).
   {
