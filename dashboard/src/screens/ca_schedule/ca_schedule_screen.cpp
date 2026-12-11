@@ -72,6 +72,7 @@ void CaScheduleWidget::build_ui() {
   trigger_detail_ = muted_label(trigger, QString());
   trigger_detail_->setTextInteractionFlags(Qt::TextSelectableByMouse);
   tl->addWidget(trigger_detail_, 1, 0, 1, 8);
+  trigger_detail_->hide();  // shown with a status
   trigger_banner_ = ProblemBanner(trigger);
   tl->addWidget(trigger_banner_.frame(), 2, 0, 1, 8);
   tl->addWidget(muted_label(trigger, QStringLiteral("Every (min)")), 3, 0);
@@ -306,6 +307,7 @@ void CaScheduleWidget::show_problem(int status, const QString& server_error,
 void CaScheduleWidget::show_trigger_unknown() {
   set_pill(trigger_pill_, QStringLiteral("Unknown"), QStringLiteral("muted"));
   trigger_detail_->clear();
+  trigger_detail_->hide();  // no empty row above the banner
   remove_btn_->setEnabled(false);  // nothing known to be installed
 }
 
@@ -316,6 +318,7 @@ void CaScheduleWidget::show_trigger(const TriggerStatus& s) {
   text += QStringLiteral("\nUnits: ") + q(s.timer_path) + ", " + q(s.service_path);
   if (!s.detail.empty()) text += "\n" + q(s.detail);
   trigger_detail_->setText(text);
+  trigger_detail_->show();
   remove_btn_->setEnabled(s.installed);
 }
 

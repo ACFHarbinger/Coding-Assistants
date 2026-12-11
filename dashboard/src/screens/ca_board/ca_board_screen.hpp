@@ -75,6 +75,7 @@ class CaBoardWidget : public QWidget {
   QString stat_text(int index) const;
   QString branch_stat_text(int index) const;
   std::optional<BoardCard> selected_card() const { return card_; }
+  bool refreshing() const { return in_flight_; }  // a board GET is out
 
  private:
   void build_ui();

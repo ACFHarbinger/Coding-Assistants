@@ -208,6 +208,8 @@ int main(int argc, char* argv[]) {
   check(w->branch_problem_text().isEmpty(), "branch banner cleared");
 
   // Two refreshes in a row: the second is not dropped, it runs when the first lands.
+  // (Wait out the refresh the overlay save started, so the count below is exact.)
+  check(wait_for([&] { return !w->refreshing(); }), "earlier refresh landed");
   const int before = fake.count("GET", "/ca/board?workspace=%2Fw");
   w->refresh();
   w->refresh();

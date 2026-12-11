@@ -388,7 +388,7 @@ void CaBoardWidget::render_board() {
   const int values[] = {c.cards, c.internal, c.github, c.overdue};
   for (size_t i = 0; i < stats_.size(); ++i) stats_[i].value->setText(QString::number(values[i]));
   QString notice = board_.owner.empty()
-                       ? QStringLiteral("Not loaded yet.")
+                       ? QStringLiteral("Not loaded yet. Hub-only cards can still be added below.")
                        : QStringLiteral("GitHub project %1 #%2.").arg(q(board_.owner)).arg(board_.project_number);
   if (!board_.notice.empty()) notice += " " + q(board_.notice);
   notice_label_->setText(notice);
