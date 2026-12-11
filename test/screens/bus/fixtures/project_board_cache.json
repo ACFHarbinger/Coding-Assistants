@@ -1,0 +1,14 @@
+{
+  "project": {"owner": "example-org", "number": 7},
+  "columns": [
+    {"name": "Todo", "cards": [
+      {"id": "PVTI_item01", "kind": "github", "title": "Cached sample", "status": "Todo",
+       "issue_number": 101, "url": null, "labels": [], "agent": "Claude", "lane": null,
+       "priority": null, "size": null, "updated_at": null, "stale": false, "movable": true}
+    ]},
+    {"name": "Done", "cards": []}
+  ],
+  "fetched_at": "2026-12-11T03:00:00Z",
+  "source": "cache",
+  "notice": "GitHub unreachable: error connecting to api.example.invalid"
+}

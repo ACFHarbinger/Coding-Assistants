@@ -324,9 +324,16 @@ endif()
 
 # ---- bus, telemetry ----------------------------------------------------------
 add_screen(bus ANY_QT API_CLIENT
-  CORE bus_model.cpp bus_model.hpp
-  QT register.cpp register.hpp bus_screen.cpp bus_screen.hpp)
+  CORE bus_model.cpp bus_model.hpp kanban_model.cpp kanban_model.hpp
+  CORE_LINK dashboard_core
+  QT register.cpp register.hpp bus_screen.cpp bus_screen.hpp bus_row_style.cpp bus_row_style.hpp
+    kanban_board.cpp kanban_board.hpp)
 add_screen_test(NAME bus_core_tests DIR bus SOURCES bus_core_test.cpp LINK bus_core)
+add_screen_test(NAME bus_agent_colors_tests DIR bus SOURCES agent_colors_test.cpp LINK dashboard_core)
+add_screen_test(NAME bus_kanban_core_tests DIR bus SOURCES kanban_core_test.cpp LINK bus_core
+  DEFINES BUS_FIXTURE_DIR="${DASHBOARD_TEST_ROOT}/screens/bus/fixtures")
+add_screen_test(NAME bus_kanban_gui_smoke_test DIR bus SOURCES kanban_gui_smoke_test.cpp LINK bus_qt
+  DEFINES BUS_FIXTURE_DIR="${DASHBOARD_TEST_ROOT}/screens/bus/fixtures" GUI ANY_QT)
 add_screen_test(NAME bus_gui_smoke_test DIR bus SOURCES bus_gui_smoke_test.cpp LINK bus_qt GUI ANY_QT)
 
 add_screen(telemetry ANY_QT API_CLIENT

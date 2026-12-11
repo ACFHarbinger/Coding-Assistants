@@ -1,0 +1,18 @@
+{
+  "project": {"owner": "example-org", "number": 7},
+  "columns": [
+    {"name": "Backlog", "cards": []},
+    {"name": "Ready", "cards": [
+      {"id": "bus:T-0901", "kind": "bus", "title": "Sample bus task", "status": "Ready",
+       "issue_number": null, "url": null, "labels": [], "agent": "Kimi", "lane": null,
+       "priority": null, "size": null, "updated_at": null, "stale": false, "movable": false}
+    ]},
+    {"name": "In progress", "cards": []},
+    {"name": "Blocked", "cards": []},
+    {"name": "Review", "cards": []},
+    {"name": "Done", "cards": []}
+  ],
+  "fetched_at": null,
+  "source": "none",
+  "notice": null
+}

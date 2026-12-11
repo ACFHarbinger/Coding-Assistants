@@ -27,6 +27,7 @@ include(cmake/DashboardScreen.cmake)
 # 1. Qt-free core library (`dashboard_core`) — always builds & runs under ctest.
 # ---------------------------------------------------------------------------
 add_library(dashboard_core STATIC
+  src/core/agent_colors.cpp
   src/core/auth.cpp
   src/core/command_palette.cpp
   src/core/json/json_util.cpp

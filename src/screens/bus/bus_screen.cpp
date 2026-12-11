@@ -8,6 +8,7 @@
 #include <QJsonObject>
 #include <QSplitter>
 
+#include "bus_row_style.hpp"
 #include "core/json/json_lite.hpp"
 
 #if defined(RP_DASHBOARD_HAS_API_CLIENT) && RP_DASHBOARD_HAS_API_CLIENT
@@ -24,7 +25,7 @@ QTableWidgetItem* cell(const QString& text, bool highlight = false) {
   auto* item = new QTableWidgetItem(text);
   item->setFlags(item->flags() & ~Qt::ItemIsEditable);
   if (highlight) {
-    // Explicit foreground so warning rows stay readable in light and dark themes.
+    // Blocked status cells only; stale rows use the red edge and badge (bus_row_style).
     item->setBackground(QBrush(QColor(255, 214, 214)));
     item->setForeground(QBrush(QColor(80, 0, 0)));
   }
@@ -83,26 +84,8 @@ void BusWidget::build_ui() {
 QWidget* BusWidget::build_board_tab() {
   auto* tab = new QWidget(this);
   auto* layout = new QVBoxLayout(tab);
-
-  auto* bar = new QHBoxLayout();
-  bar->addWidget(new QLabel("Status:", tab));
-  board_filter_ = new QComboBox(tab);
-  board_filter_->addItems({"All", "open", "in_progress", "blocked", "review", "done"});
-  connect(board_filter_, &QComboBox::currentTextChanged, this, [this] { render_board(); });
-  bar->addWidget(board_filter_);
-  bar->addSpacing(12);
-  board_summary_ = new QLabel("0 tasks", tab);
-  bar->addWidget(board_summary_, 1);
-  layout->addLayout(bar);
-
-  board_table_ = new QTableWidget(0, 6, tab);
-  board_table_->setHorizontalHeaderLabels(
-      {"Task", "Status", "Assignee", "Title", "Branch", "Updated"});
-  board_table_->horizontalHeader()->setStretchLastSection(true);
-  board_table_->setEditTriggers(QAbstractItemView::NoEditTriggers);
-  board_table_->setSelectionBehavior(QAbstractItemView::SelectRows);
-  board_table_->setSelectionMode(QAbstractItemView::SingleSelection);
-  layout->addWidget(board_table_, 1);
+  kanban_ = new KanbanBoard(tab);
+  layout->addWidget(kanban_, 1);
   return tab;
 }
 
@@ -127,6 +110,7 @@ QWidget* BusWidget::build_questions_tab() {
   questions_table_->setEditTriggers(QAbstractItemView::NoEditTriggers);
   questions_table_->setSelectionBehavior(QAbstractItemView::SelectRows);
   questions_table_->setSelectionMode(QAbstractItemView::SingleSelection);
+  install_row_style(questions_table_);
   connect(questions_table_, &QTableWidget::currentCellChanged, this,
           [this](int currentRow, int, int, int) { render_selected_question(currentRow); });
   splitter->addWidget(questions_table_);
@@ -176,13 +160,16 @@ QWidget* BusWidget::build_claims_tab() {
   gpu_table_->horizontalHeader()->setStretchLastSection(true);
   gpu_table_->setEditTriggers(QAbstractItemView::NoEditTriggers);
   gpu_table_->setMaximumHeight(140);
+  install_row_style(gpu_table_);
   layout->addWidget(gpu_table_);
 
-  layout->addWidget(new QLabel("Open claims (stale ones highlighted)", tab));
+  layout->addWidget(new QLabel("Open claims (stale ones marked STALE with a red edge)", tab));
   claims_table_ = new QTableWidget(0, 6, tab);
   claims_table_->setHorizontalHeaderLabels({"Since", "Age", "Agent", "GPU", "Claim", "Line"});
   claims_table_->horizontalHeader()->setStretchLastSection(true);
   claims_table_->setEditTriggers(QAbstractItemView::NoEditTriggers);
+  claims_table_->setColumnWidth(0, 210);  // room for the timestamp and the STALE badge
+  install_row_style(claims_table_);
   layout->addWidget(claims_table_, 1);
   return tab;
 }
@@ -201,6 +188,7 @@ QWidget* BusWidget::build_feed_tab() {
   feed_table_->setEditTriggers(QAbstractItemView::NoEditTriggers);
   feed_table_->setSelectionBehavior(QAbstractItemView::SelectRows);
   feed_table_->setSelectionMode(QAbstractItemView::SingleSelection);
+  install_row_style(feed_table_);
   connect(feed_table_, &QTableWidget::currentCellChanged, this,
           [this](int currentRow, int, int, int) { render_selected_feed_event(currentRow); });
   splitter->addWidget(feed_table_);
@@ -217,7 +205,10 @@ QWidget* BusWidget::build_feed_tab() {
   return tab;
 }
 
-void BusWidget::set_api(ApiClient* api) { api_ = api; }
+void BusWidget::set_api(ApiClient* api) {
+  api_ = api;
+  kanban_->set_api(api);
+}
 
 void BusWidget::set_answer_handler(AnswerHandler handler) {
   answer_handler_ = std::move(handler);
@@ -253,11 +244,11 @@ void BusWidget::reload() {
     set_report(report);
   });
 
+  kanban_->reload();
+
+  // /bus/board only feeds the summary line; the Board tab reads /board/project.
   api_->get_json("/bus/board", [this](const ApiResponse& resp) {
-    if (!resp.ok) {
-      board_summary_->setText("Board unavailable (" + resp.error + ")");
-      return;
-    }
+    if (!resp.ok) return;
     rp::dashboard::json_lite::Value root;
     BoardReport board;
     if (rp::dashboard::json_lite::parse(resp.json.toJson(QJsonDocument::Compact).toStdString(),
@@ -317,7 +308,6 @@ void BusWidget::set_report(const Report& report) {
 void BusWidget::set_board_report(const BoardReport& report) {
   board_report_ = report;
   board_loaded_ = true;
-  render_board();
   render_summary();
 }
 
@@ -365,27 +355,6 @@ void BusWidget::render_summary() {
   summary_->setText(qs(line));
 }
 
-void BusWidget::render_board() {
-  board_summary_->setText(qs(board_summary_line(board_report_)));
-  const QString filter = board_filter_->currentText();
-  std::vector<const BoardItem*> shown;
-  for (const auto& item : board_report_.items) {
-    if (filter == "All" || qs(item.status) == filter) {
-      shown.push_back(&item);
-    }
-  }
-  board_table_->setRowCount(static_cast<int>(shown.size()));
-  for (int i = 0; i < static_cast<int>(shown.size()); ++i) {
-    const auto& item = *shown[static_cast<size_t>(i)];
-    board_table_->setItem(i, 0, cell(qs(item.task)));
-    board_table_->setItem(i, 1, status_cell(item.status));
-    board_table_->setItem(i, 2, cell(qs(item.assignee.empty() ? item.from : item.assignee)));
-    board_table_->setItem(i, 3, cell(qs(item.title)));
-    board_table_->setItem(i, 4, cell(qs(item.branch)));
-    board_table_->setItem(i, 5, cell(qs(item.updated_at)));
-  }
-}
-
 void BusWidget::render_questions() {
   questions_summary_->setText(qs(questions_summary_line(questions_report_)));
   if (questions_report_.waiting_count > 0) {
@@ -403,6 +372,7 @@ void BusWidget::render_questions() {
     questions_table_->setItem(i, 2, cell(qs(q.task)));
     questions_table_->setItem(i, 3, cell(qs(q.title)));
     questions_table_->setItem(i, 4, status_cell(q.answered ? "done" : "blocked"));
+    style_row(questions_table_, i, q.from, false, 4);
   }
   if (!questions_report_.questions.empty()) {
     questions_table_->selectRow(0);
@@ -494,24 +464,25 @@ void BusWidget::render_claims() {
   gpu_table_->setRowCount(static_cast<int>(report_.gpu_slots.size()));
   for (int i = 0; i < static_cast<int>(report_.gpu_slots.size()); ++i) {
     const auto& s = report_.gpu_slots[static_cast<size_t>(i)];
-    gpu_table_->setItem(i, 0, cell(QString::number(s.slot), s.stale));
-    gpu_table_->setItem(i, 1, cell(s.held ? "held" : "free", s.stale));
-    gpu_table_->setItem(i, 2, cell(qs(s.holder), s.stale));
+    gpu_table_->setItem(i, 0, cell(QString::number(s.slot)));
+    gpu_table_->setItem(i, 1, cell(s.held ? "held" : "free"));
+    gpu_table_->setItem(i, 2, cell(qs(s.holder)));
     gpu_table_->setItem(
-        i, 3, cell(s.held ? qs(s.since + " (" + format_age(s.age_minutes) + ")") : "", s.stale));
-    gpu_table_->setItem(i, 4, cell(qs(s.title), s.stale));
+        i, 3, cell(s.held ? qs(s.since + " (" + format_age(s.age_minutes) + ")") : ""));
+    gpu_table_->setItem(i, 4, cell(qs(s.title)));
+    style_row(gpu_table_, i, s.held ? s.holder : std::string(), s.stale);
   }
 
   claims_table_->setRowCount(static_cast<int>(report_.open_claims.size()));
   for (int i = 0; i < static_cast<int>(report_.open_claims.size()); ++i) {
     const auto& c = report_.open_claims[static_cast<size_t>(i)];
-    claims_table_->setItem(i, 0, cell(qs(c.ts) + (c.time_known ? "" : " (date only)"), c.stale));
-    claims_table_->setItem(
-        i, 1, cell(qs(format_age(c.age_minutes)) + (c.stale ? " STALE" : ""), c.stale));
-    claims_table_->setItem(i, 2, cell(qs(c.agent_label.empty() ? c.agent : c.agent_label), c.stale));
-    claims_table_->setItem(i, 3, cell(qs(slots_text(c.gpu_slot_ids)), c.stale));
-    claims_table_->setItem(i, 4, cell(qs(c.title), c.stale));
-    claims_table_->setItem(i, 5, cell(QString::number(c.line), c.stale));
+    claims_table_->setItem(i, 0, cell(qs(c.ts) + (c.time_known ? "" : " (date only)")));
+    claims_table_->setItem(i, 1, cell(qs(format_age(c.age_minutes))));
+    claims_table_->setItem(i, 2, cell(qs(c.agent_label.empty() ? c.agent : c.agent_label)));
+    claims_table_->setItem(i, 3, cell(qs(slots_text(c.gpu_slot_ids))));
+    claims_table_->setItem(i, 4, cell(qs(c.title)));
+    claims_table_->setItem(i, 5, cell(QString::number(c.line)));
+    style_row(claims_table_, i, c.agent, c.stale);
   }
 }
 
@@ -526,6 +497,7 @@ void BusWidget::render_feed() {
     feed_table_->setItem(i, 3, cell(qs(ev.task)));
     feed_table_->setItem(i, 4, cell(qs(ev.title)));
     feed_table_->setItem(i, 5, cell(QString::number(ev.line)));
+    style_row(feed_table_, i, ev.agent, false);
   }
   if (!feed_report_.events.empty()) {
     const int last = static_cast<int>(feed_report_.events.size()) - 1;
