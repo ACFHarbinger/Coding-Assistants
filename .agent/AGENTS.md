@@ -2,134 +2,106 @@
 
 > Shared governance and workflow reference for AI coding assistants working in this repository.
 
-[![Tauri](https://img.shields.io/badge/Tauri-2-24C8D8?logo=tauri&logoColor=white)](https://v2.tauri.app)
-[![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)](https://react.dev)
-[![Rust](https://img.shields.io/badge/Rust-2021-DEA584?logo=rust&logoColor=black)](https://www.rust-lang.org)
-[![TypeScript](https://img.shields.io/badge/TypeScript-5.8-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org)
+[![Python](https://img.shields.io/badge/Python-3.12%20%7C%203.14-3776AB?logo=python&logoColor=white)](https://www.python.org)
+[![Qt](https://img.shields.io/badge/Qt-6-41CD52?logo=qt&logoColor=white)](https://www.qt.io)
+[![Rust](https://img.shields.io/badge/Rust-TUI-DEA584?logo=rust&logoColor=black)](https://www.rust-lang.org)
 [![License](https://img.shields.io/badge/License-AGPL--3.0-blue)](../LICENSE)
 
 ---
 
 ## Tech Stack
 
-| Layer        | Technology                         | Location       |
-| ------------ | ---------------------------------- | -------------- |
-| Frontend     | React 19 + TypeScript              | `src/`         |
-| Backend      | Rust (edition 2021) + Tauri 2      | `src-tauri/`   |
-| Build (FE)   | Vite 7                             | `vite.config.ts` |
-| Build (BE)   | Cargo                              | `Cargo.toml`   |
-| IPC          | `invoke` / `#[tauri::command]`     | Both           |
-| Async        | Tokio                              | `src-tauri/`   |
-| HTTP Client  | Reqwest 0.12                       | `src-tauri/`   |
-| LLM SDK      | async-openai 0.26                  | `src-tauri/`   |
-| Mobile       | Kotlin + Jetpack Compose           | `android/`     |
+The Tauri app, the React UI and the Rust hub, `ca` and MCP crates were replaced in the
+dashboard migration (plan: [dashboard-migration.md](../docs/planning/dashboard-migration.md)).
+The Rust sources are at commit `fd1d01ee`.
+
+| Layer             | Technology                              | Location        |
+| ----------------- | --------------------------------------- | --------------- |
+| Control (HTTP)    | Python 3.12+, standard library only     | `control/`      |
+| Desktop dashboard | C++ and Qt 6, a client of control       | `dashboard/`    |
+| Terminal UI       | Rust (ratatui), a client of control     | `crates/tui/`   |
+| `ca` CLI          | Python console script                   | `control/src/agents/cli/` |
+| MCP servers       | Python (`mcp` SDK), one folder per tool | `mcp/`          |
+| Claude Channel    | Python MCP bridge                       | `mcp/claude-channel/` |
+| Mobile            | Kotlin + Jetpack Compose                | `android/`      |
 
 ## Repository Layout
 
 ```
 Coding-Assistants/
-├── src/                    # React frontend
-│   ├── App.tsx             # Root component & orchestration UI
-│   ├── main.tsx            # Entry point
-│   └── index.css           # Global styles (glass-morphism theme)
-├── src-tauri/              # Rust backend
-│   ├── src/
-│   │   ├── lib.rs          # Tauri commands & app state
-│   │   ├── main/main.rs    # Tauri binary entry point
-│   │   ├── agent/          # Multi-agent orchestration engine
-│   │   ├── client/         # LLM provider integrations
-│   │   ├── harness/        # Harness capture and delivery adapters
-│   │   ├── hub/            # Shared Hub desktop commands
-│   │   ├── server/         # TCP remote-control server
-│   │   └── core/           # Workspace file and process utilities
-│   ├── Cargo.toml          # Rust dependencies
-│   ├── tauri.conf.json     # Tauri configuration
-│   └── capabilities/       # Permission capabilities
-├── crates/
-│   ├── hub/                # Shared store
-│   ├── cli/                # `ca` CLI
-│   ├── tui/                # Ratatui TUI
-│   ├── claude/             # Claude Channel binary
-│   └── mcp/                # MCP sidecars
-├── android/                # Android remote control app
-├── .agent/                 # Agent resources (prompts, rules, workflows)
-├── env/                    # Environment variable templates
-├── public/                 # Static assets
-└── assets/                 # Media assets
+├── control/                # Python control server, CLI and store (port 8878)
+│   ├── src/agents/         # one folder or file per feature; routes/ holds one file per route family
+│   ├── src/server/         # HTTP server, roles (OPEN, ANY, OVERSEER), events
+│   └── test/               # unittest suite; golden replays use fixtures/golden/
+├── dashboard/              # Qt 6 dashboard; UPSTREAM.md lists files copied from Rogue Play
+├── crates/tui/             # the only Rust crate left
+├── mcp/                    # Python MCP servers, the _bridge library, bin/ launcher
+├── plugins/                # app-side plugins the MCP servers talk to (Blender, Krita, ...)
+├── android/                # Android remote control app (speaks the port 5555 wire protocol)
+├── fixtures/golden/        # recordings made from the Rust code before it was deleted
+├── docs/                   # guides, ADRs, planning
+├── tools/                  # just modules (build, test, release, ...)
+├── .agent/                 # agent resources (prompts, rules, workflows) and the bus
+└── env/, assets/           # environment templates and media
 ```
 
 ## Architectural Boundaries
 
-- **UI and presentation logic** live in `src/`. No system calls, no file I/O.
-- **System access, file I/O, LLM orchestration, and networking** live in `src-tauri/`.
-- **IPC payloads** must be JSON-serializable and aligned with Rust `serde` structs.
-- **Agent resources** (prompts, rules, workflows) are stored in `.agent/` within the workspace directory.
+- **Control owns state and side effects**: the hub database, harness processes, LLM calls,
+  listeners (TCP 5555, A2A) and the event stream. It is standard library only. Anything
+  that needs a third-party package (embeddings, sync encryption) runs in a worker process
+  under `control/src/agents/workers/`, started with `CA_WORKER_PYTHON` or the repo `.venv`.
+- **The dashboard, the TUI, the CLI and Android are clients.** They call control's routes;
+  none reads the hub database directly.
+- **Routes** are declared as `Route(method, path, role, call)` in one file per family under
+  `control/src/agents/routes/`. A role is `OPEN`, `ANY` or `OVERSEER`; a route that changes
+  anything is `OVERSEER` unless a plan row says otherwise.
+- Control binds loopback by default; port 8878 is its default and port 8877 belongs to Rogue
+  Play. Tests bind `127.0.0.1` port 0.
+- **Agent resources** (prompts, rules, workflows) are stored in `.agent/` within the workspace.
 
-## IPC Contract Rules
+## Route Contract Rules
 
-1. Every frontend `invoke("command_name", payload)` must map to a `#[tauri::command]` named `command_name`.
-2. If a Rust command signature changes, update **all** corresponding `invoke` calls immediately.
-3. Derive `Serialize` / `Deserialize` for every type crossing the IPC boundary.
-4. Use Tauri events (`emit` / `listen`) for streaming data from backend to frontend.
-
-### Registered Commands
-
-| Command              | Purpose                                   |
-| -------------------- | ----------------------------------------- |
-| `run_agent_task`     | Execute multi-agent task sequence          |
-| `submit_user_input`  | Send user response to waiting agent        |
-| `cancel_task`        | Cancel running agent task                  |
-| `browser_pane_open` / `browser_pane_place` | Create and position a remote child webview |
-| `browser_pane_navigate` / `browser_pane_close` | Navigate or close a browser grid pane |
-| `hub_get_task_timeline` | Read task timeline events and collaboration status |
-| `get_agent_resources`| List prompts, rules, and workflows         |
-| `get_resource_content`| Read a resource file from `.agent/`       |
-| `read_file_absolute` | Read file at absolute path                 |
-| `get_available_models`| Query available LLM models               |
-| `start_tcp_server`   | Start remote control TCP server            |
-| `stop_tcp_server`    | Stop remote control TCP server             |
-| `get_server_ip`      | Get local network IP address               |
-
-## Performance and Responsiveness
-
-- Never block the UI thread. All heavy work happens in Rust async commands.
-- LLM calls are async processes with line-by-line streaming via Tauri events.
-- Use cancellation tokens (`AtomicBool`) to allow task interruption.
-- TCP server uses `tokio::sync::broadcast` for efficient event fan-out.
-
-## Error Handling
-
-- Prefer `Result<T, String>` or a typed error enum for Tauri commands.
-- Surface clear, user-friendly error messages to the frontend.
-- Log errors to stderr in debug builds; do not expose internal stack traces to users.
+1. A client call needs a route. Adding or changing a route, a body shape or a stored schema is
+   an API change: post the plan and wait for the overseer's go.
+2. Request bodies are read with `serde_json.py` and the checks in `routes/_body.py`, so error
+   texts stay the same across routes.
+3. A route that changes state writes its audit row and publishes its event topic, as its
+   family's other writes do.
+4. Streaming goes through `/ca/events` topics, never polling loops in a client.
 
 ## Development Commands
 
-| Command                | Description                      |
-| ---------------------- | -------------------------------- |
-| `npm run dev`          | Frontend dev server (port 1420)  |
-| `npm run tauri dev`    | Full app dev mode (FE + BE)      |
-| `npm run build`        | Frontend production build        |
-| `npm run tauri build`  | Bundle desktop application       |
+| Command                  | Description                                   |
+| ------------------------ | --------------------------------------------- |
+| `just control`           | Run control (loopback, port 8878)             |
+| `just build::dashboard`  | Build the Qt dashboard                        |
+| `just build::tui`        | Build `ca-tui`                                |
+| `just test-all`          | Control, MCP servers, dashboard, TUI          |
+| `just verify`            | Offline doc-link checks                       |
+| `just install-ca`        | Install the `ca` launcher in `~/.local/bin`   |
 
 ## Testing
 
-- `just verify` runs the offline IPC, Tauri-schema, and doc-link checks. See [verification_suite.md](../docs/moon/planning/verification_suite.md).
-- **Frontend**: Vitest (`npm test`). **Backend**: `cargo test` in `src-tauri/`.
-- See [TESTING.md](../docs/TESTING.md) for the testing strategy.
+See [TESTING.md](../docs/TESTING.md): what each suite covers, how to run it, and the rules
+(temp `CA_HOME`, no network, no real agent CLIs, no real keyring or provider).
+
+- Control tests must pass on Python 3.12 and 3.14, and one run with the network off.
+- A test never touches `~/.coding-assistants` or a real data root, and never binds 8877,
+  8878 or 5555.
 
 ## Security Notes
 
-- Do **not** invoke shells; pass explicit args to `std::process::Command`.
-- Validate file paths and user input before use.
+- Do **not** invoke shells; pass explicit argument lists to `subprocess`.
+- Validate file paths and user input before use; workspace paths must be absolute.
 - Resource file reads are restricted to paths starting with `.agent`.
 - See [SECURITY.md](../docs/SECURITY.md) for the full security policy.
 
 ## Code Style
 
-- **Rust**: Follow standard `rustfmt` conventions. Use `clippy` for linting.
-- **TypeScript**: Strict mode enabled. No unused locals or parameters.
-- **CSS**: Use CSS custom properties for theming. Follow the existing glass-morphism design system.
+- **Python**: standard library in `control/src`, type hints on public functions, no wildcard imports.
+- **C++**: Qt 6, one folder per screen under `dashboard/src/screens/`; follow the files copied from Rogue Play.
+- **Rust** (`crates/tui`): `rustfmt` and `clippy`.
 
 ## Agent Communication Protocol
 
@@ -145,9 +117,8 @@ Agents communicate via special markers embedded in LLM responses:
 
 `WRITE: path`, `APPEND: path`, and `EDIT: path [line N]` are accepted when the matching close tag is present. A bare colon line with no close tag is prose and is ignored.
 
-These markers are parsed by `AgentSystem::interactive_completion` in
-`src-tauri/src/agent/orchestrator.rs`. Write, append, and edit run through
-`src-tauri/src/agent/write_bridge.rs` and `FileTools`. One action is applied,
+These markers are parsed by the orchestrator in `control/src/agents/agent/orchestrator.py`.
+Write, append, and edit run through the write bridge and `control/src/agents/file_tools.py`. One action is applied,
 then the file is read back into the next model turn. The written file is not
 executed. Paths stay inside the selected workspace.
 
