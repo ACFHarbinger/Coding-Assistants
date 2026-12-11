@@ -93,6 +93,7 @@ QStringList nav_groups(const rp::dashboard::MainWindow& window) {
 }  // namespace
 
 // Screens main_window.cpp registers: ca-home, the CA screens (S1 3, S2 6, S3 1, S5 1) and server.
+// Screens main_window.cpp registers: ca-home, the CA screens (S1 3, S2 6, S3 1, S4 1, S5 1) and server.
 // A lane that registers a screen bumps this one number.
 constexpr int kShellScreens = 14;
 
