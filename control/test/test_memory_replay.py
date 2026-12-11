@@ -457,8 +457,10 @@ class StoreMemoryReplayTest(unittest.TestCase):
     def test_every_memory_command_has_a_script_and_a_route(self) -> None:
         self.assertEqual(set(SCRIPTS), set(COMMANDS))
         self.assertEqual(len(SCRIPTS), 19)
+        # GET /ca/memory/graph (lane S1) has no Tauri command and no fixture; its own tests
+        # check it against hub_related_memories.
         self.assertEqual({(m, p) for m, p in COMMANDS.values()},
-                         {(row.method, row.path) for row in memory_routes.ROUTES})
+                         {(row.method, row.path) for row in memory_routes.ROUTES} - {("GET", "/ca/memory/graph")})
 
     def test_fixtures_match_byte_for_byte(self) -> None:
         for command, script in SCRIPTS.items():

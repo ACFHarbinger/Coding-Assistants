@@ -37,6 +37,9 @@
 #include "core/url_policy.hpp"
 #include "ui/frame/layout_store.hpp"
 #include "screens/agents/register.hpp"
+#include "screens/ca_chat/register.hpp"
+#include "screens/ca_journal/register.hpp"
+#include "screens/ca_memory/register.hpp"
 #include "screens/server/register.hpp"
 
 namespace rp::dashboard {
@@ -264,6 +267,13 @@ void MainWindow::register_default_screens() {
   reg(desc_or(ca::kHomeScreenId, "Agents Home", "Agents",
               "CA control health and the agent screens still to come"),
       [this]() { return agents::create_ca_home_screen(stack_); });
+  reg(desc_or("ca-chat", "Chat", "Agents", "Team channels: read, search, reply and post as human"),
+      [this]() { return agents::create_ca_chat_screen(stack_); });
+  reg(desc_or("ca-memory", "Memory", "Agents",
+              "Agent memory: search, detail, links and the memory graph"),
+      [this]() { return agents::create_ca_memory_screen(stack_); });
+  reg(desc_or("ca-journal", "Journal", "Agents", "Audit events for review and agents' private journals"),
+      [this]() { return agents::create_ca_journal_screen(stack_); });
   reg(desc_or("server", "Server", "Command & Telemetry",
               "Start, stop and attach the loopback CA control server: health, PID, uptime, live log"),
       [this]() { return server::create_server_screen(stack_, server_control_); });

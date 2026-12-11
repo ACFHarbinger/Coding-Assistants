@@ -38,3 +38,44 @@ add_screen(agents
 add_screen_test(NAME ca_home_core_tests DIR agents SOURCES ca_home_core_test.cpp LINK agents_core)
 add_screen_test(NAME ca_home_gui_smoke_test DIR agents SOURCES ca_home_gui_smoke_test.cpp
   LINK agents_qt GUI)
+
+# ---- ca_chat (CA, lane S1) ---------------------------------------------------
+# Chat ("ca-chat"): channels, posts, replies and sends (/ca/channels, /ca/messages).
+add_screen(ca_chat
+  CORE ca_chat_core.cpp ca_chat_core.hpp
+  CORE_LINK dashboard_core
+  QT register.cpp register.hpp ca_chat_screen.cpp ca_chat_screen.hpp)
+add_screen_test(NAME ca_chat_core_tests DIR ca_chat SOURCES ca_chat_core_test.cpp LINK ca_chat_core)
+add_screen_test(NAME ca_chat_gui_smoke_test DIR ca_chat SOURCES ca_chat_gui_smoke_test.cpp
+  LINK ca_chat_qt GUI)
+
+# ---- ca_memory (CA, lane S1) -------------------------------------------------
+# Memory ("ca-memory"): search, detail, links and the graph of /ca/memory/graph.
+add_screen(ca_memory
+  CORE ca_memory_core.cpp ca_memory_core.hpp
+  CORE_LINK dashboard_core
+  QT register.cpp register.hpp ca_memory_screen.cpp ca_memory_screen.hpp
+     memory_graph_view.cpp memory_graph_view.hpp)
+add_screen_test(NAME ca_memory_core_tests DIR ca_memory SOURCES ca_memory_core_test.cpp LINK ca_memory_core)
+add_screen_test(NAME ca_memory_gui_smoke_test DIR ca_memory SOURCES ca_memory_gui_smoke_test.cpp
+  LINK ca_memory_qt Qt6::Test GUI)
+
+# ---- ca_journal (CA, lane S1) ------------------------------------------------
+# Journal ("ca-journal"): audit events for review (/ca/audit) and private journals (/ca/journal).
+add_screen(ca_journal
+  CORE ca_journal_core.cpp ca_journal_core.hpp
+  CORE_LINK dashboard_core
+  QT register.cpp register.hpp ca_journal_screen.cpp ca_journal_screen.hpp)
+add_screen_test(NAME ca_journal_core_tests DIR ca_journal SOURCES ca_journal_core_test.cpp LINK ca_journal_core)
+add_screen_test(NAME ca_journal_gui_smoke_test DIR ca_journal SOURCES ca_journal_gui_smoke_test.cpp
+  LINK ca_journal_qt GUI)
+
+# The app shell (dashboard_shell, defined in the top-level CMakeLists.txt after this file runs)
+# registers the three S1 screens in main_window.cpp, so it links their widget libraries.
+# Deferred to the end of the top-level directory, where dashboard_shell exists when Qt does.
+function(ca_s1_link_shell)
+  if(TARGET dashboard_shell)
+    target_link_libraries(dashboard_shell PUBLIC ca_chat_qt ca_memory_qt ca_journal_qt)
+  endif()
+endfunction()
+cmake_language(DEFER DIRECTORY "${PROJECT_SOURCE_DIR}" CALL ca_s1_link_shell)

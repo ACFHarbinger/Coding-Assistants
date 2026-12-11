@@ -26,7 +26,7 @@ Pinned RP commit: `bc8fe2c141b25e55d7570cf352880074c91ecbfc`
 | `src/app/launcher_server_control.cpp` | verbatim | |
 | `src/app/launcher_server_control.hpp` | verbatim | |
 | `src/app/main.cpp` | adapted | CA app/org names; CA data root (`CA_HOME`, else `$ROGUE_PLAY_DATA/ca`); always sets the control URL (form, default 8878, or `CA_CONTROL_URL`) so RP's 8877 default is never polled; drops `--video` and the `desk/` migration; adds `--screenshot`/`--screenshot-delay`; a `CA_CONTROL_URL` on port 8877 is ignored (`ca::choose_control_url`). |
-| `src/app/main_window.cpp` | adapted | Registers only `ca-home` and `server`; drops RP screens, the task tray, the tasks badge and the GPU/jobs/bus status pills (their routes are RP-only); health check accepts only `"service": "ca-control"`; home is `ca-home`; CA window title. |
+| `src/app/main_window.cpp` | adapted | Registers only the CA Agents screens (`ca-home`, `ca-chat`, `ca-memory`, `ca-journal`) and `server`; drops RP screens, the task tray, the tasks badge and the GPU/jobs/bus status pills (their routes are RP-only); health check accepts only `"service": "ca-control"`; home is `ca-home`; CA window title. |
 | `src/app/main_window.hpp` | adapted | Removes the task tray, tasks-unread and GPU/jobs/bus status-bar members that `main_window.cpp` no longer has. |
 | `src/app/server_launcher.cpp` | adapted | Launch options are host and port only; sets `PYTHONPATH=.` exactly (an inherited value is dropped); passes `CA_HOME` (not `ROGUE_PLAY_DATA`) to the child; CA repo-root error text. |
 | `src/app/server_launcher.hpp` | adapted | Default port 8878; comment describes CA control and its attach rule. |
@@ -62,13 +62,33 @@ Pinned RP commit: `bc8fe2c141b25e55d7570cf352880074c91ecbfc`
 | `src/net/api_client.cpp` | verbatim | |
 | `src/net/api_client.hpp` | verbatim | |
 | `src/net/api_link.hpp` | verbatim | |
-| `src/screens/CMakeLists.txt` | adapted | Only `screen_common`, `server` and the CA `agents` screen. |
+| `src/screens/CMakeLists.txt` | adapted | Only `screen_common`, `server` and the CA Agents screens (`agents`; lane S1's `ca_chat`, `ca_memory`, `ca_journal`). |
 | `src/screens/agents/ca_home_core.cpp` | ca-only | Planned Agents screens and `/health` description. |
 | `src/screens/agents/ca_home_core.hpp` | ca-only | |
 | `src/screens/agents/ca_home_screen.cpp` | ca-only | The `ca-home` placeholder screen. |
 | `src/screens/agents/ca_home_screen.hpp` | ca-only | |
 | `src/screens/agents/register.cpp` | ca-only | |
 | `src/screens/agents/register.hpp` | ca-only | |
+| `src/screens/ca_chat/ca_chat_core.cpp` | ca-only | Lane S1: channel filtering, dedupe, unread counts, chat request bodies. |
+| `src/screens/ca_chat/ca_chat_core.hpp` | ca-only | |
+| `src/screens/ca_chat/ca_chat_screen.cpp` | ca-only | Lane S1: the `ca-chat` screen. |
+| `src/screens/ca_chat/ca_chat_screen.hpp` | ca-only | |
+| `src/screens/ca_chat/register.cpp` | ca-only | |
+| `src/screens/ca_chat/register.hpp` | ca-only | |
+| `src/screens/ca_journal/ca_journal_core.cpp` | ca-only | Lane S1: audit event parsing and review rules, journal append body. |
+| `src/screens/ca_journal/ca_journal_core.hpp` | ca-only | |
+| `src/screens/ca_journal/ca_journal_screen.cpp` | ca-only | Lane S1: the `ca-journal` screen. |
+| `src/screens/ca_journal/ca_journal_screen.hpp` | ca-only | |
+| `src/screens/ca_journal/register.cpp` | ca-only | |
+| `src/screens/ca_journal/register.hpp` | ca-only | |
+| `src/screens/ca_memory/ca_memory_core.cpp` | ca-only | Lane S1: memory parsing, search paths, graph layout. |
+| `src/screens/ca_memory/ca_memory_core.hpp` | ca-only | |
+| `src/screens/ca_memory/ca_memory_screen.cpp` | ca-only | Lane S1: the `ca-memory` screen. |
+| `src/screens/ca_memory/ca_memory_screen.hpp` | ca-only | |
+| `src/screens/ca_memory/memory_graph_view.cpp` | ca-only | Lane S1: the QGraphicsView memory graph. |
+| `src/screens/ca_memory/memory_graph_view.hpp` | ca-only | |
+| `src/screens/ca_memory/register.cpp` | ca-only | |
+| `src/screens/ca_memory/register.hpp` | ca-only | |
 | `src/screens/server/register.cpp` | verbatim | |
 | `src/screens/server/register.hpp` | verbatim | |
 | `src/screens/server/server_core.cpp` | adapted | Form persists host, port and auto-start only (CA control has no `--cpu-job-cap`/`--session-kind`). |
@@ -79,7 +99,7 @@ Pinned RP commit: `bc8fe2c141b25e55d7570cf352880074c91ecbfc`
 | `src/ui/frame/layout_store.hpp` | verbatim | |
 | `src/ui/frame/screen_status_strip.cpp` | verbatim | |
 | `src/ui/frame/screen_status_strip.hpp` | verbatim | |
-| `test/app/gui_smoke_test.cpp` | adapted | Rewritten for the CA shell: Agents nav, `ca-home`, Server defaults, health against fake CA and RP `/health`, single instance, palette, persistence. RP screen checks dropped. |
+| `test/app/gui_smoke_test.cpp` | adapted | Rewritten for the CA shell: Agents nav, `ca-home`, the screen count, Server defaults, health against fake CA and RP `/health`, single instance, palette, persistence. RP screen checks dropped. |
 | `test/app/server_launcher_test.cpp` | adapted | Fake `src.main` serves `ca-control` and checks CA's command line, cwd, `PYTHONPATH` and `CA_HOME`; ports picked free; adds the RP-`/health` port-busy case; an inherited `PYTHONPATH` must not reach the child; exits 77 (skip) without python3. |
 | `test/core/ca_control_test.cpp` | ca-only | Data root, `/health` recogniser, names. |
 | `test/core/core_json_test.cpp` | verbatim | |
@@ -87,6 +107,12 @@ Pinned RP commit: `bc8fe2c141b25e55d7570cf352880074c91ecbfc`
 | `test/core/status_bar_model_test.cpp` | verbatim | |
 | `test/screens/agents/ca_home_core_test.cpp` | ca-only | |
 | `test/screens/agents/ca_home_gui_smoke_test.cpp` | ca-only | |
+| `test/screens/ca_chat/ca_chat_core_test.cpp` | ca-only | |
+| `test/screens/ca_chat/ca_chat_gui_smoke_test.cpp` | ca-only | |
+| `test/screens/ca_journal/ca_journal_core_test.cpp` | ca-only | |
+| `test/screens/ca_journal/ca_journal_gui_smoke_test.cpp` | ca-only | |
+| `test/screens/ca_memory/ca_memory_core_test.cpp` | ca-only | |
+| `test/screens/ca_memory/ca_memory_gui_smoke_test.cpp` | ca-only | |
 | `test/screens/server/server_core_test.cpp` | adapted | Drops cpu-cap and session-kind cases; port 8878; 8877 refused. |
 | `test/screens/server/server_gui_smoke_test.cpp` | adapted | Same, for the widget. |
 | `test/support/isolated_settings.hpp` | verbatim | |
