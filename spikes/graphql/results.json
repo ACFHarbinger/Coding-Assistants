@@ -1,0 +1,322 @@
+{
+ "python": "3.12.16",
+ "load_avg_at_start": [
+  3.68505859375,
+  3.49267578125,
+  3.36181640625
+ ],
+ "cpus": 32,
+ "iterations": {
+  "in_process": 2000,
+  "http": 500,
+  "events": 300
+ },
+ "lines_of_code": {
+  "ariadne_app.py": {
+   "lines": 84,
+   "code_lines": 64
+  },
+  "graphene_app.py": {
+   "lines": 297,
+   "code_lines": 201
+  },
+  "strawberry_app.py": {
+   "lines": 364,
+   "code_lines": 274
+  },
+  "schema.graphql (ariadne loads it; the others generate it)": {
+   "lines": 222,
+   "code_lines": 180
+  },
+  "common.py (shared by all three)": {
+   "lines": 520,
+   "code_lines": 414
+  }
+ },
+ "in_process": {
+  "agents_rows": 65,
+  "memory_rows": 205,
+  "GET /ca/agents route fn + json.dumps": {
+   "p50_us": 494.0,
+   "p95_us": 586.0,
+   "n": 2000
+  },
+  "ariadne: { agents {12 fields} } + json.dumps": {
+   "p50_us": 2450.8,
+   "p95_us": 2836.2,
+   "n": 2000
+  },
+  "graphene: { agents {12 fields} } + json.dumps": {
+   "p50_us": 2389.7,
+   "p95_us": 2830.8,
+   "n": 2000
+  },
+  "strawberry: { agents {12 fields} } + json.dumps": {
+   "p50_us": 2568.1,
+   "p95_us": 3080.8,
+   "n": 2000
+  },
+  "graphql-core execute only, pre-parsed agents (ariadne schema) + json.dumps": {
+   "p50_us": 1872.2,
+   "p95_us": 1920.5,
+   "n": 2000
+  },
+  "graphql-core execute only, pre-parsed memories (ariadne schema) + json.dumps": {
+   "p50_us": 4580.5,
+   "p95_us": 5270.3,
+   "n": 2000
+  },
+  "memory stub list + json.dumps (no GraphQL)": {
+   "p50_us": 178.8,
+   "p95_us": 184.1,
+   "n": 2000
+  },
+  "ariadne: { memories {13 fields} } + json.dumps": {
+   "p50_us": 4887.3,
+   "p95_us": 5322.9,
+   "n": 2000
+  },
+  "graphene: { memories {13 fields} } + json.dumps": {
+   "p50_us": 4659.5,
+   "p95_us": 5232.5,
+   "n": 2000
+  },
+  "strawberry: { memories {13 fields} } + json.dumps": {
+   "p50_us": 5180.4,
+   "p95_us": 5671.0,
+   "n": 2000
+  }
+ },
+ "over_http": {
+  "CA control GET /ca/agents (new connection each)": {
+   "p50_us": 1075.3,
+   "p95_us": 1461.9,
+   "n": 500
+  },
+  "ariadne: POST /graphql agents (new connection each)": {
+   "p50_us": 2981.7,
+   "p95_us": 3840.7,
+   "n": 500
+  },
+  "graphene: POST /graphql agents (new connection each)": {
+   "p50_us": 2919.4,
+   "p95_us": 3817.9,
+   "n": 500
+  },
+  "strawberry: POST /graphql agents (new connection each)": {
+   "p50_us": 3057.4,
+   "p95_us": 4069.2,
+   "n": 500
+  }
+ },
+ "delivery": {
+  "ariadne": {
+   "single events, 10 ms apart": {
+    "long-poll GET /ca/events": {
+     "p50_us": 453.3,
+     "p95_us": 747.4,
+     "n": 300
+    },
+    "SSE subscription": {
+     "p50_us": 545.6,
+     "p95_us": 930.9,
+     "n": 300
+    }
+   },
+   "burst of 100": {
+    "long-poll: last of 100 (ms)": 2.15,
+    "SSE: last of 100 (ms)": 7.71
+   }
+  },
+  "graphene": {
+   "single events, 10 ms apart": {
+    "long-poll GET /ca/events": {
+     "p50_us": 472.7,
+     "p95_us": 729.4,
+     "n": 300
+    },
+    "SSE subscription": {
+     "p50_us": 588.5,
+     "p95_us": 974.3,
+     "n": 300
+    }
+   },
+   "burst of 100": {
+    "long-poll: last of 100 (ms)": 1.59,
+    "SSE: last of 100 (ms)": 6.61
+   }
+  },
+  "strawberry": {
+   "single events, 10 ms apart": {
+    "long-poll GET /ca/events": {
+     "p50_us": 492.4,
+     "p95_us": 768.5,
+     "n": 300
+    },
+    "SSE subscription": {
+     "p50_us": 600.3,
+     "p95_us": 1073.7,
+     "n": 300
+    }
+   },
+   "burst of 100": {
+    "long-poll: last of 100 (ms)": 1.58,
+    "SSE: last of 100 (ms)": 8.74
+   }
+  }
+ },
+ "dependency_weight": {
+  "graphql-core": {
+   "packages": {
+    "graphql-core": {
+     "version": "3.2.14",
+     "licence": "MIT license",
+     "kib": 1106
+    }
+   },
+   "total_kib": 1106
+  },
+  "ariadne": {
+   "packages": {
+    "ariadne": {
+     "version": "1.1.1",
+     "licence": "BSD-3-Clause",
+     "kib": 434
+    },
+    "typing-extensions": {
+     "version": "4.16.0",
+     "licence": "PSF-2.0",
+     "kib": 179
+    },
+    "starlette": {
+     "version": "1.10.0",
+     "licence": "BSD-3-Clause",
+     "kib": 269
+    },
+    "anyio": {
+     "version": "4.16.0",
+     "licence": "MIT",
+     "kib": 540
+    },
+    "idna": {
+     "version": "3.21",
+     "licence": "BSD-3-Clause",
+     "kib": 335
+    },
+    "graphql-core": {
+     "version": "3.2.14",
+     "licence": "MIT license",
+     "kib": 1106
+    }
+   },
+   "total_kib": 2863
+  },
+  "graphene": {
+   "packages": {
+    "graphene": {
+     "version": "3.4.3",
+     "licence": "MIT",
+     "kib": 356
+    },
+    "typing-extensions": {
+     "version": "4.16.0",
+     "licence": "PSF-2.0",
+     "kib": 179
+    },
+    "python-dateutil": {
+     "version": "2.9.0.post0",
+     "licence": "Dual License",
+     "kib": 431
+    },
+    "six": {
+     "version": "1.17.0",
+     "licence": "MIT",
+     "kib": 37
+    },
+    "graphql-relay": {
+     "version": "3.2.0",
+     "licence": "MIT",
+     "kib": 43
+    },
+    "graphql-core": {
+     "version": "3.2.14",
+     "licence": "MIT license",
+     "kib": 1106
+    }
+   },
+   "total_kib": 2152
+  },
+  "strawberry-graphql": {
+   "packages": {
+    "strawberry-graphql": {
+     "version": "0.327.7",
+     "licence": "MIT",
+     "kib": 1103
+    },
+    "cross-web": {
+     "version": "0.9.0",
+     "licence": "MIT",
+     "kib": 76
+    },
+    "typing-extensions": {
+     "version": "4.16.0",
+     "licence": "PSF-2.0",
+     "kib": 179
+    },
+    "packaging": {
+     "version": "26.4",
+     "licence": "Apache-2.0 OR BSD-2-Clause",
+     "kib": 521
+    },
+    "python-dateutil": {
+     "version": "2.9.0.post0",
+     "licence": "Dual License",
+     "kib": 431
+    },
+    "six": {
+     "version": "1.17.0",
+     "licence": "MIT",
+     "kib": 37
+    },
+    "graphql-core": {
+     "version": "3.2.14",
+     "licence": "MIT license",
+     "kib": 1106
+    }
+   },
+   "total_kib": 3453
+  }
+ },
+ "cold_import": {
+  "no_bytecode": {
+   "python -c pass (baseline)": 6.8,
+   "import graphql": 119.8,
+   "import ariadne": 183.6,
+   "import graphene": 175.0,
+   "import strawberry": 242.9,
+   "import control routes only (agents, events; no GraphQL)": 32.3,
+   "import common (control routes + graphql-core)": 146.8,
+   "import ariadne_app (library + schema build + common)": 206.7,
+   "import graphene_app (library + schema build + common)": 211.1,
+   "import strawberry_app (library + schema build + common)": 287.0
+  },
+  "cached": {
+   "python -c pass (baseline)": 6.4,
+   "import graphql": 53.9,
+   "import ariadne": 78.8,
+   "import graphene": 69.5,
+   "import strawberry": 93.5,
+   "import control routes only (agents, events; no GraphQL)": 24.4,
+   "import common (control routes + graphql-core)": 71.7,
+   "import ariadne_app (library + schema build + common)": 94.2,
+   "import graphene_app (library + schema build + common)": 92.1,
+   "import strawberry_app (library + schema build + common)": 129.3
+  },
+  "unit": "ms; baseline absolute, the rest over baseline"
+ },
+ "load_avg_at_end": [
+  4.4892578125,
+  3.77099609375,
+  3.46875
+ ]
+}
