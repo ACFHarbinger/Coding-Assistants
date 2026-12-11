@@ -54,6 +54,7 @@ EXPECTED_ROWS = [
     ("DELETE", "/ca/settings/harness-models/workspace-model"),
     ("PUT", "/ca/settings/harness-models/workspace-effort"),
     ("DELETE", "/ca/settings/harness-models/workspace-effort"),
+    ("GET", "/ca/settings/network"),  # P14-SERVER-FINISH: CA control's own [network] hosts
 ]
 
 

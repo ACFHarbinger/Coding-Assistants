@@ -10,8 +10,9 @@
 | ``get_server_ip()`` | ``GET /ca/listeners/ip`` |
 
 Start and stop are OVERSEER: they open or close a port. The two reads are ANY. Port 5555
-binds ``0.0.0.0`` unless ``bind`` names an address; the A2A listener binds ``127.0.0.1``
-unless ``bind`` does, and refuses (409) while ``orchestration.a2a_enabled`` is off.
+binds ``0.0.0.0`` unless ``bind`` names an address; the A2A listener binds ``bind``, else
+``network.a2a_host`` from ``settings.toml`` (``127.0.0.1`` unless set through
+``PATCH /ca/settings``), and refuses (409) while ``orchestration.a2a_enabled`` is off.
 """
 
 from __future__ import annotations

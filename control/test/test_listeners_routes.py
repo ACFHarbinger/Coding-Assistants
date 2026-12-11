@@ -15,8 +15,7 @@ from src.agents import listeners
 from src.agents.listeners import sockets, tcp_server
 from src.agents.llm import llm
 from src.agents.routes import ANY, OVERSEER
-from src.agents.routes import endpoint as credential_family
-from src.agents.routes import endpoint_link as endpoint_family
+from src.agents.routes import endpoint as endpoint_family
 from src.agents.routes import listeners as family
 from src.agents.secret.endpoint_url import ENDPOINT_URL_ERROR
 from src.agents.settings import SettingsStore
@@ -43,16 +42,17 @@ class RouteTableTest(ServerCase):
             ("POST", "/ca/listeners/a2a/stop"): OVERSEER,
             ("GET", "/ca/listeners/ip"): ANY,
         })
+        # P14-SERVER-FINISH folded routes/endpoint_link.py into routes/endpoint.py: the link
+        # rows follow the credential rows, so the table keeps its order.
         rows = [(r.method, r.path, r.role, r.call.__name__) for r in endpoint_family.ROUTES]
         self.assertEqual(rows, [
+            ("GET", "/ca/endpoint/credential", OVERSEER, "endpoint_credential_status"),
+            ("POST", "/ca/endpoint/credential/set", OVERSEER, "endpoint_credential_set"),
+            ("POST", "/ca/endpoint/credential/clear", OVERSEER, "endpoint_credential_clear"),
             ("POST", "/ca/endpoint/connect", OVERSEER, "endpoint_link_connect"),
             ("POST", "/ca/endpoint/disconnect", OVERSEER, "endpoint_link_disconnect"),
             ("GET", "/ca/endpoint/health", OVERSEER, "endpoint_link_health"),
         ])
-        # The credential rows of routes/endpoint.py are untouched.
-        self.assertEqual([(r.method, r.path) for r in credential_family.ROUTES], [
-            ("GET", "/ca/endpoint/credential"), ("POST", "/ca/endpoint/credential/set"),
-            ("POST", "/ca/endpoint/credential/clear")])
         from src.agents import routes
 
         everything = routes.all_routes()

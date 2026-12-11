@@ -2,9 +2,10 @@
 (the ``start_tcp_server`` / ``stop_tcp_server`` / ``start_a2a_server`` / ``stop_a2a_server`` /
 ``get_server_ip`` commands of ``src-tauri/src/lib.rs``).
 
-At most one of each runs. Both stop when the process exits (``stop_all`` is registered with
-``atexit``). Binding follows plan D5: port 5555 binds ``0.0.0.0`` as before; the A2A listener
-binds loopback unless the caller names another address.
+At most one of each runs. Both stop when control shuts down or the process exits
+(``stop_all`` is a ``src.agents.lifecycle`` stop hook). Binding follows plan D5: port 5555
+binds ``0.0.0.0`` as before; the A2A listener binds ``network.a2a_host`` from
+``settings.toml`` (loopback by default) unless the caller names another address.
 
 | Module | Rust |
 | --- | --- |
@@ -16,10 +17,10 @@ binds loopback unless the caller names another address.
 
 from __future__ import annotations
 
-import atexit
 import ipaddress
 import threading
 
+from src.agents import lifecycle
 from src.agents.a2a import server as a2a_server
 from src.agents.listeners import tcp_server
 from src.shared.errors import JobError
@@ -72,15 +73,23 @@ def a2a_enabled() -> bool:
     return SettingsStore.open().snapshot.orchestration.a2a_enabled
 
 
+def a2a_host() -> str:
+    """``network.a2a_host`` from ``settings.toml``; loopback when unset (plan D5)."""
+    from src.agents.settings import SettingsStore
+
+    return SettingsStore.open().snapshot.host("a2a_host")
+
+
 def start_a2a_server(bind: str | None = None, port: int | None = None) -> str:
-    """Start the A2A listener when the owner enabled it; returns its address. Idempotent."""
+    """Start the A2A listener when the owner enabled it; returns its address. Idempotent.
+    ``bind`` (an IP address) wins over the saved ``network.a2a_host``."""
     global _a2a
     with _lock:
         if _a2a is not None:
             return _a2a.address
         if not a2a_enabled():
             raise JobError(A2A_DISABLED, 409)
-        host = a2a_server.DEFAULT_BIND if bind is None else _check_ip(bind)
+        host = a2a_host() if bind is None else _check_ip(bind)
         _a2a = a2a_server.A2aServer.start(host, a2a_server.DEFAULT_A2A_PORT if port is None else port)
         return _a2a.address
 
@@ -138,4 +147,4 @@ def stop_all() -> None:
     stop_a2a_server()
 
 
-atexit.register(stop_all)
+lifecycle.on_stop(stop_all)

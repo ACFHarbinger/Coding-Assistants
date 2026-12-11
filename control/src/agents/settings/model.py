@@ -26,6 +26,12 @@ LINK_SUGGESTION_MODES = ("off", "suggest", "auto")
 SCORECARD_VISIBILITY = ("owner_only", "agents_own_card", "all_agents")
 SECRET_SOURCES = ("keychain", "env_var", "provider_login")
 
+# ``[network]`` in settings.toml: the hosts control and the A2A listener bind (plan D5). These
+# keys are CA control's own (Rust neither reads nor writes them), so they stay out of the Tauri
+# shapes; ``GET /ca/settings/network`` answers them. Unset means loopback.
+DEFAULT_HOST = "127.0.0.1"
+NETWORK_HOST_KEYS = ("control_host", "a2a_host")
+
 # FieldStatus
 INHERITED = "inherited"
 OVERRIDE = "override"
@@ -134,6 +140,14 @@ class SettingsSnapshot:
     embedding_provider: str = "local"
     orchestration: OrchestrationPolicy = field(default_factory=OrchestrationPolicy)
     tui: TuiSettings = field(default_factory=TuiSettings)
+    # ``network.control_host`` / ``network.a2a_host``: an IP address, or None for the default.
+    control_host: str | None = None
+    a2a_host: str | None = None
+
+    def host(self, key: str) -> str:
+        """The effective ``network.<key>``: the saved address, else ``DEFAULT_HOST``."""
+        found = getattr(self, key)
+        return DEFAULT_HOST if found is None else found
 
     def validate(self) -> None:
         if self.schema_version != CURRENT_SETTINGS_SCHEMA:

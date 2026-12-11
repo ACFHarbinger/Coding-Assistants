@@ -116,6 +116,15 @@ class SettingsWrites:
     def set_default_session(self, session: str | None) -> None:
         self._set_snapshot(True, default_session=session)
 
+    def set_network_host(self, key: str, host: str) -> None:
+        """``network.control_host`` / ``network.a2a_host`` (CA control's own keys)."""
+        from src.agents.settings.model import NETWORK_HOST_KEYS
+        from src.agents.settings.validation import validate_host
+
+        if key not in NETWORK_HOST_KEYS:
+            raise SettingsError(f"unknown network key {key}")
+        self._set_snapshot(False, **{key: validate_host(host, key)})
+
     def set_embedding_provider(self, provider: str) -> None:
         self._set_snapshot(False, embedding_provider=provider)
 

@@ -28,6 +28,10 @@ class EndpointSeamTest(SecretEnv):
             ("GET", "/ca/endpoint/credential", routes.OVERSEER),
             ("POST", "/ca/endpoint/credential/set", routes.OVERSEER),
             ("POST", "/ca/endpoint/credential/clear", routes.OVERSEER),
+            # The link rows, folded in from routes/endpoint_link.py (P14-SERVER-FINISH).
+            ("POST", "/ca/endpoint/connect", routes.OVERSEER),
+            ("POST", "/ca/endpoint/disconnect", routes.OVERSEER),
+            ("GET", "/ca/endpoint/health", routes.OVERSEER),
         ])
         self.assertTrue(set(family.ROUTES) <= set(routes.all_routes()))
 

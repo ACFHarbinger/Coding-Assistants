@@ -17,6 +17,7 @@ from src.agents.routes import OVERSEER, Route
 from src.agents.routes import _body as b
 from src.agents.settings import harness_models, persist, standing
 from src.agents.settings.model import (
+    NETWORK_HOST_KEYS,
     SANDBOX_STRICTNESS,
     SCORECARD_VISIBILITY,
     HarnessSettings,
@@ -26,6 +27,7 @@ from src.agents.settings.model import (
 )
 from src.agents.settings.store import SettingsStore
 from src.agents.settings.toml_edit import TomlEditPanic
+from src.agents.settings.validation import validate_host
 from src.agents.settings.writes import SETTINGS_FIELD_NAMES, SETTINGS_FIELDS
 from src.agents.store import audit, budgets, wakes
 from src.shared.errors import JobError
@@ -90,10 +92,26 @@ def _audit(field: str, scope: str, action: str) -> None:
 # -- settings.rs ------------------------------------------------------------------------
 
 
+def _host_patch(patch: dict) -> list[tuple[str, str]]:
+    """``patch.control_host`` / ``patch.a2a_host`` (CA control's own keys, plan D5): null or
+    absent leaves the saved value; otherwise a plain IP address."""
+    changes = []
+    for key in NETWORK_HOST_KEYS:
+        found = b.opt_text_arg(patch, key, "patch.")
+        if found is not None:
+            try:
+                changes.append((key, validate_host(found, key)))
+            except SettingsError:
+                raise JobError(f"patch.{key} must be an IP address") from None
+    return changes
+
+
 def settings_update(request: Request) -> dict:
     data = b.body(request)
     workspace = b.opt_text_arg(data, "workspace")
-    retention = _opt_uint(b.object_arg(data, "patch"), "backup_retention", U32_MAX, "patch.")
+    patch = b.object_arg(data, "patch")
+    retention = _opt_uint(patch, "backup_retention", U32_MAX, "patch.")
+    hosts = _host_patch(patch)
 
     def work(store: SettingsStore) -> dict:
         if retention is not None:
@@ -101,11 +119,24 @@ def settings_update(request: Request) -> dict:
                 store.set_backup_retention(retention)
             else:
                 store.set_workspace_backup_retention(workspace, retention)
+        for key, host in hosts:  # global only, like orchestration.a2a_enabled
+            store.set_network_host(key, host)
+        if retention is not None or hosts:
             store.save()
+        if retention is not None:
             _audit("storage.backup_retention", workspace or "global", "update")
+        for key, _host in hosts:
+            _audit(f"network.{key}", "global", "update")
         return store.effective(workspace).to_json()
 
     return _store(work)
+
+
+def settings_get_network(request: Request) -> dict:
+    """``{control_host, a2a_host}``: the effective addresses (loopback unless set)."""
+    del request
+    snapshot = SettingsStore.open().snapshot
+    return {key: snapshot.host(key) for key in NETWORK_HOST_KEYS}
 
 
 def settings_reset_field(request: Request) -> dict:
@@ -513,4 +544,5 @@ ROUTES: tuple[Route, ...] = (
     Route("DELETE", "/ca/settings/harness-models/workspace-model", OVERSEER, settings_reset_workspace_harness_model),
     Route("PUT", "/ca/settings/harness-models/workspace-effort", OVERSEER, settings_set_workspace_harness_effort),
     Route("DELETE", "/ca/settings/harness-models/workspace-effort", OVERSEER, settings_reset_workspace_harness_effort),
+    Route("GET", "/ca/settings/network", OVERSEER, settings_get_network),
 )

@@ -179,14 +179,14 @@ class FreshControlTest(unittest.TestCase):
     """What a fresh ``serve`` leaves in the LLM client's attached-endpoint seam, run once in a
     child process with a temp CA home."""
 
-    SEAMS = ("_attached_endpoint_not_ported", "attached_endpoint")
     done: subprocess.CompletedProcess | None = None
 
     @classmethod
     def fresh_serve(cls) -> subprocess.CompletedProcess:
         if cls.done is None:
-            script = ("from src.server.serving import serve\n"
-                      "from src.agents.llm import llm\n"
+            script = ("from src.agents.llm import llm\n"
+                      "print(llm._attached_endpoint.__name__)\n"
+                      "from src.server.serving import serve\n"
                       "server = serve('127.0.0.1', 0)\n"
                       "print(llm._attached_endpoint.__name__)\n"
                       "server.shutdown(); server.server_close()\n")
@@ -198,23 +198,15 @@ class FreshControlTest(unittest.TestCase):
         return cls.done
 
     def test_a_fresh_serve_starts_and_leaves_a_known_seam(self) -> None:
-        # Fix round 2: kept apart from the expected failure below, so a child that crashes
-        # cannot pass as the known gap.
         done = self.fresh_serve()
         self.assertEqual(done.returncode, 0, done.stderr)
-        self.assertIn(done.stdout.strip(), self.SEAMS)
+        self.assertEqual(done.stderr, "")
 
-    @unittest.expectedFailure
     def test_a_fresh_serve_wires_the_attached_endpoint_seam(self) -> None:
-        # Known gap (upstream): nothing in src/server calls endpoint_link.install() at start, so
-        # until a link route or the TCP listener runs, a role with a saved endpoint gets 501
-        # from /ca/run. A module-level install in a routes module would do it, but it also
-        # wires the seam for every in-process test that builds the route table, and P11's
-        # test_llm_client test_default_seam_refuses_an_endpoint_with_501_until_wired does not
-        # reset the seam, so it goes red. When serve start wires it this test passes
-        # unexpectedly and fails the suite: drop expectedFailure then (and make P11's test
-        # reset the seam with set_attached_endpoint(None)).
-        self.assertEqual(self.fresh_serve().stdout.strip(), "attached_endpoint")
+        # P14-SERVER-FINISH: endpoint_link.install is a lifecycle start hook, so a role with a
+        # saved connected endpoint works after a restart without a /ca/endpoint call first.
+        self.assertEqual(self.fresh_serve().stdout.split(),
+                         ["_attached_endpoint_not_ported", "attached_endpoint"])
 
 
 class HealthTest(SecretEnv):

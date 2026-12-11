@@ -33,6 +33,7 @@ from pathlib import Path
 from src.agents.settings.model import (
     CURRENT_SETTINGS_SCHEMA,
     DEFAULT_BACKUP_RETENTION,
+    NETWORK_HOST_KEYS,
     HarnessSettings,
     OrchestrationOverride,
     ProviderProfile,
@@ -160,6 +161,14 @@ def write_snapshot_fields(doc: DocumentMut, snapshot: SettingsSnapshot) -> None:
     _ensure_table(doc, "tui")
     for key in _TUI_FIELDS:
         assign(doc, ("tui", key), value(getattr(snapshot.tui, key)))
+
+    # CA control's own [network] keys: written only once set, never removed, so a file that
+    # never set them saves exactly as Rust saves it.
+    for key in NETWORK_HOST_KEYS:
+        chosen = getattr(snapshot, key)
+        if chosen is not None:
+            _ensure_table(doc, "network")
+            assign(doc, ("network", key), value(chosen))
 
 
 def _inline_map(mapping: dict[str, object]) -> InlineTable:

@@ -88,6 +88,10 @@ class EndpointSeamTest(ClientEnv):
         self.assertFalse(server.accepted.is_set())
 
     def test_default_seam_refuses_an_endpoint_with_501_until_wired(self) -> None:
+        # Control installs the real seam when it starts serving (lifecycle start hook), and an
+        # earlier in-process server test may have done so: reset to the default first.
+        previous = llm.set_attached_endpoint(None)
+        self.addCleanup(llm.set_attached_endpoint, previous)
         with self.assertRaises(JobError) as ctx:
             self.run_chat(config(endpoint="http://127.0.0.1:9/v1"))
         self.assertEqual((str(ctx.exception), ctx.exception.status), ("not ported yet: attached_endpoint", 501))

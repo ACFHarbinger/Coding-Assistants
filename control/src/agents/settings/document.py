@@ -22,6 +22,7 @@ from src.agents.settings import harness_ids
 from src.agents.settings.model import (
     EMBEDDING_PROVIDERS,
     LINK_SUGGESTION_MODES,
+    NETWORK_HOST_KEYS,
     SANDBOX_STRICTNESS,
     SCORECARD_VISIBILITY,
     HarnessSettings,
@@ -39,6 +40,7 @@ from src.agents.settings.toml_read import InlineArray, InlineTable
 from src.agents.settings.validation import (
     validate_executable,
     validate_harness,
+    validate_host,
     validate_profile,
     validate_profile_name,
     validate_provider,
@@ -154,6 +156,7 @@ def snapshot_from_document(document: dict) -> SettingsSnapshot:
     )
     tui_table = _table(document.get("tui"))
     tui = tui_settings_from_table(tui_table) if tui_table is not None else TuiSettings()
+    hosts = network_hosts_from_document(document)
 
     return SettingsSnapshot(
         schema_version=_u32(schema_version, "schema_version"),
@@ -163,7 +166,21 @@ def snapshot_from_document(document: dict) -> SettingsSnapshot:
         embedding_provider=embedding_provider,
         orchestration=orchestration,
         tui=tui,
+        **hosts,
     )
+
+
+def network_hosts_from_document(document: dict) -> dict[str, str | None]:
+    """``[network]`` (CA control's own table). Read leniently: a missing, mistyped or invalid
+    value reads as unset, so a file Rust loads never fails to load here because of it."""
+    table = _table(document.get("network")) or {}
+    out: dict[str, str | None] = {}
+    for key in NETWORK_HOST_KEYS:
+        try:
+            out[key] = validate_host(table[key], key) if key in table else None
+        except SettingsError:
+            out[key] = None
+    return out
 
 
 def _bool_key_or(table: dict, key: str, fallback: bool) -> bool:

@@ -32,27 +32,43 @@ SERVICE = "ca-control"
 # Methods whose JSON body is read. DELETE is one: ``DELETE /ca/harness/sessions/embedded`` takes
 # ``{id}`` in its body (Cross's brief, 2026-12-11). An empty body reads as ``{}``.
 _BODY_METHODS = frozenset({"POST", "PUT", "PATCH", "DELETE"})
-# A successful OVERSEER GET is logged at most once per this many seconds per (account, route
-# pattern) (Cross, 2026-12-11). Its attempt line, and every other request, is logged every time.
+# A successful OVERSEER GET is logged, attempt and outcome together, at most once per this many
+# seconds per (account, route pattern) (Cross, 2026-12-11). Failures and every other method
+# are logged every time.
 GET_LOG_INTERVAL = 60.0
 _THROTTLE_LOCK = threading.Lock()
 
 
-def _log_outcome(server: object, key: tuple[str, str] | None, status: int) -> bool:
-    """Whether to write this outcome line. ``key`` is set only for an OVERSEER GET; a 2xx for it
-    is written once per ``GET_LOG_INTERVAL`` on the server's ``access_clock`` (monotonic by
-    default; tests set their own). The state lives on the server, so servers do not share it."""
-    if key is None or not 200 <= status <= 299:
-        return True
+def _log_attempt_now(server: object, key: tuple[str, str]) -> bool:
+    """Whether an OVERSEER GET writes its attempt line now. False while a success for ``key``
+    was logged less than ``GET_LOG_INTERVAL`` ago on the server's ``access_clock`` (monotonic by
+    default; tests set their own); the attempt is then held, and written with its outcome only
+    if that is a failure. The state lives on the server, so servers do not share it."""
     clock = getattr(server, "access_clock", time.monotonic)
     with _THROTTLE_LOCK:
-        last_logged = server.__dict__.setdefault("_access_get_logged", {})
-        now = clock()
-        previous = last_logged.get(key)
-        if previous is not None and now - previous < GET_LOG_INTERVAL:
-            return False
-        last_logged[key] = now
-        return True
+        previous = server.__dict__.setdefault("_access_get_logged", {}).get(key)
+        return previous is None or clock() - previous >= GET_LOG_INTERVAL
+
+
+def _logged_success(server: object, key: tuple[str, str]) -> None:
+    """A success line for ``key`` was written: its minute starts now."""
+    clock = getattr(server, "access_clock", time.monotonic)
+    with _THROTTLE_LOCK:
+        server.__dict__.setdefault("_access_get_logged", {})[key] = clock()
+
+
+def _delete_request(query: dict[str, list[str]], body: dict) -> tuple[dict[str, list[str]], dict]:
+    """A DELETE's arguments may come in the query (the dashboard sends no body) or in a JSON body.
+    Each side gets the other's string values it lacks, so a route reads them from either. A key
+    on both sides keeps its own value on each (the routes read the query first, so it wins)."""
+    merged_query = dict(query)
+    merged_body = dict(body)
+    for key, values in query.items():
+        merged_body.setdefault(key, values[0])
+    for key, value in body.items():
+        if isinstance(value, str):
+            merged_query.setdefault(key, [value])
+    return merged_query, merged_body
 
 
 def _json_reason(exc: BaseException) -> str:
@@ -107,6 +123,7 @@ class ControlHandler(BaseHTTPRequestHandler):
         self.account = None
         self.privileged_action = None
         self._throttle_key = None
+        self._attempt_held = False
         self._allow = None
         try:
             parsed = urlparse(self.path)
@@ -142,15 +159,21 @@ class ControlHandler(BaseHTTPRequestHandler):
                 require_role(self.account)
                 if method == "GET":
                     self._throttle_key = (self.account["name"], row.path)
-                # Record the attempt before any privileged side effect.
-                access_log(self.account["name"], self.privileged_action, "attempt")
+                    self._attempt_held = not _log_attempt_now(self.server, self._throttle_key)
+                # Record the attempt before any privileged side effect (a GET in its quiet
+                # minute holds it, and writes it with its outcome only if that fails).
+                if not self._attempt_held:
+                    access_log(self.account["name"], self.privileged_action, "attempt")
             if isinstance(row.call, str):
                 getattr(self, row.call)()
                 return
             if row.call is None:
                 raise JobError("not found", 404)
             body = self._read_json(self.server.table.body_limit(row)) if method in _BODY_METHODS else None
-            request = Request(args, query_map(parsed.query), body)
+            query = query_map(parsed.query)
+            if method == "DELETE":
+                query, body = _delete_request(query, body or {})
+            request = Request(args, query, body)
             status, payload, ctype = routes.call(row, request)
             self._send(status, payload, ctype)
         except (BrokenPipeError, ConnectionResetError):
@@ -219,8 +242,16 @@ class ControlHandler(BaseHTTPRequestHandler):
         if getattr(self, "privileged_action", None) and self.account:
             action = self.privileged_action
             self.privileged_action = None
-            if _log_outcome(self.server, getattr(self, "_throttle_key", None), status):
+            key = getattr(self, "_throttle_key", None)
+            success = 200 <= status <= 299
+            if getattr(self, "_attempt_held", False):
+                if not success:  # the pair is written after all
+                    access_log(self.account["name"], action, "attempt")
+                    access_log(self.account["name"], action, str(status))
+            else:
                 access_log(self.account["name"], action, str(status))
+                if key is not None and success:
+                    _logged_success(self.server, key)
         data = body if isinstance(body, bytes) else json.dumps(_sanitize_json(body), allow_nan=False).encode("utf-8")
         self.send_response(status)
         self.send_header("Content-Type", content_type)
