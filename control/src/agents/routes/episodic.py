@@ -6,6 +6,7 @@
 | ``GET /ca/episodic/sources`` | ANY |
 | ``GET /ca/episodic/event?key`` | ANY |
 | ``POST /ca/episodic/ingest`` ``{kind, path?, source?, max_events?, rescan?}`` | OVERSEER |
+| ``POST /ca/episodic/ingest`` ``{kind: "vectors", max_events?}`` (embeds events with no vector) | OVERSEER |
 
 **Search** answers a list of events, each with ``score``, best first. ``mode`` is ``fts`` (the
 default; score is ``-bm25``), ``vector`` (cosine similarity) or ``hybrid`` (Reciprocal Rank
@@ -28,20 +29,34 @@ the source (defaults per kind); ``max_events`` stops after that many new events;
 ignores the cursor. It answers ``{source, kind, scanned, added, duplicates, skipped, more,
 cursor, events}``. ``kind: "vectors"`` instead embeds events that have no vector yet through
 the memory worker and answers ``{model, added, blank, more}``. Ingest reads paths the caller
-names and runs git or the memory worker, so it needs the overseer. It writes nothing to hub.db
-and no audit row.
+names and runs git or the memory worker, so it needs the overseer.
+
+Every ingest call that gets past its checks and reads its source writes one ``audit_events``
+row, operation ``episodic.ingest``, with ``process_json`` ``{kind, source, sources, added,
+skipped}``: ``sources`` is how many sources the call read (1; 0 for vectors), ``added`` and
+``skipped`` are event counts (for vectors both are 0, and ``vectors`` and ``blank`` count the
+embeddings). Message text is never logged. When the call added events, it also publishes one
+``episodic-changed`` event on ``/ca/events`` with ``{added, sources}``. A call that fails
+before writing records neither, and a call that adds nothing publishes nothing. Nothing else
+is written to hub.db.
 """
 
 from __future__ import annotations
 
+from src.agents import events
 from src.agents.episodic import ingest, store, vectors
 from src.agents.routes import ANY, OVERSEER, Route
 from src.agents.routes import _body as b
+from src.agents.store.audit import record_audit_event
+from src.agents.store.jsontext import to_compact
 from src.shared.errors import JobError
 from src.shared.request import Request
 
 LIMIT_DEFAULT = 20
 LIMIT_MAX = 200
+EPISODIC_CHANGED = "episodic-changed"
+AUDIT_OPERATION = "episodic.ingest"
+AUDIT_PATH = "episodic.db"
 
 
 def _public(event: dict) -> dict:
@@ -86,6 +101,21 @@ def episodic_event(request: Request) -> dict:
     return _public(found)
 
 
+def _record(kind: str, source: str | None, counts: dict) -> None:
+    """The ingest's audit row (counts only, never text), then its event if events were added."""
+    added = counts.get("added", 0) if kind != "vectors" else 0
+    process = {"kind": kind, "source": source, "sources": 0 if kind == "vectors" else 1, "added": added,
+               "skipped": counts.get("skipped", 0)}
+    if kind == "vectors":
+        process.update(vectors=counts["added"], blank=counts["blank"])
+    try:
+        b.with_hub(lambda hub: record_audit_event(hub, str(hub.data_dir), AUDIT_PATH, AUDIT_OPERATION,
+                                                  to_compact(process)))
+    finally:  # the events are stored either way, so a failed audit write must not hide them
+        if added:
+            events.publish(EPISODIC_CHANGED, {"added": added, "sources": 1})
+
+
 def episodic_ingest(request: Request) -> dict:
     data = b.body(request)
     kind = b.text(data, "kind")
@@ -99,8 +129,12 @@ def episodic_ingest(request: Request) -> dict:
         if path is not None or source is not None or rescan:
             raise JobError("vectors takes only max_events")
         with store.opened() as conn:
-            return vectors.fill(conn, max_events)
-    return ingest.ingest(kind, path=path, source=source, max_events=max_events, rescan=rescan)
+            result = vectors.fill(conn, max_events)
+        _record(kind, None, result)
+        return result
+    result = ingest.ingest(kind, path=path, source=source, max_events=max_events, rescan=rescan)
+    _record(kind, result["source"], result)
+    return result
 
 
 ROUTES = (

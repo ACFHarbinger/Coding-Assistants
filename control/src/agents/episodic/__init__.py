@@ -30,6 +30,15 @@ Kinds and keys:
 
 ``<version>`` is ``ingest.message_version``: 16 hex digits of the SHA-256 of the copied fields.
 
+Known limits:
+
+* An edited message is only picked up by ``rescan: true`` (an edit leaves ``created_at`` alone),
+  and the superseded text stays stored and searchable beside the new text.
+* Capture rows are read with this lane's own SQL (``ingest.read_hub_rows``): P8 has no function
+  that lists ``harness_captures`` yet. When it does, set ``ingest.capture_reader`` to it.
+* ``episodic.db`` has no purge and no cross-machine sync. Events stay until the file is removed
+  by hand, and each machine keeps its own file.
+
 Out of scope (design phases 2 to 5): T3 salience, consolidation into T2, the approval queue
 and the benchmark. ``seams`` is where they attach.
 """
