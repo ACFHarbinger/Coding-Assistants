@@ -9,7 +9,8 @@ import struct
 from pathlib import Path
 from typing import Any
 
-from mcp_common import error_response, find_system_binary, run_subprocess, safe_path
+from runtime import error_response, run_subprocess, safe_path
+from tool_discovery import find_system_binary
 
 from constants import (
     CAPABILITIES,

@@ -7,7 +7,7 @@ import subprocess
 import sys
 from typing import Any
 
-from mcp_common import error_response, run_subprocess
+from runtime import error_response, run_subprocess
 
 # The CLI's daily update check can only be switched off in the user's own settings
 # file, so it is switched off inside the process the server starts instead.

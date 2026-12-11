@@ -9,7 +9,7 @@ from pathlib import Path
 from string import Template
 from typing import Any
 
-from mcp_common import error_response, load_text_asset
+from runtime import error_response, load_text_asset
 
 from constants import MAX_LIST_ITEMS, SERVER_NAME
 from utils import natural_sort_key, read_png_dimensions, resolve_path

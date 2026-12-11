@@ -11,14 +11,8 @@ import subprocess
 from pathlib import Path
 from typing import Any
 
-from mcp_common import (
-    error_response,
-    find_system_binary,
-    load_text_asset,
-    ok_response,
-    safe_path,
-    truncate_text,
-)
+from runtime import error_response, load_text_asset, ok_response, safe_path, truncate_text
+from tool_discovery import find_system_binary
 
 _PRESETS_DATA: dict[str, Any] = json.loads(
     load_text_asset(__file__, "data", "presets.json")

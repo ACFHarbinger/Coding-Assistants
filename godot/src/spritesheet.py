@@ -8,7 +8,7 @@ import re
 from pathlib import Path
 from typing import Any
 
-from mcp_common import error_response
+from runtime import error_response
 from PIL import Image
 
 from constants import MAX_LIST_ITEMS

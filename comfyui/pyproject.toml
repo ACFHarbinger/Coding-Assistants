@@ -16,4 +16,4 @@ package = false
 
 [tool.pytest.ini_options]
 testpaths = ["test"]
-pythonpath = ["src", "../_common/src"]
+pythonpath = ["src", "../bridge/src"]

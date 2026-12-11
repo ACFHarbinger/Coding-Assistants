@@ -9,7 +9,7 @@ import time
 from pathlib import Path
 from typing import Any
 
-from mcp_common import error_response
+from runtime import error_response
 
 import runner
 

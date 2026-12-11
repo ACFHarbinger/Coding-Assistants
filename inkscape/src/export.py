@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from mcp_common import error_response, ok_response
+from runtime import error_response, ok_response
 
 from constants import DEFAULT_ICON_SIZES, SUPPORTED_EXPORT_FORMATS
 from runner import (

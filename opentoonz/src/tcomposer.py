@@ -5,7 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-from mcp_common import error_response
+from runtime import error_response
 
 from constants import MAX_LIST_ITEMS
 from utils import (

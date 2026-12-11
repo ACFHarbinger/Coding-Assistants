@@ -10,11 +10,11 @@ import tomllib
 from pathlib import Path
 from typing import Any
 
-_COMMON_SRC = Path(__file__).resolve().parents[2] / "_common" / "src"
-sys.path.insert(0, str(_COMMON_SRC))
+_BRIDGE_SRC = Path(__file__).resolve().parents[2] / "bridge" / "src"
+sys.path.insert(0, str(_BRIDGE_SRC))
 
 from mcp.server.fastmcp import FastMCP
-from mcp_common.runtime import error_response, run_subprocess, safe_path
+from runtime import error_response, run_subprocess, safe_path
 
 mcp = FastMCP("comfyui")
 _TOOLS = (

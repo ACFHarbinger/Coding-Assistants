@@ -9,7 +9,8 @@ import subprocess
 from pathlib import Path
 from typing import Any
 
-from mcp_common import find_system_binary, safe_path, truncate_text, version_sort_key
+from runtime import safe_path, truncate_text
+from tool_discovery import find_system_binary, version_sort_key
 from PIL import Image
 
 from constants import CAPABILITIES, MAX_TEXT_CHARS, SERVER_NAME, TOOL_NAMES

@@ -9,7 +9,7 @@ import zipfile
 from collections.abc import Callable
 from typing import Any
 
-from mcp_common import error_response, ok_response
+from runtime import error_response, ok_response
 
 from constants import PIL_AVAILABLE, SUPPORTED_COMPOSITE_OPS, TILE_SIZE, Image
 from discovery import get_image_dimensions, is_locked_path, resolve_path

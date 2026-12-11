@@ -1,4 +1,4 @@
-"""Unit tests for `mcp/_common/src/mcp_common/`."""
+"""Unit tests for `mcp/bridge/src/` (`runtime.py` and `tool_discovery.py`)."""
 
 from __future__ import annotations
 
@@ -6,26 +6,24 @@ import sys
 from pathlib import Path
 
 import pytest
-from mcp_common import (
-    TOOL_SPECS,
+from runtime import (
     error_response,
-    find_app_glob,
-    find_system_binary,
-    find_tool,
     load_text_asset,
     ok_response,
     run_subprocess,
     safe_path,
     truncate_text,
+)
+from tool_discovery import (
+    TOOL_SPECS,
+    find_app_glob,
+    find_system_binary,
+    find_tool,
     version_sort_key,
 )
-from mcp_common import helpers as helpers_mod
 
 
-def test_helpers_reexports_match_package_root() -> None:
-    assert helpers_mod.find_tool is find_tool
-    assert helpers_mod.run_subprocess is run_subprocess
-    assert helpers_mod.load_text_asset is load_text_asset
+def test_tool_specs_name_the_known_tools() -> None:
     assert "blender" in TOOL_SPECS
     assert TOOL_SPECS["krita"]["env"] == "KRITA_BIN"
 

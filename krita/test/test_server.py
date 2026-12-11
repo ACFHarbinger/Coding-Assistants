@@ -240,7 +240,7 @@ def test_export_image_mocked_cli(
         _make_png(dst, (16, 16), (255, 0, 0, 255))
         return subprocess.CompletedProcess(cmd, 0, stdout="ok", stderr="")
 
-    with patch("mcp_common.runtime.subprocess.run", side_effect=fake_run):
+    with patch("runtime.subprocess.run", side_effect=fake_run):
         res = server.export_image(str(src), str(dst))
     assert res["ok"] is True
     assert res["width"] == 16

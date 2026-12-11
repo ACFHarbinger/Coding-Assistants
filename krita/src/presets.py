@@ -6,7 +6,7 @@ import sqlite3
 import sys
 from typing import Any
 
-from mcp_common import error_response, load_text_asset, ok_response
+from runtime import error_response, load_text_asset, ok_response
 
 from discovery import find_krita_resource_dir, resolve_path
 

@@ -19,7 +19,7 @@ All servers speak **MCP over `stdio`** using the official Python SDK (`mcp>=1.2,
 | **comfyui** | `mcp/comfyui/` | `src/server.py` | `comfy-cli` | `health`, `init_node`, `validate_node`, `pack_node`, `init_build`, `validate_build` |
 | **colab** | `mcp/colab/` | `src/server.py` | `google-colab-cli` 0.8.1 (online; [sign-in and limits](./colab/README.md)) | `health`, `list_sessions`, `new_session`, `run_job`, `run_code`, `upload_file`, `download_file`, `stop_session` and more |
 
-Shared helpers (binary globbing, safe path validation, bounded subprocess execution, asset loading, response envelopes) live in `mcp/_common/src/mcp_common/`.
+Shared helpers (binary globbing, safe path validation, bounded subprocess execution, asset loading, response envelopes) live in `mcp/bridge/src/` (`runtime.py`, `tool_discovery.py`).
 
 ---
 
@@ -87,7 +87,7 @@ args = ["run", "--directory", "/path/to/Project-Rogue-Play/mcp/colab", "python",
 
 ## Binary Discovery & Environment Overrides
 
-Per `AGENTS.md §6`, **never hardcode tool version numbers**. Servers discover local binaries via `mcp_common` (`mcp/_common/src/mcp_common/data/tool_specs.json`) by globbing `~/Downloads/Apps/` with natural version sorting (latest version wins, matching `.agent/tools/find-tool.sh`) or via `PATH` lookup.
+Per `AGENTS.md §6`, **never hardcode tool version numbers**. Servers discover local binaries via `tool_discovery` (`mcp/bridge/src/data/tool_specs.json`) by globbing `~/Downloads/Apps/` with natural version sorting (latest version wins, matching `.agent/tools/find-tool.sh`) or via `PATH` lookup.
 
 You can override any binary path via the `env` block in your MCP client config:
 
@@ -120,7 +120,7 @@ Every server under `mcp/<name>/` follows one uniform standard:
    └── test/
        └── test_*.py              # unit tests (<500 LoC/file)
    ```
-   Shared helpers live under `mcp/_common/src/mcp_common/` and are imported as `mcp_common` (added via `pyproject.toml` `pythonpath = ["src", "../_common/src"]` for pytest and a top-of-file `sys.path` bootstrap in `src/server.py`, which also puts `src/` itself on the path). Server modules import each other as top-level modules (`from constants import ...`), so do not name a module after a stdlib or third-party top-level module.
+   Shared helpers live under `mcp/bridge/src/` and are imported by module name, for example `from runtime import error_response` (added via `pyproject.toml` `pythonpath = ["src", "../bridge/src"]` for pytest and a top-of-file `sys.path` bootstrap in `src/server.py`, which also puts `src/` itself on the path). Server modules import each other as top-level modules (`from constants import ...`), so do not name a module after a stdlib or third-party top-level module.
 2. **SDK & transport:**
    - Pin `"mcp>=1.2,<2"` in `pyproject.toml` (`mcp` 2.x removed `mcp.server.fastmcp`), with `requires-python = ">=3.11"` and `[tool.uv] package = false` so each server runs standalone outside the root `uv` workspace.
    - Use `from mcp.server.fastmcp import FastMCP` and `mcp.run(transport="stdio")`.
@@ -130,7 +130,7 @@ Every server under `mcp/<name>/` follows one uniform standard:
    - Expected failures (missing file, missing binary, non-zero exit code, timeout) return `{"ok": False, "error": "..."}` rather than crashing the server.
    - Responses stay compact (<25 KB; long `stdout`/`stderr` tails are truncated).
 4. **Safety & offline execution:**
-   - Resolve paths with `mcp_common.safe_path`, validate existence before reading, and reject empty paths or null bytes.
+   - Resolve paths with `runtime.safe_path`, validate existence before reading, and reject empty paths or null bytes.
    - Never pass `shell=True` to `subprocess.run`; always pass an explicit argument list and `timeout`.
    - Core tools require zero external network calls.
 5. **Health / discovery:**
@@ -140,7 +140,7 @@ Every server under `mcp/<name>/` follows one uniform standard:
 
 ## Running Tests & Smoke Checks
 
-Run unit tests for any server (or `_common`):
+Run unit tests for any server (or `bridge`):
 
 ```bash
 uv run --directory mcp/krita pytest
@@ -151,7 +151,7 @@ uv run --directory mcp/inkscape pytest
 uv run --directory mcp/media pytest
 uv run --directory mcp/godot pytest
 uv run --directory mcp/colab pytest
-uv run --directory mcp/_common pytest
+uv run --directory mcp/bridge pytest
 ```
 
 Verify a server launches cleanly over stdio:

@@ -7,7 +7,7 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 from typing import Any
 
-from mcp_common import error_response, ok_response
+from runtime import error_response, ok_response
 
 from constants import MAX_TEXT_PREVIEW, NS_INKSCAPE, NS_SODIPODI, NS_XLINK
 

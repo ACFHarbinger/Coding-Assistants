@@ -8,7 +8,7 @@ import zipfile
 from string import Template
 from typing import Any
 
-from mcp_common import error_response, load_text_asset, ok_response
+from runtime import error_response, load_text_asset, ok_response
 
 from discovery import resolve_path
 

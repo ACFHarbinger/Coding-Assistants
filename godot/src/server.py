@@ -8,8 +8,8 @@ from pathlib import Path
 from typing import Any
 
 _SRC_DIR = Path(__file__).resolve().parent
-_COMMON_SRC = _SRC_DIR.parents[1] / "_common" / "src"
-for _p in (_SRC_DIR, _COMMON_SRC):
+_BRIDGE_SRC = _SRC_DIR.parents[1] / "bridge" / "src"
+for _p in (_SRC_DIR, _BRIDGE_SRC):
     if str(_p) not in sys.path:
         sys.path.insert(0, str(_p))
 

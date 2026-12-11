@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from mcp_common import error_response, ok_response
+from runtime import error_response, ok_response
 
 from export import validate_area_arg
 from runner import resolve_path, run_inkscape

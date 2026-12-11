@@ -12,14 +12,8 @@ import time
 from pathlib import Path
 from typing import Any
 
-from mcp_common import (
-    APPS_DIR_DEFAULT,
-    error_response,
-    load_text_asset,
-    safe_path,
-    truncate_text,
-    version_sort_key,
-)
+from runtime import error_response, load_text_asset, safe_path, truncate_text
+from tool_discovery import APPS_DIR_DEFAULT, version_sort_key
 
 _CONSTANTS: dict[str, Any] = json.loads(
     load_text_asset(__file__, "data", "constants.json")

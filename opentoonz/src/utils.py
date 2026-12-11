@@ -11,7 +11,8 @@ import time
 from pathlib import Path
 from typing import Any
 
-from mcp_common import find_system_binary, safe_path
+from runtime import safe_path
+from tool_discovery import find_system_binary
 
 from constants import DEFAULT_FLATPAK_ID, MAX_OUTPUT_CHARS, NATURAL_RE, SERVER_NAME
 

@@ -11,7 +11,7 @@ import wave
 from pathlib import Path
 from typing import Any
 
-from mcp_common import error_response, ok_response
+from runtime import error_response, ok_response
 
 from media import (
     SFX_PRESETS,

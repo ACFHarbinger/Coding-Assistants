@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import Any
 
-from mcp_common import error_response, ok_response, run_subprocess
+from runtime import error_response, ok_response, run_subprocess
 
 from constants import MAX_OUTPUT_TAIL_CHARS, SUPPORTED_EXPORT_FORMATS
 from discovery import (

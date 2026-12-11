@@ -1,7 +1,7 @@
 [project]
-name = "rogue-play-mcp-common"
+name = "mcp-bridge"
 version = "0.1.0"
-description = "Shared helper utilities for Rogue Play art & game-dev MCP servers."
+description = "Shared helpers for the Rogue Play art and game-dev MCP servers (and, once the trees merge, the Coding-Assistants bridges)."
 requires-python = ">=3.11"
 dependencies = []
 

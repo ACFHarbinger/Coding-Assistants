@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections import Counter
 from typing import Any
 
-from mcp_common import error_response
+from runtime import error_response
 from PIL import Image
 
 from spritesheet import is_power_of_two, next_power_of_two
