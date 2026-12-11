@@ -113,6 +113,11 @@ int main(int argc, char* argv[]) {
   check(stale && stale->styleSheet().contains("border-left: 3px solid"), "stale red edge");
   check(stale && stale->findChild<QLabel*>("kanbanStaleBadge") != nullptr, "STALE badge");
   check(claude && claude->findChild<QLabel*>("kanbanStaleBadge") == nullptr, "fresh: no badge");
+  auto* updated = claude ? claude->findChild<QLabel*>("kanbanCardUpdated") : nullptr;
+  check(updated && updated->text() == "Updated 2026-12-11 03:10 UTC", "GitHub item update time");
+  check(nobody && !nobody->findChild<QLabel*>("kanbanCardUpdated"), "missing time stays hidden");
+  auto* labels = claude ? claude->findChild<QLabel*>("kanbanCardLabels") : nullptr;
+  check(labels && labels->text().contains("lane:D1"), "GitHub card labels");
   auto* meta = claude ? claude->findChild<QLabel*>("kanbanCardMeta") : nullptr;
   check(meta && meta->text().contains("#101") && meta->text().contains("lane D1"), "card meta");
   check(claude && claude->movable() && !board.card_widget("bus:T-0901")->movable(),

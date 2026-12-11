@@ -1,6 +1,7 @@
 #include "kanban_board.hpp"
 
 #include <QApplication>
+#include <QDateTime>
 #include <QDrag>
 #include <QDragEnterEvent>
 #include <QDragMoveEvent>
@@ -77,8 +78,17 @@ KanbanCardWidget::KanbanCardWidget(const KanbanCard& card, QWidget* parent)
     for (const auto& l : card.labels) labels << qs(l);
     auto* l = new QLabel(labels.join(", "), this);
     l->setObjectName("kanbanCardLabels");
+    l->setTextFormat(Qt::PlainText);
     l->setWordWrap(true);
     layout->addWidget(l);
+  }
+  if (card.kind == "github") {
+    const auto updated = QDateTime::fromString(qs(card.updated_at), Qt::ISODate);
+    if (updated.isValid()) {
+      auto* time = new QLabel(updated.toUTC().toString("'Updated' yyyy-MM-dd HH:mm 'UTC'"), this);
+      time->setObjectName("kanbanCardUpdated");
+      layout->addWidget(time);
+    }
   }
   if (!card.agent.empty()) {
     auto* a = new QLabel(qs(card.agent), this);
