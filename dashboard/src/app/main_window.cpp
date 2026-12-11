@@ -39,6 +39,7 @@
 #include "screens/agents/register.hpp"
 #include "screens/ca_tasks/register.hpp"
 #include "screens/ca_board/register.hpp"
+#include "screens/ca_schedule/register.hpp"
 #include "screens/server/register.hpp"
 
 namespace rp::dashboard {
@@ -272,6 +273,9 @@ void MainWindow::register_default_screens() {
   reg(desc_or("ca-board", "Board", "Agents",
               "Kanban board (GitHub and Hub-only cards) and git branches"),
       [this]() { return ca_board::create_ca_board_screen(stack_); });
+  reg(desc_or("ca-schedule", "Schedule", "Agents",
+              "Scheduled goals, the manual tick and the systemd trigger"),
+      [this]() { return ca_schedule::create_ca_schedule_screen(stack_); });
   reg(desc_or("server", "Server", "Command & Telemetry",
               "Start, stop and attach the loopback CA control server: health, PID, uptime, live log"),
       [this]() { return server::create_server_screen(stack_, server_control_); });

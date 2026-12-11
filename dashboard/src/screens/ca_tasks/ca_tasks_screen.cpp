@@ -141,7 +141,6 @@ void CaTasksWidget::build_ui() {
   grid->setColumnStretch(3, 1);
   dl->addWidget(actions);
   result_label_ = muted_label(detail, QString());
-  result_label_->setObjectName(QStringLiteral("caTasksResult"));
   dl->addWidget(result_label_);
 
   connect(advance_btn_, &QPushButton::clicked, this, [this] {

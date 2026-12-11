@@ -68,3 +68,17 @@ add_screen_test(NAME ca_board_gui_smoke_test DIR ca_board SOURCES ca_board_gui_s
 if(TARGET agents_qt AND TARGET ca_board_qt)
   target_link_libraries(agents_qt PUBLIC ca_board_qt)
 endif()
+
+# ---- ca_schedule (CA, lane S2) -----------------------------------------------
+# Schedule ("ca-schedule"): scheduled goals, the manual tick and the systemd trigger.
+add_screen(ca_schedule
+  CORE ca_schedule_core.cpp ca_schedule_core.hpp
+  CORE_LINK dashboard_core ca_tasks_core
+  QT register.cpp register.hpp ca_schedule_screen.cpp ca_schedule_screen.hpp)
+add_screen_test(NAME ca_schedule_core_tests DIR ca_schedule SOURCES ca_schedule_core_test.cpp
+  LINK ca_schedule_core DEFINES CA_GOLDEN_DIR="${PROJECT_SOURCE_DIR}/../fixtures/golden")
+add_screen_test(NAME ca_schedule_gui_smoke_test DIR ca_schedule SOURCES ca_schedule_gui_smoke_test.cpp
+  LINK ca_schedule_qt GUI)
+if(TARGET agents_qt AND TARGET ca_schedule_qt)
+  target_link_libraries(agents_qt PUBLIC ca_schedule_qt)
+endif()

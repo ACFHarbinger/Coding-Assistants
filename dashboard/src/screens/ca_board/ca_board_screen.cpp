@@ -60,7 +60,6 @@ void CaBoardWidget::build_ui() {
   top->addWidget(refresh_btn);
   layout->addLayout(top);
   result_label_ = muted_label(this, QString());
-  result_label_->setObjectName(QStringLiteral("caBoardResult"));
 
   tabs_ = new QTabWidget(this);
   tabs_->setObjectName(QStringLiteral("caBoardTabs"));
@@ -87,7 +86,6 @@ QWidget* CaBoardWidget::build_board_tab() {
 
   auto* filter_row = new QHBoxLayout();
   notice_label_ = muted_label(tab, QString());
-  notice_label_->setObjectName(QStringLiteral("caBoardNotice"));
   filter_row->addWidget(notice_label_, 1);
   card_filter_ = line(tab, "caBoardFilter", QStringLiteral("Filter cards (#issue, title, assignee, label)"));
   card_filter_->setMinimumWidth(300);
@@ -183,7 +181,6 @@ QWidget* CaBoardWidget::build_branches_tab() {
   layout->addLayout(row);
   auto* filter_row = new QHBoxLayout();
   branch_notice_ = muted_label(tab, QString());
-  branch_notice_->setObjectName(QStringLiteral("caBranchNotice"));
   filter_row->addWidget(branch_notice_, 1);
   branch_filter_ = line(tab, "caBranchFilter", QStringLiteral("Filter branches or #issue"));
   branch_filter_->setMinimumWidth(240);
