@@ -3,8 +3,8 @@
 use crate::app::composer::RecipientMode;
 use crate::app::danger_ops::DangerButton;
 use crate::app::state::AppState;
+use crate::control::Control;
 use crossterm::event::{self, KeyCode, KeyModifiers};
-use hub::HubStore;
 
 pub fn handle_delivery_outcomes_key(app: &mut AppState, key: event::KeyEvent) -> bool {
     if app.composer.delivery_outcomes.is_none() {
@@ -25,7 +25,11 @@ pub fn handle_delivery_outcomes_key(app: &mut AppState, key: event::KeyEvent) ->
     true
 }
 
-pub fn handle_confirmation_key(app: &mut AppState, store: &HubStore, key: event::KeyEvent) -> bool {
+pub fn handle_confirmation_key(
+    app: &mut AppState,
+    store: &dyn Control,
+    key: event::KeyEvent,
+) -> bool {
     if app.composer.confirmation_prompt.is_none() {
         return false;
     }
@@ -99,7 +103,7 @@ pub fn handle_session_switcher_key(app: &mut AppState, key: event::KeyEvent) -> 
 
 pub fn handle_create_session_key(
     app: &mut AppState,
-    store: &HubStore,
+    store: &dyn Control,
     key: event::KeyEvent,
 ) -> bool {
     if !app.create_session.is_open {
@@ -167,7 +171,7 @@ pub fn handle_create_session_key(
     true
 }
 
-pub fn handle_composer_key(app: &mut AppState, store: &HubStore, key: event::KeyEvent) -> bool {
+pub fn handle_composer_key(app: &mut AppState, store: &dyn Control, key: event::KeyEvent) -> bool {
     if !app.composer.is_open {
         return false;
     }
@@ -242,7 +246,7 @@ pub fn handle_composer_key(app: &mut AppState, store: &HubStore, key: event::Key
     true
 }
 
-pub fn trigger_send(app: &mut AppState, store: &HubStore) {
+pub fn trigger_send(app: &mut AppState, store: &dyn Control) {
     let active_sess = app
         .read_model
         .work_sessions
@@ -306,7 +310,11 @@ fn cycle_single_recipient(app: &mut AppState, forward: bool) {
     app.composer.single_recipient = candidates[next_idx].clone();
 }
 
-pub fn handle_danger_modal_key(app: &mut AppState, store: &HubStore, key: event::KeyEvent) -> bool {
+pub fn handle_danger_modal_key(
+    app: &mut AppState,
+    store: &dyn Control,
+    key: event::KeyEvent,
+) -> bool {
     if !app.danger.is_open {
         return false;
     }
@@ -325,10 +333,7 @@ pub fn handle_danger_modal_key(app: &mut AppState, store: &HubStore, key: event:
                 app.status_message = String::from("Danger action cancelled.");
             }
             DangerButton::Confirm => {
-                match app
-                    .danger
-                    .execute(store, &app.home_dir, app.workspace_path.as_deref())
-                {
+                match app.danger.execute(store, app.workspace_path.as_deref()) {
                     Ok(msg) => {
                         app.refresh();
                         app.status_message = msg;
@@ -353,7 +358,11 @@ pub fn handle_danger_modal_key(app: &mut AppState, store: &HubStore, key: event:
     true
 }
 
-pub fn handle_recovery_modal_key(app: &mut AppState, key: event::KeyEvent) -> bool {
+pub fn handle_recovery_modal_key(
+    app: &mut AppState,
+    store: &dyn Control,
+    key: event::KeyEvent,
+) -> bool {
     if !app.recovery.is_open {
         return false;
     }
@@ -373,29 +382,26 @@ pub fn handle_recovery_modal_key(app: &mut AppState, key: event::KeyEvent) -> bo
         KeyCode::Enter | KeyCode::Char('r') => {
             match app
                 .recovery
-                .restore_selected(&app.home_dir, &app.read_model.backups)
+                .restore_selected(store, &app.read_model.backups)
             {
                 Ok(restored) => {
                     app.refresh();
-                    app.status_message = format!("Restored settings from {}.", restored.display());
+                    app.status_message = format!("Restored settings from {restored}.");
                 }
                 Err(e) => {
                     app.recovery.error_message = Some(e.to_string());
                 }
             }
         }
-        KeyCode::Char('x') | KeyCode::Char('Q') => {
-            match app.recovery.quarantine_and_reset(&app.home_dir) {
-                Ok(quarantined) => {
-                    app.refresh();
-                    app.status_message =
-                        format!("Quarantined settings to {}.", quarantined.display());
-                }
-                Err(e) => {
-                    app.recovery.error_message = Some(e.to_string());
-                }
+        KeyCode::Char('x') | KeyCode::Char('Q') => match app.recovery.quarantine_and_reset(store) {
+            Ok(quarantined) => {
+                app.refresh();
+                app.status_message = format!("Quarantined settings to {quarantined}.");
             }
-        }
+            Err(e) => {
+                app.recovery.error_message = Some(e.to_string());
+            }
+        },
         _ => {}
     }
     true

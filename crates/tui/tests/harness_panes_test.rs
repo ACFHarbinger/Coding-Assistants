@@ -1,30 +1,32 @@
 //! Integration tests for T6: Owned and observed harness panes (#140).
 
+mod support;
+
 use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
-use hub::{HarnessId, HubStore, SettingsStore};
 use std::path::PathBuf;
+use support::FakeControl;
 use tempfile::tempdir;
 use tui::app::keymap::handle_key;
 use tui::app::pane_ops::{HarnessWorkspaceState, PaneKind, PaneStatus};
 use tui::app::state::{AppState, TabIndex};
 use tui::app::vt_parser::VtScreenBuffer;
-use tui::{HubReadModel, TuiOptions};
+use tui::HarnessId;
 
-fn setup_app() -> (tempfile::TempDir, HubStore, AppState) {
+fn setup_app() -> (tempfile::TempDir, FakeControl, AppState) {
     let dir = tempdir().unwrap();
     let home_path = dir.path().to_path_buf();
-    let store = HubStore::open(&home_path).unwrap();
-    let settings_store = SettingsStore::open(&home_path);
-    let effective = settings_store.effective(None);
-    let read_model = HubReadModel::load(&home_path, None, None).unwrap();
-    let app = AppState::new(&TuiOptions::default(), home_path, &effective, read_model);
-    (dir, store, app)
+    let fake = FakeControl::with_empty_hub();
+    let app = support::new_app(&fake, home_path);
+    (dir, fake, app)
 }
 
 #[test]
 fn test_owned_pane_lifecycle_and_input_output() {
     let dir = tempdir().unwrap();
     let mut ws = HarnessWorkspaceState::new();
+    // A fake `agy` (the Gemini CLI) on a test-only search path: it just cats.
+    let bin = tempdir().unwrap();
+    ws.exe_search_path = Some(support::fake_exe_dir(bin.path(), &["agy"]));
 
     let pane_id = ws
         .launch_owned(HarnessId::Gemini, dir.path().to_path_buf(), 24, 80)
@@ -56,7 +58,7 @@ fn test_owned_pane_lifecycle_and_input_output() {
 
 #[test]
 fn test_observed_pane_safety_and_read_only() {
-    let (_dir, store, mut app) = setup_app();
+    let (_dir, _fake, mut app) = setup_app();
 
     app.active_tab = TabIndex::HarnessPanes;
     let initial_transcript =
@@ -85,7 +87,7 @@ fn test_observed_pane_safety_and_read_only() {
     // Focus the pane and simulate keypress
     app.is_pane_focused = true;
     let key = KeyEvent::new(KeyCode::Char('a'), KeyModifiers::NONE);
-    handle_key(&mut app, &store, key);
+    handle_key(&mut app, key);
 
     // Verify key was blocked and status banner updated
     assert!(app
@@ -132,40 +134,40 @@ fn test_harness_workspace_tabs_and_splits() {
 
 #[test]
 fn test_prefix_chords_in_harness_view() {
-    let (_dir, store, mut app) = setup_app();
+    let (_dir, _fake, mut app) = setup_app();
     app.active_tab = TabIndex::HarnessPanes;
     app.harnesses
         .add_observed(HarnessId::Grok, PathBuf::from("/tmp"), "Grok buffer");
 
     // 1. Trigger Ctrl+B
     let ctrl_b = KeyEvent::new(KeyCode::Char('b'), KeyModifiers::CONTROL);
-    handle_key(&mut app, &store, ctrl_b);
+    handle_key(&mut app, ctrl_b);
     assert!(app.is_prefix_mode_active);
 
     // 2. Chord 'c' opens launcher modal
     let key_c = KeyEvent::new(KeyCode::Char('c'), KeyModifiers::NONE);
-    handle_key(&mut app, &store, key_c);
+    handle_key(&mut app, key_c);
     assert!(!app.is_prefix_mode_active);
     assert!(app.harnesses.is_launcher_open);
 
     // Close launcher modal
     let key_esc = KeyEvent::new(KeyCode::Esc, KeyModifiers::NONE);
-    handle_key(&mut app, &store, key_esc);
+    handle_key(&mut app, key_esc);
     assert!(!app.harnesses.is_launcher_open);
 
     // 3. Trigger Ctrl+B then 's' toggles split
-    handle_key(&mut app, &store, ctrl_b);
+    handle_key(&mut app, ctrl_b);
     assert!(app.is_prefix_mode_active);
     let key_s = KeyEvent::new(KeyCode::Char('s'), KeyModifiers::NONE);
-    handle_key(&mut app, &store, key_s);
+    handle_key(&mut app, key_s);
     assert!(app.harnesses.is_split_view);
 
     // 4. Trigger Ctrl+B then 'd' detaches focus
     app.is_pane_focused = true;
-    handle_key(&mut app, &store, ctrl_b);
+    handle_key(&mut app, ctrl_b);
     assert!(app.is_prefix_mode_active);
     let key_d = KeyEvent::new(KeyCode::Char('d'), KeyModifiers::NONE);
-    handle_key(&mut app, &store, key_d);
+    handle_key(&mut app, key_d);
     assert!(!app.is_pane_focused);
 }
 

@@ -48,7 +48,7 @@ pub fn draw_recovery_modal(frame: &mut Frame, area: Rect, app: &AppState) {
         for (i, backup) in app.read_model.backups.iter().enumerate().take(6) {
             let is_sel = i == app.recovery.selected_backup_index;
             let marker = if is_sel { "▶ " } else { "  " };
-            let fname = backup
+            let fname = std::path::Path::new(backup)
                 .file_name()
                 .and_then(|n| n.to_str())
                 .unwrap_or("unknown");

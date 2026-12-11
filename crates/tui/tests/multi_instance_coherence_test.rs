@@ -1,30 +1,28 @@
 //! Integration tests for T7: Local multi-instance coherence and version-stamped reject-and-refresh (#141).
 
+mod support;
+
 use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
-use hub::{HubStore, SettingsStore};
 use std::fs;
 use std::thread;
 use std::time::Duration;
+use support::FakeControl;
 use tempfile::tempdir;
 use tui::app::conflict_ops::{ConflictState, StaleWriteError};
 use tui::app::keymap::handle_key;
 use tui::app::state::AppState;
-use tui::{HubReadModel, TuiOptions};
 
-fn setup_coherence_app() -> (tempfile::TempDir, HubStore, AppState) {
+fn setup_coherence_app() -> (tempfile::TempDir, FakeControl, AppState) {
     let dir = tempdir().unwrap();
     let home_path = dir.path().to_path_buf();
-    let store = HubStore::open(&home_path).unwrap();
+    let fake = FakeControl::with_empty_hub();
 
-    // Create initial settings.toml
+    // Create initial settings.toml (the stamp is read from the local data dir)
     let settings_file = home_path.join("settings.toml");
     fs::write(&settings_file, "active_profile = \"default\"\n").unwrap();
 
-    let settings_store = SettingsStore::open(&home_path);
-    let effective = settings_store.effective(None);
-    let read_model = HubReadModel::load(&home_path, None, None).unwrap();
-    let app = AppState::new(&TuiOptions::default(), home_path, &effective, read_model);
-    (dir, store, app)
+    let app = support::new_app(&fake, home_path);
+    (dir, fake, app)
 }
 
 #[test]
@@ -101,7 +99,7 @@ fn test_conflict_state_handles_file_creation_and_deletion() {
 
 #[test]
 fn test_app_refresh_and_retry_workflow() {
-    let (_dir, store, mut app) = setup_coherence_app();
+    let (_dir, fake, mut app) = setup_coherence_app();
     let settings_file = app.home_dir.join("settings.toml");
 
     // Initial state has clean stamp
@@ -118,7 +116,12 @@ fn test_app_refresh_and_retry_workflow() {
 
     // When banner is active, pressing 'r' triggers Refresh & retry
     let key_r = KeyEvent::new(KeyCode::Char('r'), KeyModifiers::NONE);
-    handle_key(&mut app, &store, key_r);
+    fake.clear_log();
+    handle_key(&mut app, key_r);
+    assert!(
+        fake.last("GET", "/ca/sessions").is_some(),
+        "r reloads from control"
+    );
 
     // After refresh, stamp is updated and conflict banner is cleared
     assert!(!app.conflict.is_conflict_active);
@@ -130,7 +133,7 @@ fn test_app_refresh_and_retry_workflow() {
 
 #[test]
 fn test_app_dismiss_conflict_banner_with_escape() {
-    let (_dir, store, mut app) = setup_coherence_app();
+    let (_dir, fake, mut app) = setup_coherence_app();
     let settings_file = app.home_dir.join("settings.toml");
 
     thread::sleep(Duration::from_millis(50));
@@ -141,7 +144,8 @@ fn test_app_dismiss_conflict_banner_with_escape() {
 
     // Pressing 'Esc' dismisses banner without updating stamp
     let key_esc = KeyEvent::new(KeyCode::Esc, KeyModifiers::NONE);
-    handle_key(&mut app, &store, key_esc);
+    handle_key(&mut app, key_esc);
+    let _ = &fake;
 
     assert!(!app.conflict.is_conflict_active);
     // Note: still stale because refresh was not called

@@ -1,4 +1,8 @@
+mod support;
+
+use serde_json::json;
 use std::path::PathBuf;
+use support::FakeControl;
 use tui::options::TuiOptions;
 
 #[test]
@@ -33,12 +37,12 @@ fn test_options_with_overrides() {
 
 #[test]
 fn test_set_as_default_workspace_and_session_settings_persistence_and_audit() {
-    use hub::{HubStore, SettingsStore};
     use tempfile::tempdir;
 
     let dir = tempdir().unwrap();
     let home_path = dir.path().to_path_buf();
     let workspace_path = dir.path().join("my_workspace");
+    let ws_str = workspace_path.display().to_string();
 
     let opts = TuiOptions {
         home: Some(home_path.clone()),
@@ -48,30 +52,85 @@ fn test_set_as_default_workspace_and_session_settings_persistence_and_audit() {
         set_as_default_session_settings: true,
     };
 
-    let store = HubStore::open(&home_path).unwrap();
-    tui::app::persist_requested_defaults(&opts, &home_path, &store).unwrap();
+    // Control persists both defaults and writes their audit rows (proposed routes).
+    let fake = FakeControl::with_empty_hub();
+    let mut effective = support::effective_missing_file();
+    effective["workspace"] = json!(ws_str);
+    effective["default_workspace"] = json!(ws_str);
+    effective["default_session"] = json!("feature_session");
+    effective["default_session_status"] = json!("override");
+    for path in [
+        "/ca/settings/default-workspace",
+        "/ca/settings/default-session",
+    ] {
+        fake.on("PUT", path, effective.clone());
+    }
+    fake.on("GET", "/ca/settings/effective", effective);
+    let audit = |path: &str, scope: &str| {
+        json!({
+            "id": path, "root_path": "settings", "path": path, "operation": "set_default",
+            "observed_at": "2026-12-11T00:00:00Z", "process_json": "{}", "content_hash": null,
+            "previous_hash": null, "event_hash": path, "status": "approved", "scope": scope,
+        })
+    };
+    fake.on(
+        "GET",
+        "/ca/settings/audit-events",
+        json!([
+            audit("general.default_workspace", "global"),
+            audit("workspace.default_session", &ws_str)
+        ]),
+    );
 
-    // Reload settings store from disk
-    let reloaded_settings = SettingsStore::open(&home_path);
-    let ws_str = workspace_path.display().to_string();
-    let effective = reloaded_settings.effective(Some(&ws_str));
+    let control = fake.control();
+    tui::app::persist_requested_defaults(&opts, control.as_ref()).unwrap();
 
+    let writes = fake.writes();
+    assert_eq!(writes.len(), 2);
+    assert_eq!(writes[0].path, "/ca/settings/default-workspace");
+    assert_eq!(writes[0].body, json!({"workspace": ws_str}));
+    assert_eq!(writes[1].path, "/ca/settings/default-session");
+    assert_eq!(
+        writes[1].body,
+        json!({"workspace": ws_str, "session": "feature_session"})
+    );
+
+    // Reload the effective settings from control.
+    let effective = control.effective_settings(Some(&ws_str)).unwrap();
     assert_eq!(effective.default_workspace.as_deref().unwrap(), ws_str);
     assert_eq!(
         effective.default_session.as_deref().unwrap(),
         "feature_session"
     );
 
-    let read_model =
-        tui::HubReadModel::load(&home_path, Some(&workspace_path), Some("feature_session"))
-            .unwrap();
-    let app = tui::app::AppState::new(&opts, home_path, &effective, read_model);
+    let read_model = tui::HubReadModel::load(
+        control.as_ref(),
+        Some(&workspace_path),
+        Some("feature_session"),
+    )
+    .unwrap();
+    let app = tui::app::AppState::new(&opts, control.clone(), home_path, &effective, read_model);
     assert!(app.is_default_workspace_persisted);
     assert!(app.is_default_session_persisted);
 
-    // Audit event check
-    let audit_events = store.list_settings_audit_events().unwrap();
+    // Audit event check (control's settings audit stream, as the TUI reads it)
+    let audit_events = control.list_settings_audit_events().unwrap();
     assert_eq!(audit_events.len(), 2);
     assert_eq!(audit_events[0].path, "general.default_workspace");
     assert_eq!(audit_events[1].path, "workspace.default_session");
+}
+
+#[test]
+fn test_persist_defaults_reports_a_control_without_the_route() {
+    let fake = FakeControl::with_empty_hub();
+    let opts = TuiOptions {
+        workspace: Some(PathBuf::from("/repo/x")),
+        set_as_default_workspace_settings: true,
+        ..TuiOptions::default()
+    };
+    let err = tui::app::persist_requested_defaults(&opts, fake.control().as_ref()).unwrap_err();
+    assert_eq!(
+        err.to_string(),
+        "not available from control yet: settings_set_default_workspace"
+    );
 }

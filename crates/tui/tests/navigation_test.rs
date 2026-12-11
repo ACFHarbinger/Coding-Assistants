@@ -1,18 +1,24 @@
+mod support;
+
+use serde_json::json;
+use support::FakeControl;
 use tempfile::tempdir;
 use tui::app::{AppState, TabIndex};
+use tui::control::{EffectiveSettings, TuiPatch};
 use tui::{HubReadModel, TuiOptions};
 
 #[test]
 fn test_tui_app_state_navigation_and_command_palette() {
     let dir = tempdir().unwrap();
     let home_path = dir.path().to_path_buf();
-    let settings_store = hub::SettingsStore::open(&home_path);
-    let effective = settings_store.effective(None);
+    let fake = FakeControl::with_empty_hub();
+    let control = fake.control();
+    let effective = control.effective_settings(None).unwrap();
 
     let opts = TuiOptions::default();
     let read_model = HubReadModel::empty(effective.clone());
 
-    let mut app = AppState::new(&opts, home_path, &effective, read_model);
+    let mut app = AppState::new(&opts, control, home_path, &effective, read_model);
 
     // Default tab is Orchestrate
     assert_eq!(app.active_tab, TabIndex::Orchestrate);
@@ -58,12 +64,23 @@ fn test_tui_app_state_navigation_and_command_palette() {
 #[test]
 fn test_refresh_hides_internal_hub_errors() {
     let dir = tempdir().unwrap();
-    let invalid_home = dir.path().join("not-a-directory");
-    std::fs::write(&invalid_home, "not a hub directory").unwrap();
-    let effective = hub::SettingsStore::open(dir.path()).effective(None);
+    let fake = FakeControl::with_empty_hub();
+    fake.on_status(
+        "GET",
+        "/ca/sessions",
+        500,
+        json!({"error": "io: Not a directory (os error 20)"}),
+    );
+    let effective = EffectiveSettings::default();
     let read_model = HubReadModel::empty(effective.clone());
 
-    let mut app = AppState::new(&TuiOptions::default(), invalid_home, &effective, read_model);
+    let mut app = AppState::new(
+        &TuiOptions::default(),
+        fake.control(),
+        dir.path().to_path_buf(),
+        &effective,
+        read_model,
+    );
     app.refresh();
 
     assert_eq!(
@@ -76,8 +93,9 @@ fn test_refresh_hides_internal_hub_errors() {
 fn test_tui_preferences_and_prefix_mode() {
     let dir = tempdir().unwrap();
     let home_path = dir.path().to_path_buf();
-    let settings_store = hub::SettingsStore::open(&home_path);
-    let effective = settings_store.effective(None);
+    let fake = FakeControl::with_empty_hub();
+    let control = fake.control();
+    let effective = control.effective_settings(None).unwrap();
 
     assert_eq!(effective.tui.prefix_chord, "ctrl+b");
     assert!(!effective.tui.unicode_fallback);
@@ -87,19 +105,40 @@ fn test_tui_preferences_and_prefix_mode() {
     let opts = TuiOptions::default();
     let read_model = HubReadModel::empty(effective.clone());
 
-    let mut app = AppState::new(&opts, home_path.clone(), &effective, read_model);
+    let mut app = AppState::new(&opts, control.clone(), home_path, &effective, read_model);
     assert!(!app.is_prefix_mode_active);
     app.is_prefix_mode_active = true;
     assert!(app.is_prefix_mode_active);
 
-    let mut store = hub::SettingsStore::open(&home_path);
-    store.set_tui_prefix_chord("ctrl+a").unwrap();
-    store.set_tui_unicode_fallback(true).unwrap();
-    store.set_tui_bell_notification(false).unwrap();
-    store.save().unwrap();
+    // Control applies the patch and answers the new effective settings.
+    let mut updated = support::effective_missing_file();
+    updated["tui"] = json!({
+        "prefix_chord": "ctrl+a", "unicode_fallback": true,
+        "bell_notification": false, "high_contrast": true,
+    });
+    fake.on("PATCH", "/ca/settings/tui", updated.clone());
+    let patch = TuiPatch {
+        prefix_chord: Some("ctrl+a".into()),
+        unicode_fallback: Some(true),
+        bell_notification: Some(false),
+        high_contrast: None,
+    };
+    control.update_tui_settings(&patch).unwrap();
+    assert_eq!(
+        fake.last("PATCH", "/ca/settings/tui").unwrap().body,
+        json!({"prefix_chord": "ctrl+a", "unicode_fallback": true, "bell_notification": false})
+    );
 
-    let reloaded = hub::SettingsStore::open(&home_path).effective(None);
+    fake.on("GET", "/ca/settings/effective", updated);
+    let reloaded = control.effective_settings(None).unwrap();
     assert_eq!(reloaded.tui.prefix_chord, "ctrl+a");
     assert!(reloaded.tui.unicode_fallback);
     assert!(!reloaded.tui.bell_notification);
+}
+
+#[test]
+fn test_default_effective_settings_match_controls_missing_file_answer() {
+    let golden: EffectiveSettings =
+        serde_json::from_value(support::effective_missing_file()).unwrap();
+    assert_eq!(EffectiveSettings::default(), golden);
 }

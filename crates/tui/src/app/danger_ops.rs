@@ -6,7 +6,7 @@
 //! - Amber treatment for recoverable operations (reset overrides).
 //! - Red treatment for irreversible hard-purges (transcript, memories, all data, delete profile).
 
-use hub::{HubStore, SettingsStore};
+use crate::control::Control;
 use std::path::Path;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -122,8 +122,7 @@ impl DangerModalState {
 
     pub fn execute(
         &mut self,
-        store: &HubStore,
-        home: &Path,
+        store: &dyn Control,
         workspace: Option<&Path>,
     ) -> Result<String, anyhow::Error> {
         if !self.is_matched() {
@@ -136,73 +135,42 @@ impl DangerModalState {
             .action
             .clone()
             .ok_or_else(|| anyhow::anyhow!("No active danger action"))?;
+        let workspace = || {
+            workspace
+                .map(|ws| ws.display().to_string())
+                .ok_or_else(|| anyhow::anyhow!("No workspace selected"))
+        };
 
         let result_msg = match action {
             DangerAction::ResetWorkspaceOverrides => {
-                let ws = workspace.ok_or_else(|| anyhow::anyhow!("No workspace selected"))?;
-                let ws_str = ws.display().to_string();
-                let mut settings_store = SettingsStore::open(home);
-                let fields = [
-                    hub::SettingsField::BackupRetention,
-                    hub::SettingsField::DefaultSession,
-                    hub::SettingsField::ConfirmNewEnrollment,
-                    hub::SettingsField::ConfirmBroadcast,
-                    hub::SettingsField::AutoEnrollmentAllowed,
-                    hub::SettingsField::SandboxStrictness,
-                    hub::SettingsField::RetentionDays,
-                    hub::SettingsField::ExportEnabled,
-                    hub::SettingsField::LinkSuggestionMode,
-                    hub::SettingsField::MemoryRecallEnabled,
-                    hub::SettingsField::MemoryRecallLimit,
-                ];
-                for f in fields {
-                    let _ = settings_store.reset_workspace_field(&ws_str, f);
-                }
-                for h in [
-                    "opencode",
-                    "gemini",
-                    "anthropic",
-                    "openai",
-                    "codex",
-                    "claude",
-                ] {
-                    let _ = settings_store.reset_workspace_default_profile(&ws_str, h);
-                    let _ = settings_store.reset_workspace_default_model(&ws_str, h);
-                    let _ = settings_store.reset_workspace_default_effort(&ws_str, h);
-                }
-                settings_store.save()?;
-                store.record_settings_audit_event("workspace-overrides", &ws_str, "reset")?;
+                // One control call resets every override field and the
+                // per-harness profile/model/effort picks, with one audit row.
+                store.reset_workspace_overrides(&workspace()?)?;
                 format!(
                     "All workspace overrides reset to global defaults for {}.",
                     self.target_name
                 )
             }
             DangerAction::PurgeTranscript => {
-                let ws = workspace.ok_or_else(|| anyhow::anyhow!("No workspace selected"))?;
-                let deleted = store.purge_messages_in_workspace_with_audit(ws)?;
+                let deleted = store.purge_workspace_transcript(&workspace()?)?;
                 format!(
                     "Purged {deleted} transcript message(s) for {}.",
                     self.target_name
                 )
             }
             DangerAction::PurgeMemories => {
-                let ws = workspace.ok_or_else(|| anyhow::anyhow!("No workspace selected"))?;
-                let deleted = store.purge_memories_in_workspace_with_audit(ws)?;
+                let deleted = store.purge_workspace_memories(&workspace()?)?;
                 format!("Purged {deleted} memory item(s) for {}.", self.target_name)
             }
             DangerAction::PurgeAllData => {
-                let ws = workspace.ok_or_else(|| anyhow::anyhow!("No workspace selected"))?;
-                let (messages, memories) = store.purge_workspace_data_with_audit(ws)?;
+                let report = store.purge_workspace_data(&workspace()?)?;
                 format!(
-                    "Purged {messages} transcript message(s) and {memories} memory item(s) for {}.",
-                    self.target_name
+                    "Purged {} transcript message(s) and {} memory item(s) for {}.",
+                    report.messages, report.memories, self.target_name
                 )
             }
             DangerAction::DeleteProfile(profile_name) => {
-                let mut settings_store = SettingsStore::open(home);
-                settings_store.remove_profile(&profile_name)?;
-                settings_store.save()?;
-                store.record_settings_audit_event("profile", &profile_name, "delete")?;
+                store.remove_profile(&profile_name)?;
                 format!("Provider profile '{profile_name}' permanently deleted.")
             }
         };

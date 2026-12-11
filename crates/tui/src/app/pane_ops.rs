@@ -1,7 +1,7 @@
 //! Owned and observed harness panes lifecycle, terminal multiplexing, and safety boundary (T6).
 
 use super::vt_parser::VtScreenBuffer;
-use hub::HarnessId;
+use crate::harness::HarnessId;
 use portable_pty::{native_pty_system, Child, CommandBuilder, MasterPty, PtySize};
 use std::io::{Read, Write};
 use std::path::PathBuf;
@@ -171,6 +171,9 @@ pub struct HarnessWorkspaceState {
     pub launcher_selected_idx: usize,
     pub launcher_mode_is_owned: bool,
     pub next_pane_id: usize,
+    /// Directories searched for a harness executable; `None` means `$PATH`.
+    /// Tests point it at a temp directory of fake executables.
+    pub exe_search_path: Option<std::ffi::OsString>,
 }
 
 impl Default for HarnessWorkspaceState {
@@ -189,6 +192,7 @@ impl HarnessWorkspaceState {
             launcher_selected_idx: 0,
             launcher_mode_is_owned: true,
             next_pane_id: 1,
+            exe_search_path: None,
         }
     }
 
@@ -249,7 +253,7 @@ impl HarnessWorkspaceState {
             .map_err(|e| format!("Failed to open PTY: {e}"))?;
 
         let exe_name = harness.executable();
-        let program = find_in_path(exe_name)
+        let program = find_in_path(exe_name, self.exe_search_path.as_deref())
             .map(|p| p.display().to_string())
             .unwrap_or_else(|| {
                 // The fallback remains an explicitly owned interactive shell,
@@ -339,8 +343,12 @@ impl HarnessWorkspaceState {
     }
 }
 
-fn find_in_path(exe: &str) -> Option<PathBuf> {
-    if let Ok(path_var) = std::env::var("PATH") {
+fn find_in_path(exe: &str, search_path: Option<&std::ffi::OsStr>) -> Option<PathBuf> {
+    let path_var = match search_path {
+        Some(dirs) => Some(dirs.to_os_string()),
+        None => std::env::var_os("PATH"),
+    };
+    if let Some(path_var) = path_var {
         for dir in std::env::split_paths(&path_var) {
             let candidate = dir.join(exe);
             if candidate.is_file() {

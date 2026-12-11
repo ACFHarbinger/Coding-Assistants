@@ -1,7 +1,7 @@
 //! Modal dialog for launching owned interactive or observed read-only harnesses (T6).
 
 use crate::app::state::AppState;
-use hub::HarnessId;
+use crate::harness::HarnessId;
 use ratatui::{
     layout::Rect,
     style::{Modifier, Style},

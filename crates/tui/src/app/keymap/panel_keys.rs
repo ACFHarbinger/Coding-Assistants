@@ -3,10 +3,10 @@
 use crate::app::danger_ops::DangerAction;
 use crate::app::settings_ops::{SettingsScope, SettingsSection};
 use crate::app::state::AppState;
+use crate::control::Control;
 use crossterm::event::{self, KeyCode, KeyModifiers};
-use hub::HubStore;
 
-pub fn handle_settings_key(app: &mut AppState, store: &HubStore, key: event::KeyEvent) -> bool {
+pub fn handle_settings_key(app: &mut AppState, store: &dyn Control, key: event::KeyEvent) -> bool {
     match (key.code, key.modifiers) {
         (KeyCode::Char('w'), KeyModifiers::NONE) => {
             app.settings.toggle_scope();
@@ -30,19 +30,10 @@ pub fn handle_settings_key(app: &mut AppState, store: &HubStore, key: event::Key
                         match (app.settings.active_scope, app.workspace_path.as_deref()) {
                             (SettingsScope::Workspace, Some(workspace)) => {
                                 let workspace = workspace.display().to_string();
-                                let mut settings = hub::SettingsStore::open(&app.home_dir);
-                                settings.set_workspace_backup_retention(&workspace, next)?;
-                                settings.save()?;
-                                store.record_settings_audit_event(
-                                    "workspace.backup_retention",
-                                    &workspace,
-                                    &next.to_string(),
-                                )?;
+                                store.update_backup_retention(Some(&workspace), next)?;
                                 Ok(())
                             }
-                            _ => app
-                                .settings
-                                .set_backup_retention(&app.home_dir, store, next),
+                            _ => app.settings.set_backup_retention(store, next),
                         }
                     })();
                     if result.is_ok() {
@@ -54,28 +45,28 @@ pub fn handle_settings_key(app: &mut AppState, store: &HubStore, key: event::Key
             },
             SettingsSection::TuiPreferences => match (key.code, key.modifiers) {
                 (KeyCode::Char('p'), KeyModifiers::NONE) => {
-                    if let Ok(ch) = app.settings.cycle_prefix(&app.home_dir, store) {
+                    if let Ok(ch) = app.settings.cycle_prefix(store) {
                         app.refresh();
                         app.status_message = format!("TUI prefix chord set to {ch}.");
                     }
                     true
                 }
                 (KeyCode::Char('u'), KeyModifiers::NONE) => {
-                    if let Ok(val) = app.settings.toggle_unicode(&app.home_dir, store) {
+                    if let Ok(val) = app.settings.toggle_unicode(store) {
                         app.refresh();
                         app.status_message = format!("Unicode fallback set to {val}.");
                     }
                     true
                 }
                 (KeyCode::Char('b'), KeyModifiers::NONE) => {
-                    if let Ok(val) = app.settings.toggle_bell(&app.home_dir, store) {
+                    if let Ok(val) = app.settings.toggle_bell(store) {
                         app.refresh();
                         app.status_message = format!("Bell notification set to {val}.");
                     }
                     true
                 }
                 (KeyCode::Char('c'), KeyModifiers::NONE) => {
-                    if let Ok(val) = app.settings.toggle_high_contrast(&app.home_dir, store) {
+                    if let Ok(val) = app.settings.toggle_high_contrast(store) {
                         app.refresh();
                         app.status_message = format!("High contrast mode set to {val}.");
                     }
@@ -116,7 +107,6 @@ pub fn handle_settings_key(app: &mut AppState, store: &HubStore, key: event::Key
                             .map(|p| p.display().to_string())
                             .unwrap_or_else(|| "global".to_string());
                         if let Ok(()) = app.settings.select_workspace_profile(
-                            &app.home_dir,
                             store,
                             &ws_str,
                             &prof.provider,
@@ -148,19 +138,10 @@ pub fn handle_settings_key(app: &mut AppState, store: &HubStore, key: event::Key
                         match (app.settings.active_scope, app.workspace_path.as_deref()) {
                             (SettingsScope::Workspace, Some(workspace)) => {
                                 let workspace = workspace.display().to_string();
-                                let mut settings = hub::SettingsStore::open(&app.home_dir);
-                                settings.set_workspace_backup_retention(&workspace, next)?;
-                                settings.save()?;
-                                store.record_settings_audit_event(
-                                    "workspace.backup_retention",
-                                    &workspace,
-                                    &next.to_string(),
-                                )?;
+                                store.update_backup_retention(Some(&workspace), next)?;
                                 Ok(())
                             }
-                            _ => app
-                                .settings
-                                .set_backup_retention(&app.home_dir, store, next),
+                            _ => app.settings.set_backup_retention(store, next),
                         }
                     })();
                     if result.is_ok() {
@@ -229,7 +210,7 @@ pub fn handle_shared_hub_key(app: &mut AppState, key: event::KeyEvent) -> bool {
     }
 }
 
-pub fn handle_memory_key(app: &mut AppState, store: &HubStore, key: event::KeyEvent) -> bool {
+pub fn handle_memory_key(app: &mut AppState, store: &dyn Control, key: event::KeyEvent) -> bool {
     match (key.code, key.modifiers) {
         (KeyCode::Char('/'), KeyModifiers::NONE) | (KeyCode::Char('i'), KeyModifiers::NONE) => {
             app.memory.is_active = true;
