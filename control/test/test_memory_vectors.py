@@ -18,8 +18,9 @@ import unittest
 
 import golden_support as g
 from src.agents import workers
+from src.agents.memory.text import memory_text, tags_from_json
 from src.agents.store import memories, memory_vectors, open_hub
-from test_memory_support import MemoryHome, needs_model
+from test_memory_support import MemoryHome, needs_model, needs_worker
 
 AREA = "vectors"
 MIN_COSINE = 0.9999
@@ -189,6 +190,44 @@ class SearchFixtureTest(MemoryHome):
         tied = [r["body"] for r, score in hits if score == hits[0][1]]
         self.assertEqual(len(tied), 2)
         self.assertEqual(tied, sorted(tied))
+
+
+@needs_worker
+class RustWrittenHubTest(MemoryHome):
+    """``schema/seeded-hub.db``: a hub.db whose vec0 table Rust wrote (sqlite-vec 0.1.8-alpha.1).
+
+    Rust recorded it under ``cfg(test)``, so its vectors come from the hash stub, which the
+    worker's ``test-hash`` embedder must reproduce bit for bit.
+    """
+
+    def test_worker_reads_and_writes_a_rust_vector_table(self) -> None:
+        self.home.mkdir(parents=True)
+        g.reassemble_seeded_db(self.home)
+        db = str(self.home / "hub.db")
+        with open_hub() as hub:
+            self.assertEqual(memory_vectors.call(hub, "ensure", {}), {"rebuilt": None})  # marker is current
+            seeded = memories.list_memories(hub, include_stale=True)
+            self.assertEqual(len(seeded), 3)
+            stored = {memory_id: floats(blob) for _, memory_id, blob in read_vectors(db)["rows"]}
+            self.assertEqual(set(stored), {m["id"] for m in seeded})
+            for found in seeded:
+                text = memory_text(found["title"], found["body"], tags_from_json(found["tags_json"]))
+                mine = memory_vectors.call(hub, "embed", {"text": text})
+                self.assertEqual(mine, stored[found["id"]], found["id"])
+            self.assertEqual(memory_vectors.reindex_memory_vectors(hub), 0)
+            first = seeded[0]
+            memory_vectors.upsert_memory_vector(hub, first["id"], first["title"], first["body"],
+                                                tags_from_json(first["tags_json"]))
+            rows = read_vectors(db)["rows"]
+            self.assertEqual(len(rows), 3)
+            self.assertEqual(rows[-1][:2], [4, first["id"]])  # upsert deletes, then appends
+            hits = memory_vectors.search_memories_semantic(hub, first["body"], 3)
+            self.assertEqual(hits[0][0]["id"], first["id"])
+        conn = sqlite3.connect(db)
+        try:
+            self.assertEqual(conn.execute("PRAGMA integrity_check").fetchone()[0], "ok")
+        finally:
+            conn.close()
 
 
 if __name__ == "__main__":
