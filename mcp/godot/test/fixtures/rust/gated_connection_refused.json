@@ -1,0 +1,64 @@
+{
+  "args": [
+    "--port",
+    "$PORT",
+    "--allow-run-script"
+  ],
+  "env": {},
+  "plugin_received": [],
+  "scenario": "gated_connection_refused",
+  "stderr": [],
+  "steps": [
+    {
+      "request": {
+        "method": "initialize",
+        "params": {
+          "capabilities": {},
+          "clientInfo": {
+            "name": "ca-mcp-fixtures",
+            "version": "0"
+          },
+          "protocolVersion": "2024-11-05"
+        }
+      },
+      "response": {
+        "id": 1,
+        "jsonrpc": "2.0",
+        "result": {
+          "capabilities": {
+            "tools": {}
+          },
+          "protocolVersion": "2024-11-05",
+          "serverInfo": {
+            "name": "coding-assistants-mcp-godot",
+            "version": "0.1.0"
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "code": "print(1)"
+          },
+          "name": "run_gdscript"
+        }
+      },
+      "response": {
+        "id": 2,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "could not reach the Godot plugin on 127.0.0.1:$PORT: Connection refused (os error 111). Is Godot running with the Coding-Assistants plugin enabled?",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      }
+    }
+  ]
+}

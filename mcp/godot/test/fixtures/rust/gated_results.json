@@ -1,0 +1,159 @@
+{
+  "args": [
+    "--port",
+    "$PORT",
+    "--allow-run-script"
+  ],
+  "env": {},
+  "plugin_received": [
+    "{\"args\":{\"code\":\"print(1)\"},\"op\":\"run_gdscript\"}\n",
+    "{\"args\":{\"code\":\"print(1)\"},\"op\":\"run_gdscript\"}\n",
+    "{\"args\":{\"code\":\"x\"},\"op\":\"run_gdscript\"}\n",
+    "{\"args\":{},\"op\":\"run_gdscript\"}\n",
+    "{\"args\":{},\"op\":\"get_scene_summary\"}\n"
+  ],
+  "scenario": "gated_results",
+  "stderr": [],
+  "steps": [
+    {
+      "request": {
+        "method": "initialize",
+        "params": {
+          "capabilities": {},
+          "clientInfo": {
+            "name": "ca-mcp-fixtures",
+            "version": "0"
+          },
+          "protocolVersion": "2024-11-05"
+        }
+      },
+      "response": {
+        "id": 1,
+        "jsonrpc": "2.0",
+        "result": {
+          "capabilities": {
+            "tools": {}
+          },
+          "protocolVersion": "2024-11-05",
+          "serverInfo": {
+            "name": "coding-assistants-mcp-godot",
+            "version": "0.1.0"
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "code": "print(1)"
+          },
+          "name": "run_gdscript"
+        }
+      },
+      "response": {
+        "id": 2,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "1\nresult = 5",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "code": "print(1)"
+          },
+          "name": "run_gdscript"
+        }
+      },
+      "response": {
+        "id": 3,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "{\n  \"result\": \"5\",\n  \"stdout\": \"1\\n\"\n}",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "code": "x"
+          },
+          "name": "run_gdscript"
+        }
+      },
+      "response": {
+        "id": 4,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "Parse Error: Identifier \"x\" not declared in the current scope.",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {},
+          "name": "run_gdscript"
+        }
+      },
+      "response": {
+        "id": 5,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "missing code",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {},
+          "name": "get_scene_summary"
+        }
+      },
+      "response": {
+        "id": 6,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "still served",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}
