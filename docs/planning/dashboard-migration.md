@@ -392,3 +392,16 @@ A serving control installs the real function behind every seam it can (`src.agen
 | MCP servers | bridge 57 (1 skipped), ableton 32, aseprite 16, blender 35, clipstudio 95, godot 59 (2 skipped), krita 36, opentoonz 63, unity 25, unreal 25, claude 65 |
 | Dashboard / TUI | ctest 42/42, drift 0; `cargo test --offline -p tui` passes |
 | Not run | CI workflows, Android, the docs website build, any lane server against a live app |
+
+## 16. Moving Rogue Play's app into this repository (started 2026-12-11)
+
+Goal: this repository becomes a submodule of Rogue Play (RP), so RP's `dashboard/`, `control/`, `mcp/`, `common/` and `ci/agent` move here. Decided with Cross: RP's screens come too, history is kept (`git subtree split`), the mount point is decided later. `game/`, `pipeline/`, `harness/`, `generation/` and `docs/` stay in RP.
+
+| Step | State |
+| --- | --- |
+| `common/` | Done on `agent/claude-ca-common`: eight commits imported, 51 tests pass. `repo_root()` is the host repository (`ROGUE_PLAY_HOST_ROOT`, else the superproject of a submodule, else this root); `app_root()` is this code's own root. See `common/UPSTREAM.md`. |
+| `harness` imports | RP's `control/` imports `harness` only from 20 tests (`control/test/test_style_lab_*.py`, `test_gpu_env.py`, `conftest.py`). They belong in RP's `harness/test/`; move them before importing `control/`. `control/src` imports no `harness`. |
+| `pipeline`, `infra` imports | One production import: `control/src/dashboard/bench/annotations.py` (to read). Four test files stay in RP. |
+| `math` | Not a dependency: RP's `math/` is Lean, and the grep hits were the standard library. |
+| Same-name MCP servers | `blender`, `krita`, `opentoonz` exist in both trees as different servers; each needs a merge like `godot` had. |
+| Cutover | RP's `control/` calls `common.paths.repo_root()` 53 times and expects the RP checkout. RP then needs `common/` re-exported from this submodule (or on `PYTHONPATH`) and `ROGUE_PLAY_HOST_ROOT` unset, so the superproject rule applies. A freeze on RP's `dashboard/`, `control/` and `mcp/` is needed while the history import runs. |

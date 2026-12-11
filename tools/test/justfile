@@ -4,12 +4,17 @@ set shell := ["bash", "-c"]
 
 # Run all test suites
 [no-cd]
-all: control mcp dashboard tui
+all: control common mcp dashboard tui
 
 # CA control (stdlib Python). Worker tests use CA_WORKER_PYTHON, else the repo .venv.
 [no-cd]
 control:
     cd control && PYTHONPATH=. python3 -m unittest discover -s test -v
+
+# common/: paths, the GPU lock and safe file writes (stdlib only, imported by name from the repo root).
+[no-cd]
+common:
+    python3 -m unittest discover -s common/test -t . -v
 
 # The Python MCP servers and the Claude Channel bridge.
 [no-cd]

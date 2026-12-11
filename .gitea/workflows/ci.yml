@@ -27,6 +27,7 @@ jobs:
       - run: uv sync --python 3.12
       - run: PYTHONPATH=. python -m unittest discover -s test -v
         working-directory: control
+      - run: python -m unittest discover -s common/test -t . -v
 
   test-mcp:
     runs-on: ubuntu-latest

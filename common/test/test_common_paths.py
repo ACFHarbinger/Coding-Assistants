@@ -12,7 +12,7 @@ from unittest import mock
 
 from common import paths
 
-_SCRUB = ("ROGUE_PLAY_DATA", "ROGUE_PLAY_HOT", "ROGUE_PLAY_AGENT_BUS",
+_SCRUB = ("ROGUE_PLAY_DATA", "ROGUE_PLAY_HOT", "ROGUE_PLAY_AGENT_BUS", "ROGUE_PLAY_HOST_ROOT",
           "GIT_DIR", "GIT_COMMON_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE")
 
 
@@ -59,6 +59,46 @@ class PathCase(unittest.TestCase):
 
     def test_repo_root(self):
         self.assertTrue((paths.repo_root() / "common" / "paths.py").is_file())
+
+    def test_host_root_override_and_app_root(self):
+        self.assertEqual(paths.app_root(), Path(paths.__file__).resolve().parents[1])
+        os.environ["ROGUE_PLAY_HOST_ROOT"] = str(self.tmp / "host")
+        self.assertEqual(paths.repo_root(), self.tmp / "host")
+        self.assertEqual(paths.app_root(), Path(paths.__file__).resolve().parents[1])
+        os.environ["ROGUE_PLAY_HOST_ROOT"] = " "
+        self.assertEqual(paths.repo_root(), paths.app_root())
+
+    def test_repo_root_is_the_superproject_of_a_submodule(self):
+        host = self.tmp / "host"
+        app = host / "submodules" / "app"
+        (app / "common").mkdir(parents=True)
+        modules = host / ".git" / "modules" / "submodules" / "app"
+        modules.mkdir(parents=True)
+        (app / ".git").write_text(f"gitdir: {modules}\n", encoding="utf-8")
+        self.assertEqual(paths._superproject(app), host)
+        with mock.patch.object(paths, "_APP_ROOT", app):
+            self.assertEqual(paths.repo_root(), host)
+            self.assertEqual(paths.app_root(), app)
+
+    def test_a_linked_worktree_or_plain_checkout_has_no_superproject(self):
+        main = self.tmp / "main"
+        (main / ".git" / "worktrees" / "wt").mkdir(parents=True)
+        linked = self.tmp / "linked"
+        linked.mkdir()
+        (linked / ".git").write_text(f"gitdir: {main / '.git' / 'worktrees' / 'wt'}\n", encoding="utf-8")
+        self.assertIsNone(paths._superproject(linked))
+        self.assertIsNone(paths._superproject(main))
+
+    def test_a_submodule_of_a_linked_worktree_finds_that_worktree(self):
+        main = self.tmp / "main"
+        wt_git = main / ".git" / "worktrees" / "wt"
+        modules = wt_git / "modules" / "app"
+        modules.mkdir(parents=True)
+        wt = self.tmp / "wt"
+        (wt / "app").mkdir(parents=True)
+        (wt_git / "gitdir").write_text(f"{wt / '.git'}\n", encoding="utf-8")
+        (wt / "app" / ".git").write_text(f"gitdir: {modules}\n", encoding="utf-8")
+        self.assertEqual(paths._superproject(wt / "app"), wt)
 
     def test_main_checkout_from_a_worktree_and_outside_git(self):
         main, linked = self.tmp / "main", self.tmp / "linked"

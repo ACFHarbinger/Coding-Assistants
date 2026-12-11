@@ -4,8 +4,14 @@
 - ``ROGUE_PLAY_HOT``: hot folder, default ``<data root>/hot``.
 - ``ROGUE_PLAY_AGENT_BUS``: agent bus file, default the main checkout's
   ``.agent/cache/AGENT_BUS.md``.
+- ``ROGUE_PLAY_HOST_ROOT``: the host repository, default the superproject when this code is a
+  git submodule, else the checkout this code lives in.
 
 An empty or blank variable means the default.
+
+Two roots exist once this code is a submodule of another repository: :func:`app_root` is where
+the code lives, :func:`repo_root` is the host repository whose game, pipeline and ``.agent``
+folders the code reads. Standalone, they are the same folder.
 """
 
 from __future__ import annotations
@@ -16,7 +22,8 @@ import warnings
 from collections.abc import Iterable
 from pathlib import Path
 
-_REPO_ROOT = Path(__file__).resolve().parents[1]
+HOST_ROOT_ENV = "ROGUE_PLAY_HOST_ROOT"
+_APP_ROOT = Path(__file__).resolve().parents[1]
 # Git reads these before ``-C``; a hook sets them, and they would point at another repository.
 _GIT_LOCATION_ENV = ("GIT_DIR", "GIT_COMMON_DIR", "GIT_WORK_TREE")
 
@@ -25,16 +32,52 @@ class DataRootInsideRepoWarning(UserWarning):
     """Warning emitted when the data root resolves inside a git repository."""
 
 
+def app_root() -> Path:
+    """The checkout this code lives in (a worktree is its own checkout)."""
+    return _APP_ROOT
+
+
+def _superproject(root: Path) -> Path | None:
+    """The working tree of the repository that holds ``root`` as a submodule, else ``None``.
+
+    Reads the ``.git`` file only and starts no process: a submodule's ``.git`` names
+    ``<super>/.git/modules/<name>``, and a linked worktree's names ``<main>/.git/worktrees/<name>``.
+    """
+    marker = root / ".git"
+    try:
+        line = marker.read_text(encoding="utf-8").strip() if marker.is_file() else ""
+        if not line.startswith("gitdir:"):
+            return None
+        gitdir = (root / line.removeprefix("gitdir:").strip()).resolve()
+        for parent in gitdir.parents:
+            if parent.name == ".git":
+                return None
+            if parent.name != "modules":
+                continue
+            git = parent.parent
+            if git.name == ".git":
+                return git.parent
+            if git.parent.name == "worktrees":  # the superproject is itself a linked worktree
+                return Path((git / "gitdir").read_text(encoding="utf-8").strip()).parent
+            return None
+    except (OSError, ValueError):
+        return None
+    return None
+
+
 def repo_root() -> Path:
-    """The checkout this code runs from (a worktree is its own checkout)."""
-    return _REPO_ROOT
+    """The host repository: ``ROGUE_PLAY_HOST_ROOT``, else the superproject, else :func:`app_root`."""
+    raw = os.environ.get(HOST_ROOT_ENV, "").strip()
+    if raw:
+        return Path(raw).expanduser().resolve()
+    return _superproject(_APP_ROOT) or _APP_ROOT
 
 
 def main_checkout(start: Path | str | None = None) -> Path:
-    """The main checkout of ``start`` (default: this checkout), also from a linked worktree.
+    """The main checkout of ``start`` (default: the host repository), also from a linked worktree.
 
     Returns ``start`` itself when git cannot say."""
-    root = Path(start).resolve() if start is not None else _REPO_ROOT
+    root = Path(start).resolve() if start is not None else repo_root()
     env = {k: v for k, v in os.environ.items() if k not in _GIT_LOCATION_ENV}
     try:
         out = subprocess.run(

@@ -29,6 +29,8 @@ jobs:
       - name: Control suite (stdlib Python)
         working-directory: control
         run: PYTHONPATH=. python -m unittest discover -s test -v
+      - name: Common modules (paths, GPU lock)
+        run: python -m unittest discover -s common/test -t . -v
 
   test-mcp:
     runs-on: ubuntu-latest
