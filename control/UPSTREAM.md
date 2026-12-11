@@ -27,5 +27,7 @@ test is skipped.
 ## The Rust sources
 
 Docstrings that cite Rust files (`port of crates/hub/src/...`, `src-tauri/src/...`)
-are history: lane R2 deleted `crates/{hub,cli,claude,mcp}` and `src-tauri/`. They
-are at commit `fd1d01ee`.
+are history: lane R2 deleted `crates/{hub,cli,claude}`, the ported `crates/mcp`
+servers and `src-tauri/`. They are at commit `fd1d01ee`. `crates/mcp` still holds,
+unbuilt, the servers with no Python port (`blender`, `krita`, `godot`, `opentoonz`,
+`core`, `bundle`).

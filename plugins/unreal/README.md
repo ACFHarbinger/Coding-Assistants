@@ -1,8 +1,8 @@
 # Coding-Assistants Unreal Engine bridge
 
-> Since lane R2 the MCP half is the Python server [`mcp/unreal`](../../mcp/unreal/)
-> (`python src/server.py`, same flags as `coding-assistants-mcp unreal`). The Rust
-> `crates/mcp/unreal` was deleted in R2 (last at `fd1d01ee`).
+> Since lane R2 the MCP half is the Python server [`mcp/unreal`](../../mcp/unreal/),
+> started as `mcp/bin/coding-assistants-mcp unreal [flags]` (the Rust binary's command
+> line). The Rust `crates/mcp/unreal` was deleted in R2 (last at `fd1d01ee`).
 
 **Tier 3 — high risk.** Prerequisites you must satisfy yourself:
 
@@ -38,13 +38,13 @@ call and ops to it instead of overwriting.
 
 ## Register the MCP server
 
-`coding-assistants-mcp unreal [--port N] [--allow-run-python]`
+`mcp/bin/coding-assistants-mcp unreal [--port N] [--allow-run-python]`
 
 Claude `.mcp.json`:
 
 ```json
 { "mcpServers": { "coding-assistants-mcp-unreal": {
-    "command": "/path/to/coding-assistants-mcp",
+    "command": "/path/to/Coding-Assistants/mcp/bin/coding-assistants-mcp",
     "args": ["unreal", "--port", "9768"]
 } } }
 ```

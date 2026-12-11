@@ -18,14 +18,16 @@ RUN apt-get update && apt-get install -y \
     openjdk-21-jdk-headless \
     && rm -rf /var/lib/apt/lists/*
 
-# uv (Python environments) and the Rust toolchain (crates/tui)
-RUN curl -LsSf https://astral.sh/uv/install.sh | sh
-RUN curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --default-toolchain stable
-ENV PATH="/root/.local/bin:/root/.cargo/bin:${PATH}"
-
-# Create a non-root user for development
+# Tools go in the vscode user's home so postCreateCommand (run as vscode) finds them.
 RUN useradd -m -s /bin/bash vscode
 USER vscode
+ENV PATH="/home/vscode/.local/bin:/home/vscode/.cargo/bin:${PATH}"
+
+# uv (Python environments), pre-commit, and the Rust toolchain (crates/tui)
+RUN curl -LsSf https://astral.sh/uv/install.sh | sh
+RUN uv tool install pre-commit
+RUN curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --default-toolchain stable
+
 WORKDIR /app
 
 CMD ["/bin/bash"]

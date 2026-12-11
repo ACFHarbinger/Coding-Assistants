@@ -1,0 +1,55 @@
+#!/usr/bin/env python3
+"""Launcher for the Python creative-tool MCP servers in mcp/<tool>/.
+
+Takes the Rust bundle's command line, `coding-assistants-mcp <tool> [args...]`, so the
+entries Settings > Creative Tools writes keep their shape. A ported tool runs
+`uv run --directory mcp/<tool> python src/server.py [args...]`. The Rust servers with no
+Python port (blender, godot, krita, opentoonz) are held in crates/mcp and are not built
+here; asking for one exits 1. Standard library only.
+"""
+
+from __future__ import annotations
+
+import os
+import shutil
+import sys
+from pathlib import Path
+
+USAGE = """\
+Usage: coding-assistants-mcp <tool> [args...]
+
+Available tools:
+  ableton     - Ableton Live LOM Remote Script bridge
+  aseprite    - Aseprite batch-mode Lua bridge
+  clipstudio  - CLIP STUDIO PAINT 5.1.2 profile bridge
+  unity       - Unity editor TCP socket bridge
+  unreal      - Unreal Engine 5 editor TCP socket bridge
+"""
+
+PORTED = ("ableton", "aseprite", "clipstudio", "unity", "unreal")
+NOT_PORTED = ("blender", "godot", "krita", "opentoonz")
+MCP_DIR = Path(__file__).resolve().parents[1]
+
+
+def main(argv: list[str]) -> int:
+    if not argv or argv[0] in ("--help", "-h", "help"):
+        sys.stderr.write(USAGE)
+        return 1 if not argv else 0
+    tool, rest = argv[0], argv[1:]
+    if tool in NOT_PORTED:
+        sys.stderr.write(f"MCP tool {tool} has no Python port; its Rust source is held in crates/mcp "
+                         "(build coding-assistants-mcp from commit fd1d01ee)\n")
+        return 1
+    if tool not in PORTED:
+        sys.stderr.write(f"unknown MCP tool: {tool}\n\n{USAGE}")
+        return 1
+    uv = shutil.which("uv")
+    if uv is None:
+        sys.stderr.write("coding-assistants-mcp: uv not found on PATH\n")
+        return 1
+    os.execv(uv, [uv, "run", "--directory", str(MCP_DIR / tool), "python", "src/server.py", *rest])
+    return 1  # not reached
+
+
+if __name__ == "__main__":
+    raise SystemExit(main(sys.argv[1:]))

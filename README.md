@@ -81,8 +81,9 @@ cp env/vars.env env/.env
                  workers (.venv): memory vectors, keyring, sync
 ```
 
-The Tauri desktop app, the React UI and the Rust hub, `ca` and MCP crates were
-replaced by this stack and deleted in lane R2 (last at commit `fd1d01ee`); see
+The Tauri desktop app, the React UI and the Rust hub, `ca` and ported MCP crates
+were replaced by this stack and deleted in lane R2 (last at commit `fd1d01ee`;
+`crates/mcp` keeps, unbuilt, the four servers with no Python port); see
 [docs/planning/dashboard-migration.md](docs/planning/dashboard-migration.md) and
 [ADR 0004](docs/adr/0004-cpp-python-port.md). See [ARCHITECTURE.md](docs/ARCHITECTURE.md) for the older breakdown.
 

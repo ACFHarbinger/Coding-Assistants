@@ -3,3 +3,7 @@ resolver = "2"
 members = [
     "crates/tui",
 ]
+# Held source, not built: the Rust MCP servers with no Python port (lane R2 stop clause).
+exclude = [
+    "crates/mcp",
+]

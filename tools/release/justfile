@@ -5,7 +5,7 @@
 
 set shell := ["bash", "-c"]
 
-# Set the Android companion's versionName and versionCode.
+# Set the Android companion's versionName and versionCode, and the A2A card's version.
 [no-cd]
 bump semver:
     #!/usr/bin/env bash
@@ -37,7 +37,11 @@ bump semver:
     ' android/app/build.gradle.kts > "${gradle_tmp}" || { echo "error: could not update Android version fields" >&2; exit 1; }
     mv "${gradle_tmp}" android/app/build.gradle.kts
     trap - EXIT
-    git diff -- android/app/build.gradle.kts
+    # The A2A agent card reports the same version.
+    a2a=control/src/agents/a2a/server.py
+    grep -q '^VERSION = "' "${a2a}" || { echo "error: no VERSION line in ${a2a}" >&2; exit 1; }
+    sed -i -E "s/^VERSION = \"[^\"]*\"/VERSION = \"${version}\"/" "${a2a}"
+    git diff -- android/app/build.gradle.kts "${a2a}"
 
 # Build the Android companion's release APK and AAB.
 [no-cd]

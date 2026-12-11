@@ -43,7 +43,7 @@ def enabled_servers(workspace: str) -> list[tuple[dict, McpServerEntry]]:
         tool = creative.tool(key)
         if tool is None:
             continue
-        path = registry.resolve_binary(tool.binary)
+        path = creative.resolve(tool)
         if path is None:
             continue
         entry = creative.entry_for(tool, str(path))

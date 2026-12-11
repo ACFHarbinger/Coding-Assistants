@@ -1,0 +1,149 @@
+"""Creative tools after lane R2: the Python-ported bridges resolve to ``mcp/bin/coding-assistants-mcp``.
+
+The Rust ``coding-assistants-mcp`` bundle was deleted in R2. Without it on ``PATH`` the five tools
+with a Python server in ``mcp/`` must still be found and written; the four held in ``crates/mcp``
+(no Python port) must not. ``PATH`` is a temp dir (``McpEnv``); the launcher runs against a fake
+``uv`` and never starts a real server.
+"""
+
+from __future__ import annotations
+
+import importlib.util
+import json
+import os
+import subprocess
+import sys
+from importlib.machinery import SourceFileLoader
+from pathlib import Path
+from unittest import mock
+
+from src.agents.mcp_client import invoke
+from src.agents.mcp_config import creative
+from src.agents.routes import mcp as family
+from src.agents.mcp_config import registry
+from src.agents.store import open_hub
+from src.shared.request import Request
+from test_mcp_support import McpEnv
+
+REPO = Path(__file__).resolve().parents[2]
+PORTED = {"ableton", "aseprite", "clipstudio", "unity", "unreal"}
+HELD = {"blender", "godot", "krita", "opentoonz"}
+
+
+def _post(path: str, body: dict) -> object:
+    row = next(r for r in family.ROUTES if (r.method, r.path) == ("POST", path))
+    return row.call(Request(args=(), query={}, json=body))
+
+
+class CreativeResolveTest(McpEnv):
+    def test_launcher_is_the_checked_in_executable(self) -> None:
+        self.assertEqual(creative.LAUNCHER, REPO / "mcp" / "bin" / "coding-assistants-mcp")
+        self.assertTrue(creative.LAUNCHER.is_file())
+        self.assertTrue(os.access(creative.LAUNCHER, os.X_OK))
+        self.assertEqual(creative.PYTHON_PORTS, PORTED)
+        for name in PORTED:
+            self.assertTrue((REPO / "mcp" / name / "src" / "server.py").is_file(), name)
+
+    def test_without_path_binary_ported_tools_use_the_launcher(self) -> None:
+        # The verifier's repro: on a clean PATH every tool reported binaryFound=false.
+        rows = {t["key"].removeprefix("coding-assistants-mcp-"): t
+                for t in creative.build_status(self.ws, [], [])["tools"]}
+        self.assertEqual({k for k, t in rows.items() if t["binaryFound"]}, PORTED)
+        for name in PORTED:
+            self.assertEqual(rows[name]["binaryPath"], str(creative.LAUNCHER))
+        for name in HELD:
+            self.assertIsNone(rows[name]["binaryPath"])
+        entries = creative.resolved_entries(creative.owned_keys())
+        self.assertEqual({e.args[0] for e in entries}, PORTED)
+        self.assertTrue(all(e.command == str(creative.LAUNCHER) for e in entries))
+
+    def test_set_enabled_writes_the_launcher_entry(self) -> None:
+        status = _post("/ca/mcp/creative/set-enabled",
+                       {"workspace": self.ws, "key": "coding-assistants-mcp-aseprite", "enabled": True})
+        self.assertEqual(len(status["writtenConfigs"]), 3)
+        written = json.loads((self.workspace / ".mcp.json").read_text(encoding="utf-8"))
+        self.assertEqual(written["mcpServers"]["coding-assistants-mcp-aseprite"],
+                         {"command": str(creative.LAUNCHER), "args": ["aseprite", "--workspace", self.ws]})
+
+    def test_held_tool_is_not_written(self) -> None:
+        status = _post("/ca/mcp/creative/set-enabled",
+                       {"workspace": self.ws, "key": "coding-assistants-mcp-godot", "enabled": True})
+        self.assertEqual(status["writtenConfigs"], [])
+        self.assertFalse((self.workspace / ".mcp.json").exists())
+
+    def test_path_binary_wins_over_the_launcher(self) -> None:
+        binary = self.placeholder("coding-assistants-mcp")
+        spec = creative.tool("coding-assistants-mcp-unity")
+        assert spec is not None
+        self.assertEqual(creative.resolve(spec), binary)
+        held = creative.tool("coding-assistants-mcp-krita")
+        assert held is not None
+        self.assertEqual(creative.resolve(held), binary)
+
+    def test_missing_launcher_finds_nothing(self) -> None:
+        with mock.patch.object(creative, "LAUNCHER", self.root / "gone" / "coding-assistants-mcp"):
+            self.assertEqual(creative.resolved_entries(creative.owned_keys()), [])
+
+    def test_invoke_lists_ported_tool_through_the_launcher(self) -> None:
+        with open_hub() as hub:
+            registry.set_enabled_keys(hub, self.ws, creative.SUFFIX,
+                                      {"coding-assistants-mcp-ableton", "coding-assistants-mcp-blender"})
+        rows = invoke.servers(self.ws)
+        self.assertEqual(rows, [{"key": "coding-assistants-mcp-ableton", "displayName": "Ableton Live",
+                                 "kind": "creative", "command": str(creative.LAUNCHER),
+                                 "args": ["ableton", "--port", "9770"]}])
+
+
+class LauncherTest(McpEnv):
+    """``mcp/bin/coding-assistants-mcp`` keeps the Rust bundle's command line (``crates/mcp/bundle``)."""
+
+    def run_launcher(self, *args: str) -> subprocess.CompletedProcess[str]:
+        return subprocess.run([sys.executable, str(creative.LAUNCHER), *args], capture_output=True, text=True,
+                              env={"PATH": str(self.bin)}, timeout=30, check=False)
+
+    def fake_uv(self) -> None:
+        uv = self.bin / "uv"
+        uv.write_text("#!/bin/sh\nfor a in \"$@\"; do printf '%s\\n' \"$a\"; done\n", encoding="utf-8")
+        uv.chmod(0o755)
+
+    def test_ported_tool_runs_its_python_server_through_uv(self) -> None:
+        self.fake_uv()
+        done = self.run_launcher("ableton", "--port", "9770", "--workspace", self.ws)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual(done.stdout.splitlines(),
+                         ["run", "--directory", str(REPO / "mcp" / "ableton"), "python", "src/server.py",
+                          "--port", "9770", "--workspace", self.ws])
+
+    def test_held_tool_exits_1(self) -> None:
+        self.fake_uv()
+        for name in sorted(HELD):
+            done = self.run_launcher(name)
+            self.assertEqual((done.returncode, done.stdout), (1, ""), name)
+            self.assertIn("has no Python port", done.stderr)
+
+    def test_usage_and_unknown_tool(self) -> None:
+        # bundle/src/main.rs: no argument is usage + exit 1, --help/-h/help is usage + exit 0,
+        # an unknown tool is "unknown MCP tool: <name>" + usage + exit 1.
+        self.assertEqual(self.run_launcher().returncode, 1)
+        for flag in ("--help", "-h", "help"):
+            done = self.run_launcher(flag)
+            self.assertEqual(done.returncode, 0)
+            self.assertTrue(done.stderr.startswith("Usage: coding-assistants-mcp <tool> [args...]"))
+        done = self.run_launcher("nope")
+        self.assertEqual(done.returncode, 1)
+        self.assertTrue(done.stderr.startswith("unknown MCP tool: nope\n\nUsage:"))
+
+    def test_missing_uv_exits_1(self) -> None:
+        done = self.run_launcher("unity")
+        self.assertEqual(done.returncode, 1)
+        self.assertEqual(done.stderr, "coding-assistants-mcp: uv not found on PATH\n")
+
+    def test_launcher_lists_the_same_ports_as_control(self) -> None:
+        loader = SourceFileLoader("ca_mcp_launcher", str(creative.LAUNCHER))
+        spec = importlib.util.spec_from_loader("ca_mcp_launcher", loader)
+        assert spec is not None
+        module = importlib.util.module_from_spec(spec)
+        with mock.patch.object(sys, "dont_write_bytecode", True):
+            loader.exec_module(module)
+        self.assertEqual(set(module.PORTED), creative.PYTHON_PORTS)
+        self.assertEqual(set(module.NOT_PORTED), HELD)

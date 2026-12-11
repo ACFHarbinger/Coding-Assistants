@@ -1,7 +1,7 @@
 # Coding-Assistants MCP servers (`mcp/`)
 
 Python ports of the CA-only creative-tool bridges that were in `crates/mcp/`
-(deleted in lane R2; last at `fd1d01ee`), laid out
+(their Rust crates were deleted in lane R2; last at `fd1d01ee`), laid out
 the way Rogue Play lays out its servers (plan Q5, lane X1). Each speaks MCP
 over stdio with the official SDK (`mcp>=1.2,<2`, `FastMCP`) and runs from
 its own uv environment.
@@ -24,9 +24,17 @@ uv sync --offline --directory mcp/ableton
 uv run --offline --directory mcp/ableton python src/server.py --port 9770
 ```
 
-A client entry is `{"command": "uv", "args": ["run", "--directory", "/path/to/Coding-Assistants/mcp/<name>", "python", "src/server.py", ...flags]}`.
-The flags are the Rust binary's: `coding-assistants-mcp <name> [flags]`
-becomes `python src/server.py [flags]`.
+`bin/coding-assistants-mcp <name> [flags]` keeps the Rust bundle's command
+line and runs `uv run --directory mcp/<name> python src/server.py [flags]`.
+Settings > Creative Tools writes that launcher into workspace configs when no
+`coding-assistants-mcp` is on `PATH`, for example:
+
+```json
+{"command": "/path/to/Coding-Assistants/mcp/bin/coding-assistants-mcp", "args": ["aseprite", "--workspace", "/path/to/ws"]}
+```
+
+`blender`, `godot`, `krita` and `opentoonz` have no Python port; their Rust
+source is held in `crates/mcp` and the launcher refuses them.
 
 ## Layout
 
@@ -81,7 +89,7 @@ uv run --offline --directory mcp/<name> pytest     # also mcp/_bridge
 ```
 
 The transcripts were recorded from the Rust `coding-assistants-mcp` binary;
-`crates/mcp` and its recorder were deleted in lane R2 (last at `fd1d01ee`), so
+the ported crates, the bundle build and the recorder went in lane R2 (last at `fd1d01ee`), so
 they are fixed inputs now. The tests run each scenario against
 `src/server.py` and compare with the Rust transcript: every response, every
 line the fake plugin received (byte for byte), and the warning lines on
@@ -112,7 +120,7 @@ non-UTF-8 file names.
   does, but no hub store is wired in yet: past the checks they answer
   `could not remember: memory store unavailable: …`. Hub memory is ported in
   lane P5; `mcp_bridge.memory.MemoryBackend` is the seam for it. Until then
-  these servers cannot replace the Rust ones in client configs.
+  these two tools fail in client configs; the app tools work.
 - Rust echoes any JSON `id` (`null`, a float, an object); the Python servers
   skip requests whose `id` is not an integer or a string.
 - A tool that raises an exception it was not written for answers

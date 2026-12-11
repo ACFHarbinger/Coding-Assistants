@@ -243,10 +243,17 @@ class Http(TempHome):
 
 
 class VersionTest(unittest.TestCase):
-    def test_card_version_is_src_tauris_package_version(self) -> None:
-        # Fix round 2: Rust's card reports CARGO_PKG_VERSION. src-tauri/Cargo.toml was deleted in
-        # lane R2; its [package] version at fd1d01ee was "1.0.0" (the a2a.json fixture normalises it).
-        self.assertEqual(a2a.VERSION, "1.0.0")
+    def test_card_version_is_the_release_version(self) -> None:
+        # Rust's card reported src-tauri's CARGO_PKG_VERSION ("1.0.0" at fd1d01ee). src-tauri was
+        # deleted in lane R2; `just release::bump` now sets only the Android releaseVersionName, so
+        # tie the card's version to it (a bump fails here until a2a.VERSION follows).
+        import re
+        from pathlib import Path
+
+        gradle = Path(__file__).resolve().parents[2] / "android" / "app" / "build.gradle.kts"
+        found = re.search(r'^val releaseVersionName = "([^"]+)"$', gradle.read_text(encoding="utf-8"), re.M)
+        assert found is not None
+        self.assertEqual(a2a.VERSION, found.group(1))
 
 
 if __name__ == "__main__":

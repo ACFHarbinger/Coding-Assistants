@@ -49,6 +49,10 @@ clean:
 install-ca:
     @just dev::install-ca
 
+# Install ca-tui into ~/.local/bin (what `ca tui` runs)
+install-tui:
+    @just dev::install-tui
+
 # Build and launch the Qt dashboard (its Server screen starts CA control)
 start:
     @just dev::dashboard

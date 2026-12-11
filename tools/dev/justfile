@@ -53,6 +53,11 @@ install-ca:
     echo "Installed: ~/.local/bin/ca → $(pwd)/control (python3 -P -m src.agents.cli)"
     echo "Ensure PATH includes ~/.local/bin, then: hash -r && ca --help"
 
+# Install ca-tui into ~/.local/bin so `ca tui` finds it on PATH
+[no-cd]
+install-tui:
+    cargo install --locked --path crates/tui --bin ca-tui --root "${HOME}/.local"
+
 # Serve CA control on 127.0.0.1:8878 (control/README.md)
 [no-cd]
 control:

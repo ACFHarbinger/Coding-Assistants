@@ -35,7 +35,7 @@ from src.shared.errors import JobError
 DEFAULT_A2A_PORT = 8766
 DEFAULT_BIND = "127.0.0.1"
 CARD_PATH = "/.well-known/agent-card.json"
-VERSION = "1.0.0"  # src-tauri's CARGO_PKG_VERSION, which the card reported
+VERSION = "1.0.0"  # the release version (`just release::bump`); Rust reported src-tauri's CARGO_PKG_VERSION
 READ_TIMEOUT = 10.0
 MAX_HEAD = 65536
 MAX_BODY = 8 * 1024 * 1024

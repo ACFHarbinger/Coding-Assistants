@@ -1,8 +1,8 @@
 # CLIP STUDIO PAINT — profile bridge
 
-> Since lane R2 the MCP half is the Python server [`mcp/clipstudio`](../../mcp/clipstudio/)
-> (`python src/server.py`, same flags as `coding-assistants-mcp clipstudio`). The Rust
-> `crates/mcp/clipstudio` was deleted in R2 (last at `fd1d01ee`).
+> Since lane R2 the MCP half is the Python server [`mcp/clipstudio`](../../mcp/clipstudio/),
+> started as `mcp/bin/coding-assistants-mcp clipstudio [flags]` (the Rust binary's command
+> line). The Rust `crates/mcp/clipstudio` was deleted in R2 (last at `fd1d01ee`).
 
 This is the Coding Assistants stdio MCP for the unofficial
 [CLIP STUDIO PAINT 5.1.2 production server](https://github.com/A2pha/clip-studio-paint-5.1.2-production-mcp).

@@ -1,8 +1,8 @@
 # Coding-Assistants Blender bridge
 
-> Lane R2 deleted the Rust MCP half, `crates/mcp/blender` (last at `fd1d01ee`). This
-> repo has no Python port of it yet; a `coding-assistants-mcp` binary built
-> before R2 still works.
+> The Rust MCP half, `crates/mcp/blender`, has no Python port yet. Lane R2 kept its
+> source but it no longer builds in this tree (see `crates/mcp/README.md`); a
+> `coding-assistants-mcp` binary built from `fd1d01ee` or earlier, on `PATH`, still works.
 
 Two halves:
 
@@ -29,7 +29,7 @@ launch. Console shows `Blender bridge listening on 127.0.0.1:9765`.
 
 `coding-assistants-mcp blender [--port N] [--allow-run-python]`
 
-`hub::mcp` renders this into each client's config (see
+Settings → Creative Tools writes this into the workspace's client configs (see
 `crates/mcp/core/CONTRACT.md`). A Claude `.mcp.json` entry:
 
 ```json

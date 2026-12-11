@@ -1,8 +1,8 @@
 # Coding-Assistants Krita bridge
 
-> Lane R2 deleted the Rust MCP half, `crates/mcp/krita` (last at `fd1d01ee`). This
-> repo has no Python port of it yet; a `coding-assistants-mcp` binary built
-> before R2 still works.
+> The Rust MCP half, `crates/mcp/krita`, has no Python port yet. Lane R2 kept its
+> source but it no longer builds in this tree (see `crates/mcp/README.md`); a
+> `coding-assistants-mcp` binary built from `fd1d01ee` or earlier, on `PATH`, still works.
 
 Two halves (mirrors `plugins/blender/`):
 
@@ -38,7 +38,7 @@ plugin and pass a matching `--port` if you need a different one.
 
 `coding-assistants-mcp krita [--port N] [--allow-run-python]`
 
-`hub::mcp` renders this into each client's config. A Claude `.mcp.json`:
+Settings → Creative Tools writes this into the workspace's client configs. A Claude `.mcp.json`:
 
 ```json
 { "mcpServers": { "coding-assistants-mcp-krita": {

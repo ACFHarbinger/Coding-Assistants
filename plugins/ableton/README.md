@@ -1,8 +1,8 @@
 # Coding-Assistants Ableton Live bridge
 
-> Since lane R2 the MCP half is the Python server [`mcp/ableton`](../../mcp/ableton/)
-> (`python src/server.py`, same flags as `coding-assistants-mcp ableton`). The Rust
-> `crates/mcp/ableton` was deleted in R2 (last at `fd1d01ee`).
+> Since lane R2 the MCP half is the Python server [`mcp/ableton`](../../mcp/ableton/),
+> started as `mcp/bin/coding-assistants-mcp ableton [flags]` (the Rust binary's command
+> line). The Rust `crates/mcp/ableton` was deleted in R2 (last at `fd1d01ee`).
 
 **Viability:** Ableton Live has **no Python console**. Automation is the
 Live Object Model (LOM), reached through a **MIDI Remote Script** (Live's
@@ -17,8 +17,8 @@ with an `ableton.v2` fallback; Python 3). What is verified offline:
 against stand-in objects that expose **only** documented Live Object Model
 attributes (the first port read a `Song.name` that Live does not have —
 `get_song_summary` would have failed on every real set), and
-`cargo test -p mcp-ableton` checks the MCP tool list against the script's
-`_OPS` table. Owner acceptance against real Live is still owed
+`uv run --offline --directory mcp/ableton pytest` checks the MCP server
+against the transcripts recorded from the Rust binary. Owner acceptance against real Live is still owed
 (`docs/moon/ACCEPTANCE_OWED.md` §2.5).
 
 ```
@@ -52,13 +52,13 @@ script and pass a matching `--port` if you need a different one.
 
 ## Register the MCP server
 
-`coding-assistants-mcp ableton [--port N] [--allow-run-lom]`
+`mcp/bin/coding-assistants-mcp ableton [--port N] [--allow-run-lom]`
 
-`hub::mcp` renders this into each client's config. A Claude `.mcp.json`:
+Settings → Creative Tools writes it into the workspace's client configs. A Claude `.mcp.json`:
 
 ```json
 { "mcpServers": { "coding-assistants-mcp-ableton": {
-    "command": "/path/to/coding-assistants-mcp",
+    "command": "/path/to/Coding-Assistants/mcp/bin/coding-assistants-mcp",
     "args": ["ableton", "--port", "9770"]
 } } }
 ```

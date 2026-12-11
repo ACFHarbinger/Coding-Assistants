@@ -3,13 +3,19 @@
 
 Each bridge is the ``coding-assistants-mcp`` binary with a tool name as its first argument.
 Enabling one writes it, with ``--workspace <path>`` appended, into the workspace's Claude,
-Gemini and opencode configs; a bridge whose binary is not on ``PATH`` stays enabled in the
+Gemini and opencode configs; a bridge whose binary cannot be found stays enabled in the
 registry but is not written anywhere. Codex gets a copy-paste snippet instead, because its
 config is user-global. The ``--allow-*`` flag of a bridge is reported, never set.
+
+The binary is looked up on ``PATH`` first, as Rust does. The Rust bundle was deleted in lane
+R2, so a tool with a Python port in ``mcp/`` falls back to the checkout's launcher
+``mcp/bin/coding-assistants-mcp``, which takes the same arguments. The tools with no Python
+port (``crates/mcp`` holds their source) resolve only from ``PATH``.
 """
 
 from __future__ import annotations
 
+from pathlib import Path
 from typing import NamedTuple
 
 from src.agents import mcp_config
@@ -21,6 +27,8 @@ from src.shared.errors import JobError
 
 SUFFIX = "creative"
 BINARY = "coding-assistants-mcp"
+LAUNCHER = Path(__file__).resolve().parents[4] / "mcp" / "bin" / BINARY
+PYTHON_PORTS = frozenset({"ableton", "aseprite", "clipstudio", "unity", "unreal"})
 
 
 class CreativeTool(NamedTuple):
@@ -61,6 +69,16 @@ def tool(key: str) -> CreativeTool | None:
 
 def owned_keys() -> list[str]:
     return [t.key for t in CATALOG]
+
+
+def resolve(spec: CreativeTool) -> Path | None:
+    """The bridge binary: ``PATH`` first, then the ``mcp/`` launcher for a Python-ported tool."""
+    found = registry.resolve_binary(spec.binary)
+    if found is not None:
+        return found
+    if spec.default_args[0] in PYTHON_PORTS and LAUNCHER.is_file():
+        return LAUNCHER
+    return None
 
 
 def entry_for(spec: CreativeTool, binary_path: str) -> McpServerEntry:
@@ -130,7 +148,7 @@ def resolved_entries(enabled: list[str]) -> list[McpServerEntry]:
         spec = tool(key)
         if spec is None:
             continue
-        path = registry.resolve_binary(spec.binary)
+        path = resolve(spec)
         if path is not None:
             entries.append(entry_for(spec, str(path)))
     return entries
@@ -140,7 +158,7 @@ def build_status(workspace: str, enabled: list[str], written: list[str]) -> dict
     running = running_app_basenames()
     tools = []
     for spec in CATALOG:
-        resolved = registry.resolve_binary(spec.binary)
+        resolved = resolve(spec)
         tools.append({
             "key": spec.key,
             "displayName": spec.display_name,
