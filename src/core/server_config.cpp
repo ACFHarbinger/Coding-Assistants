@@ -330,6 +330,23 @@ bool is_ipv6_literal(const std::string& host) {
   return ::inet_pton(AF_INET6, host.c_str(), &a6) == 1;
 }
 
+// 0.0.0.0 or the IPv6 wildcard in any spelling (::, 0:0:0:0:0:0:0:0, [::]).
+// Returns 4 or 6 for a wildcard, 0 otherwise.
+int wildcard_family(std::string host) {
+  if (host.size() >= 2 && host.front() == '[' && host.back() == ']') {
+    host = host.substr(1, host.size() - 2);
+  }
+  in_addr a4 {};
+  if (::inet_pton(AF_INET, host.c_str(), &a4) == 1) {
+    return a4.s_addr == htonl(INADDR_ANY) ? 4 : 0;
+  }
+  in6_addr a6 {};
+  if (::inet_pton(AF_INET6, host.c_str(), &a6) == 1) {
+    return IN6_IS_ADDR_UNSPECIFIED(&a6) ? 6 : 0;
+  }
+  return 0;
+}
+
 }  // namespace
 
 bool is_loopback_host(const std::string& host) {
@@ -369,9 +386,11 @@ bool is_valid_bind_host(const std::string& host) {
 }
 
 std::string connect_host_for_bind(const std::string& host) {
-  if (host == "0.0.0.0") return "127.0.0.1";
-  if (host == "::" || host == "[::]") return "::1";
-  return host;
+  switch (wildcard_family(host)) {
+    case 4: return "127.0.0.1";
+    case 6: return "::1";
+    default: return host;
+  }
 }
 
 std::string url_host(const std::string& host) {
@@ -380,8 +399,9 @@ std::string url_host(const std::string& host) {
 }
 
 std::string non_loopback_warning(const std::string& host) {
-  if (host.empty() || is_loopback_host(host)) return {};
-  const bool wildcard = host == "0.0.0.0" || host == "::";
+  // A malformed host gets the validation error instead, not this warning.
+  if (host.empty() || is_loopback_host(host) || !is_valid_bind_host(host)) return {};
+  const bool wildcard = wildcard_family(host) != 0;
   return std::string("Not loopback: ") +
          (wildcard ? "the server listens on every network interface"
                    : "the server listens on " + host) +

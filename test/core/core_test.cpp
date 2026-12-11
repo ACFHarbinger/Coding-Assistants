@@ -336,6 +336,15 @@ void test_server_launch_options(const std::filesystem::path& tmp_root) {
   check(rp::dashboard::connect_host_for_bind("0.0.0.0") == "127.0.0.1", "0.0.0.0 dials loopback");
   check(rp::dashboard::connect_host_for_bind("::") == "::1", ":: dials ::1");
   check(rp::dashboard::connect_host_for_bind("10.0.0.5") == "10.0.0.5", "LAN host dials itself");
+  check(rp::dashboard::connect_host_for_bind("0:0:0:0:0:0:0:0") == "::1",
+        "long-form IPv6 wildcard dials ::1");
+  check(rp::dashboard::connect_host_for_bind("[::]") == "::1", "bracketed IPv6 wildcard dials ::1");
+  check(rp::dashboard::connect_host_for_bind("0.0.0.1") == "0.0.0.1", "0.0.0.1 is not the wildcard");
+  check(rp::dashboard::non_loopback_warning("0:0:0:0:0:0:0:0").find("every network interface") !=
+            std::string::npos,
+        "long-form IPv6 wildcard warns as every interface");
+  check(rp::dashboard::non_loopback_warning("bad host!").empty(),
+        "malformed host gets the validation error, not the warning");
   check(rp::dashboard::url_host("::1") == "[::1]", "IPv6 gets brackets in a URL");
   check(rp::dashboard::url_host("127.0.0.1") == "127.0.0.1", "IPv4 has no brackets");
   check(rp::dashboard::non_loopback_warning("127.0.0.1").empty(), "no warning on loopback");
