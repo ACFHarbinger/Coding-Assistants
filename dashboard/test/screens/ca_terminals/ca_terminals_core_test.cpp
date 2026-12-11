@@ -638,6 +638,8 @@ int main() {
   const auto tmp = std::filesystem::temp_directory_path() /
                    ("ca_terminals_core_" + std::to_string(::getpid()));
   std::filesystem::create_directories(tmp);
+  ::setenv("HOME", tmp.c_str(), 1);  // the PTY children never see the real HOME
+  ::setenv("CA_HOME", (tmp / "ca").c_str(), 1);
   layout_tree_tests();
   browser_policy_tests();
   screen_tests();

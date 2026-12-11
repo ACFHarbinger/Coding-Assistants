@@ -60,6 +60,9 @@ int main(int argc, char* argv[]) {
   ::setenv("HOME", scratch.path().toLocal8Bit().constData(), 1);
   ::setenv("SHELL", "/bin/sh", 1);
   ::setenv("PS1", "$ ", 1);
+  for (const char* xdg : {"XDG_CONFIG_HOME", "XDG_CACHE_HOME", "XDG_DATA_HOME"}) {
+    ::setenv(xdg, (scratch.path() + QStringLiteral("/") + QString::fromLatin1(xdg)).toLocal8Bit().constData(), 1);
+  }
   QApplication app(argc, argv);
 
   int port = 0;

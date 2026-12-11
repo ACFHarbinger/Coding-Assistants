@@ -91,6 +91,7 @@ BrowserPane::BrowserPane(const std::string& leaf_id, QWebEngineProfile* profile,
       const QString text = url.toString();
       if (text.isEmpty() || text == QStringLiteral("about:blank")) return;
       url_edit_->setText(text);
+      url_edit_->setCursorPosition(0);  // show the scheme and host, not the tail
       emit url_changed(text);
     });
     connect(view_, &QWebEngineView::loadFinished, this, &BrowserPane::load_finished);
@@ -130,6 +131,7 @@ QString BrowserPane::navigate(const QString& url) {
   }
   show_error({});
   url_edit_->setText(trimmed);
+  url_edit_->setCursorPosition(0);
 #ifdef CA_TERMINALS_HAS_WEBENGINE
   if (view_) view_->setUrl(QUrl(trimmed));
 #endif

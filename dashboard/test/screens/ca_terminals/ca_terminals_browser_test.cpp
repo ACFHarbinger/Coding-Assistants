@@ -74,6 +74,12 @@ int main(int argc, char* argv[]) {
   const std::string allowed = QUrl::fromLocalFile(QString::fromStdString(allowed_path.string())).toString().toStdString();
   const std::string other = QUrl::fromLocalFile(QString::fromStdString(other_path.string())).toString().toStdString();
 
+  // Chromium may write under HOME and the XDG dirs even off the record: keep it in the temp dir.
+  ::setenv("HOME", tmp.c_str(), 1);
+  ::setenv("CA_HOME", (tmp / "ca").c_str(), 1);
+  ::setenv("XDG_CONFIG_HOME", (tmp / "config").c_str(), 1);
+  ::setenv("XDG_CACHE_HOME", (tmp / "cache").c_str(), 1);
+  ::setenv("XDG_DATA_HOME", (tmp / "data").c_str(), 1);
   QApplication app(argc, argv);
 
   check(default_browser_policy()(allowed).has_value(), "the default policy refuses file://");

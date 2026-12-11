@@ -134,6 +134,9 @@ int main(int argc, char* argv[]) {
   ::setenv("CA_HOME", (tmp / "ca").c_str(), 1);
   ::setenv("SHELL", "/bin/sh", 1);
   ::setenv("PS1", "$ ", 1);
+  ::setenv("XDG_CONFIG_HOME", (tmp / "config").c_str(), 1);
+  ::setenv("XDG_CACHE_HOME", (tmp / "cache").c_str(), 1);
+  ::setenv("XDG_DATA_HOME", (tmp / "data").c_str(), 1);
   QApplication app(argc, argv);
 
   {
