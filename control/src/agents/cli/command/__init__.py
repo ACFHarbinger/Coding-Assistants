@@ -13,9 +13,12 @@ from typing import Iterator
 
 from src.agents import paths
 from src.agents.cli import clap
+from src.agents.cli.dirs import create_dir_all
+from src.agents.cli.errors import os_error_text
 from src.agents.cli.main import Io
 from src.agents.cli.output import print_pretty, println
 from src.agents.store import open_hub
+from src.agents.store.errors import StoreError
 
 _default_hub_home: Path | None = None
 _UNSET = object()
@@ -55,6 +58,28 @@ def _set_ca_home(value: object) -> None:
         os.environ["CA_HOME"] = str(value)
 
 
+def ca_home_value(home: Path) -> str:
+    """The ``CA_HOME`` spelling that names ``home`` for readers of ``paths.data_root()``.
+
+    ``data_root()`` strips the value (Rust's ``default_hub_home`` trims too), but ``--home``
+    is used as typed, so a home with outer whitespace (`` x ``, a blank one) is spelled
+    ``./ x /``: same directory, nothing to strip. Rust keeps those readers under the store's
+    own directory.
+    """
+    raw = os.fspath(home)
+    if raw == raw.strip():
+        return raw
+    return ("" if raw.startswith("/") else "./") + raw + "/"
+
+
+def _create_home(home: Path) -> None:
+    """``HubStore::open``'s first step, ``fs::create_dir_all(&data_dir)?``, on the text as given."""
+    try:
+        create_dir_all(os.fsencode(os.fspath(home)))
+    except OSError as exc:
+        raise StoreError("io", os_error_text(exc)) from exc
+
+
 def run(matches: clap.Matches, home: Path, io: Io) -> None:
     global _default_hub_home, _caller_ca_home
     name, sub = matches.subcommand
@@ -66,6 +91,7 @@ def run(matches: clap.Matches, home: Path, io: Io) -> None:
     if name == "tui":
         from src.agents.cli.command import tui_command
 
+        _create_home(home)
         with open_hub(home):  # HubStore::open(&home)? runs before the Tui arm in Rust
             pass
         # Always the resolved home: with neither --home nor CA_HOME the Python fallback
@@ -78,8 +104,9 @@ def run(matches: clap.Matches, home: Path, io: Io) -> None:
     previous = os.environ.get("CA_HOME")
     _default_hub_home = paths.data_root()
     _caller_ca_home = previous
-    os.environ["CA_HOME"] = os.fspath(home)
+    os.environ["CA_HOME"] = ca_home_value(home)
     try:
+        _create_home(home)
         with open_hub(home) as hub:
             # HubStore keeps the PathBuf it was opened with; open_hub normalises (./h/ -> h),
             # and Rust stores and prints data_dir as given (audit root_path, journal paths).

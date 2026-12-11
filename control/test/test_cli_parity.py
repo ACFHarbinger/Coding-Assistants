@@ -223,6 +223,118 @@ class LiteralHomeTest(unittest.TestCase):
             self.assertTrue(done.stderr.startswith(f"Error: directory not found: {real}/./nope/\n"), done.stderr)
 
 
+class PaddedHomeDataRootTest(unittest.TestCase):
+    """``paths.data_root()`` strips ``CA_HOME``; while a command runs it must still name the hub
+    directory for a home with outer whitespace (Rust keeps every file under the store's dir)."""
+
+    HOMES = (" ", " x ", "\tx", "x ", "h", "./h/")
+
+    def test_ca_home_value_survives_the_strip(self) -> None:
+        from src.agents.cli.command import ca_home_value
+        self.assertEqual(ca_home_value(HomePath.literal(" ")), "./ /")
+        self.assertEqual(ca_home_value(HomePath.literal(" x ")), "./ x /")
+        self.assertEqual(ca_home_value(HomePath.literal("/abs ")), "/abs /")
+        self.assertEqual(ca_home_value(HomePath.literal("./h/")), "./h/")  # unchanged when nothing strips
+
+    def test_data_root_is_the_hub_dir_while_dispatching(self) -> None:
+        from unittest import mock
+        from src.agents import paths
+        from src.agents.cli import command
+
+        seen: list[Path] = []
+        with tempfile.TemporaryDirectory(prefix="ca-home-") as tmp:
+            env = {"HOME": f"{tmp}/home", "ROGUE_PLAY_DATA": f"{tmp}/rp"}
+            cwd = os.getcwd()
+            os.chdir(tmp)
+            try:
+                with mock.patch.dict(os.environ, env), \
+                        mock.patch.object(command, "_dispatch", lambda *a: seen.append(paths.data_root())):
+                    for home in (*self.HOMES, f"{tmp}/abs "):
+                        with self.subTest(home=home):
+                            seen.clear()
+                            code = main(["--home", home, "agents"], stdout=io.StringIO(), stderr=io.StringIO(),
+                                        env=env, cwd=Path(tmp))
+                            self.assertEqual(code, 0)
+                            self.assertTrue(os.path.samefile(seen[0], home), (seen, home))
+            finally:
+                os.chdir(cwd)
+            self.assertFalse(Path(tmp, "rp").exists())
+            self.assertFalse(Path(tmp, "home").exists())
+
+    def test_worker_log_stays_under_a_padded_home(self) -> None:
+        """``memory write`` starts the memory worker, whose log goes under ``data_root()``."""
+        for argv, ca_home, hub_dir in (([], " ", " "), (["--home", " x "], None, " x ")):
+            with self.subTest(hub_dir=hub_dir), tempfile.TemporaryDirectory(prefix="ca-home-") as tmp:
+                env = {"PATH": os.environ.get("PATH", "/usr/bin:/bin"), "HOME": f"{tmp}/home",
+                       "PYTHONPATH": str(CONTROL), "HF_HUB_OFFLINE": "1", "HF_ENDPOINT": "http://127.0.0.1:1"}
+                if os.environ.get("CA_WORKER_PYTHON"):
+                    env["CA_WORKER_PYTHON"] = os.environ["CA_WORKER_PYTHON"]
+                if ca_home is not None:
+                    env["CA_HOME"] = ca_home
+                run = Path(tmp, "cwd")
+                run.mkdir()
+                subprocess.run([sys.executable, "-m", "src.agents.cli", *argv, "memory", "write", "--tier",
+                                "semantic", "hello"], cwd=run, env=env, capture_output=True, text=True, timeout=300)
+                made = sorted(str(p.relative_to(tmp)) for p in Path(tmp).rglob("*") if p.is_file())
+                self.assertTrue(made, "the command wrote nothing")
+                self.assertEqual([m for m in made if not m.startswith(f"cwd/{hub_dir}/")], [], made)
+                self.assertTrue(Path(run, hub_dir, "control", "workers", "memory.log").is_file(), made)
+
+
+class CreateHomeTest(unittest.TestCase):
+    """``HubStore::open`` runs ``fs::create_dir_all`` on the ``--home`` text; ``Path::parent``
+    drops trailing ``.`` components, so ``h/.`` fails when ``h`` is new. Each expected result
+    was read from the Rust ``ca`` in a fresh directory."""
+
+    IO_ENOENT = ("Error: io: No such file or directory (os error 2)\n\nCaused by:\n"
+                 "    No such file or directory (os error 2)\n")
+
+    def test_parent_follows_rust_path_parent(self) -> None:
+        from src.agents.cli.dirs import parent
+        cases = {b"h/.": b"", b"./h/.": b".", b"h//x/.": b"h", b"h/./x": b"h", b"h/x/./.": b"h",
+                 b"h//": b"", b"/h": b"/", b"/": None, b"": None, b".": b"", b"./.": b"", b"h/..": b"h",
+                 b"/a/b/": b"/a", b"a/b//c": b"a/b"}
+        for raw, want in cases.items():
+            with self.subTest(raw=raw):
+                self.assertEqual(parent(raw), want)
+
+    def ca(self, cwd: Path, *argv: str) -> tuple[int, str, str]:
+        out, err = io.StringIO(), io.StringIO()
+        before = os.getcwd()
+        os.chdir(cwd)
+        try:
+            code = main(list(argv), stdout=out, stderr=err, env={"HOME": str(cwd), "PATH": "/usr/bin:/bin"}, cwd=cwd)
+        finally:
+            os.chdir(before)
+        return code, out.getvalue(), err.getvalue()
+
+    def tree(self, cwd: Path) -> list[str]:
+        return sorted(str(p.relative_to(cwd)) for p in cwd.rglob("*"))
+
+    def test_trailing_dot_homes_fail_as_rust(self) -> None:
+        cases = [("h/.", "init", []), ("./h/.", "init", []), ("h//x/.", "agents", ["h"]), ("h/x/./.", "init", ["h"])]
+        for home, cmd, made in cases:
+            with self.subTest(home=home), tempfile.TemporaryDirectory(prefix="ca-home-") as tmp:
+                self.assertEqual(self.ca(Path(tmp), "--home", home, cmd), (1, "", self.IO_ENOENT))
+                self.assertEqual(self.tree(Path(tmp)), made)
+
+    def test_other_dot_forms_open(self) -> None:
+        for home, hub in (("h/./x", "h/x"), ("h/../y", "y"), (".", "."), ("./.", "."), ("h/..", ".")):
+            with self.subTest(home=home), tempfile.TemporaryDirectory(prefix="ca-home-") as tmp:
+                self.assertEqual(self.ca(Path(tmp), "--home", home, "init"), (0, f"initialized hub at {home}\n", ""))
+                self.assertTrue((Path(tmp) / hub / "hub.db").is_file())
+        with tempfile.TemporaryDirectory(prefix="ca-home-") as tmp:  # h/. once h exists
+            (Path(tmp) / "h").mkdir()
+            self.assertEqual(self.ca(Path(tmp), "--home", "h/.", "init")[0], 0)
+
+    def test_not_a_directory(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="ca-home-") as tmp:
+            (Path(tmp) / "f").write_text("x")
+            self.assertEqual(self.ca(Path(tmp), "--home", "f/x", "init"),
+                             (1, "", "Error: io: Not a directory (os error 20)\n\nCaused by:\n"
+                                     "    Not a directory (os error 20)\n"))
+
+
 class HomePathTest(unittest.TestCase):
     def test_prints_as_given_and_compares_normalised(self) -> None:
         home = HomePath.literal("./h/")
