@@ -26,3 +26,16 @@ def _isolated_data_root(monkeypatch, tmp_path_factory):
 @pytest.fixture(autouse=True)
 def _isolated_gpu_env(monkeypatch, tmp_path_factory):
     return install_gpu_env(monkeypatch, tmp_path_factory)
+
+
+@pytest.fixture(autouse=True)
+def _bus_gpu_claims_off(monkeypatch: pytest.MonkeyPatch) -> None:
+    """GPU locks also claim the slot on the real agent bus (``ROGUE_PLAY_BUS_GPU_CLAIMS``).
+
+    A test that takes a lock must not see, or leave, claims on the machine's bus: two stale claims
+    once blocked every lock test. A test that checks the bridge sets the variables itself.
+    """
+    import os
+
+    if "ROGUE_PLAY_BUS_LOG" not in os.environ:
+        monkeypatch.setenv("ROGUE_PLAY_BUS_GPU_CLAIMS", "0")
