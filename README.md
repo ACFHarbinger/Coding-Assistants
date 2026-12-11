@@ -291,3 +291,25 @@ tripped guard is HTTP 409 and leaves any previous ready directory in place.
 Partner catalog responses use `Cache-Control: no-store`. Dataset mutations are
 audited without request bodies or tokens. A broken bridge returns 503 and never
 silently retries a mutation.
+
+## Local research graph
+
+`just rgraph` manages a SQLite graph under `$ROGUE_PLAY_DATA/research/graph.sqlite`
+(default `~/RoguePlay-Data/research/graph.sqlite`). Set `RGRAPH_DB` or pass
+`--db FILE` before the command to select another database. The CLI uses the
+control package's optional `graph` dependency. The control server can use the
+same `ResearchGraph` API from `control.src.graph`.
+
+```sh
+just rgraph seed --offline
+just rgraph query --type Paper
+just rgraph evidence idea:plug-and-play-multi-stage-agent-memory-t0-t3
+just rgraph export --format jsonl -o /tmp/research-graph.jsonl
+just rgraph --db /tmp/research-copy.sqlite import /tmp/research-graph.jsonl
+```
+
+JSONL stores one typed node or edge per line. The original JSON snapshot
+format remains available via `export --format json`. Both import formats
+validate edge types and apply the whole file in one transaction. Use
+`--format mermaid` or `--format dot` for diagrams. Add a paper from arXiv
+with `just rgraph arxiv ARXIV_ID --by NAME`; that command fetches metadata.
