@@ -26,6 +26,14 @@ from src.agents.settings.text import (
 _SHELL_CHARS = set(";|&$`<>\n\r\0")
 
 
+def normalize_workspace(workspace: str) -> str:
+    """``normalize_workspace`` (``store/document.rs``): the trimmed path, never empty."""
+    trimmed = trim(workspace)
+    if not trimmed:
+        raise SettingsError("workspace path must not be empty")
+    return trimmed
+
+
 def validate_profile_name(name: str) -> str:
     name = trim(name)
     if not name or byte_len(name) > 64:

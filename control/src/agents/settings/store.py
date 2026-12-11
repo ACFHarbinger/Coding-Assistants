@@ -2,10 +2,11 @@
 
 Ported from the read side of ``crates/hub/src/settings/store`` (``SettingsStore::open``,
 ``effective``, ``list_profiles``, ``harness_settings``, ``effective_harness``) and
-``profiles.rs`` (``effective_harnesses``). Loading never writes. Saving is lane P10.
+``profiles.rs`` (``effective_harnesses``). Loading never writes. The setters and ``save``
+are in ``writes.py`` (``SettingsWrites``).
 
-The ``check_*`` methods are the refusals of Rust's setters without the mutation, so the
-write lane can call them first and get the same errors.
+The ``check_*`` methods are the refusals of Rust's setters without the mutation; the
+setters call them first, so the errors are Rust's.
 """
 
 from __future__ import annotations
@@ -14,7 +15,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from src.agents import paths
-from src.agents.settings import toml_read
+from src.agents.settings import toml_layout, toml_read
 from src.agents.settings.document import (
     ParsedSettings,
     default_harness_settings,
@@ -35,8 +36,15 @@ from src.agents.settings.model import (
     SettingsSnapshot,
     WorkspaceOverride,
 )
+from src.agents.settings.persist import default_document, io_reason
 from src.agents.settings.text import trim
-from src.agents.settings.validation import validate_profile_name, validate_provider
+from src.agents.settings.toml_edit import DocumentMut
+from src.agents.settings.validation import (
+    normalize_workspace,
+    validate_profile_name,
+    validate_provider,
+)
+from src.agents.settings.writes import SettingsWrites
 
 MISSING = "missing"
 LOADED = "loaded"
@@ -57,15 +65,11 @@ class LoadStatus:
         return {"status": self.status, "reason": self.reason}
 
 
-def _io_reason(err: OSError) -> str:
-    """Rust's ``io::Error`` text, e.g. ``Is a directory (os error 21)``."""
-    if err.errno is not None and err.strerror:
-        return f"{err.strerror} (os error {err.errno})"
-    return str(err)
+_io_reason = io_reason  # Rust's ``io::Error`` text, e.g. ``Is a directory (os error 21)``
 
 
 @dataclass
-class SettingsStore:
+class SettingsStore(SettingsWrites):
     path: Path
     load: LoadStatus
     snapshot: SettingsSnapshot = field(default_factory=SettingsSnapshot)
@@ -75,6 +79,12 @@ class SettingsStore:
     # The whole parsed file, unknown keys included, for the write lane. Empty unless loaded.
     # Inline values are toml_read.InlineTable / InlineArray, so a writer can keep their shape.
     document: dict = field(default_factory=dict)
+    # The same file as toml_edit holds it (comments, spacing, order), which the setters
+    # edit and ``save`` prints. ``default_document()`` unless loaded. ``None`` only if the
+    # layout parser could not follow a file toml_read accepted (``layout_error`` says why);
+    # then ``save`` refuses rather than lose what it could not read.
+    layout: DocumentMut | None = field(default_factory=default_document)
+    layout_error: str | None = None
 
     @classmethod
     def open(cls, path: Path | str | None = None) -> SettingsStore:
@@ -99,6 +109,10 @@ class SettingsStore:
             parsed: ParsedSettings = parse_document(document)
         except SettingsError as err:
             return cls(path, LoadStatus(INVALID, str(err)))
+        try:
+            layout, layout_error = toml_layout.parse(text), None
+        except toml_layout.LayoutError as err:
+            layout, layout_error = None, str(err)
         return cls(
             path,
             LoadStatus(LOADED),
@@ -107,6 +121,8 @@ class SettingsStore:
             parsed.profiles,
             parsed.harnesses,
             document,
+            layout,
+            layout_error,
         )
 
     # -- reads -------------------------------------------------------------------------
@@ -211,13 +227,6 @@ class SettingsStore:
         if not value:
             raise SettingsError(f"{what} must not be empty")
         return workspace, harness, value
-
-
-def normalize_workspace(workspace: str) -> str:
-    trimmed = trim(workspace)
-    if not trimmed:
-        raise SettingsError("workspace path must not be empty")
-    return trimmed
 
 
 def _status(value: object) -> str:
