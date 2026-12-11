@@ -127,7 +127,7 @@ QWidget* CaOverviewWidget::build_overview_tab() {
   auto* collab_card = make_card(page, QStringLiteral("Collaboration overview"), &collab_layout);
   collab_layout->addWidget(muted_label(collab_card, QStringLiteral(
       "Accepted tagged sends (tasks, wakes, goals) and the workflow tasks control lists.")));
-  collab_table_ = make_table(collab_card, {QStringLiteral("Count"), QStringLiteral("Value")},
+  collab_table_ = make_table(collab_card, {QStringLiteral("Item"), QStringLiteral("Count")},
                              "caOverviewCollab");
   collab_table_->setMinimumHeight(170);
   collab_layout->addWidget(collab_table_);

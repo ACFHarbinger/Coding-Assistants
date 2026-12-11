@@ -87,6 +87,9 @@ int main(int argc, char* argv[]) {
 
   check(w->error_label()->isHidden(), "no error after a good refresh");
   check(w->kpi_values()[0]->text() == "2" && w->kpi_values()[2]->text() == "1,050", "KPI cards filled");
+  check(w->collaboration_table()->horizontalHeaderItem(0)->text() == "Item" &&
+            w->collaboration_table()->horizontalHeaderItem(1)->text() == "Count",
+        "collaboration headers: the label column, then the count");
   check(w->collaboration_table()->rowCount() == 5, "five collaboration counts");
   check(w->collaboration_table()->item(4, 1)->text() == "2", "pending wakes count");
   check(w->recent_tasks_table()->rowCount() == 2 && w->recent_tasks_table()->item(0, 2)->text() == "Review the plan",
