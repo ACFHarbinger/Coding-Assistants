@@ -2,8 +2,8 @@
 
 ``test_rules_round_trip_scope_and_toggle`` is ported from ``crates/hub/src/store/tests/guardrails.rs``;
 the validate and serialization cases follow ``guardrails/builtin.rs`` (``GuardrailSpec::validate``
-and serde's internally tagged layout). Screening itself is covered by the workflow and schedule
-tests.
+and serde's internally tagged layout). Screening through rules written here is in
+``test_guardrail_rules_screening.py``.
 """
 
 from __future__ import annotations
