@@ -139,11 +139,11 @@ fn route_level_404_is_not_available_and_others_are_refusals() {
     let control = fake.control();
 
     // An unrouted path: the fake answers as control's router does.
-    let err = control.list_settings_backups().unwrap_err();
-    assert_eq!(err, ControlError::NotAvailable("settings_list_backups"));
+    let err = control.list_profiles().unwrap_err();
+    assert_eq!(err, ControlError::NotAvailable("settings_list_profiles"));
     assert_eq!(
         err.to_string(),
-        "not available from control yet: settings_list_backups"
+        "not available from control yet: settings_list_profiles"
     );
     let err = control.list_agents().unwrap_err();
     assert_eq!(err, ControlError::NotAvailable("hub_list_agents"));
@@ -160,23 +160,112 @@ fn route_level_404_is_not_available_and_others_are_refusals() {
     assert_eq!(err.to_string(), "authentication required");
 }
 
+/// The five calls that used to be proposed routes (`PATCH /ca/settings/tui`,
+/// `POST /ca/settings/danger/reset-workspace`, `GET /ca/settings/backups`,
+/// `POST /ca/settings/backups/restore`, `POST /ca/settings/quarantine`) go where
+/// control serves them. Answers are the Python routes' (`test_settings_tui_routes.py`).
 #[test]
-fn proposed_routes_are_listed_for_the_settings_lane() {
-    let names: Vec<&str> = PROPOSED_ROUTES.iter().map(|r| r.0).collect();
-    // Only the calls control has no route for are still proposed.
-    assert_eq!(
-        names,
-        [
-            "settings_update_tui",
-            "settings_reset_workspace_overrides",
-            "settings_list_backups",
-            "settings_restore_backup",
-            "settings_quarantine",
-        ]
+fn the_tui_settings_calls_use_the_routes_control_serves() {
+    let fake = FakeControl::start();
+    let ws = "/work/alpha";
+    let mut tui_changed = support::effective_missing_file();
+    tui_changed["tui"] = json!({
+        "prefix_chord": "ctrl+a", "unicode_fallback": false,
+        "bell_notification": true, "high_contrast": false,
+    });
+    let reset = support::effective_missing_file();
+    fake.on("PATCH", "/ca/settings/tui", tui_changed);
+    fake.on("POST", "/ca/settings/danger/reset-workspace", reset);
+    fake.on(
+        "GET",
+        "/ca/settings/backups",
+        json!([
+            "settings-20261211T000002000Z.toml",
+            "settings-20261211T000001000Z.toml"
+        ]),
     );
-    for (_, method, path, _) in PROPOSED_ROUTES {
-        assert!(path.starts_with("/ca/settings/"), "{method} {path}");
-    }
+    fake.on(
+        "POST",
+        "/ca/settings/backups/restore",
+        json!("settings-20261211T000001000Z.toml"),
+    );
+    fake.on(
+        "POST",
+        "/ca/settings/quarantine",
+        json!("settings.toml.invalid.20261211T000003Z"),
+    );
+    let control = fake.control();
+
+    let eff = control
+        .update_tui_settings(&TuiPatch {
+            prefix_chord: Some("ctrl+a".into()),
+            high_contrast: Some(false),
+            ..TuiPatch::default()
+        })
+        .unwrap();
+    assert_eq!(
+        (eff.tui.prefix_chord.as_str(), eff.tui.high_contrast),
+        ("ctrl+a", false)
+    );
+    assert_eq!(
+        fake.last("PATCH", "/ca/settings/tui").unwrap().body,
+        json!({"prefix_chord": "ctrl+a", "high_contrast": false})
+    );
+
+    let eff = control.reset_workspace_overrides(ws).unwrap();
+    assert_eq!(eff.backup_retention_status, FieldStatus::Inherited);
+    assert_eq!(
+        fake.last("POST", "/ca/settings/danger/reset-workspace")
+            .unwrap()
+            .body,
+        json!({"workspace": ws})
+    );
+    // One call, not one per field.
+    assert_eq!(fake.writes().len(), 2);
+
+    let names = control.list_settings_backups().unwrap();
+    assert_eq!(names.len(), 2);
+    assert!(names[0] > names[1], "newest first");
+    let restored = control.restore_settings_backup(&names[1]).unwrap();
+    assert_eq!(restored, names[1]);
+    assert_eq!(
+        fake.last("POST", "/ca/settings/backups/restore")
+            .unwrap()
+            .body,
+        json!({"name": names[1]})
+    );
+    let moved = control.quarantine_settings().unwrap();
+    assert_eq!(moved, "settings.toml.invalid.20261211T000003Z");
+    let sent = fake.last("POST", "/ca/settings/quarantine").unwrap();
+    assert_eq!(sent.body, json!({}), "the quarantine sends no body");
+
+    // A refusal is control's text, not "not available".
+    fake.on_status(
+        "POST",
+        "/ca/settings/backups/restore",
+        400,
+        json!({"error": "invalid settings: backup name must be a plain settings-*.toml file name"}),
+    );
+    let err = control.restore_settings_backup("../x.toml").unwrap_err();
+    assert_eq!(
+        err,
+        ControlError::Refused {
+            status: 400,
+            message: "invalid settings: backup name must be a plain settings-*.toml file name"
+                .into()
+        }
+    );
+    fake.on_status(
+        "POST",
+        "/ca/settings/quarantine",
+        409,
+        json!({"error": "quarantine is only for unusable settings files"}),
+    );
+    let err = control.quarantine_settings().unwrap_err();
+    assert_eq!(
+        err.to_string(),
+        "quarantine is only for unusable settings files"
+    );
 }
 
 /// The settings routes the TUI calls, with control's method, path and body

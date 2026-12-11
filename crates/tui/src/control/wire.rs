@@ -358,7 +358,7 @@ pub enum LoadStatus {
     Unreadable { reason: String },
 }
 
-/// A partial update of the `[tui]` table (proposed route, see `control::pending`).
+/// A partial update of the `[tui]` table (`PATCH /ca/settings/tui`).
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
 pub struct TuiPatch {
     #[serde(skip_serializing_if = "Option::is_none")]

@@ -55,6 +55,11 @@ EXPECTED_ROWS = [
     ("PUT", "/ca/settings/harness-models/workspace-effort"),
     ("DELETE", "/ca/settings/harness-models/workspace-effort"),
     ("GET", "/ca/settings/network"),  # P14-SERVER-FINISH: CA control's own [network] hosts
+    # The TUI's routes (wave L); test_settings_tui_routes.py covers them.
+    ("PATCH", "/ca/settings/tui"),
+    ("GET", "/ca/settings/backups"),
+    ("POST", "/ca/settings/backups/restore"),
+    ("POST", "/ca/settings/quarantine"),
 ]
 
 

@@ -2,17 +2,14 @@
 //! used to make in-process now goes over HTTP to control.
 //!
 //! [`Control`] is the one interface the app talks to; [`HttpControl`] serves it
-//! from control's routes. Calls that control has no route for yet go to the
-//! path the TUI proposes for them (see `pending.rs`); until a lane adds that
-//! route, they fail with [`ControlError::NotAvailable`].
+//! from control's routes. A call whose route a control does not serve (an older
+//! control) fails with [`ControlError::NotAvailable`].
 
 pub mod http;
-mod pending;
 mod routes;
 pub mod wire;
 
 pub use http::{ControlClient, ControlConfig, DEFAULT_CONTROL_URL};
-pub use pending::PROPOSED_ROUTES;
 pub use routes::HttpControl;
 pub use wire::*;
 
@@ -163,7 +160,8 @@ pub trait Control {
     ) -> ControlResult<EffectiveSettings>;
     fn remove_profile(&self, name: &str) -> ControlResult<Vec<ProfileSnapshot>>;
 
-    // No route yet: proposed paths in `pending.rs`.
+    // Settings recovery and the `[tui]` table. `PATCH /ca/settings` cannot carry the
+    // `[tui]` preferences, so they have their own route.
     fn list_settings_backups(&self) -> ControlResult<Vec<String>>;
     fn update_tui_settings(&self, patch: &TuiPatch) -> ControlResult<EffectiveSettings>;
     fn reset_workspace_overrides(&self, workspace: &str) -> ControlResult<EffectiveSettings>;

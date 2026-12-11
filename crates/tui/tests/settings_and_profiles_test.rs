@@ -227,8 +227,8 @@ fn test_malformed_settings_resilience_and_backup_recovery() {
         "GET",
         "/ca/settings/backups",
         json!([
-            "settings-20261211T000002.toml",
-            "settings-20261211T000001.toml"
+            "settings-20261211T000002000Z.toml",
+            "settings-20261211T000001000Z.toml"
         ]),
     );
     let fixed = status.clone();
@@ -239,7 +239,7 @@ fn test_malformed_settings_resilience_and_backup_recovery() {
     let reset = status.clone();
     fake.on_fn("POST", "/ca/settings/quarantine", move |_| {
         *reset.lock().unwrap() = json!({"status": "loaded"});
-        (200, json!("settings.toml.invalid-20261211T000003"))
+        (200, json!("settings.toml.invalid.20261211T000003Z"))
     });
     let control = fake.control();
 
@@ -273,13 +273,13 @@ fn test_malformed_settings_resilience_and_backup_recovery() {
         .recovery
         .restore_selected(control.as_ref(), &app.read_model.backups)
         .unwrap();
-    assert_eq!(restored, "settings-20261211T000002.toml");
+    assert_eq!(restored, "settings-20261211T000002000Z.toml");
     assert!(!app.recovery.is_open);
     assert_eq!(
         fake.last("POST", "/ca/settings/backups/restore")
             .unwrap()
             .body,
-        json!({"name": "settings-20261211T000002.toml"})
+        json!({"name": "settings-20261211T000002000Z.toml"})
     );
 
     // Settings are restored and valid again

@@ -25,10 +25,6 @@ impl HttpControl {
     pub fn url(&self) -> &str {
         self.client.url()
     }
-
-    pub(crate) fn client(&self) -> &ControlClient {
-        &self.client
-    }
 }
 
 fn some(value: Option<&str>) -> Option<String> {
@@ -377,22 +373,54 @@ impl Control for HttpControl {
     }
 
     fn list_settings_backups(&self) -> ControlResult<Vec<String>> {
-        pending::list_settings_backups(self)
+        self.client
+            .get("settings_list_backups", "/ca/settings/backups", &[])
     }
 
     fn update_tui_settings(&self, patch: &TuiPatch) -> ControlResult<EffectiveSettings> {
-        pending::update_tui_settings(self, patch)
+        let body = serde_json::to_value(patch).unwrap_or_else(|_| json!({}));
+        self.client.send(
+            "settings_update_tui",
+            "PATCH",
+            "/ca/settings/tui",
+            &[],
+            Some(&body),
+        )
     }
 
+    /// One call for the whole reset: control clears every workspace field and the
+    /// per-harness profile, model and effort overrides in one save, one backup and
+    /// one `workspace-overrides` audit row. Composing it from `reset-field` and the
+    /// per-harness DELETE routes would save, back up and audit once per field.
     fn reset_workspace_overrides(&self, workspace: &str) -> ControlResult<EffectiveSettings> {
-        pending::reset_workspace_overrides(self, workspace)
+        let body = json!({"workspace": workspace});
+        self.client.send(
+            "settings_reset_workspace_overrides",
+            "POST",
+            "/ca/settings/danger/reset-workspace",
+            &[],
+            Some(&body),
+        )
     }
 
     fn restore_settings_backup(&self, name: &str) -> ControlResult<String> {
-        pending::restore_settings_backup(self, name)
+        let body = json!({"name": name});
+        self.client.send(
+            "settings_restore_backup",
+            "POST",
+            "/ca/settings/backups/restore",
+            &[],
+            Some(&body),
+        )
     }
 
     fn quarantine_settings(&self) -> ControlResult<String> {
-        pending::quarantine_settings(self)
+        self.client.send(
+            "settings_quarantine",
+            "POST",
+            "/ca/settings/quarantine",
+            &[],
+            None,
+        )
     }
 }

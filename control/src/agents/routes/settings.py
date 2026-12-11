@@ -32,6 +32,11 @@
 | ``settings_set_workspace_harness_effort`` | ``PUT /ca/settings/harness-models/workspace-effort`` ``{workspace, harness, effort}`` |
 | ``settings_reset_workspace_harness_effort`` | ``DELETE /ca/settings/harness-models/workspace-effort?workspace=&harness=`` |
 | (none: CA control's ``[network]`` hosts) | ``GET /ca/settings/network`` |
+| (the TUI's ``[tui]`` toggles) | ``PATCH /ca/settings/tui`` ``{prefix_chord?, unicode_fallback?, bell_notification?, high_contrast?}`` |
+| (the TUI's backup list) | ``GET /ca/settings/backups`` |
+| (the TUI's backup restore) | ``POST /ca/settings/backups/restore`` ``{name}`` |
+| (the TUI's quarantine) | ``POST /ca/settings/quarantine`` |
+| (the TUI's workspace reset) | ``POST /ca/settings/danger/reset-workspace`` ``{workspace}``, in ``danger.py`` |
 
 Every call opens the file again, as the Tauri commands did. A missing or broken file
 still answers reads with the defaults; only load-status says why, and never with the path.
@@ -41,6 +46,14 @@ row per changed field (field, scope and action as Rust names them) and answers a
 command did. A file that did not load is never overwritten: the save refusal is Rust's
 text, which names the path. All rows are OVERSEER (settings, and the model probes run
 processes). None of these commands emitted a Tauri event.
+
+The TUI rows had no Tauri command: the TUI called ``SettingsStore`` itself. ``PATCH /ca/settings/tui``
+answers the effective settings, refuses a field outside the four or of the wrong type (400, nothing
+saved), and adds one ``tui.<field>`` audit row per field it changed. The backup list is file names,
+newest first. A restore takes one of those names (never a path; a missing one is a 404), copies the
+current file to the backups first when it loaded, and adds a ``settings.file`` audit row; it answers
+the name. The quarantine moves a ``settings.toml`` that did not load to ``settings.toml.invalid.<stamp>``,
+writes the defaults, audits the same way and answers the new file name (a file that loaded is a 409).
 """
 
 from __future__ import annotations
