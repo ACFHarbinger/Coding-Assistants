@@ -13,12 +13,19 @@ merge later. Pinned RP commit: `bc8fe2c141b25e55d7570cf352880074c91ecbfc`.
 | `godot/` | none | not RP code | RP's `mcp/godot` is a different server (spritesheets, GIMP, headless project checks). CA's port of `crates/mcp/godot` (editor-plugin bridge, `bridge`) lives in `mcp/godot`, the same directory name as RP's different server, so one of the two must be renamed when the trees merge. |
 | `opentoonz/pyproject.toml` | `mcp/godot/pyproject.toml` | adapted | Lane X2: as the row above, name `opentoonz`. |
 | `opentoonz/src/server.py` (the `sys.path` bootstrap at the top) | `mcp/godot/src/server.py` | adapted | Lane X2: as the row above. `src/tnz.py`, `link.py`, `tools.py` and `constants.py` port `crates/mcp/opentoonz` and are not RP code. |
+| `bridge/src/runtime.py` | `mcp/_common/src/mcp_common/runtime.py` | verbatim | none; imported as `from runtime import ...` |
+| `bridge/src/tool_discovery.py` | `mcp/_common/src/mcp_common/discovery.py` | renamed | content unchanged; renamed because krita and opentoonz have their own `discovery.py` |
+| `bridge/src/data/tool_specs.json` | `mcp/_common/src/mcp_common/data/tool_specs.json` | verbatim | none |
+| `bridge/test/test_helpers.py` | `mcp/_common/test/test_helpers.py` | adapted | imports by module name; the test for the removed `helpers` re-export module is dropped |
 
 `README.md` here is CA's own text, not a copy. RP has its own
 `mcp/README.md` at the pin; when the two trees merge, the two READMEs need
 merging by hand.
 
-Not copied: `mcp/_common/` (binary discovery, `safe_path`, `run_subprocess`,
-`ok_response`). These servers return the Rust bridges' plain-text results
-and error strings, which those helpers would change, and none of them
-discovers a local binary.
+`bridge/` is one directory for both trees: CA's own modules (stdio server, app link, memory,
+serde text, test harness) and the RP shared helpers below, with no file name in common. RP's
+`mcp/_common/src/mcp_common/` was flattened the same way in RP's `mcp/bridge/src/`, so when the
+trees merge the two directories are a plain union.
+
+The last four table rows are the RP helpers, copied at the pin. Servers that return the Rust bridges' plain-text
+results do not use them; the godot server's RP tools do.

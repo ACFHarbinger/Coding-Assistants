@@ -45,7 +45,7 @@ directories share a name and one must be renamed when the trees merge.
 
 ```text
 mcp/
-├── bridge/src/               # shared: stdio server, app link, memory tools + hub backend, serde-style text, test harness
+├── bridge/src/               # shared: stdio server, app link, memory tools + hub backend, serde-style text, test harness, RP's runtime and tool_discovery helpers
 └── <name>/
     ├── pyproject.toml
     ├── README.md
