@@ -76,6 +76,11 @@ class HoldRun : public CaTransport {
       held_ = std::move(done);
       return;
     }
+    if (!hold_post.empty() && verb == "POST" && path == hold_post) {
+      inner_.sent.push_back({verb, path, body});
+      held_post_ = std::move(done);
+      return;
+    }
     if (hold_input && verb == "POST" && path == "/ca/run/input") {
       inner_.sent.push_back({verb, path, body});
       held_inputs_.push_back(std::move(done));
@@ -87,6 +92,14 @@ class HoldRun : public CaTransport {
   // Holds POST /ca/run/input until release_input, as a slow control would.
   bool hold_input = false;
   size_t held_inputs() const { return held_inputs_.size(); }
+  // Holds one POST to this path until release_post.
+  std::string hold_post;
+  void release_post(const CaReply& reply) {
+    auto done = std::move(held_post_);
+    held_post_ = nullptr;
+    hold_post.clear();
+    if (done) done(reply);
+  }
   void release_input(const CaReply& reply) {
     auto list = std::move(held_inputs_);
     held_inputs_.clear();
@@ -102,6 +115,7 @@ class HoldRun : public CaTransport {
   FakeTransport& inner_;
   CaReplyFn held_;
   std::vector<CaReplyFn> held_inputs_;
+  CaReplyFn held_post_;
 };
 
 // Holds the "start from now" GET /ca/events reads (no cursor) so a test picks their order.
@@ -375,14 +389,24 @@ int main(int argc, char* argv[]) {
   approvals->gated_sends_table()->selectRow(0);
   check(approvals->send_approve_button()->isEnabled() && approvals->send_reject_button()->isEnabled(),
         "a picked gated send can be approved or rejected");
-  fake.deferred = true;
+  transport.hold_post = "/ca/roles/gate-approvals/resolve";
   approvals->send_approve_button()->click();
   approvals->send_approve_button()->click();
   check(fake.count("POST", "/ca/roles/gate-approvals/resolve") == 1 && !approvals->send_approve_button()->isEnabled() &&
             !approvals->gate_approve_button()->isEnabled(),
         "one decision at a time: the buttons are off while it is out");
-  fake.flush();
-  fake.deferred = false;
+  {
+    // The decision lands; the reloaded list is held, and the buttons wait for it.
+    const size_t lists = fake.count("GET", "/ca/roles/gate-approvals");
+    fake.deferred = true;
+    transport.release_post(CaReply{200, R"({"id":"g1","status":"approved"})", {}});
+    check(fake.count("GET", "/ca/roles/gate-approvals") == lists + 1 && !approvals->send_approve_button()->isEnabled(),
+          "after the decision lands the list reloads, and the buttons wait for it");
+    fake.flush();
+    fake.deferred = false;
+  }
+  check(approvals->send_approve_button()->isEnabled() == !approvals->gated_sends_table()->selectedItems().isEmpty(),
+        "the reloaded list gives the buttons back");
   {
     const auto* resolved = fake.last("POST", "/ca/roles/gate-approvals/resolve");
     check(resolved && field(resolved->body, "id") == "g1" && field(resolved->body, "approve") == "true",

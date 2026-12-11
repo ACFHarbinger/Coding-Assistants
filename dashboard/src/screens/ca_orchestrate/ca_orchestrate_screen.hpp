@@ -230,6 +230,7 @@ class CaOrchestrateWidget : public QWidget {
   bool input_busy_ = false;    // a POST /ca/run/input is out; one answer at a time
   bool cancel_busy_ = false;   // a POST /ca/run/cancel is out
   bool resolving_ = false;     // a gate or gated-send decision is out
+  bool reload_after_resolve_ = false;  // resolving_ clears when the list after it lands
 
   EventCursor cursor_;
   RunSession run_;

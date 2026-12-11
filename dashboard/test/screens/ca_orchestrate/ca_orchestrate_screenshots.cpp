@@ -6,8 +6,8 @@
 //       [--workspace <seeded workspace>]
 //
 // Writes <dir>/<view>-<theme>.png for the views setup, setup-end, remote, remote-preview, task,
-// approvals-question, approvals-authorization and os-tools, in the themes velvet, obsidian and
-// parchment.
+// approvals-question, approvals-end (the dialog scrolled to its last cards),
+// approvals-authorization and os-tools, in the themes velvet, obsidian and parchment.
 // Ports 8877, 8878 and 5555 (live servers) are refused.
 //
 // Everything is read from that control except one thing: a run needs an LLM turn, so the run
@@ -108,7 +108,9 @@ class ScriptedRun : public CaTransport {
     }
     if (path == "/ca/remote/discord/status") {
       return R"({"token":"missing","bound":[{"user_id":"9007199254740993","channel_id":"1180000000000000001",
-                 "username":null,"bound_at":"2026-12-11T09:00:00+00:00"}],"running":false,"started_at":null,
+                 "username":null,"bound_at":"2026-12-11T09:00:00+00:00"},
+                {"user_id":"18446744073709551615","channel_id":"18446744073709551615","username":"u64-max",
+                 "bound_at":"2026-12-11T09:10:00+00:00"}],"running":false,"started_at":null,
                  "stopped_at":null,"error":null})";
     }
     return nullptr;
@@ -228,6 +230,11 @@ int main(int argc, char* argv[]) {
     w->open_approval_dialog();
     pump(wait_ms);
     shoot(w->approval_dialog(), "approvals-question", theme);
+    if (auto* scroll = w->approval_dialog()->findChild<QScrollArea*>("caApprovalScroll")) {
+      scroll->verticalScrollBar()->setValue(scroll->verticalScrollBar()->maximum());
+      shoot(w->approval_dialog(), "approvals-end", theme);
+      scroll->verticalScrollBar()->setValue(0);
+    }
     w->approval_dialog()->hide();
     w->open_os_tool_dialog();
     pump(wait_ms);

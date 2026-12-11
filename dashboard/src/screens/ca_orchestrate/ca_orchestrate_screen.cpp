@@ -1496,6 +1496,11 @@ void CaOrchestrateWidget::load_gates() {
   auto finish = [this, batch] {
     if (--batch->left > 0) return;
     gates_ = build_gates(batch->tasks, batch->wakes);
+    // A decision's buttons come back only once the list no longer shows the decided row.
+    if (reload_after_resolve_) {
+      reload_after_resolve_ = false;
+      set_resolving(false);
+    }
     approval_dialog_->show_gates(gates_);
     gated_sends_ = batch->sends;
     approval_dialog_->show_gated_sends(gated_sends_);
@@ -1551,11 +1556,12 @@ void CaOrchestrateWidget::resolve_wake(const std::string& wake_id, bool approve)
   if (resolving_) return;
   set_resolving(true);
   send("POST", wake_resolve_path(wake_id), wake_resolve_body(approve), [this](const CaReply& reply) {
-    set_resolving(false);
     if (!reply.ok()) {
+      set_resolving(false);
       approval_dialog_->set_note(qs(failure(reply, "Resolving the gate")), true);
       return;
     }
+    reload_after_resolve_ = true;
     load_gates();
   });
 }
@@ -1565,11 +1571,12 @@ void CaOrchestrateWidget::resolve_gated_send(const std::string& approval_id, boo
   set_resolving(true);
   send("POST", kGateApprovalResolvePath, gate_approval_resolve_body(approval_id, approve),
        [this](const CaReply& reply) {
-         set_resolving(false);
          if (!reply.ok()) {
+           set_resolving(false);
            approval_dialog_->set_note(qs(failure(reply, "Resolving the gated send")), true);
            return;
          }
+         reload_after_resolve_ = true;
          load_gates();
        });
 }
