@@ -104,6 +104,55 @@ class SerdeFloatTest(unittest.TestCase):
                          float(12345678901234567890) / float("1e20"))
 
 
+def _zeros(count: int) -> str:
+    return "0" * count
+
+
+class SerdeJsonOwnTablesTest(unittest.TestCase):
+    """The number tables of serde_json 1.0.151 tests/test.rs (test_parse_f64 / _i64 / _u64 /
+    _negative_zero / _number_errors, default features), copied from the registry source."""
+
+    OK = [
+        ("0.0", 0.0), ("3.0", 3.0), ("3.1", 3.1), ("-1.2", -1.2), ("0.4", 0.4),
+        ("2.638344616030823e-256", 2.638344616030823e-256), ("3.00", 3.0), ("0.4e5", 0.4e5),
+        ("0.4e+5", 0.4e5), ("0.4e15", 0.4e15), ("0.4e+15", 0.4e15), ("0.4e-01", 0.4e-1),
+        (" 0.4e-01 ", 0.4e-1), ("0.4e-001", 0.4e-1), ("0.4e-0", 0.4e0), ("0.00e00", 0.0),
+        ("0.00e+00", 0.0), ("0.00e-00", 0.0), ("3.5E-2147483647", 0.0),
+        ("0.0100000000000000000001", 0.01), ("-9223372036854775808", float(-(2**63)) - 1.0),
+        ("18446744073709551616", float(2**64 - 1) + 1.0),
+        ("0.0000000000000002220446049250313", 2.220446049250313e-16),
+        ("0.0000000000000000000000000000000000000000000000000123e50", 1.23),
+        ("100e-777777777777777777777777777", 0.0),
+        ("1010101010101010101010101010101010101010", 10101010101010101010e20),
+        ("0.1010101010101010101010101010101010101010", 0.1010101010101010101),
+        ("0e1000000000000000000000000000000000000000000000", 0.0),
+        ("1" + _zeros(308), 1e308), ("1" + _zeros(300) + ".0e8", 1e308),
+        ("1" + _zeros(300) + "e8", 1e308), ("1" + _zeros(318) + "e-10", 1e308),
+        ("-2", -2), ("-1234", -1234), (" -1234 ", -1234), (str(-(2**63)), -(2**63)),
+        (str(2**63 - 1), 2**63 - 1), ("0", 0), ("3", 3), ("1234", 1234), (str(2**64 - 1), 2**64 - 1),
+    ]
+    NEGATIVE_ZERO = ["-0", "-0.0", "-0e2", "-0.0e2", "-1e-400",
+                     "-1e-4000000000000000000000000000000000000000000000000"]
+    ERRORS = ["+", ".", "-", "00", "0x80", ".0", "0.", "1.", "1.a", "1.e1", "1e", "1e+", "1a",
+              "100e777777777777777777777777777", "-100e777777777777777777777777777",
+              "1" + _zeros(309), "1" + _zeros(300) + ".0e9", "1" + _zeros(300) + "e9", "1e1000"]
+
+    def test_values(self) -> None:
+        for text, want in self.OK:
+            with self.subTest(text=text[:40]):
+                self.assertEqual(float(v.loads(text)), float(want))  # type: ignore[arg-type]
+
+    def test_negative_zero(self) -> None:
+        for text in self.NEGATIVE_ZERO:
+            with self.subTest(text=text):
+                self.assertTrue(_negative(v.loads(text)))
+
+    def test_errors(self) -> None:
+        for text in self.ERRORS:
+            with self.subTest(text=text[:40]), self.assertRaises(ValueError):
+                v.loads(text)
+
+
 class NegativeZeroEffectsTest(unittest.TestCase):
     def setUp(self) -> None:
         tmp = tempfile.TemporaryDirectory()
