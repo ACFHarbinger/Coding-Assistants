@@ -12,15 +12,18 @@ from __future__ import annotations
 
 import json
 import math
+import os
 import sqlite3
 import subprocess
 import unittest
+from unittest import mock
 
 import golden_support as g
 from src.agents import workers
 from src.agents.memory.text import memory_text, tags_from_json
 from src.agents.store import memories, memory_vectors, open_hub
-from test_memory_support import MemoryHome, needs_model, needs_worker
+from src.shared.errors import JobError
+from test_memory_support import FASTEMBED_REPO_DIR, MemoryHome, model_dir, needs_model, needs_worker
 
 AREA = "vectors"
 MIN_COSINE = 0.9999
@@ -190,6 +193,45 @@ class SearchFixtureTest(MemoryHome):
         tied = [r["body"] for r, score in hits if score == hits[0][1]]
         self.assertEqual(len(tied), 2)
         self.assertEqual(tied, sorted(tied))
+
+
+@needs_model
+class FlatModelDirTest(MemoryHome):
+    """``CA_MEMORY_MODEL_DIR`` naming a plain directory of model files (symlinks; nothing copied).
+
+    fastembed takes the 256-token limit from ``tokenizer_config.json``. Without that file the
+    worker must refuse, not fall back to 512 tokens (cosine 0.917 on the 3881-char text).
+    """
+
+    EMBEDDER = "minilm"
+
+    def setUp(self) -> None:
+        super().setUp()
+        source = model_dir()
+        candidates = [source] + sorted((source / FASTEMBED_REPO_DIR / "snapshots").glob("*"))
+        self.snapshot = next(c for c in candidates if (c / "model.onnx").is_file())
+        self.flat = self.home.parent / "flat-model"
+        self.flat.mkdir()
+        for name in ("model.onnx", "tokenizer.json"):
+            (self.flat / name).symlink_to((self.snapshot / name).resolve())
+
+    def embed(self, text: str) -> list[float]:
+        with mock.patch.dict(os.environ, {"CA_MEMORY_MODEL_DIR": str(self.flat)}), open_hub() as hub:
+            return memory_vectors.call(hub, "embed", {"text": text})
+
+    def test_missing_tokenizer_config_is_503(self) -> None:
+        with self.assertRaises(JobError) as caught:
+            self.embed("hello")
+        self.assertEqual(caught.exception.status, 503)
+        self.assertIn("tokenizer_config.json", str(caught.exception))
+
+    def test_long_text_truncates_at_256_tokens(self) -> None:
+        name = "tokenizer_config.json"
+        (self.flat / name).symlink_to((self.snapshot / name).resolve())
+        fixture = g.load_fixture(AREA, "vectors.json")
+        longest = max(fixture["texts"], key=lambda text: len(text["text"]))
+        self.assertGreater(len(longest["text"]), 2000)  # well past 512 tokens
+        self.assertGreaterEqual(cosine(self.embed(longest["text"]), longest["vector"]), MIN_COSINE)
 
 
 @needs_worker

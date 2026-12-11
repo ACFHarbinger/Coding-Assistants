@@ -12,7 +12,7 @@ reaches it through ``src.agents.store.memory_vectors``. Methods, one JSON reques
 | ``ensure`` | ``db``, embedder | ``{"rebuilt": n or null}`` |
 
 "embedder" is two params: ``model_dir`` (the fastembed cache directory, or a directory holding
-``model.onnx`` and ``tokenizer.json``) and ``embedder``: ``minilm`` (the default) or
+``model.onnx``, ``tokenizer.json`` and ``tokenizer_config.json``) and ``embedder``: ``minilm`` (the default) or
 ``test-hash``, a port of the Rust ``cfg(test)`` hashing stub that the ``store_memory`` golden
 fixtures were recorded with. Only tests select ``test-hash``.
 

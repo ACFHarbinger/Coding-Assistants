@@ -5,8 +5,8 @@ module asks it over the worker protocol and does the rest with stdlib ``sqlite3`
 
 Settings, read from the environment of the control process:
 
-* ``CA_MEMORY_MODEL_DIR``: the fastembed cache (or a dir with ``model.onnx`` and
-  ``tokenizer.json``); default ``<data root>/models/fastembed``, where Rust keeps it.
+* ``CA_MEMORY_MODEL_DIR``: the fastembed cache (or a dir with ``model.onnx``,
+  ``tokenizer.json`` and ``tokenizer_config.json``); default ``<data root>/models/fastembed``, where Rust keeps it.
 * ``CA_MEMORY_EMBEDDER``: ``minilm`` (default) or ``test-hash`` (tests only: the Rust
   ``cfg(test)`` stub the ``store_memory`` fixtures were recorded with).
 

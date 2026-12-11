@@ -4,6 +4,9 @@ MiniLM must match fastembed exactly (plan section 10, ``fixtures/golden/vectors`
 at min(512, ``tokenizer_config.model_max_length``) = 256 tokens, no padding (one text per
 call), ``token_type_ids`` all zero, no query or passage prefix, mean-pool
 ``last_hidden_state`` with the attention mask, then ``v / (||v||_2 + 1e-12)``.
+
+Like fastembed, ``tokenizer_config.json`` is required: without it the limit would fall back
+to 512 and long texts would embed differently from Rust.
 """
 
 from __future__ import annotations
@@ -21,7 +24,8 @@ from src.agents.store.text import trim
 from src.shared.errors import JobError
 
 FASTEMBED_REPO_DIR = "models--Qdrant--all-MiniLM-L6-v2-onnx"
-REQUIRED_FILES = ("model.onnx", "tokenizer.json")
+REQUIRED_FILES = ("model.onnx", "tokenizer.json", "tokenizer_config.json")
+MAX_LENGTH = 512  # fastembed's TextEmbedding default
 UNAVAILABLE = "local MiniLM embedding unavailable"
 
 
@@ -43,25 +47,32 @@ def _snapshot_dir(model_dir: Path) -> Path | None:
     return None
 
 
+def _max_length(config: Path) -> int:
+    """fastembed's truncation: min(512, ``model_max_length``), which it requires."""
+    try:
+        declared = json.loads(config.read_text(encoding="utf-8")).get("model_max_length")
+    except (OSError, ValueError, AttributeError) as exc:
+        raise JobError(f"{UNAVAILABLE}: unreadable tokenizer_config.json ({type(exc).__name__})", 503) from exc
+    if isinstance(declared, bool) or not isinstance(declared, (int, float)) or declared < 1:
+        raise JobError(f"{UNAVAILABLE}: tokenizer_config.json has no usable model_max_length", 503)
+    return int(min(MAX_LENGTH, declared))
+
+
 class MiniLM:
     """One ONNX session and tokenizer. ``embed`` is serialised; the session is not shared."""
 
     def __init__(self, model_dir: Path) -> None:
         snapshot = _snapshot_dir(model_dir)
         if snapshot is None:
-            raise JobError(f"{UNAVAILABLE}: model files not found (set CA_MEMORY_MODEL_DIR)", 503)
+            raise JobError(f"{UNAVAILABLE}: model files not found, need {', '.join(REQUIRED_FILES)} "
+                           "(set CA_MEMORY_MODEL_DIR)", 503)
+        self.max_length = _max_length(snapshot / "tokenizer_config.json")
         try:
             import onnxruntime
             from tokenizers import Tokenizer
 
-            max_length = 512
-            config = snapshot / "tokenizer_config.json"
-            if config.is_file():
-                declared = json.loads(config.read_text(encoding="utf-8")).get("model_max_length")
-                if isinstance(declared, int) and not isinstance(declared, bool) and declared > 0:
-                    max_length = min(max_length, declared)
             self.tokenizer = Tokenizer.from_file(str(snapshot / "tokenizer.json"))
-            self.tokenizer.enable_truncation(max_length)
+            self.tokenizer.enable_truncation(self.max_length)
             self.tokenizer.no_padding()
             options = onnxruntime.SessionOptions()
             options.intra_op_num_threads = 1  # deterministic sums, and polite on a shared machine
