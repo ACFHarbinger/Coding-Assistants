@@ -10,6 +10,7 @@ import json
 import os
 import sys
 import types
+from urllib.parse import quote
 from unittest import mock
 
 from src.agents import routes
@@ -45,7 +46,7 @@ class SeamDefaultTest(SecretEnv):
             ("POST", "/ca/mcp/creative/reapply"), ("GET", "/ca/mcp/creative/codex-snippet"),
             ("GET", "/ca/mcp/external"), ("POST", "/ca/mcp/external/set-enabled"),
             ("POST", "/ca/mcp/external/reapply"), ("GET", "/ca/mcp/client/servers"),
-            ("POST", "/ca/mcp/client/tools"), ("POST", "/ca/mcp/client/call"),
+            ("GET", "/ca/mcp/client/tools"), ("POST", "/ca/mcp/client/call"),
         ])
         self.assertTrue(all(r.role == routes.OVERSEER for r in family.ROUTES))
         self.assertTrue(set(family.ROUTES) <= set(routes.all_routes()))
@@ -266,7 +267,22 @@ class McpHttpTest(McpEnv, ServerCase):
         self.assertEqual((status, payload), (200, ""))
         status, _, payload = self.call("GET", f"/ca/mcp/client/servers?workspace={self.ws}")
         self.assertEqual((status, payload), (200, []))
-        status, _, payload = self.call("POST", "/ca/mcp/client/tools", {"workspace": self.ws, "key": "steam"})
+        status, _, payload = self.call("GET", f"/ca/mcp/client/tools?workspace={quote(self.ws)}&key=steam")
         self.assertEqual(status, 404)
         status, _, payload = self.call("GET", "/ca/mcp/external?workspace=rel")
         self.assertEqual((status, payload), (400, {"error": "workspace must be an absolute path"}))
+
+    def test_tools_list_is_a_get_with_query_fields(self) -> None:
+        # Plan section 5: reads use GET. The body form of the Tauri command is gone.
+        self.start(rows=family.ROUTES)
+        status, _, payload = self.call("POST", "/ca/mcp/client/tools", {"workspace": self.ws, "key": "steam"})
+        self.assertEqual(status, 405)
+        status, _, payload = self.call("GET", f"/ca/mcp/client/tools?workspace={quote(self.ws)}")
+        self.assertEqual((status, payload), (400, {"error": "key must be a string"}))
+        status, _, payload = self.call("GET", "/ca/mcp/client/tools?key=steam")
+        self.assertEqual((status, payload), (400, {"error": "workspace must be a string"}))
+        status, _, payload = self.call("GET", "/ca/mcp/client/tools?workspace=rel&key=steam")
+        self.assertEqual((status, payload), (400, {"error": "workspace must be an absolute path"}))
+        status, _, payload = self.call("GET", f"/ca/mcp/client/tools?workspace={quote(self.ws)}&key=steam")
+        self.assertEqual(status, 404)
+        self.assertIn("is not enabled for this workspace", payload["error"])

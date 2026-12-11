@@ -100,6 +100,23 @@ int main() {
   check(deadline_date(" 2026-1-5 ") == "2026-01-05" && deadline_date("2024-02-29") == "2024-02-29" &&
             deadline_date("2023-02-29").empty() && deadline_date("Dec 1 2020").empty(),
         "deadline_date normalises and checks leap years");
+  // A time after the date must be a real one, as Date.parse requires (node gives NaN for each
+  // refused text below, and a number for each accepted one).
+  for (const char* ok : {"2024-01-05T10:00", "2024-01-05 10:00", "2024-01-05t10:00", "2024-01-05T10:00:30",
+                         "2024-01-05T10:00:30.123Z", "2024-01-05T10:00:00.1234567891", "2024-01-05T10:00Z",
+                         "2024-01-05T10:00z", "2024-01-05T10:00+02:00", "2024-01-05T10:00+0200",
+                         "2024-01-05T23:59:59.999-11:30", " 2024-1-5 10:00 "}) {
+    check(deadline_date(ok) == "2024-01-05", std::string("a date and time: ") + ok);
+  }
+  for (const char* bad : {"2024-01-05 garbage", "2024-01-05T", "2024-01-05T10", "2024-01-05T9:00",
+                          "2024-01-05T10:60", "2024-01-05T25:00", "2024-01-05T10:00:60", "2024-01-05T10:00.5",
+                          "2024-01-05T10:00:00.", "2024-01-05T10:00:00,5", "2024-01-05T10:00+02",
+                          "2024-01-05T10:00+24:00", "2024-01-05T10:00 Z", "2024-01-05T10:00:00Zjunk",
+                          "2024-01-05X10:00"}) {
+    check(deadline_date(bad).empty(), std::string("not a date and time: ") + bad);
+  }
+  check(is_overdue("2000-01-01T10:00:00Z", "2030-01-01") && !is_overdue("2000-01-01 garbage", "2030-01-01"),
+        "only a real date and time can be overdue");
   check(valid_deadline_input("") && valid_deadline_input(" 2030-01-02 ") &&
             !valid_deadline_input("2030-1-2") && !valid_deadline_input("01/02/2030") &&
             !valid_deadline_input("2030-02-30") && !valid_deadline_input("2030-01-02T00:00"),

@@ -24,6 +24,7 @@ OpsTabBase::OpsTabBase(CaTransport* transport, QWidget* parent) : QWidget(parent
 void OpsTabBase::set_notice(const std::string& text, Tone tone) {
   notice_->setText(qs(text));
   notice_->setVisible(!text.empty());
+  notice_tone_ = text.empty() ? Tone::kNormal : tone;
   set_label_tone(notice_, tone);
 }
 

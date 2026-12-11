@@ -7,12 +7,15 @@
 // themes velvet, obsidian and parchment. Ports 8877, 8878 and 5555 (live servers) are refused.
 // Start that control with a temp CA_HOME and HOME and a PATH that holds no agent CLIs
 // (claude, codex, gemini, agy, ...): the ca-ops Usage tab reads GET /ca/providers/quotas, and
-// control runs any quota CLI it finds on PATH.
+// control runs any quota CLI it finds on PATH. The Tools tab runs the first tool of the first
+// enabled MCP server once, so that PATH must hold only fake MCP servers.
 
 #include <QApplication>
 #include <QDir>
 #include <QElapsedTimer>
 #include <QPixmap>
+#include <QScrollArea>
+#include <QScrollBar>
 #include <QVBoxLayout>
 #include <QWidget>
 
@@ -147,7 +150,25 @@ int main(int argc, char* argv[]) {
         w->select_tab(id);
         w->refresh();  // repaint tones for this theme
         pump(wait_ms);
+        if (id == "tools" && w->tools_tab()->run_button()->isEnabled()) {
+          // Run the first tool once so the result pane is not empty. Seed the control with a
+          // fake MCP server on its PATH (never a real one): tools/call starts it.
+          if (w->tools_tab()->arguments_edit()->toPlainText().contains("\"text\"")) {
+            w->tools_tab()->arguments_edit()->setPlainText(QStringLiteral("{\n  \"text\": \"hello from the dashboard\"\n}"));
+          }
+          w->tools_tab()->run_tool();
+          pump(wait_ms);
+        }
         if (!grab(&frame, out + "/ca-ops/" + QString::fromStdString(id + "-" + theme) + ".png")) ++failures;
+        // The long tabs once more, scrolled to the end (Scorecard providers, the MCP client).
+        if (id == "tools" || id == "scorecard") {
+          QWidget* tab = id == "tools" ? static_cast<QWidget*>(w->tools_tab()) : w->scorecard_tab();
+          if (auto* scroll = tab->findChild<QScrollArea*>()) {
+            scroll->verticalScrollBar()->setValue(scroll->verticalScrollBar()->maximum());
+            if (!grab(&frame, out + "/ca-ops/" + QString::fromStdString(id + "-end-" + theme) + ".png")) ++failures;
+            scroll->verticalScrollBar()->setValue(0);
+          }
+        }
       }
     }
     screen.on_deactivated();

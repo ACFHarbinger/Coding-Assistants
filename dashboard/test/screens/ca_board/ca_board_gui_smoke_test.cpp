@@ -3,7 +3,8 @@
 // card and edits it, then a board and branches that load, keyboard selection, a card move
 // (and a refused one), an assignee edit with their bodies, branch links (a bad issue number
 // stays in the dashboard; a 403 shows the server's message; unlinking sends null), a
-// refresh asked for while one is out, and the overdue rule.
+// refresh asked for while one is out, the overdue rule, the deadline's date in the card text,
+// and unsaved card edits that survive filter keystrokes and refreshes.
 
 #include <QApplication>
 #include <QElapsedTimer>
@@ -363,6 +364,54 @@ int main(int argc, char* argv[]) {
   w->show_board(late);
   check(w->stat_text(3) == "0" && !w->column_list(1)->item(0)->text().contains("overdue"),
         "a deadline that is no date is never overdue");
+
+  // Card text shows deadline_date(), and unsaved edits in the card detail survive filter
+  // keystrokes and refreshes (React BoardTab keeps per-card drafts the same way).
+  {
+    ProjectBoard board;
+    board.owner = "o";
+    BoardCard first;
+    first.id = "ed1";
+    first.kind = "internal";
+    first.title = "Editable";
+    first.roster_assignees = {"claude"};
+    first.deadline = "2030-1-5T10:00:00Z";
+    BoardCard second = first;
+    second.id = "ed2";
+    second.title = "Other";
+    second.roster_assignees = {"grok"};
+    second.deadline = "Dec 1 2020";
+    board.columns = {{"Ready", {first, second}}};
+    w->card_filter()->clear();
+    w->show_board(board);
+    check(w->column_list(0)->item(0)->text().contains("due 2030-01-05") &&
+              !w->column_list(0)->item(0)->text().contains("T10"),
+          "card text shows the deadline's date: " + w->column_list(0)->item(0)->text().toStdString());
+    check(w->column_list(0)->item(1)->text().contains("due Dec 1 2020"), "a free-text deadline as written");
+    w->select_card(QStringLiteral("ed1"));
+    check(w->assignees_edit()->text() == "claude" && w->deadline_edit()->text() == "2030-1-5T10:00:00Z",
+          "the editors start from the card");
+    w->assignees_edit()->setText(QStringLiteral("claude, gemini"));
+    w->deadline_edit()->setText(QStringLiteral("2030-02-0"));
+    for (const char* typed : {"e", "ed", "edi", ""}) w->card_filter()->setText(QString::fromLatin1(typed));
+    check(w->assignees_edit()->text() == "claude, gemini" && w->deadline_edit()->text() == "2030-02-0",
+          "filter keystrokes keep unsaved edits");
+    w->show_board(board);  // a refresh with the same server data
+    check(w->assignees_edit()->text() == "claude, gemini" && w->deadline_edit()->text() == "2030-02-0",
+          "a refresh keeps unsaved edits");
+    board.columns[0].cards[0].roster_assignees = {"codex"};  // another client changed the card
+    w->show_board(board);
+    check(w->assignees_edit()->text() == "claude, gemini", "unsaved edits win over a changed card");
+    w->select_card(QStringLiteral("ed2"));
+    check(w->assignees_edit()->text() == "grok" && w->deadline_edit()->text() == "Dec 1 2020",
+          "another card shows its own values");
+    w->select_card(QStringLiteral("ed1"));
+    check(w->assignees_edit()->text() == "codex" && w->deadline_edit()->text() == "2030-1-5T10:00:00Z",
+          "picking a card again shows the server's values");
+    board.columns[0].cards[0].roster_assignees = {"codex", "kimi"};
+    w->show_board(board);
+    check(w->assignees_edit()->text() == "codex, kimi", "unedited editors follow the server");
+  }
 
   // The workspace is kept in the settings store.
   {

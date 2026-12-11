@@ -7,10 +7,10 @@
 //              GET /ca/providers/health, GET /ca/budget?agent=, POST /ca/budget,
 //              POST /ca/budget/usage, POST /ca/budget/resume
 //   Tools      GET /ca/mcp/creative?workspace=, GET /ca/mcp/external?workspace=,
-//              GET /ca/mcp/client/servers?workspace=, POST /ca/mcp/client/tools,
-//              POST /ca/mcp/client/call (lane P10 part 2, control/src/agents/routes/mcp.py;
-//              all overseer). Before they merge control answers 404, and until P10's
-//              Claude Channel seams are installed they answer 501.
+//              GET /ca/mcp/client/servers?workspace=, GET /ca/mcp/client/tools?workspace=&key=,
+//              POST /ca/mcp/client/call (lane P10, control/src/agents/routes/mcp.py; all
+//              overseer). A control without them answers 404, one without the Claude
+//              Channel registry 501; both read as "not available yet".
 //   Wakes      GET /ca/wakes, POST /ca/wakes, POST /ca/wakes/{id}/resolve,
 //              GET and PUT /ca/wakes/policy
 //   Scorecard  GET /ca/scorecard (overseer)
@@ -165,7 +165,7 @@ UsageKpis usage_kpis(const std::vector<BudgetRow>& budgets, const std::vector<Qu
 
 // ---- Tools (McpToolsPanel.tsx; settings creative_tools.rs, external_mcp.rs; mcp_invoke.rs) --
 
-// Lane P10 part 2's routes (control/src/agents/routes/mcp.py ROUTES, commit eb87c46b).
+// Lane P10's routes (control/src/agents/routes/mcp.py ROUTES).
 inline constexpr const char* kCreativeToolsPath = "/ca/mcp/creative";
 inline constexpr const char* kExternalMcpPath = "/ca/mcp/external";
 inline constexpr const char* kMcpClientServersPath = "/ca/mcp/client/servers";
@@ -175,8 +175,9 @@ inline constexpr const char* kMcpClientCallPath = "/ca/mcp/client/call";
 std::string creative_tools_path(const std::string& workspace);   // ?workspace=
 std::string external_mcp_path(const std::string& workspace);     // ?workspace=
 std::string mcp_servers_path(const std::string& workspace);      // ?workspace=
-// tools/list is a POST (it starts the server): {"workspace","key"}.
-std::string mcp_tools_body(const std::string& workspace, const std::string& key);
+// tools/list is a read, so a GET (plan section 5): ?workspace=&key=. It starts the server,
+// so it is overseer.
+std::string mcp_tools_path(const std::string& workspace, const std::string& key);
 // {"workspace","key","tool","arguments"}; false (and `error`) when `arguments_json` is not
 // a JSON object.
 bool mcp_call_body(const std::string& workspace, const std::string& key, const std::string& tool,
@@ -315,6 +316,25 @@ struct ScorecardProbe {
   std::vector<std::string> linked_agents;
 };
 
+struct ScorecardProvider {  // ProviderScorecardRow
+  std::string provider;
+  std::string via_gateway;  // "" when direct
+  Figure tokens;
+  Figure cost;
+  Figure request_count;
+};
+
+struct ScorecardReviewer {  // ReviewerSignatureRow
+  std::string reviewer_id;
+  std::string display_name;
+  Figure findings_recorded;
+  Figure findings_corrected_by_owner;
+  Figure findings_per_task;
+  Figure owner_override_reversal_rate;
+  Figure zero_evidence_approvals;
+  Figure review_dwell;
+};
+
 struct ScorecardHarness {
   std::string harness;
   std::string workspace;
@@ -330,8 +350,8 @@ struct Scorecard {
   std::vector<ScorecardAgent> agents;
   std::vector<ScorecardProbe> probes;
   std::vector<ScorecardHarness> harnesses;
-  size_t provider_count = 0;
-  size_t reviewer_count = 0;
+  std::vector<ScorecardProvider> providers;
+  std::vector<ScorecardReviewer> reviewers;
   bool has_digest = false;
   int64_t digest_pending = 0;
   int64_t digest_unresolved_findings = 0;
@@ -340,8 +360,22 @@ struct Scorecard {
 };
 
 bool parse_scorecard(const std::string& body, Scorecard& out);
-// "1,050 tokens (measured, 2/3 requests)", "unknown", "1 units (estimated)".
+// A number as toLocaleString("en-US", {maximumFractionDigits}) writes it: thousands
+// grouped with commas, at most `max_fraction` decimals, trailing zeros dropped
+// ("1,234,567", "0.5", "-1,000.25"); "-" when not finite.
+std::string grouped_number(double value, int max_fraction = 2);
+// A figure's value as ScorecardTab.tsx shows it: unit "currency" as "$" + toFixed(4)
+// ("$0.0034"), any other unit grouped ("1,234,567"); "unknown" without a value.
+std::string figure_value_text(const Figure& figure);
+// "1,050 tokens (measured, 2/3 requests)", "$0.0034 (measured)", "unknown",
+// "1 units (estimated)": the value, the unit unless it is currency, then the provenance
+// and the coverage when the figure has one.
 std::string figure_text(const Figure& figure);
+// "Partial: 2/3 requests fully measured" when fewer requests were measured than made
+// (ScorecardTab.tsx renderCoverage), else "".
+std::string coverage_text(const Figure& figure);
+// "openai" or "openai via openrouter".
+std::string provider_title(const ScorecardProvider& provider);
 // "7 / 10 units (paused)", "-" without a budget.
 std::string scorecard_budget_text(const ScorecardAgent& agent);
 Tone probe_tone(const std::string& state);  // disagreement error, unknown muted, ok ok

@@ -248,7 +248,8 @@ class InvokeTest(McpEnv):
         # mcp_invoke.rs record_invoke_writes_approved_metadata_rows
         self.fake_server("coding-assistants-mcp")
         self.enable("creative", "coding-assistants-mcp-blender")
-        tools = self.call_row("/ca/mcp/client/tools", {"workspace": self.ws, "key": "coding-assistants-mcp-blender"})
+        tools_row = next(r for r in family.ROUTES if (r.method, r.path) == ("GET", "/ca/mcp/client/tools"))
+        tools = tools_row.call(Request(args=(), query={"workspace": [self.ws], "key": ["coding-assistants-mcp-blender"]}))
         self.assertEqual([t["name"] for t in tools], ["echo", "no_schema"])
         body = {"workspace": self.ws, "key": "coding-assistants-mcp-blender"}
         ok = self.call_row("/ca/mcp/client/call", dict(body, tool="echo", arguments={"text": "SECRET-PAYLOAD"}))

@@ -174,7 +174,45 @@ std::string deadline_date(const std::string& raw) {
   ++i;
   const int day = digits(2);
   if (day < 1) return {};
-  if (i < text.size() && text[i] != 'T' && text[i] != 't' && text[i] != ' ') return {};
+  if (i < text.size()) {
+    // A time must follow the separator: HH:MM[:SS[.fraction]][Z|+HH:MM|+HHMM|-...], hours
+    // 00-23. Date.parse rejects "2024-01-05 garbage" and "2024-01-05T", so this does too.
+    if (text[i] != 'T' && text[i] != 't' && text[i] != ' ') return {};
+    ++i;
+    auto two = [&](int max) {  // exactly two digits, at most `max`
+      const size_t start = i;
+      const int value = digits(2);
+      return i - start == 2 && value <= max;
+    };
+    auto colon = [&] {
+      if (i >= text.size() || text[i] != ':') return false;
+      ++i;
+      return true;
+    };
+    if (!two(23) || !colon() || !two(59)) return {};
+    if (i < text.size() && text[i] == ':') {
+      ++i;
+      if (!two(59)) return {};
+      if (i < text.size() && text[i] == '.') {  // a fraction of any length
+        const size_t start = ++i;
+        while (i < text.size() && std::isdigit(static_cast<unsigned char>(text[i]))) ++i;
+        if (i == start) return {};
+      }
+    }
+    if (i < text.size()) {
+      if (text[i] == 'Z' || text[i] == 'z') {
+        ++i;
+      } else if (text[i] == '+' || text[i] == '-') {  // +HH:MM or +HHMM
+        ++i;
+        if (!two(23)) return {};
+        if (i < text.size() && text[i] == ':') ++i;
+        if (!two(59)) return {};
+      } else {
+        return {};
+      }
+    }
+    if (i != text.size()) return {};
+  }
   static const int kDays[] = {31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31};
   const bool leap = (year % 4 == 0 && year % 100 != 0) || year % 400 == 0;
   const int last = month == 2 && leap ? 29 : kDays[month - 1];

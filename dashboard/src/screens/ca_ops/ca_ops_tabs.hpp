@@ -24,6 +24,10 @@
 
 namespace rp::dashboard::ca_overview_ops {
 
+// Sizes a table to its header and rows (at most `max_rows`, at least one), so a short list
+// leaves no empty pane under it. Call after filling it.
+void fit_table_rows(QTableWidget* table, int max_rows);
+
 // The notice line every tab has: muted text, or an error in the theme's error colour.
 class OpsTabBase : public QWidget {
   Q_OBJECT
@@ -32,11 +36,14 @@ class OpsTabBase : public QWidget {
   OpsTabBase(CaTransport* transport, QWidget* parent);
   virtual void refresh() = 0;
   QLabel* notice() const { return notice_; }
+  // The tone of the notice shown now; kNormal while it is hidden.
+  Tone notice_tone() const { return notice_tone_; }
 
  protected:
   void set_notice(const std::string& text, Tone tone = Tone::kMuted);
   CaTransport* transport_;
   QLabel* notice_ = nullptr;
+  Tone notice_tone_ = Tone::kNormal;
 };
 
 // ---- System --------------------------------------------------------------------------------
@@ -159,6 +166,9 @@ class OpsToolsTab : public OpsTabBase {
 
  private:
   void select_tool(int index);
+  // Empties every section (tables, servers, tools, arguments, result) and turns Run off, so
+  // nothing from an earlier workspace stays on screen or can be run.
+  void clear_sections();
 
   std::vector<McpServer> servers_;
   std::vector<McpTool> tools_;
@@ -227,6 +237,10 @@ class OpsScorecardTab : public OpsTabBase {
   QTableWidget* agents_table() const { return agents_table_; }
   QTableWidget* probes_table() const { return probes_table_; }
   QTableWidget* harnesses_table() const { return harness_table_; }
+  QTableWidget* providers_table() const { return providers_table_; }
+  QLabel* providers_empty() const { return providers_empty_; }
+  QTableWidget* reviewers_table() const { return reviewers_table_; }
+  QLabel* reviewers_empty() const { return reviewers_empty_; }
 
  private:
   int generation_ = 0;
@@ -234,6 +248,10 @@ class OpsScorecardTab : public OpsTabBase {
   QTableWidget* agents_table_ = nullptr;
   QTableWidget* probes_table_ = nullptr;
   QTableWidget* harness_table_ = nullptr;
+  QTableWidget* providers_table_ = nullptr;
+  QLabel* providers_empty_ = nullptr;  // shown instead of the table when there are none
+  QTableWidget* reviewers_table_ = nullptr;
+  QLabel* reviewers_empty_ = nullptr;
 };
 
 }  // namespace rp::dashboard::ca_overview_ops

@@ -86,7 +86,10 @@ class CaBoardWidget : public QWidget {
   QWidget* build_branches_tab();
   void render_board();
   void render_branches();
+  // Shows the selected card. The assignee and deadline editors are filled from the card
+  // unless they hold unsaved edits of that same card (a refresh or a filter keystroke).
   void show_card_detail();
+  void fill_card_editors();  // fills them from card_, whatever they hold
   void load_branches();
   // Sends one write; on 2xx shows `done`, runs `on_ok` with the reply body, then refreshes
   // the board (or shows the returned branch list).
@@ -105,6 +108,10 @@ class CaBoardWidget : public QWidget {
   ProjectBoard board_;
   BranchList branches_;
   std::optional<BoardCard> card_;
+  // The card the editors were last filled for ("kind\nid", "" when none) and what with.
+  std::string editors_card_;
+  QString editors_assignees_;
+  QString editors_deadline_;
   std::optional<std::string> branch_;
 
   QLineEdit* workspace_edit_ = nullptr;

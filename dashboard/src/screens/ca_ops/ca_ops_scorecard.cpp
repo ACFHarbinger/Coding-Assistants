@@ -1,13 +1,28 @@
 // ca-ops Scorecard tab: the owner's team scorecard (GET /ca/scorecard, overseer).
 
+#include <QHeaderView>
 #include <QScrollArea>
+#include <QScrollBar>
 #include <QVBoxLayout>
+
+#include <algorithm>
 
 #include "screens/ca_overview/ca_tone.hpp"
 #include "screens/ca_overview/ca_widgets.hpp"
 #include "screens/ca_ops/ca_ops_tabs.hpp"
 
 namespace rp::dashboard::ca_overview_ops {
+
+void fit_table_rows(QTableWidget* table, int max_rows) {
+  const int rows = std::min(std::max(table->rowCount(), 1), max_rows);
+  int height = table->horizontalHeader()->sizeHint().height() + 2 * table->frameWidth() + 4;
+  for (int r = 0; r < rows; ++r) {
+    height += r < table->rowCount() ? table->rowHeight(r) : table->verticalHeader()->defaultSectionSize();
+  }
+  if (table->horizontalScrollBar()->isVisible()) height += table->horizontalScrollBar()->sizeHint().height();
+  table->setMinimumHeight(height);
+  table->setMaximumHeight(height);
+}
 
 OpsScorecardTab::OpsScorecardTab(CaTransport* transport, QWidget* parent) : OpsTabBase(transport, parent) {
   auto* outer = new QVBoxLayout(this);
@@ -46,9 +61,24 @@ OpsScorecardTab::OpsScorecardTab(CaTransport* transport, QWidget* parent) : OpsT
                              {QStringLiteral("Probe"), QStringLiteral("Subject"), QStringLiteral("State"),
                               QStringLiteral("Agents"), QStringLiteral("Reason")},
                              "caOpsScorecardProbes");
-  probes_table_->setMinimumHeight(170);
   probes_layout->addWidget(probes_table_);
   layout->addWidget(probes_card);
+
+  QVBoxLayout* reviewers_layout = nullptr;
+  auto* reviewers_card = make_card(page, QStringLiteral("Reviewer signature"), &reviewers_layout);
+  reviewers_empty_ = muted_label(reviewers_card, QStringLiteral(
+      "The reviewer signature is private to the owner, or no reviewers are enrolled yet."));
+  reviewers_empty_->setObjectName("caOpsScorecardReviewersEmpty");
+  reviewers_layout->addWidget(reviewers_empty_);
+  reviewers_table_ = make_table(reviewers_card,
+                                {QStringLiteral("Reviewer"), QStringLiteral("Findings"),
+                                 QStringLiteral("Owner corrections"), QStringLiteral("Findings / documented task"),
+                                 QStringLiteral("Reversal rate"), QStringLiteral("Zero-evidence approvals"),
+                                 QStringLiteral("Review dwell")},
+                                "caOpsScorecardReviewers");
+  reviewers_table_->hide();
+  reviewers_layout->addWidget(reviewers_table_);
+  layout->addWidget(reviewers_card);
 
   QVBoxLayout* harness_layout = nullptr;
   auto* harness_card = make_card(page, QStringLiteral("Harnesses"), &harness_layout);
@@ -59,7 +89,24 @@ OpsScorecardTab::OpsScorecardTab(CaTransport* transport, QWidget* parent) : OpsT
                               "caOpsScorecardHarnesses");
   harness_table_->setMinimumHeight(170);
   harness_layout->addWidget(harness_table_);
-  layout->addWidget(harness_card, 1);
+  layout->addWidget(harness_card);
+
+  QVBoxLayout* providers_layout = nullptr;
+  auto* providers_card = make_card(page, QStringLiteral("Provider routing and measured usage"), &providers_layout);
+  providers_empty_ = muted_label(providers_card, QStringLiteral(
+      "No measured provider usage recorded yet. Calls routed via a gateway or a direct provider "
+      "show here once audited."));
+  providers_empty_->setObjectName("caOpsScorecardProvidersEmpty");
+  providers_layout->addWidget(providers_empty_);
+  providers_table_ = make_table(providers_card,
+                                {QStringLiteral("Provider"), QStringLiteral("Via gateway"),
+                                 QStringLiteral("Measured tokens"), QStringLiteral("Measured cost"),
+                                 QStringLiteral("Requests"), QStringLiteral("Coverage")},
+                                "caOpsScorecardProviders");
+  providers_table_->hide();
+  providers_layout->addWidget(providers_table_);
+  layout->addWidget(providers_card);
+  layout->addStretch(1);
 
   scroll->setWidget(page);
   outer->addWidget(scroll);
@@ -88,8 +135,8 @@ void OpsScorecardTab::show_scorecard(const Scorecard& card) {
                         .arg(qs(card.generated_at))
                         .arg(card.aggregation_version)
                         .arg(card.agents.size())
-                        .arg(card.provider_count)
-                        .arg(card.reviewer_count);
+                        .arg(card.providers.size())
+                        .arg(card.reviewers.size());
   if (card.has_digest) {
     summary += QStringLiteral(" Human decisions pending: %1, unresolved findings: %2 (last %3 days)")
                    .arg(card.digest_pending)
@@ -143,6 +190,7 @@ void OpsScorecardTab::show_scorecard(const Scorecard& card) {
     probes_table_->setItem(row, 4, cell(p.reason));
   }
   fit_columns(probes_table_, 260);
+  fit_table_rows(probes_table_, 6);
 
   harness_table_->setRowCount(static_cast<int>(card.harnesses.size()));
   for (int row = 0; row < static_cast<int>(card.harnesses.size()); ++row) {
@@ -157,6 +205,54 @@ void OpsScorecardTab::show_scorecard(const Scorecard& card) {
     harness_table_->setItem(row, 5, sessions);
   }
   fit_columns(harness_table_);
+
+  // Reviewers (ScorecardOversight.tsx): descriptive figures, never one quality score.
+  reviewers_table_->setVisible(!card.reviewers.empty());
+  reviewers_empty_->setVisible(card.reviewers.empty());
+  reviewers_table_->setRowCount(static_cast<int>(card.reviewers.size()));
+  for (int row = 0; row < static_cast<int>(card.reviewers.size()); ++row) {
+    const auto& r = card.reviewers[static_cast<size_t>(row)];
+    auto* name = cell(r.display_name);
+    name->setToolTip(qs(r.reviewer_id));
+    reviewers_table_->setItem(row, 0, name);
+    const Figure* figures[] = {&r.findings_recorded, &r.findings_corrected_by_owner, &r.findings_per_task,
+                               &r.owner_override_reversal_rate, &r.zero_evidence_approvals, &r.review_dwell};
+    for (int col = 0; col < 6; ++col) {
+      auto* item = cell(figure_text(*figures[col]));
+      if (!figures[col]->value) set_item_tone(item, this, Tone::kMuted);
+      reviewers_table_->setItem(row, col + 1, item);
+    }
+  }
+  fit_columns(reviewers_table_, 220);
+  fit_table_rows(reviewers_table_, 6);
+
+  // Providers (ScorecardTab.tsx section 3): one row per provider and gateway.
+  providers_table_->setVisible(!card.providers.empty());
+  providers_empty_->setVisible(card.providers.empty());
+  providers_table_->setRowCount(static_cast<int>(card.providers.size()));
+  for (int row = 0; row < static_cast<int>(card.providers.size()); ++row) {
+    const auto& p = card.providers[static_cast<size_t>(row)];
+    auto* name = cell(p.provider);
+    name->setToolTip(qs(provider_title(p)));
+    providers_table_->setItem(row, 0, name);
+    auto* via = cell(p.via_gateway.empty() ? "direct" : p.via_gateway);
+    if (p.via_gateway.empty()) set_item_tone(via, this, Tone::kMuted);
+    providers_table_->setItem(row, 1, via);
+    auto* tokens = cell(figure_text(p.tokens));
+    if (!p.tokens.value) set_item_tone(tokens, this, Tone::kMuted);
+    providers_table_->setItem(row, 2, tokens);
+    auto* cost = cell(figure_text(p.cost));
+    if (!p.cost.value) set_item_tone(cost, this, Tone::kMuted);
+    providers_table_->setItem(row, 3, cost);
+    providers_table_->setItem(row, 4, num_cell(grouped_number(p.request_count.value.value_or(0), 0)));
+    std::string partial = coverage_text(p.tokens);
+    if (partial.empty()) partial = coverage_text(p.cost);
+    auto* coverage = cell(partial.empty() ? "complete" : partial);
+    set_item_tone(coverage, this, partial.empty() ? Tone::kMuted : Tone::kWarn);
+    providers_table_->setItem(row, 5, coverage);
+  }
+  fit_columns(providers_table_, 340);
+  fit_table_rows(providers_table_, 8);
 }
 
 }  // namespace rp::dashboard::ca_overview_ops
