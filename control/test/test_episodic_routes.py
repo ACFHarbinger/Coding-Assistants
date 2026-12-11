@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import io
+import json
 import os
 import tempfile
 import unittest
@@ -11,10 +12,12 @@ from pathlib import Path
 from unittest import mock
 from urllib.parse import urlencode
 
-from src.agents import workers
+from src.agents import events, workers
 from src.agents.episodic import vectors
 from src.agents.routes import ANY, OVERSEER
 from src.agents.routes import episodic as family
+from src.agents.store import open_hub, sync_lock
+from src.agents.store.audit import list_audit_events
 from src.server import accounts
 from support import ServerCase
 from test_episodic_support import dump, make_repo, seed_hub, write_rp_bus
@@ -160,6 +163,99 @@ class RoutesTest(EpisodicServerCase):
         self.assertEqual(self.call("GET", "/ca/episodic/sources")[0], 401)
 
 
+class AuditAndEventTest(EpisodicServerCase):
+    """One audit row per ingest call, one ``episodic-changed`` event when events were added."""
+
+    def audit_rows(self) -> list[dict]:
+        with open_hub() as hub:
+            rows = [row for row in list_audit_events(hub.conn) if row["operation"] == "episodic.ingest"]
+        return [{**row, "process": json.loads(row["process_json"])} for row in rows]
+
+    def changed(self) -> list[dict]:
+        return [event["payload"] for event in events.log().since(0) if event["topic"] == "episodic-changed"]
+
+    def test_ingest_writes_one_audit_row_and_one_event(self) -> None:
+        status, _h, result = self.ingest({"kind": "rp_bus", "path": str(self.bus)})
+        self.assertEqual((status, result["added"], result["skipped"]), (200, 4, 2))
+        (row,) = self.audit_rows()
+        self.assertEqual(row["process"], {"kind": "rp_bus", "source": "rp-bus", "sources": 1, "added": 4,
+                                          "skipped": 2})
+        self.assertEqual((row["path"], row["root_path"]), ("episodic.db", str(self.home)))
+        self.assertEqual(self.changed(), [{"added": 4, "sources": 1}])
+
+    def test_the_row_holds_counts_never_text(self) -> None:
+        seed_hub()
+        self.ingest({"kind": "ca_messages"})
+        self.ingest({"kind": "rp_bus", "path": str(self.bus)})
+        for row in self.audit_rows():
+            self.assertEqual(set(row["process"]), {"kind", "source", "sources", "added", "skipped"})
+            for text in ("Kickoff", "FTS5", "episodic store", "Déjà vu", str(self.bus)):
+                self.assertNotIn(text, row["process_json"])
+
+    def test_a_repeat_adds_nothing_and_stays_silent_but_is_audited(self) -> None:
+        self.ingest({"kind": "rp_bus", "path": str(self.bus)})
+        seq = events.log().latest()
+        status, _h, result = self.ingest({"kind": "rp_bus", "path": str(self.bus)})
+        self.assertEqual((status, result["added"]), (200, 0))
+        self.assertEqual(events.log().latest(), seq)
+        self.assertEqual(self.changed(), [{"added": 4, "sources": 1}])
+        self.assertEqual([row["process"]["added"] for row in self.audit_rows()], [4, 0])
+
+    def test_each_call_with_additions_publishes_its_own_event(self) -> None:
+        self.ingest({"kind": "rp_bus", "path": str(self.bus), "max_events": 1})
+        self.ingest({"kind": "git", "path": str(self.repo), "source": "rp-repo"})
+        self.assertEqual(self.changed(), [{"added": 1, "sources": 1}, {"added": 5, "sources": 1}])
+        self.assertEqual(len(self.audit_rows()), 2)
+
+    def test_a_failed_call_records_nothing(self) -> None:
+        for body in ({"kind": "rp_bus", "path": "relative.jsonl"}, {"kind": "everything"},
+                     {"kind": "git", "path": str(self.inputs / "models")}, {"kind": "rp_bus"},
+                     {"kind": "vectors", "path": "/x"}):
+            with self.subTest(body=body):
+                self.assertEqual(self.ingest(body)[0], 400)
+        self.assertEqual(self.audit_rows(), [])
+        self.assertEqual(events.log().latest(), 0)
+
+    def test_a_refused_role_records_nothing(self) -> None:
+        accounts.bootstrap_overseer("cross")
+        partner = accounts.save_account("pat", "partner")["token"]
+        self.assertEqual(self.ingest({"kind": "rp_bus", "path": str(self.bus)}, token=partner)[0], 403)
+        self.assertEqual(self.audit_rows(), [])
+        self.assertEqual(self.changed(), [])
+
+    def test_a_failed_audit_write_still_publishes_what_was_added(self) -> None:
+        with mock.patch.object(family, "record_audit_event", side_effect=RuntimeError("disk full")):
+            with redirect_stderr(io.StringIO()):
+                status, _h, _error = self.ingest({"kind": "rp_bus", "path": str(self.bus)})
+        self.assertEqual(status, 500)
+        self.assertEqual(self.changed(), [{"added": 4, "sources": 1}])
+
+    def test_a_sync_lock_refuses_before_anything_is_written(self) -> None:
+        # The audit write is refused under the sync lock, so the call must fail before ingesting.
+        with mock.patch.object(sync_lock, "is_held", return_value=True):
+            for body in ({"kind": "rp_bus", "path": str(self.bus)}, {"kind": "vectors"}):
+                with self.subTest(body=body):
+                    status, _h, error = self.ingest(body)
+                    self.assertEqual(status, 400)
+                    self.assertIn("locked for cloud sync", json.dumps(error))
+        self.assertEqual(self.audit_rows(), [])
+        self.assertEqual(self.changed(), [])
+        status, _h, sources = self.call("GET", "/ca/episodic/sources")
+        self.assertEqual((status, sources["events"]), (200, 0))
+        # Once the lock clears the same call adds everything and is audited with the real count.
+        status, _h, result = self.ingest({"kind": "rp_bus", "path": str(self.bus)})
+        self.assertEqual((status, result["added"]), (200, 4))
+        self.assertEqual([row["process"]["added"] for row in self.audit_rows()], [4])
+
+    def test_the_other_routes_write_no_audit_row(self) -> None:
+        self.ingest({"kind": "rp_bus", "path": str(self.bus)})
+        self.search(query="episodic")
+        self.call("GET", "/ca/episodic/sources")
+        self.call("GET", "/ca/episodic/event?key=rp_bus%3Aev-kimi-0002")
+        self.assertEqual(len(self.audit_rows()), 1)
+        self.assertEqual(len(self.changed()), 1)
+
+
 class VectorRoutesTest(EpisodicServerCase):
     """The memory worker's ``embed`` with the test-hash embedder (no model file needed)."""
 
@@ -181,6 +277,18 @@ class VectorRoutesTest(EpisodicServerCase):
         self.assertEqual(hits[0]["key"], "rp_bus:ev-claude-0003")
         status, hits = self.search(query="replay", mode="vector", kind="git")
         self.assertTrue(all(hit["kind"] == "git" for hit in hits))
+
+    @needs_worker
+    def test_vectors_are_audited_but_add_no_event(self) -> None:
+        self.ingest({"kind": "rp_bus", "path": str(self.bus)})
+        seq = events.log().latest()
+        self.assertEqual(self.ingest({"kind": "vectors"})[2]["added"], 4)
+        self.assertEqual(events.log().latest(), seq)
+        with open_hub() as hub:
+            rows = [json.loads(row["process_json"]) for row in list_audit_events(hub.conn)
+                    if row["operation"] == "episodic.ingest"]
+        self.assertEqual(rows[-1], {"kind": "vectors", "source": None, "sources": 0, "added": 0, "skipped": 0,
+                                    "vectors": 4, "blank": 0})
 
     @needs_worker
     def test_vectors_are_deterministic_across_roots(self) -> None:
