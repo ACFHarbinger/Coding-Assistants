@@ -282,6 +282,27 @@ class BoardClient(_ClaimsMixin):
             filtered.append(item)
         return filtered
 
+    def item_update_times(self, item_ids: list[str]) -> dict[str, str]:
+        """Fetch project item timestamps in batches; deleted or hidden nodes can be null."""
+        query = """
+            query BoardItemTimes($ids: [ID!]!) {
+              nodes(ids: $ids) { ... on ProjectV2Item { id updatedAt } }
+            }
+        """
+        times: dict[str, str] = {}
+        for start in range(0, len(item_ids), 100):
+            result = self._run_graphql(query, {"ids": item_ids[start:start + 100]})
+            data = result.get("data")
+            nodes = data.get("nodes") if isinstance(data, dict) else None
+            if not isinstance(nodes, list):
+                raise BoardError("GitHub returned an invalid project item timestamp response")
+            for node in nodes:
+                if isinstance(node, dict) and isinstance(node.get("id"), str) and node.get("updatedAt"):
+                    if not isinstance(node["updatedAt"], str):
+                        raise BoardError("Invalid project item timestamp")
+                    times[node["id"]] = node["updatedAt"]
+        return times
+
     def find_item_for_issue(self, issue_number: int) -> dict[str, Any]:
         for item in self.list_items():
             if item["issue_number"] == issue_number:
