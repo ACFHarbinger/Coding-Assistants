@@ -61,6 +61,10 @@ editor). **Off by default.**
 | `list_project_scenes` | all `.tscn` / `.scn` in the project |
 | `run_gdscript` | *(gated)* wrap a snippet in a `@tool` `_run()`; returns `str(result)` |
 
+The same MCP server also lists eight project tools (spritesheets, GIMP, project
+inspection, headless checks). They run in the server, not in the plugin; see
+[`mcp/godot`](../../mcp/godot/README.md).
+
 ## Smoke check
 
 No headless editor scripting mode is convenient here. Verify manually:

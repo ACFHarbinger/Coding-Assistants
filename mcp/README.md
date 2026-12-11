@@ -12,7 +12,7 @@ its own uv environment.
 | [aseprite](aseprite/) | `crates/mcp/aseprite` | `aseprite -b --script plugins/aseprite/dispatch.lua` | `apply_script` (`--allow-apply-script`) |
 | [blender](blender/) | `crates/mcp/blender` | `plugins/blender/` add-on, TCP 9765 | `run_python` (`--allow-run-python`) |
 | [clipstudio](clipstudio/) | `crates/mcp/clipstudio` | files under three configured roots only | none; input tools need a preflight token and then refuse |
-| [godot](godot/) | `crates/mcp/godot` | `plugins/godot/` editor plugin, TCP 9767 | `run_script` (`--allow-run-script`) |
+| [godot](godot/) | `crates/mcp/godot` and RP's `mcp/godot` | `plugins/godot/` editor plugin, TCP 9767; plus in-process spritesheet, GIMP and project tools | `run_gdscript` (`--allow-run-script`) |
 | [krita](krita/) | `crates/mcp/krita` | `plugins/krita/` plugin, TCP 9766 | `run_python` (`--allow-run-python`) |
 | [opentoonz](opentoonz/) | `crates/mcp/opentoonz` | `.tnz` scene files; `--opentoonz <bin>` for renders | `render` (`--allow-render`) |
 | [unity](unity/) | `crates/mcp/unity` | `plugins/unity/` editor package, TCP 9769 | `execute_menu_item` (`--allow-menu-exec`) |
@@ -38,8 +38,9 @@ Settings > Creative Tools writes that launcher into workspace configs when no
 {"command": "/path/to/Coding-Assistants/mcp/bin/coding-assistants-mcp", "args": ["aseprite", "--workspace", "/path/to/ws"]}
 ```
 
-Rogue Play also has an `mcp/godot`, a different server (spritesheets, GIMP, headless checks), so the two
-directories share a name and one must be renamed when the trees merge.
+`godot` is the merge of the Rust port and Rogue Play's `mcp/godot` (spritesheets, GIMP, headless checks).
+Rogue Play's tools run inside the server (`link_provider.LocalTool`) and are listed after the editor tools.
+When the trees merge, RP's `mcp/godot` is deleted in favour of this one.
 
 ## Layout
 
@@ -56,8 +57,8 @@ mcp/
         └── test_*.py
 ```
 
-`bridge` is named apart from RP's `mcp/_common` so both can sit in one tree
-after the merge; these servers do not use `_common`. See
+`bridge` is the one shared directory: CA's modules plus RP's `runtime` and `tool_discovery`
+(RP's `mcp/_common`, flattened to `mcp/bridge` there too), so the trees merge by union. See
 [UPSTREAM.md](UPSTREAM.md) for what was taken from RP.
 
 ## How a server matches Rust

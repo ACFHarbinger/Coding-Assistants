@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
-"""MCP bridge to a running Godot 4 editor.
+"""MCP server for Godot 4: the editor plugin's tools plus Rogue Play's godot tools.
 
-Godot is reached through the editor plugin in ``plugins/godot/`` (an
+The editor tools reach Godot through the plugin in ``plugins/godot/`` (an
 ``EditorPlugin`` that opens a localhost line-JSON TCP server, default port
-9767); this server is its client, one connection per ``tools/call``. There is
-no headless-CLI path, as in the Rust crate. Not run against a live Godot
-editor.
+9767); this server is its client, one connection per ``tools/call``. Not run
+against a live Godot editor. Rogue Play's tools (spritesheets, GIMP conversion,
+project inspection and headless checks) run inside this process and never use
+the plugin.
 
     uv run --directory mcp/godot python src/server.py [--port N] [--allow-run-script] [--workspace DIR]
 """
@@ -32,6 +33,7 @@ from constants import (
     SERVER_NAME,
     SERVER_VERSION,
 )
+from local_tools import project_tools
 from tools import RUN_GDSCRIPT, RUN_GDSCRIPT_DISABLED, TOOLS
 
 GATE = Gate(schema=RUN_GDSCRIPT, flag=GATE_FLAG, disabled=RUN_GDSCRIPT_DISABLED)
@@ -48,6 +50,7 @@ def build(argv: list[str]) -> BridgeServer:
         gate=GATE,
         default_port=DEFAULT_PORT,
         app_label=APP_LABEL,
+        local_tools=project_tools(),
     )
 
 

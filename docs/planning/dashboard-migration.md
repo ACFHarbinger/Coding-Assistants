@@ -359,6 +359,7 @@ The Tauri app, the React UI and the replaced Rust crates are deleted (base `fd1d
 | Control suite, 3.12 worker venv | 2354 tests pass, 3 skipped |
 | `mcp/claude` | 65 tests pass on 3.14 and 3.12 |
 | MCP servers (`uv run --offline ... pytest`) | `bridge` 30, ableton 25, aseprite 15, clipstudio 94, unity 24, unreal 24: all pass |
+| `mcp/godot` (lane G) | Rogue Play's eight godot tools merged into it (in-process, `LocalTool` in `bridge`): godot 58 pass, 2 skipped (live Godot/GIMP, opt-in); bridge 45 pass, 1 skipped; the other eight servers unchanged |
 | Dashboard | `cmake --preset debug`, build, offscreen ctest 42/42; `check_upstream_drift.py` exits 0 |
 | `cargo test --offline --locked -p tui` | 75 pass, 1 ignored (needs a live control); `fmt --check`, `clippy -D warnings` and the source-length check clean |
 
