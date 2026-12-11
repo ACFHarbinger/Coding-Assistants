@@ -1,12 +1,13 @@
-"""Parse ``settings.toml`` with ``tomllib`` and report syntax errors as toml_edit 0.22 does.
+"""Parse ``settings.toml`` with ``tomllib`` and report errors as toml_edit 0.22 does.
 
 toml_edit prints a framed message (``TOML parse error at line L, column C`` plus the
 line and a caret). ``tomllib`` has its own wording and, for a duplicate key, points at
-the end of the line instead of the key. Two error classes are mapped to toml_edit's
-text: an unclosed table header and a duplicate key. Any other syntax error gets the
-same frame around ``tomllib``'s own message. The texts follow toml_edit's
-``parser/state.rs`` and winnow's ``ContextError`` display; only the two cases in
-``load-errors.json`` were checked against Rust output.
+the end of the line instead of the key. ``toml_rules.check`` re-reads the text with
+toml_edit's own rules (table and duplicate-key rules, i64 integers, +inf floats and the
+nesting limit of 80) and its error is used when toml_edit would meet it first. An
+unclosed table header is mapped to toml_edit's text. Any other syntax error gets the
+same frame around ``tomllib``'s own message. The texts follow toml_edit's sources; only
+the two cases in ``load-errors.json`` were checked against Rust output.
 
 toml_edit drops one leading byte-order mark before parsing and ``tomllib`` refuses it,
 so ``loads`` strips one. Frames are placed by a port of toml_edit's
@@ -27,15 +28,27 @@ from __future__ import annotations
 import re
 import tomllib
 
+from src.agents.settings import toml_rules
+from src.agents.settings.toml_rules import (
+    BARE,
+    decode_key_part,
+    skip_blank as _skip_blank,
+    skip_space as _skip_space,
+    skip_string as _skip_string,
+)
+
 _POSITION = re.compile(r"\s*\(at line (\d+), column (\d+)\)$")
 _END = re.compile(r"\s*\(at end of document\)$")
 _HEADER = re.compile(r"^[ \t]*\[\[?[ \t]*([A-Za-z0-9_.\- \t]+?)[ \t]*\]\]?[ \t]*(?:#.*)?$")
 _BARE_KEY = re.compile(r"^[ \t]*([A-Za-z0-9_\-]+(?:[ \t]*\.[ \t]*[A-Za-z0-9_\-]+)*)[ \t]*=")
+_LONG_DIGITS = re.compile(r"[+-]?\d[\d_]{4000,}")
 
 _MESSAGES = {
     "Expected ']' at the end of a table declaration": "invalid table header\nexpected `.`, `]`",
     "Expected ']]' at the end of an array declaration": "invalid table header\nexpected `.`, `]]`",
 }
+# tomllib's messages for a well-formed statement that breaks a table rule.
+_RULE_MESSAGES = ("Cannot overwrite", "Cannot declare", "Cannot mutate", "Cannot redefine", "Duplicate")
 
 
 class TomlSyntaxError(Exception):
@@ -54,18 +67,42 @@ BOM = "\ufeff"
 
 
 def loads(text: str) -> dict:
-    """Parse ``text`` as toml_edit 0.22 does; inline values come back marked."""
+    """Parse ``text`` as toml_edit 0.22 does; inline values come back marked.
+
+    Raises only ``TomlSyntaxError``."""
     bom = text.startswith(BOM)
     body = text[1:] if bom else text
     try:
         document = tomllib.loads(body)
     except tomllib.TOMLDecodeError as err:
         raise TomlSyntaxError(_render(body, str(err), bom)) from None
+    except (ValueError, RecursionError) as err:
+        # tomllib's own limits: an integer literal over 4300 digits, or deep nesting.
+        raise TomlSyntaxError(_limit_error(body, err, bom)) from None
+    found = toml_rules.check(body)
+    if found is not None:
+        raise TomlSyntaxError(_frame(body, found.report, found.message, bom))
     return _mark(document, (), _inline_paths(body), False)
 
 
+def _limit_error(text: str, err: Exception, bom: bool) -> str:
+    """toml_edit's error for a file ``tomllib`` gave up on with ``err``.
+
+    toml_edit refuses both cases itself (i64 range, nesting limit 80), so the scan
+    normally finds the error. If it does not, the frame is placed as well as can be."""
+    found = toml_rules.check(text, len(text))
+    if found is not None:
+        return _frame(text, found.report, found.message, bom)
+    if isinstance(err, RecursionError):
+        return _frame(text, len(text), toml_rules.RECURSION, bom)
+    match = _LONG_DIGITS.search(text)
+    negative = match is not None and match.group().startswith("-")
+    message = toml_rules.TOO_SMALL if negative else toml_rules.TOO_LARGE
+    return _frame(text, match.start() if match else len(text), message, bom)
+
+
 def _render(text: str, raw: str, bom: bool = False) -> str:
-    """toml_edit's frame for ``tomllib``'s error ``raw`` on ``text`` (the input minus any BOM)."""
+    """toml_edit's error for ``tomllib``'s error ``raw`` on ``text`` (the input minus any BOM)."""
     lines = text.split("\n")
     match = _POSITION.search(raw)
     if match:
@@ -74,12 +111,30 @@ def _render(text: str, raw: str, bom: bool = False) -> str:
     else:
         message = _END.sub("", raw)
         line, column = len(lines), len(lines[-1])
+    offset = sum(len(above) + 1 for above in lines[: line - 1]) + column
+    # toml_edit's own check wins if toml_edit meets it first: before tomllib's error, or
+    # in the same statement when tomllib's error is a table rule.
+    found = toml_rules.check(text, offset)
+    if found is not None and (
+        found.detect <= offset
+        or (message.startswith(_RULE_MESSAGES) and (found.report or 0) <= offset)
+    ):
+        return _frame(text, found.report, found.message, bom)
     duplicate = _duplicate_key(lines, line, message)
     if duplicate is not None:
         message, column = duplicate
+        offset = sum(len(above) + 1 for above in lines[: line - 1]) + column
     else:
         message = _MESSAGES.get(message, message)
-    offset = sum(len(above) + 1 for above in lines[: line - 1]) + column
+    return _frame(text, offset, message, bom)
+
+
+def _frame(text: str, offset: int | None, message: str, bom: bool) -> str:
+    """toml_edit's ``TomlError`` text for ``message`` at char ``offset`` of ``text``.
+
+    ``None`` is an error without a place (toml_edit's ``into_document``): no frame."""
+    if offset is None:
+        return f"{message}\n"
     # toml_edit renders the raw input, BOM included, from the error's byte offset.
     source = (BOM + text) if bom else text
     data = source.encode("utf-8")
@@ -149,9 +204,6 @@ def _duplicate_key(lines: list[str], line: int, message: str) -> tuple[str, int]
 
 # -- how values were written --------------------------------------------------------
 
-_BARE = re.compile(r"[A-Za-z0-9_\-]+")
-
-
 def _mark(value: object, path: tuple, inline_paths: set[tuple], inline: bool) -> object:
     """Copy ``value`` with inline tables and arrays wrapped in their marker types."""
     inline = inline or path in inline_paths
@@ -209,26 +261,6 @@ def _section(keys: list[str], array: bool, arrays: dict[tuple, int]) -> tuple:
     return path
 
 
-def _skip_space(text: str, i: int) -> int:
-    while i < len(text) and text[i] in " \t":
-        i += 1
-    return i
-
-
-def _skip_blank(text: str, i: int) -> int:
-    """Past whitespace, newlines and comments."""
-    while i < len(text):
-        char = text[i]
-        if char in " \t\r\n":
-            i += 1
-        elif char == "#":
-            newline = text.find("\n", i)
-            i = len(text) if newline < 0 else newline
-        else:
-            break
-    return i
-
-
 def _read_key(text: str, i: int) -> tuple[list[str], int]:
     """A dotted key of bare, ``"basic"`` or ``'literal'`` parts; stops after its spaces."""
     keys: list[str] = []
@@ -236,11 +268,10 @@ def _read_key(text: str, i: int) -> tuple[list[str], int]:
         i = _skip_space(text, i)
         if text[i] in "\"'":
             stop = _skip_string(text, i)
-            raw = text[i:stop]
-            keys.append(raw[1:-1] if raw[0] == "'" else tomllib.loads(f"k = {raw}")["k"])
+            keys.append(decode_key_part(text[i:stop]))
             i = stop
         else:
-            match = _BARE.match(text, i)
+            match = BARE.match(text, i)
             if match is None:
                 raise ValueError(f"no key at offset {i}")
             keys.append(match.group())
@@ -250,30 +281,6 @@ def _read_key(text: str, i: int) -> tuple[list[str], int]:
             i += 1
             continue
         return keys, i
-
-
-def _skip_string(text: str, i: int) -> int:
-    """Index just past the string that starts at ``i`` (any of TOML's four kinds)."""
-    quote = text[i]
-    escapes = quote == '"'
-    if text.startswith(quote * 3, i):
-        j = i + 3
-        while True:
-            if escapes and text[j] == "\\":
-                j += 2
-            elif text.startswith(quote * 3, j):
-                j += 3
-                # Up to two more quotes still belong to the string: """a""""" is 'a""'.
-                for _ in range(2):
-                    if j < len(text) and text[j] == quote:
-                        j += 1
-                return j
-            else:
-                j += 1
-    j = i + 1
-    while text[j] != quote:
-        j += 2 if escapes and text[j] == "\\" else 1
-    return j + 1
 
 
 def _skip_value(text: str, i: int) -> int:
