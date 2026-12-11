@@ -15,6 +15,7 @@ from typing import Any
 
 DEFAULT_OWNER = "ACFHarbinger"
 DEFAULT_PROJECT_NUMBER = 34
+_GH_TIMEOUT_SECONDS = 30
 DEFAULT_REPO = "ACFHarbinger/Project-Rogue-Play"
 
 STATUS_BACKLOG = "Backlog"
@@ -199,7 +200,11 @@ def default_gh_runner(args: list[str], input_text: str | None = None) -> GhResul
             text=True,
             capture_output=True,
             check=False,
+            timeout=_GH_TIMEOUT_SECONDS,
         )
+    except subprocess.TimeoutExpired as exc:
+        # A write may already have reached GitHub. Surface the timeout without replaying it.
+        raise BoardError(f"GitHub board command timed out after {_GH_TIMEOUT_SECONDS} seconds") from exc
     except FileNotFoundError as exc:
         raise BoardError("gh CLI is not installed or not on PATH") from exc
     return GhResult(returncode=proc.returncode, stdout=proc.stdout, stderr=proc.stderr)

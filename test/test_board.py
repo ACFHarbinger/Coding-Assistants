@@ -8,12 +8,14 @@ from __future__ import annotations
 
 import io
 import json
+import subprocess
 import tempfile
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
+from unittest.mock import patch
 
 from src.board.cli import main
 from src.board.client import (
@@ -274,6 +276,16 @@ class BoardClientTests(unittest.TestCase):
             now_fn=lambda: self.now,
             sleep_fn=self.sleeps.append,
         )
+
+    def test_gh_timeout_surfaces_without_replaying_request(self) -> None:
+        client = BoardClient(self.cfg, sleep_fn=self.sleeps.append)
+        with patch("src.board.client.config.subprocess.run",
+                   side_effect=subprocess.TimeoutExpired("gh", 30)) as run:
+            with self.assertRaisesRegex(BoardError, "timed out after 30 seconds"):
+                client.list_items()
+        run.assert_called_once()
+        self.assertEqual(run.call_args.kwargs["timeout"], 30)
+        self.assertEqual(self.sleeps, [])
 
     def test_normalize_agent_aliases(self) -> None:
         self.assertEqual(normalize_agent("gemini-1"), "Gemini 1")
