@@ -108,3 +108,16 @@ def test_piped_stdin_is_not_given_to_the_binary() -> None:
     replies = [json.loads(line) for line in proc.stdout.splitlines()]
     assert [reply["id"] for reply in replies] == [1, 2, 3]
     assert json.loads(replies[1]["result"]["content"][0]["text"])["stdout"] == "0"
+
+
+def test_render_stops_at_the_time_limit(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    import link
+
+    script = tmp_path / "slow.sh"
+    script.write_text("#!/bin/sh\nexec sleep 30\n", encoding="utf-8")
+    script.chmod(0o755)
+    monkeypatch.setattr(link, "RUN_TIMEOUT_SECS", 1)
+    provider = build(["--opentoonz", str(script), "--allow-render"]).provider.provider
+    text, is_error = provider.call("render", {"args": []})
+    assert is_error is True
+    assert text == f"OpenToonz did not finish within 1s: {script}"

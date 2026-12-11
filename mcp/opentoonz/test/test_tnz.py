@@ -81,6 +81,23 @@ def test_frame_count_follows_str_parse_i64() -> None:
         assert frames(refused) is None
 
 
+def test_frame_count_with_very_long_digit_strings() -> None:
+    # CPython refuses int() on more than 4300 digits; Rust's parse::<i64> just
+    # returns Err (too large) or the value (leading zeros).
+    def frames(text: str) -> int | None:
+        return parse_tnz(f'<scene frameCount="{text}"/>', "p")["frame_count"]
+
+    assert frames("1" * 4301) is None
+    assert frames("-" + "1" * 4301) is None
+    assert frames("0" * 5000 + "7") == 7
+    assert frames("-" + "0" * 4400) == 0
+    assert frames("+" + "0" * 4400 + "5") == 5
+    assert frames("0" * 4400) == 0
+    assert frames("9" * 20) is None
+    assert frames("-9223372036854775808") == -(2**63)
+    assert frames("-9223372036854775809") is None
+
+
 def test_unparsable_scene_frame_count_does_not_fall_back() -> None:
     xml = '<scene frameCount="x"/><frameCount value="12"/>'
     assert parse_tnz(xml, "p")["frame_count"] is None

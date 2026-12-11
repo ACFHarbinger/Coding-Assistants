@@ -53,7 +53,9 @@ type, and the `--opentoonz` and `--workspace` command lines are covered by
   answer `could not remember: memory store unavailable: …` until lane M2 wires
   in a store (`mcp_bridge.memory.MemoryBackend`).
 - **Time limit.** A `render` run is stopped after 600 s with
-  `OpenToonz did not finish within 600s: BIN`. Rust waits without limit.
+  `OpenToonz did not finish within 600s: BIN`. Rust waits without limit. Only the
+  direct child is killed; a grandchild that kept the output pipes open keeps
+  running.
 - **Process spawning.** The binary is started with Python's `subprocess`. The
   error texts match Rust for the cases recorded (missing file, not
   executable, directory, bad interpreter, no shebang, empty name, NUL byte in

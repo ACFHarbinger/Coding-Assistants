@@ -45,7 +45,13 @@ def _attr(xml: str, tag: str, name: str) -> str | None:
 def _parse_i64(text: str | None) -> int | None:
     if text is None or _I64.fullmatch(text) is None:
         return None
-    number = int(text)
+    # int() refuses digit strings over 4300 long; i64 has at most 19 digits.
+    digits = text.lstrip("+-").lstrip("0")
+    if len(digits) > 19:
+        return None
+    number = int(digits or "0")
+    if text.startswith("-"):
+        number = -number
     return number if _I64_MIN <= number <= _I64_MAX else None
 
 
