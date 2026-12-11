@@ -254,3 +254,30 @@ if(TARGET ca_terminals_qt AND TARGET Qt6::WebEngineWidgets)
   add_screen_program(ca_terminals_screenshots DIR ca_terminals SOURCES ca_terminals_screenshots.cpp
     LINK ca_terminals_qt Qt6::WebEngineWidgets DEFINES CA_TERMINALS_HAS_WEBENGINE=1)
 endif()
+
+# ---- ca-settings (CA, lane S3) -----------------------------------------------
+# Settings: the React Settings window's eleven tabs over the settings, credentials, danger,
+# roles and MCP routes. The MCP status parsers are ca-ops' (ca_ops_core).
+add_screen(ca_settings
+  CORE ca_settings_core.cpp ca_settings_core.hpp
+  CORE_LINK ca_ops_core ca_overview_core dashboard_core
+  QT register.cpp register.hpp ca_settings_screen.cpp ca_settings_screen.hpp ca_settings_tabs.hpp
+     ca_settings_widgets.hpp ca_settings_base.cpp ca_settings_agents.cpp ca_settings_mcp.cpp
+     ca_settings_credentials.cpp ca_settings_sync.cpp ca_settings_orchestration.cpp ca_settings_danger.cpp)
+add_screen_test(NAME ca_settings_core_tests DIR ca_settings SOURCES ca_settings_core_test.cpp
+  LINK ca_settings_core DEFINES CA_GOLDEN_DIR="${PROJECT_SOURCE_DIR}/../fixtures/golden")
+add_screen_test(NAME ca_settings_gui_smoke_test DIR ca_settings SOURCES ca_settings_gui_smoke_test.cpp
+  LINK ca_settings_qt GUI)
+# Screenshots of every tab against a running CA control (not a test; see the source).
+if(TARGET ca_settings_qt)
+  add_screen_program(ca_settings_screenshots DIR ca_settings SOURCES ca_settings_screenshots.cpp
+    LINK ca_settings_qt)
+endif()
+if(TARGET agents_qt AND TARGET ca_settings_qt)
+  target_link_libraries(agents_qt PUBLIC ca_settings_qt)
+endif()
+# The seed script's URL guard (never a live port).
+if(Python3_Interpreter_FOUND)
+  add_test(NAME ca_settings_seed_guard_test
+           COMMAND ${Python3_EXECUTABLE} -B ${PROJECT_SOURCE_DIR}/test/screens/ca_settings/test_seed_ca_settings.py)
+endif()

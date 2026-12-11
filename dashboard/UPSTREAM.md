@@ -224,6 +224,26 @@ Pinned RP commit: `bc8fe2c141b25e55d7570cf352880074c91ecbfc`
 | `test/screens/ca_terminals/ca_terminals_screenshots.cpp` | ca-only | Screenshot program against a scratch CA control (not a test). |
 | `test/screens/ca_terminals/pty_session_test.cpp` | ca-only | |
 | `test/screens/ca_terminals/scratch_dir.hpp` | ca-only | RAII temp dir for the ca_terminals test programs. |
+| `src/screens/ca_settings/ca_settings_core.cpp` | ca-only | Lane S3: `ca-settings` parsers, request bodies, React checks and texts (11 tabs). |
+| `src/screens/ca_settings/ca_settings_core.hpp` | ca-only | |
+| `src/screens/ca_settings/ca_settings_screen.cpp` | ca-only | The `ca-settings` screen: header, scope, tab list, audit drawer. |
+| `src/screens/ca_settings/ca_settings_screen.hpp` | ca-only | |
+| `src/screens/ca_settings/ca_settings_tabs.hpp` | ca-only | |
+| `src/screens/ca_settings/ca_settings_widgets.hpp` | ca-only | Theme pills, segments and field rows for the settings tabs. |
+| `src/screens/ca_settings/ca_settings_base.cpp` | ca-only | Tab base; General, Workspace, Memory and Diagnostics tabs. |
+| `src/screens/ca_settings/ca_settings_agents.cpp` | ca-only | Agents & harnesses tab. |
+| `src/screens/ca_settings/ca_settings_mcp.cpp` | ca-only | Creative Tools and External MCP tabs. |
+| `src/screens/ca_settings/ca_settings_credentials.cpp` | ca-only | Credentials tab (write-only values). |
+| `src/screens/ca_settings/ca_settings_sync.cpp` | ca-only | Sync tab. |
+| `src/screens/ca_settings/ca_settings_orchestration.cpp` | ca-only | Orchestration tab. |
+| `src/screens/ca_settings/ca_settings_danger.cpp` | ca-only | Danger zone (typed confirmation). |
+| `src/screens/ca_settings/register.cpp` | ca-only | |
+| `src/screens/ca_settings/register.hpp` | ca-only | |
+| `test/screens/ca_settings/ca_settings_core_test.cpp` | ca-only | |
+| `test/screens/ca_settings/ca_settings_gui_smoke_test.cpp` | ca-only | |
+| `test/screens/ca_settings/ca_settings_screenshots.cpp` | ca-only | Screenshot program against a scratch CA control (not a test). |
+| `test/screens/ca_settings/seed_ca_settings.py` | ca-only | Seeds a scratch CA control (fake keyring) for the screenshots. |
+| `test/screens/ca_settings/test_seed_ca_settings.py` | ca-only | The seed script's URL guard (ctest `ca_settings_seed_guard_test`). |
 
 ## Not copied
 
