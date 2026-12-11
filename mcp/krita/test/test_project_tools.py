@@ -1,8 +1,16 @@
-"""Unit and integration tests for the krita MCP server."""
+"""Rogue Play's krita tools, moved from RP ``mcp/krita/test/test_server.py``.
+
+Each test keeps its RP name and body. Changes: the module is ``project_server`` (RP ``server``),
+the fixtures are under ``fixtures/project/``, the stdio test runs ``project_server.py`` (the
+standalone FastMCP server), and the live-Krita test skips when the binary cannot run here
+(an AppImage that cannot mount is a skip, not a failure). It starts a real Krita, so it runs
+only when ``CA_MCP_KRITA_LIVE=1`` (as godot's live tests do).
+"""
 
 from __future__ import annotations
 
 import json
+import os
 import shutil
 import sqlite3
 import stat
@@ -13,10 +21,10 @@ from pathlib import Path
 from unittest.mock import patch
 
 import pytest
-import server
+import project_server as server
 from PIL import Image
 
-FIXTURES_DIR = Path(__file__).resolve().parent / "fixtures"
+FIXTURES_DIR = Path(__file__).resolve().parent / "fixtures" / "project"
 
 
 # ---------------------------------------------------------------------------
@@ -326,7 +334,7 @@ def test_list_krita_presets_fs_and_sqlite(tmp_path: Path) -> None:
 
 
 def test_mcp_stdio_initialize_and_list_tools() -> None:
-    server_script = Path(server.__file__).resolve()
+    server_script = Path(server.__file__).resolve()  # project_server.py: the standalone RP server
     proc = subprocess.Popen(
         [sys.executable, str(server_script)],
         stdin=subprocess.PIPE,
@@ -378,12 +386,35 @@ def test_mcp_stdio_initialize_and_list_tools() -> None:
 # ---------------------------------------------------------------------------
 
 
-def _has_real_krita() -> bool:
+def _krita_unavailable() -> str | None:
+    """Why the live test cannot run, or None.
+
+    Without ``CA_MCP_KRITA_LIVE=1`` nothing is started. With it, only ``--version`` is
+    started to see whether the binary can run (an AppImage that cannot mount, "no suitable
+    fusermount binary", is a skip).
+    """
+    if os.environ.get("CA_MCP_KRITA_LIVE") != "1":
+        return "live Krita test: set CA_MCP_KRITA_LIVE=1 to run it (it starts a real Krita)"
     binary, _ = server.find_krita_binary()
-    return bool(binary)
+    if not binary:
+        return "Local Krita binary not installed"
+    try:
+        probe = subprocess.run(
+            [binary, "--version"], capture_output=True, text=True, timeout=30, check=False
+        )
+    except (OSError, subprocess.SubprocessError) as exc:
+        return f"Krita binary cannot run here: {exc}"
+    text = (probe.stdout or "") + (probe.stderr or "")
+    if probe.returncode != 0 or "fusermount" in text or "krita" not in text.lower():
+        detail = " ".join(text.split())[:160] or f"exit {probe.returncode}"
+        return f"Krita binary cannot run here (AppImage cannot mount?): {detail}"
+    return None
 
 
-@pytest.mark.skipif(not _has_real_krita(), reason="Local Krita binary not installed")
+_LIVE_SKIP = _krita_unavailable()
+
+
+@pytest.mark.skipif(_LIVE_SKIP is not None, reason=_LIVE_SKIP or "")
 def test_live_krita_discovery_and_kra_roundtrip(tmp_path: Path) -> None:
     info = server.krita_info()
     assert info["ok"] is True

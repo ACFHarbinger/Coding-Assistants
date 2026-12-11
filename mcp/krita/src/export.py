@@ -7,7 +7,7 @@ from typing import Any
 
 from runtime import error_response, ok_response, run_subprocess
 
-from constants import MAX_OUTPUT_TAIL_CHARS, SUPPORTED_EXPORT_FORMATS
+from project_constants import MAX_OUTPUT_TAIL_CHARS, SUPPORTED_EXPORT_FORMATS
 from discovery import (
     find_krita_binary,
     get_image_dimensions,

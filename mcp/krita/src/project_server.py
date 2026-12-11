@@ -1,4 +1,7 @@
-"""Krita MCP server (stdio) for concept art, paint-over, and .kra archive workflows.
+"""Rogue Play's krita tools as a FastMCP server. ``local_tools.py`` serves them inside
+``server.py``; running this file alone gives the standalone RP server.
+
+Krita MCP server (stdio) for concept art, paint-over, and .kra archive workflows.
 
 Supports:
 - Binary discovery via KRITA_BIN, ~/Downloads/Apps/krita-*-x86_64.appimage (latest version), or PATH
@@ -23,7 +26,7 @@ for _p in (_SRC_DIR, _BRIDGE_SRC):
 
 from mcp.server.fastmcp import FastMCP
 
-from constants import (
+from project_constants import (
     PIL_AVAILABLE,
     SERVER_NAME,
     SUPPORTED_COMPOSITE_OPS,
