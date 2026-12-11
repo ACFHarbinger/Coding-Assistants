@@ -12,7 +12,7 @@ Base: CA `main` `6009fb9d`, RP `main` `664a31a0`. Branch `agent/claude-ca-dashbo
 | --- | --- | --- | --- |
 | D1 | Language boundary | "Move the logic to C++ and Python" | All Rust is ported (§3). The Rust-daemon design of v1 is dropped. |
 | D2 | Event transport | "Ok" | A cursor long-poll, `GET /ca/events?after=<seq>`, until the D3 spike reports. |
-| D3 | API style | "We can explore GraphQL" | Spike lane G1 reported on 2026-12-11 and recommends keeping the plain JSON routes ([graphql-spike.md](graphql-spike.md)). Awaiting Cross. |
+| D3 | API style | "We can explore GraphQL"; after the spike, "go with the JSON route" | Plain JSON routes only; no GraphQL ([graphql-spike.md](graphql-spike.md)). The memory graph view gets its own route in S1. |
 | D4 | Terminal widget | "We can add a new dependency" | A terminal widget for the C++ terminal screen: libvterm or qtermwidget, both in apt (§4). Lane S4 picks one. |
 | D5 | Loopback-only rule | "Lets break the loopback-only rule"; Q6: "the loopback rule is over-rule" | The rule is gone for every listener. Port 5555 binds `0.0.0.0` as today. Control and A2A get a host setting that defaults to loopback, so nothing opens to the LAN without being asked. A non-loopback control sends bearer tokens over plain HTTP; TLS is a later option. Lane R1 removes the rule from RP's docs and lifts the dashboard Server screen's loopback-only host check. |
 | D6 | Data root | "Ok" | `$ROGUE_PLAY_DATA/ca/`; `CA_HOME` stays an override; existing data is copied, never moved. |
@@ -204,7 +204,7 @@ Each lane is one branch. The Python, C++ and Rust test suites all stay green thr
 | P15 | Telegram/Discord remote clients, VTuber bridge (Q2) | scripted transports; binding store fixtures |
 | T1 | TUI over HTTP: `crates/tui` drops `hub`, calls CA control (Q4) | existing TUI tests against a fake control |
 | X1 | MCP servers ableton, aseprite, clipstudio, unity, unreal in `mcp/<name>/src/server.py` (Q5) | tool-list and call fixtures per server |
-| S1 | `ca-chat`, `ca-memory`, `ca-journal` | offscreen smoke; screenshots under `~/RoguePlay-Data/screenshots/ca-*` |
+| S1 | `ca-chat`, `ca-memory`, `ca-journal`; the memory graph view reads a new `GET /ca/memory/graph?memory_id=&depth=` (nodes and links in one reply, in place of GraphQL) | offscreen smoke; screenshots under `~/RoguePlay-Data/screenshots/ca-*` |
 | S2 | `ca-overview`, `ca-ops`, `ca-tasks`, `ca-board`, `ca-schedule`, `ca-channels` | same |
 | S3 | `ca-orchestrate`, `ca-settings` | same |
 | S4 | `ca-terminals`: C++ PTY + the terminal widget (D4), browser pane | PTY round trip; resize; exit code |
@@ -337,7 +337,7 @@ Ten lanes are merged: P5 memory, P6 messages, P6 journal, P7 workflow, P7 roles,
 
 **Cross's answers (2026-12-11):**
 1. The bad-body error text stays ("sure").
-2. GraphQL: Cross asked "why not add GQL?". The reply cites the spike's costs (graphql-spike.md §6) and the additive read-only option. Decision open.
+2. GraphQL: Cross asked "why not add GQL?", read the spike's costs (graphql-spike.md §6), and chose "go with the JSON route". No GraphQL; S1 adds `GET /ca/memory/graph`.
 3. Lane F1 runs before wave B ("Yes").
 4. The network sampler goes to P8 ("Sure, why not").
 5. The 10 wave A worktrees and branches are removed ("Yes please").

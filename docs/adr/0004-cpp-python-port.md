@@ -37,8 +37,9 @@ replace that deferral with a full port, so the decision is recorded here.
    client of CA control.
 4. **API style.** Plain JSON routes, `/ca/<family>/<noun>`, are the default.
    Events use a cursor long-poll, `GET /ca/events?after=<seq>`. The GraphQL
-   spike (lane G1) reported on 2026-12-11 and recommends keeping the JSON
-   routes (`docs/planning/graphql-spike.md`); Cross has not decided yet.
+   spike (lane G1, `docs/planning/graphql-spike.md`) found no gain worth its
+   costs, and Cross chose plain JSON routes on 2026-12-11. Nested reads get a
+   purpose-built route, such as `GET /ca/memory/graph`.
 5. **The loopback-only rule is overruled** for every listener. Port 5555
    keeps binding `0.0.0.0`. Control and A2A get a host setting that defaults
    to loopback, so nothing opens to the LAN unless someone asks.
