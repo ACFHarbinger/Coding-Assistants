@@ -26,7 +26,7 @@ Pinned RP commit: `bc8fe2c141b25e55d7570cf352880074c91ecbfc`
 | `src/app/launcher_server_control.cpp` | verbatim | |
 | `src/app/launcher_server_control.hpp` | verbatim | |
 | `src/app/main.cpp` | adapted | CA app/org names; CA data root (`CA_HOME`, else `$ROGUE_PLAY_DATA/ca`); always sets the control URL (form, default 8878, or `CA_CONTROL_URL`) so RP's 8877 default is never polled; drops `--video` and the `desk/` migration; adds `--screenshot`/`--screenshot-delay`; a `CA_CONTROL_URL` on port 8877 is ignored (`ca::choose_control_url`). |
-| `src/app/main_window.cpp` | adapted | Registers only the CA Agents screens (`ca-home`, `ca-chat`, `ca-memory`, `ca-journal`) and `server`; drops RP screens, the task tray, the tasks badge and the GPU/jobs/bus status pills (their routes are RP-only); health check accepts only `"service": "ca-control"`; home is `ca-home`; CA window title. |
+| `src/app/main_window.cpp` | adapted | Registers only the CA Agents screens (`ca-home` and the `ca-*` screens of lanes S1, S2 and S5) and `server`; drops RP screens, the task tray, the tasks badge and the GPU/jobs/bus status pills (their routes are RP-only); health check accepts only `"service": "ca-control"`; home is `ca-home`; CA window title. |
 | `src/app/main_window.hpp` | adapted | Removes the task tray, tasks-unread and GPU/jobs/bus status-bar members that `main_window.cpp` no longer has. |
 | `src/app/server_launcher.cpp` | adapted | Launch options are host and port only; sets `PYTHONPATH=.` exactly (an inherited value is dropped); passes `CA_HOME` (not `ROGUE_PLAY_DATA`) to the child; CA repo-root error text. |
 | `src/app/server_launcher.hpp` | adapted | Default port 8878; comment describes CA control and its attach rule. |
@@ -62,7 +62,7 @@ Pinned RP commit: `bc8fe2c141b25e55d7570cf352880074c91ecbfc`
 | `src/net/api_client.cpp` | verbatim | |
 | `src/net/api_client.hpp` | verbatim | |
 | `src/net/api_link.hpp` | verbatim | |
-| `src/screens/CMakeLists.txt` | adapted | Only `screen_common`, `server` and the CA Agents screens (`agents`; lane S1's `ca_chat`, `ca_memory`, `ca_journal`). |
+| `src/screens/CMakeLists.txt` | adapted | Only `screen_common`, `server` and the CA Agents screens (`agents` and the `ca_*` screen dirs). |
 | `src/screens/agents/ca_home_core.cpp` | ca-only | Planned Agents screens and `/health` description. |
 | `src/screens/agents/ca_home_core.hpp` | ca-only | |
 | `src/screens/agents/ca_home_screen.cpp` | ca-only | The `ca-home` placeholder screen. |

@@ -92,6 +92,10 @@ QStringList nav_groups(const rp::dashboard::MainWindow& window) {
 
 }  // namespace
 
+// Screens main_window.cpp registers: ca-home, the CA screens (S1 3, S2 6, S5 1) and server.
+// A lane that registers a screen bumps this one number.
+constexpr int kShellScreens = 12;
+
 int main(int argc, char* argv[]) {
   rp::dashboard::test::IsolatedSettings isolated_settings;
   qputenv("QT_QPA_PLATFORM", "offscreen");
@@ -118,12 +122,10 @@ int main(int argc, char* argv[]) {
   check(!groups.isEmpty() && groups.first() == "Agents", "Agents is the first nav group");
   check(window.nav_item_text("ca-home") == "Agents Home", "nav lists Agents Home");
   check(window.nav_item_text("server") == "Server", "nav lists Server");
-  check(window.visible_nav_item_count() == 5, "the shell has five screens (ca-home, S1's three, server)");
+  check(window.visible_nav_item_count() == kShellScreens, "the shell lists every registered screen (ca-home, the CA screens, server)");
   check(window.nav_item_text("ca-topology") == "Orion Topology", "nav lists Orion Topology");
-  check(window.visible_nav_item_count() == 3, "the shell has three screens (ca-home, ca-topology, server)");
   check(window.nav_item_text("ca-overview") == "Overview", "nav lists Overview");
   check(window.nav_item_text("ca-ops") == "Operations", "nav lists Operations");
-  check(window.visible_nav_item_count() == 4, "the shell has four screens (ca-home, ca-overview, ca-ops, server)");
   check(window.screen_by_id("overview") == nullptr && window.screen_by_id("extract") == nullptr &&
             window.screen_by_id("tasks") == nullptr,
         "no Rogue Play screen is registered");
@@ -251,9 +253,7 @@ int main(int argc, char* argv[]) {
       if (e.id == "ca-home.refresh") has_home_refresh = true;
       check(e.id != "global.tray.collapse", "no Rogue Play task tray action");
     }
-    check(jump_count == 5, "Ctrl+K palette jumps to the five shell screens");
-    check(jump_count == 3, "Ctrl+K palette jumps to the three shell screens");
-    check(jump_count == 4, "Ctrl+K palette jumps to the four shell screens");
+    check(jump_count == kShellScreens, "Ctrl+K palette jumps to every shell screen");
     check(has_home_refresh, "Ctrl+K palette surfaces ca-home's refresh action");
 
     auto* pal = window.open_command_palette();
