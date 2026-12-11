@@ -100,8 +100,8 @@ fn test_hub_read_model_reports_an_unreadable_home() {
 
 #[test]
 fn test_routes_control_lacks_fall_back_to_empty() {
-    // Today's control has no backup route, and the budget list is overseer-only:
-    // the model still loads.
+    // A control without the backup route (an older one), and a budget list that is
+    // overseer-only: the model still loads.
     let fake = FakeControl::with_empty_hub();
     fake.on_status(
         "GET",

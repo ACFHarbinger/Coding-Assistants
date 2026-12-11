@@ -6,6 +6,7 @@
 | ``settings_purge_workspace_transcript`` | ``POST /ca/settings/danger/purge-transcript`` ``{workspace}`` | OVERSEER |
 | ``settings_purge_workspace_memories`` | ``POST /ca/settings/danger/purge-memories`` ``{workspace}`` | OVERSEER |
 | ``settings_purge_workspace_data`` | ``POST /ca/settings/danger/purge-workspace`` ``{workspace}`` | OVERSEER |
+| (the TUI's "reset workspace overrides") | ``POST /ca/settings/danger/reset-workspace`` ``{workspace}`` | OVERSEER |
 | ``hub_purge_stale_memories`` | ``POST /ca/memory/purge-stale`` | OVERSEER |
 | ``hub_age_out_short_term`` | ``POST /ca/memory/age-out`` ``{hours?}`` | OVERSEER |
 
@@ -19,6 +20,7 @@ from __future__ import annotations
 
 from src.agents.routes import OVERSEER, Route
 from src.agents.routes import _body as b
+from src.agents.settings import SettingsStore, commands
 from src.agents.store import purge
 from src.shared.errors import JobError
 from src.shared.request import Request
@@ -49,6 +51,18 @@ def settings_purge_workspace_data(request: Request) -> dict:
     return {"messages": messages, "memories": memories}
 
 
+def settings_reset_workspace_overrides(request: Request) -> dict:
+    workspace = b.text(b.body(request), "workspace")
+
+    def work(store: SettingsStore) -> dict:
+        store.reset_workspace_overrides(workspace)
+        store.save()
+        commands.audit_setting("workspace-overrides", workspace, "reset")
+        return store.effective(workspace).to_json()
+
+    return commands.run_on_store(work)
+
+
 def hub_purge_stale_memories(_request: Request) -> int:
     return b.with_hub(purge.purge_stale_memories)
 
@@ -63,6 +77,7 @@ ROUTES = (
     Route("POST", "/ca/settings/danger/purge-transcript", OVERSEER, settings_purge_workspace_transcript),
     Route("POST", "/ca/settings/danger/purge-memories", OVERSEER, settings_purge_workspace_memories),
     Route("POST", "/ca/settings/danger/purge-workspace", OVERSEER, settings_purge_workspace_data),
+    Route("POST", "/ca/settings/danger/reset-workspace", OVERSEER, settings_reset_workspace_overrides),
     Route("POST", "/ca/memory/purge-stale", OVERSEER, hub_purge_stale_memories),
     Route("POST", "/ca/memory/age-out", OVERSEER, hub_age_out_short_term),
 )

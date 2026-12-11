@@ -28,7 +28,7 @@ from src.agents.settings.model import (
 from src.agents.settings.store import SettingsStore
 from src.agents.settings.toml_edit import TomlEditPanic
 from src.agents.settings.validation import validate_host
-from src.agents.settings.writes import SETTINGS_FIELD_NAMES, SETTINGS_FIELDS
+from src.agents.settings.writes import SETTINGS_FIELD_NAMES, SETTINGS_FIELDS, BackupNotFound
 from src.agents.store import audit, budgets, wakes
 from src.shared.errors import JobError
 from src.shared.request import Request
@@ -518,6 +518,96 @@ def settings_reset_workspace_harness_effort(request: Request) -> dict:
     return _reset_workspace_harness(request, "effort")
 
 
+# -- the TUI's settings screens (crates/tui, formerly its direct SettingsStore calls) ----------
+
+# The [tui] table's keys in struct order, each with its setter.
+_TUI_PATCH = (
+    ("prefix_chord", "set_tui_prefix_chord"),
+    ("unicode_fallback", "set_tui_unicode_fallback"),
+    ("bell_notification", "set_tui_bell_notification"),
+    ("high_contrast", "set_tui_high_contrast"),
+)
+
+
+def settings_update_tui(request: Request) -> dict:
+    """``PATCH /ca/settings/tui``: change the keys given, null or absent leaves one as it is.
+
+    A key outside the four, or of the wrong type, is a 400 and nothing is saved. One audit row
+    per changed key, ``tui.<key>``, with the new value as the action (as the TUI wrote them).
+    """
+    data = b.body(request)
+    for key in data:
+        if key not in dict(_TUI_PATCH):
+            expected = ", ".join(f"`{name}`" for name, _ in _TUI_PATCH)
+            raise JobError(f"unknown field `{key}`, expected one of {expected}")
+    chord = b.opt_text(data, "prefix_chord")
+    flags = {name: _opt_bool(data, name) for name, _ in _TUI_PATCH[1:]}
+
+    def work(store: SettingsStore) -> dict:
+        changed = []
+        if chord is not None:
+            store.set_tui_prefix_chord(chord)
+            changed.append(("prefix_chord", store.snapshot.tui.prefix_chord))
+        for name, setter in _TUI_PATCH[1:]:
+            if flags[name] is not None:
+                getattr(store, setter)(flags[name])
+                changed.append((name, "true" if flags[name] else "false"))
+        if changed:
+            store.save()
+            for name, action in changed:
+                _audit(f"tui.{name}", "global", action)
+        return store.effective(None).to_json()
+
+    return _store(work)
+
+
+def settings_list_backups(request: Request) -> list[str]:
+    """``GET /ca/settings/backups``: the backup file names, newest first."""
+    del request
+    try:
+        return [path.name for path in SettingsStore.open().list_backups()]
+    except SettingsError as err:
+        raise JobError(str(err), _STATUS[err.kind]) from None
+
+
+def settings_restore_backup(request: Request) -> str:
+    """``POST /ca/settings/backups/restore`` ``{name}``: put a backup in place of ``settings.toml``.
+
+    ``name`` is a file name from the list, never a path. The current file is backed up first
+    (when it loaded) and one audit row is added. Answers the name.
+    """
+    name = b.text(b.body(request), "name")
+
+    def work(store: SettingsStore) -> str:
+        try:
+            store.backup_file(name)
+        except BackupNotFound:
+            raise JobError(f"not found: backup {name}", 404) from None
+        store.restore_backup(name)
+        _audit("settings.file", "global", f"restore:{name}")
+        return name
+
+    return _store(work)
+
+
+def settings_quarantine(request: Request) -> str:
+    """``POST /ca/settings/quarantine``: move a ``settings.toml`` that did not load aside and
+    write the defaults. Answers the new file name (never the folder); a file that loaded is a 409."""
+    del request
+
+    def work(store: SettingsStore) -> str:
+        moved = store.quarantine_invalid_and_save()
+        _audit("settings.file", "global", f"quarantine:{moved.name}")
+        return moved.name
+
+    return _store(work)
+
+
+# For route families outside this module (``routes/danger.py``).
+run_on_store = _store
+audit_setting = _audit
+
+
 ROUTES: tuple[Route, ...] = (
     Route("PATCH", "/ca/settings", OVERSEER, settings_update),
     Route("POST", "/ca/settings/reset-field", OVERSEER, settings_reset_field),
@@ -545,4 +635,8 @@ ROUTES: tuple[Route, ...] = (
     Route("PUT", "/ca/settings/harness-models/workspace-effort", OVERSEER, settings_set_workspace_harness_effort),
     Route("DELETE", "/ca/settings/harness-models/workspace-effort", OVERSEER, settings_reset_workspace_harness_effort),
     Route("GET", "/ca/settings/network", OVERSEER, settings_get_network),
+    Route("PATCH", "/ca/settings/tui", OVERSEER, settings_update_tui),
+    Route("GET", "/ca/settings/backups", OVERSEER, settings_list_backups),
+    Route("POST", "/ca/settings/backups/restore", OVERSEER, settings_restore_backup),
+    Route("POST", "/ca/settings/quarantine", OVERSEER, settings_quarantine),
 )

@@ -8,8 +8,7 @@
 //!
 //! It writes through the TUI's own calls (session, sends, purge, settings)
 //! plus a few seed rows the TUI never writes (team, memory, a profile, a
-//! budget), then loads the read model. The calls control has no route for
-//! yet must answer `NotAvailable`.
+//! budget), then loads the read model.
 
 use serde_json::json;
 use std::path::Path;
@@ -248,24 +247,45 @@ fn live_control_round_trip() {
         assert!(fields.iter().any(|f| f == field), "{field} in {fields:?}");
     }
 
-    // Calls control has no route for yet say so.
-    for err in [
-        control
-            .update_tui_settings(&TuiPatch::default())
-            .map(|_| ())
-            .unwrap_err(),
-        control.list_settings_backups().map(|_| ()).unwrap_err(),
-        control
-            .restore_settings_backup("settings-x.toml")
-            .map(|_| ())
-            .unwrap_err(),
-        control.quarantine_settings().map(|_| ()).unwrap_err(),
-        control
-            .reset_workspace_overrides(ws)
-            .map(|_| ())
-            .unwrap_err(),
-    ] {
-        eprintln!("{err}");
-        assert!(matches!(err, ControlError::NotAvailable(_)), "{err:?}");
+    // The recovery routes, on a file that loaded: every save above backed the file up, a
+    // restore needs one of those names, and the quarantine refuses.
+    let eff = control
+        .update_tui_settings(&TuiPatch {
+            prefix_chord: Some("Ctrl+A".into()),
+            high_contrast: Some(false),
+            ..TuiPatch::default()
+        })
+        .expect("tui settings");
+    assert_eq!(eff.tui.prefix_chord, "ctrl+a");
+    assert!(!eff.tui.high_contrast);
+    let eff = control.reset_workspace_overrides(ws).expect("reset");
+    assert_eq!(eff.backup_retention_status, FieldStatus::Inherited);
+    let backups = control.list_settings_backups().expect("backups");
+    assert!(!backups.is_empty(), "saves back the file up");
+    let restored = control
+        .restore_settings_backup(&backups[0])
+        .expect("restore");
+    assert_eq!(restored, backups[0]);
+    match control.restore_settings_backup("../settings.toml") {
+        Err(ControlError::Refused { status: 400, .. }) => {}
+        other => panic!("expected a 400 refusal, got {other:?}"),
+    }
+    match control.quarantine_settings() {
+        Err(ControlError::Refused {
+            status: 409,
+            message,
+        }) => {
+            assert!(message.contains("only for unusable"), "{message}")
+        }
+        other => panic!("expected a 409 refusal, got {other:?}"),
+    }
+    let fields: Vec<String> = control
+        .list_settings_audit_events()
+        .expect("settings audit")
+        .into_iter()
+        .map(|e| e.path)
+        .collect();
+    for field in ["tui.prefix_chord", "workspace-overrides", "settings.file"] {
+        assert!(fields.iter().any(|f| f == field), "{field} in {fields:?}");
     }
 }

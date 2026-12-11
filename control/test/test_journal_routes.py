@@ -19,7 +19,7 @@ OVERSEER_ROWS = {
     ("POST", "/ca/export/markdown"), ("POST", "/ca/export/markdown-git"),
     ("POST", "/ca/attachments/{id}/save-to-path"),
     ("POST", "/ca/settings/danger/purge-transcript"), ("POST", "/ca/settings/danger/purge-memories"),
-    ("POST", "/ca/settings/danger/purge-workspace"),
+    ("POST", "/ca/settings/danger/purge-workspace"), ("POST", "/ca/settings/danger/reset-workspace"),
     ("POST", "/ca/memory/purge-stale"), ("POST", "/ca/memory/age-out"),
 }
 
@@ -32,7 +32,7 @@ def _lane_rows():
 class RoleTest(ServerCase):
     def test_roles_follow_the_plan(self) -> None:
         rows = _lane_rows()
-        self.assertEqual(len(rows), 22)  # one row per Tauri command of the lane
+        self.assertEqual(len(rows), 23)  # one row per Tauri command of the lane, and the TUI's workspace reset
         for row in rows:
             expected = OVERSEER if (row.method, row.path) in OVERSEER_ROWS else ANY
             self.assertEqual(row.role, expected, (row.method, row.path))
@@ -50,7 +50,7 @@ class RoleTest(ServerCase):
         self.assertEqual(self.call("GET", "/ca/export/data-dir", token=partner)[0], 200)
         # Every ANY row lets a partner through the role gate (argument errors are fine).
         any_rows = [(r.method, r.path) for r in _lane_rows() if r.role == ANY]
-        self.assertEqual(len(any_rows), 22 - len(OVERSEER_ROWS))
+        self.assertEqual(len(any_rows), 23 - len(OVERSEER_ROWS))
         for method, path in any_rows:
             concrete = path.replace("{id}", "x")
             with self.subTest(path=path):
