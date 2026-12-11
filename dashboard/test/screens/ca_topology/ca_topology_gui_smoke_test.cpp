@@ -108,7 +108,10 @@ void click(QWidget* w, const QPointF& at, Qt::MouseButton button) {
 class FakeControl : public QObject {
  public:
   FakeControl() {
-    server_.listen(QHostAddress::LocalHost, 0);
+    listening_ = server_.listen(QHostAddress::LocalHost, 0);
+    if (!listening_)
+      std::cerr << "FakeControl: cannot listen on 127.0.0.1 port 0: " << server_.errorString().toStdString()
+                << "\n";
     QObject::connect(&server_, &QTcpServer::newConnection, this, [this] {
       while (QTcpSocket* sock = server_.nextPendingConnection()) {
         QObject::connect(sock, &QTcpSocket::readyRead, sock, [this, sock] { on_read(sock); });
@@ -125,6 +128,7 @@ class FakeControl : public QObject {
     held_.clear();
   }
   const std::vector<std::string>& seen() const { return seen_; }
+  bool listening() const { return listening_; }
   rp::dashboard::ApiTarget target() const {
     const int port = server_.serverPort();
     rp::dashboard::ParsedControlUrl url{"http", "127.0.0.1", port, "http://127.0.0.1:" + std::to_string(port)};
@@ -164,6 +168,7 @@ class FakeControl : public QObject {
   std::vector<std::pair<QPointer<QTcpSocket>, std::string>> held_;
   std::vector<std::string> seen_;
   bool hold_ = false;
+  bool listening_ = false;
 };
 
 // Runs the event loop until `done` or `ms` pass; returns `done()`.
@@ -194,6 +199,8 @@ void seed_routes(FakeControl& control) {
 void test_refresh_chain(QApplication& app) {
   using rp::dashboard::common::ScreenStatusStrip;
   FakeControl control;
+  check(control.listening(), "the fake control listens on 127.0.0.1 (is loopback up?)");
+  if (!control.listening()) return;
   seed_routes(control);
   rp::dashboard::ApiClient api(control.target());
   CaTopologyScreen screen(nullptr, CanvasBackend::kPainter);
@@ -243,17 +250,51 @@ void test_refresh_chain(QApplication& app) {
             w->status_strip()->state() == ScreenStatusStrip::State::Hidden && w->data().wakes.size() == 1,
         "re-activating after a failure reads the data again");
 
-  // A new client drops the replies still due from the old one.
+  // A new client drops the replies still due from the old one, with no refresh after
+  // the switch: the late agent list is ignored and asks the new client for nothing.
   FakeControl other;
+  check(other.listening(), "the second fake control listens");
   seed_routes(other);
   other.route("/ca/agents", 200, R"([{"id":"kimi","display_name":"Kimi"}])");
   other.route("/ca/budget?agent=kimi", 200, "null");
   rp::dashboard::ApiClient other_api(other.target());
+  control.route("/ca/agents", 200, R"([{"id":"stale","display_name":"Stale"}])");
+  control.route("/ca/budget?agent=stale", 200, "null");
+  other.route("/ca/budget?agent=stale", 200, "null");  // so an accepted stale read would complete
   control.set_hold(true);
-  w->refresh();
-  check(wait_for(app, [&control] { return !control.seen().empty() && control.seen().back() == "/ca/agents"; }) &&
-            w->reading(),
-        "the old client's agent read is held");
+  {
+    const std::size_t asked = control.seen().size();
+    w->refresh();
+    check(wait_for(app, [&control, asked] { return control.seen().size() == asked + 1; }) &&
+              control.seen().back() == "/ca/agents",
+          "the held read asked for the agent list");
+  }
+  check(w->reading(), "the old client's agent read is held (no refresh after the switch)");
+  w->set_api(&other_api);
+  control.release();
+  {
+    QElapsedTimer settle;
+    settle.start();
+    while (settle.elapsed() < 300) app.processEvents(QEventLoop::AllEvents, 20);
+  }
+  check(other.seen().empty(), "a late agent list from the old client reads nothing through the new client");
+  check(!w->reading() && w->data().agents.size() == 3 &&
+            std::none_of(w->data().agents.begin(), w->data().agents.end(),
+                         [](const Agent& a) { return a.id == "stale"; }),
+        "a late agent list from the old client is ignored without a refresh");
+
+  // The same, with a refresh on the new client before the old reply lands.
+  w->set_api(&api);
+  seed_routes(control);
+  control.set_hold(true);
+  {
+    const std::size_t asked = control.seen().size();
+    w->refresh();
+    check(wait_for(app, [&control, asked] { return control.seen().size() == asked + 1; }) &&
+              control.seen().back() == "/ca/agents",
+          "the held read asked for the agent list");
+  }
+  check(w->reading(), "the old client's agent read is held");
   w->set_api(&other_api);
   check(!w->reading() && w->refresh_button()->isEnabled(), "switching clients ends the old read");
   w->refresh();
