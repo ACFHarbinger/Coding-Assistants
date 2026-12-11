@@ -72,27 +72,26 @@ class WorkflowRoutesTest(TempHome):
         self.assertEqual(caught.exception.status, code, str(caught.exception))
         return str(caught.exception)
 
-    def test_unported_step_features_are_refused_not_skipped(self) -> None:
-        for extra in (
-            {"branch": {"when": "x"}},
-            {"context_filter": "last"},
-            {"handoff_metadata": {"k": 1}},
-            {"peer": "remote-hub"},
-        ):
-            with self.subTest(extra=extra):
-                body = {"args": {"title": "t", "steps": [step("claude", **extra)]}}
-                self.refused(501, "POST", "/ca/tasks", body)
+    def test_peer_steps_are_refused_not_skipped(self) -> None:
+        body = {"args": {"title": "t", "steps": [step("claude", peer="remote-hub:7000")]}}
+        self.assertIn("remote peer dispatch", self.refused(501, "POST", "/ca/tasks", body))
         self.assertEqual(call("GET", "/ca/tasks"), [])
 
-    def test_guardrail_rules_block_dispatch_until_screening_is_ported(self) -> None:
-        task = self.create([step("claude")])
-        with open_hub() as hub:
-            hub.conn.execute(
-                "INSERT INTO guardrail_rules(id, name, workspace_path, stage, spec_json, created_at)"
-                " VALUES ('g1', 'deny', NULL, 'input', '{}', '2026-01-01T00:00:00+00:00')"
-            )
-        self.refused(501, "POST", "/ca/tasks/advance", {"id": task["id"], "from": None, "note": None})
-        self.assertEqual(call("GET", "/ca/tasks/{id}", args=(task["id"],))["status"], "pending")
+    def test_bad_step_features_are_400_at_create(self) -> None:
+        cases = (
+            ({"context_filter": "  "}, "invalid argument: step 0: context_filter must be strip_tools, cap:<n>,"
+                                       " summarize, or a comma-separated list"),
+            ({"context_filter": "last"}, "invalid argument: step 0: unknown context_filter step 'last'"
+                                         " (expected strip_tools, cap:<n>, summarize)"),
+            ({"handoff_metadata": {"k": 1}}, "invalid argument: step 0: handoff_metadata key 'k' is not reason"
+                                             " or priority"),
+            ({"branch": {"when": "x"}}, "args.steps[0].branch: missing field `criteria`"),
+        )
+        for extra, message in cases:
+            with self.subTest(extra=extra):
+                body = {"args": {"title": "t", "steps": [step("claude", **extra)]}}
+                self.assertEqual(self.refused(400, "POST", "/ca/tasks", body), message)
+        self.assertEqual(call("GET", "/ca/tasks"), [])
 
     def test_bad_bodies_are_400(self) -> None:
         self.refused(400, "POST", "/ca/tasks", {"args": {"title": "t", "steps": [{"agent": "a"}]}})
@@ -151,7 +150,8 @@ class WorkflowRoutesTest(TempHome):
                 (json.dumps([step("claude", sub_task_id=a["id"])]), a["id"]),
             )
         message = self.refused(400, "POST", "/ca/tasks/advance", {"id": a["id"]})
-        self.assertIn("sub-workflow cycle", message)
+        self.assertEqual(message, f"invalid argument: sub-workflow cycle: {a['id']} -> {a['id']}")
+        self.assertEqual(call("GET", "/ca/tasks/{id}", args=(a["id"],))["status"], "failed")
 
 
 if __name__ == "__main__":

@@ -12,7 +12,6 @@ the owning lane's module exists; the lead folds them into that module later.
 | ``_borrowed_sweep_oversight_exceptions`` | ``agents/oversight/mod.rs`` | P7 part 2 |
 | ``_borrowed_list_work_sessions`` | ``agents/mod.rs`` ``list_work_sessions`` | P4 workspaces |
 | ``_borrowed_list_pending_gate_approvals`` | ``roles/gate.rs`` | P7 part 2 |
-| ``_borrowed_has_guardrails`` | ``store/guardrails.rs`` ``effective_guardrails`` | guardrails |
 """
 
 from __future__ import annotations
@@ -258,27 +257,3 @@ def _borrowed_list_pending_gate_approvals(hub: Hub, status: str | None) -> list[
             "created_at": r[12], "resolved_at": r[13],
         })
     return out
-
-
-# ---------------------------------------------------------------------------- guardrails
-
-
-def _borrowed_has_guardrails(hub: Hub, stage: str, workspace: str | None) -> bool:
-    """True when ``effective_guardrails(stage, workspace)`` would be non-empty.
-
-    Hub-wide rules always apply; an unscoped subject sees only hub-wide rules.
-    """
-    # GuardrailStage::parse falls back to input for an unknown stage string.
-    stage_sql = "lower(trim(stage)) = 'output'" if stage == "output" else "lower(trim(stage)) != 'output'"
-    workspace = trim(workspace) if workspace is not None else None
-    if not workspace:
-        row = hub.conn.execute(
-            f"SELECT 1 FROM guardrail_rules WHERE enabled > 0 AND workspace_path IS NULL AND {stage_sql} LIMIT 1"
-        ).fetchone()
-    else:
-        row = hub.conn.execute(
-            "SELECT 1 FROM guardrail_rules WHERE enabled > 0"
-            f" AND (workspace_path IS NULL OR workspace_path = ?) AND {stage_sql} LIMIT 1",
-            (workspace,),
-        ).fetchone()
-    return row is not None

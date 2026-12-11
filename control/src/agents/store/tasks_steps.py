@@ -1,7 +1,7 @@
 """Workflow steps, task statuses and stages (``store/models/mod.rs``, ``tasks/mod.rs``).
 
 A step is a dict in ``WorkflowStep``'s serde field order; ``branch`` is present only when set
-(``skip_serializing_if``). Consecutive steps sharing a non-blank ``parallel_group`` form one
+(``skip_serializing_if``) and is normalised by ``tasks_branch.parse_branch``. Consecutive steps sharing a non-blank ``parallel_group`` form one
 parallel stage; every other step is a stage of its own.
 """
 
@@ -11,6 +11,7 @@ import json
 
 from src.agents.store.errors import invalid
 from src.agents.store.jsontext import string_text, to_compact
+from src.agents.store.tasks_branch import BranchError, branch_json, parse_branch
 from src.agents.store.text import trim
 from src.shared.errors import JobError
 
@@ -71,8 +72,11 @@ def parse_step(value: object, where: str = "step") -> dict:
     if isinstance(retries, bool) or not isinstance(retries, int) or not 0 <= retries <= U32_MAX:
         raise StepError(f"{where}.max_retries must be an integer from 0 to {U32_MAX}")
     branch = value.get("branch")
-    if branch is not None and not isinstance(branch, dict):
-        raise StepError(f"{where}.branch must be an object or null")
+    if branch is not None:
+        try:
+            branch = parse_branch(branch, f"{where}.branch")
+        except BranchError as err:
+            raise StepError(str(err)) from err
     step = {
         "agent": value["agent"],
         "role": value.get("role"),
@@ -113,8 +117,13 @@ def steps_from_json(text: str) -> list[dict]:
 def steps_json(steps: list[dict]) -> str:
     """``serde_json::to_string(&steps)``: struct field order, compact."""
     return "[" + ",".join(
-        "{" + ",".join(f"{string_text(k)}:{to_compact(v)}" for k, v in step.items()) + "}" for step in steps
+        "{" + ",".join(f"{string_text(k)}:{_field_json(k, v)}" for k, v in step.items()) + "}" for step in steps
     ) + "]"
+
+
+def _field_json(key: str, value: object) -> str:
+    # A branch is a typed struct (field order); handoff_metadata is a serde_json Value (sorted).
+    return branch_json(value) if key == "branch" else to_compact(value)
 
 
 def workflow_stages(steps: list[dict]) -> list[list[int]]:

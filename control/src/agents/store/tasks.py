@@ -4,10 +4,12 @@ A task is a list of steps grouped into stages (``tasks_steps.workflow_stages``).
 dispatches the next stage: each step becomes a ``handoff`` message to its agent plus a wake.
 A parallel stage first stamps a ``system`` watermark message, then wakes up to
 ``max_parallel`` members and queues the rest. ``tasks_subflow`` runs steps that name a child
-task (``sub_task_id``).
+task (``sub_task_id``); ``tasks_guardrails`` screens what is sent and accepted back;
+``tasks_handoff`` applies ``context_filter`` and audits ``handoff_metadata``; ``tasks_branch``
+routes a stage with a ``branch``.
 
-Not ported (refused with 501 rather than skipped): guardrail screening when a guardrail rule
-applies, ``context_filter``, ``handoff_metadata``, ``branch`` and remote ``peer`` steps.
+Not ported (refused with 501 rather than skipped): remote ``peer`` steps (TCP delegation and the
+pairing secret), and evaluating branch criteria until Schedule's gate evaluator is installed.
 """
 
 from __future__ import annotations
@@ -22,11 +24,17 @@ from src.agents.store.clock import now_rfc3339
 from src.agents.store.errors import invalid, not_found
 from src.agents.store.hub import Hub
 from src.agents.store.jsontext import to_compact
+from src.agents.store import tasks_branch, tasks_guardrails
 from src.agents.store.tasks_borrowed import (
-    _borrowed_has_guardrails,
     _borrowed_request_wake,
     _borrowed_send_message,
     _borrowed_sweep_oversight_exceptions,
+)
+from src.agents.store.tasks_handoff import (
+    PreparedHandoff,
+    prepare_handoff,
+    record_handoff_audit,
+    validate_step_handoff,
 )
 from src.agents.store.tasks_steps import (
     INTERRUPTED,
@@ -127,11 +135,6 @@ def list_tasks(hub: Hub, status: str | None = None) -> list[dict]:
 
 
 def _refuse_unported_step(step: dict, index: int) -> None:
-    for key in ("handoff_metadata", "context_filter"):
-        if step.get(key) is not None:
-            raise not_ported(f"step {index}: {key}")
-    if step.get("branch") is not None:
-        raise not_ported(f"step {index}: branch")
     if trim(step.get("peer") or ""):
         raise not_ported(f"step {index}: remote peer dispatch")
 
@@ -156,8 +159,10 @@ def create_task(
             raise invalid(f"step {i}: agent required")
         if not trim(step["instruction"]):
             raise invalid(f"step {i}: instruction required")
+        validate_step_handoff(step, i)
         _refuse_unported_step(step, i)
         upsert_agent(hub, step["agent"], step["agent"])
+    tasks_branch.validate_branches(steps, workflow_stages(steps), workspace_path)
     task_id = str(uuid.uuid4())
     now = now_rfc3339()
     hub.conn.execute(
@@ -291,44 +296,43 @@ def apply_wake_resolution_to_task(hub: Hub, message_id: str | None, wake_status:
 # ---------------------------------------------------------------------------- dispatch
 
 
-def enforce_input_guardrails(hub: Hub, workspace: str | None) -> None:
-    """Input guardrails run before anything is sent. Screening itself is not ported."""
-    if _borrowed_has_guardrails(hub, "input", workspace):
-        raise not_ported("input guardrail screening")
+def _enforce_input_guardrails(hub: Hub, task_id: str, task: dict, body: str) -> None:
+    """Input guardrails run before anything is sent: a trip leaves no message and no wake."""
+    tasks_guardrails.enforce_guardrails(hub, tasks_guardrails.INPUT, task["workspace_path"], "task", task_id, body)
 
 
-def enforce_stage_output_guardrails(hub: Hub, task: dict) -> None:
-    if _borrowed_has_guardrails(hub, "output", task["workspace_path"]):
-        raise not_ported("output guardrail screening")
-
-
-def _prepare_handoff(step: dict, note: str | None) -> str:
-    """``prepare_handoff`` without a context filter: the instruction plus the note."""
-    if trim(step.get("context_filter") or ""):
-        raise not_ported("context_filter")
-    return step_dispatch_body(step, note)
+def _stage_agents(task: dict, stages: list[list[int]]) -> list[str]:
+    current = max(task["step_index"], 0)
+    return [task["steps"][i]["agent"] for i in stages[current]] if current < len(stages) else []
 
 
 def dispatch_prepared_step(
-    hub: Hub, task_id: str, task: dict, step: dict, from_agent: str, note: str | None, label: str, body: str
+    hub: Hub,
+    task_id: str,
+    task: dict,
+    step: dict,
+    from_agent: str,
+    note: str | None,
+    label: str,
+    prepared: PreparedHandoff,
 ) -> str:
-    """Send one step's handoff and wake its agent; returns the message id."""
+    """Screen, audit and send one step's handoff, then wake its agent; returns the message id."""
     from src.agents.store import tasks_subflow as sub
 
     child_id = sub_task_ref(step)
     if child_id is not None:
         return sub.begin_sub_workflow(hub, task_id, child_id)
-    enforce_input_guardrails(hub, task["workspace_path"])
-    if step.get("handoff_metadata") is not None:
-        raise not_ported("handoff_metadata")
+    _enforce_input_guardrails(hub, task_id, task, prepared.body)
+    # Refused before the handoff audit, so a refused dispatch writes nothing.
     if trim(step.get("peer") or ""):
         raise not_ported("remote peer dispatch")
+    record_handoff_audit(hub, task, step, label, prepared)
     message = _borrowed_send_message(
         hub,
         from_agent,
         step["agent"],
         "handoff",
-        body,
+        prepared.body,
         f"[{label}] {task['title']}",
         task["workspace_path"],
         task_id,
@@ -344,8 +348,8 @@ def dispatch_step(hub: Hub, task_id: str, task: dict, step: dict, from_agent: st
     child_id = sub_task_ref(step)
     if child_id is not None:
         return sub.begin_sub_workflow(hub, task_id, child_id)
-    body = _prepare_handoff(step, note)
-    return dispatch_prepared_step(hub, task_id, task, step, from_agent, note, label, body)
+    prepared = prepare_handoff(hub, task_id, step, note)
+    return dispatch_prepared_step(hub, task_id, task, step, from_agent, note, label, prepared)
 
 
 @dataclass
@@ -357,20 +361,19 @@ class _Window:
     pending: list[str] = field(default_factory=list)
 
 
-def _preflight_stage_inputs(hub: Hub, task: dict, idxs: list[int], note: str | None) -> list[str]:
-    bodies = []
+def _preflight_stage_inputs(
+    hub: Hub, task_id: str, task: dict, idxs: list[int], note: str | None
+) -> list[PreparedHandoff]:
+    """Prepare and screen every member before a parallel stage stamps its watermark."""
+    prepared = []
     for si in idxs:
         step = task["steps"][si]
-        body = _prepare_handoff(step, note)
-        enforce_input_guardrails(hub, task["workspace_path"])
-        if sub_task_ref(step) is None:
-            # Refuse what dispatch cannot send before a parallel stage stamps its watermark.
-            if step.get("handoff_metadata") is not None:
-                raise not_ported("handoff_metadata")
-            if trim(step.get("peer") or ""):
-                raise not_ported("remote peer dispatch")
-        bodies.append(body)
-    return bodies
+        handoff = prepare_handoff(hub, task_id, step, note)
+        _enforce_input_guardrails(hub, task_id, task, handoff.body)
+        if sub_task_ref(step) is None and trim(step.get("peer") or ""):
+            raise not_ported("remote peer dispatch")
+        prepared.append(handoff)
+    return prepared
 
 
 def _dispatch_and_persist(
@@ -385,10 +388,10 @@ def _dispatch_and_persist(
     window: _Window,
     watermark: str | None,
     attempts: dict,
-    body: str,
+    prepared: PreparedHandoff,
 ) -> None:
     """Send one member and persist that send in the same operation."""
-    window.last_handoff = dispatch_prepared_step(hub, task_id, task, step, from_agent, note, label, body)
+    window.last_handoff = dispatch_prepared_step(hub, task_id, task, step, from_agent, note, label, prepared)
     window.pending = [name for name in window.pending if name != step["agent"]]
     if step["agent"] not in window.open:
         window.open.append(step["agent"])
@@ -418,12 +421,12 @@ def _fill_parallel_window(
         if found is None:
             raise invalid(f"pending agent '{agent}' not in stage")
         queued.append(found)
-    bodies = _preflight_stage_inputs(hub, task, queued, note)
-    for si, body in zip(queued, bodies):
+    prepared = _preflight_stage_inputs(hub, task_id, task, queued, note)
+    for si, handoff in zip(queued, prepared):
         step = task["steps"][si]
         label = handoff_label(stage_index, len(stages), attempt, step["agent"])
         _dispatch_and_persist(
-            hub, task_id, task, step, from_agent, note, label, stage_index, window, watermark, task["attempts"], body
+            hub, task_id, task, step, from_agent, note, label, stage_index, window, watermark, task["attempts"], handoff
         )
 
 
@@ -450,15 +453,15 @@ def activate_stage(hub: Hub, task_id: str, task: dict, stage_index: int, from_ag
         window = _Window(message_id)
         watermark: str | None = message_id
     else:
-        bodies = _preflight_stage_inputs(hub, task, idxs, note)
+        prepared = _preflight_stage_inputs(hub, task_id, task, idxs, note)
         watermark = _stamp_stage_watermark(hub, task_id, task["workspace_path"], f"{stage_index + 1}/{len(stages)}")
         window = _Window(None, [], [task["steps"][i]["agent"] for i in idxs])
         wake_now = idxs[: min(task["max_parallel"], len(idxs))]
-        for si, body in zip(wake_now, bodies):
+        for si, handoff in zip(wake_now, prepared):
             step = task["steps"][si]
             label = handoff_label(stage_index, len(stages), attempt, step["agent"])
             _dispatch_and_persist(
-                hub, task_id, task, step, from_agent, note, label, stage_index, window, watermark, attempts, body
+                hub, task_id, task, step, from_agent, note, label, stage_index, window, watermark, attempts, handoff
             )
     status = aggregate_wait_status(hub, task, stage_index, attempt)
     persist_task_runtime(
@@ -477,16 +480,6 @@ def _finish_task(hub: Hub, task_id: str, task: dict, status: str) -> dict:
     )
     _borrowed_sweep_oversight_exceptions(hub)
     return must_get_task(hub, task_id)
-
-
-def _decide_next_stage(task: dict, stages: list[list[int]]) -> int | None:
-    """The next stage index, or None when the task is complete. Branches are not ported."""
-    current = max(task["step_index"], 0)
-    if current >= len(stages):
-        return None
-    if any(task["steps"][i].get("branch") is not None for i in stages[current]):
-        raise not_ported("branch")
-    return None if current + 1 >= len(stages) else current + 1
 
 
 def advance_task(hub: Hub, task_id: str, from_agent: str | None, note: str | None) -> dict:
@@ -512,10 +505,14 @@ def advance_task(hub: Hub, task_id: str, from_agent: str | None, note: str | Non
     if not stages:
         raise invalid("task has no steps")
     if status != "pending":
-        enforce_stage_output_guardrails(hub, task)
-        next_stage = _decide_next_stage(task, stages)
-        if next_stage is None:
+        # Output guardrails screen the stage's replies and the note before the workflow acts.
+        tasks_guardrails.enforce_stage_output_guardrails(hub, task, _stage_agents(task, stages), note)
+        decision, value = tasks_branch.decide_next_stage(hub, task, stages)
+        if decision == "complete":
             return _finish_task(hub, task_id, task, "done")
+        if decision == "fail":
+            return _finish_task(hub, task_id, task, "failed")
+        next_stage = value
     else:
         next_stage = 0
     return activate_stage(hub, task_id, task, next_stage, from_agent if from_agent is not None else "human", note)
@@ -533,7 +530,7 @@ def complete_parallel_member(hub: Hub, task_id: str, agent: str, note: str | Non
         raise invalid("no open parallel stage (use advance_task for sequential steps)")
     if agent not in task["open_agents"]:
         raise invalid(f"agent '{agent}' is not in the open parallel set")
-    enforce_stage_output_guardrails(hub, task)
+    tasks_guardrails.enforce_stage_output_guardrails(hub, task, [agent], note)
     window = _Window(task["last_message_id"], [a for a in task["open_agents"] if a != agent], list(task["pending_agents"]))
     watermark = task["output_watermark_id"]
     stage_index = task["step_index"]
