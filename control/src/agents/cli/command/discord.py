@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import time
 
-from src.agents.cli.command._remote import bound_users, expose, field, load
+from src.agents.cli.command._remote import bot_token, bound_users, expose, field, load
 from src.agents.cli.errors import CliError
 from src.agents.cli.output import println
 
@@ -20,7 +20,7 @@ def run(hub, _home, action, io) -> None:
         code = bindings.issue_pairing(channel)
         println(io.stdout, f"pairing code {code} (10 minutes). In channel {channel}, post: /start {code}")
     elif name == "status":
-        println(io.stdout, f"token: {'set' if discord.resolve_bot_token() is not None else 'missing'}")
+        println(io.stdout, f"token: {'set' if bot_token(discord) is not None else 'missing'}")
         users = bound_users(bindings)
         if not users:
             println(io.stdout, "bound: none")
@@ -47,7 +47,7 @@ def _rate_limit_wait(err: BaseException) -> float | None:
 def run_loop(discord, hub, bindings, interval_secs: int, io, rounds: int | None = None, sleep=None) -> None:
     """Poll every bound channel until interrupted (``rounds`` bounds it for tests)."""
     sleep = sleep or time.sleep
-    token = discord.resolve_bot_token()
+    token = bot_token(discord)
     if token is None:
         raise CliError("DISCORD_BOT_TOKEN is not set")
     token = expose(token)

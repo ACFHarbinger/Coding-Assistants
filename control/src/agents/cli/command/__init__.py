@@ -6,8 +6,10 @@ first, creating it as ``HubStore::open`` does; ``tui`` then hands the terminal t
 
 from __future__ import annotations
 
+import contextlib
 import os
 from pathlib import Path
+from typing import Iterator
 
 from src.agents import paths
 from src.agents.cli import clap
@@ -16,6 +18,8 @@ from src.agents.cli.output import print_pretty, println
 from src.agents.store import open_hub
 
 _default_hub_home: Path | None = None
+_UNSET = object()
+_caller_ca_home: object = _UNSET  # CA_HOME before ``run`` pointed it at the hub; None if unset
 
 
 def default_hub_home() -> Path:
@@ -26,8 +30,33 @@ def default_hub_home() -> Path:
     return _default_hub_home if _default_hub_home is not None else paths.data_root()
 
 
+@contextlib.contextmanager
+def caller_ca_home() -> Iterator[None]:
+    """Run a block with ``CA_HOME`` as the caller had it, not ``--home``.
+
+    For readers that Rust roots at ``default_hub_home()`` rather than the store, e.g. the file
+    secret backend (``secret/file_backend.rs``) behind the Telegram and Discord token.
+    """
+    if _caller_ca_home is _UNSET:
+        yield
+        return
+    during = os.environ.get("CA_HOME")
+    _set_ca_home(_caller_ca_home)
+    try:
+        yield
+    finally:
+        _set_ca_home(during)
+
+
+def _set_ca_home(value: object) -> None:
+    if value is None:
+        os.environ.pop("CA_HOME", None)
+    else:
+        os.environ["CA_HOME"] = str(value)
+
+
 def run(matches: clap.Matches, home: Path, io: Io) -> None:
-    global _default_hub_home
+    global _default_hub_home, _caller_ca_home
     name, sub = matches.subcommand
     if name == "preflight":
         from src.agents.cli import preflight
@@ -39,22 +68,24 @@ def run(matches: clap.Matches, home: Path, io: Io) -> None:
 
         with open_hub(home):  # HubStore::open(&home)? runs before the Tui arm in Rust
             pass
-        tui_command.run(matches.get("home"), sub, io)
+        # Always the resolved home: with neither --home nor CA_HOME the Python fallback
+        # ($ROGUE_PLAY_DATA/ca) differs from the TUI's own default, so name it.
+        tui_command.run(str(home), sub, io)
         return
     # Workers, settings and the sync drive read the data root from CA_HOME, as Rust's do from
     # the store's own directory; point them at this hub.
+    # This is process-global: ``main`` is a one-shot CLI entry, not for the server's threads.
     previous = os.environ.get("CA_HOME")
     _default_hub_home = paths.data_root()
+    _caller_ca_home = previous
     os.environ["CA_HOME"] = str(home)
     try:
         with open_hub(home) as hub:
             _dispatch(name, sub, hub, home, io)
     finally:
         _default_hub_home = None
-        if previous is None:
-            os.environ.pop("CA_HOME", None)
-        else:
-            os.environ["CA_HOME"] = previous
+        _caller_ca_home = _UNSET
+        _set_ca_home(previous)
 
 
 def _dispatch(name: str, sub: clap.Matches, hub, home: Path, io: Io) -> None:

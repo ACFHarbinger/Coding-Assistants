@@ -31,3 +31,14 @@ def expose(token: object) -> str:
 def bound_users(bindings) -> list:
     users = bindings.bound_users
     return list(users() if callable(users) else users)
+
+
+def bot_token(module) -> object:
+    """``module.resolve_bot_token()`` with ``CA_HOME`` as the caller had it.
+
+    Rust's file secret backend lives under ``default_hub_home()`` (``CA_HOME``), not ``--home``.
+    """
+    from src.agents.cli.command import caller_ca_home
+
+    with caller_ca_home():
+        return module.resolve_bot_token()

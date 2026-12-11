@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from src.agents.cli.command._remote import bound_users, expose, field, load
+from src.agents.cli.command._remote import bot_token, bound_users, expose, field, load
 from src.agents.cli.errors import CliError
 from src.agents.cli.output import println
 
@@ -15,7 +15,7 @@ def run(hub, _home, action, io) -> None:
         code = bindings.issue_pairing()
         println(io.stdout, f"pairing code {code} (10 minutes). DM the bot: /start {code}")
     elif name == "status":
-        println(io.stdout, f"token: {'set' if remote.resolve_bot_token() is not None else 'missing'}")
+        println(io.stdout, f"token: {'set' if bot_token(remote) is not None else 'missing'}")
         users = bound_users(bindings)
         if not users:
             println(io.stdout, "bound: none")
@@ -31,7 +31,7 @@ def run(hub, _home, action, io) -> None:
 
 def run_loop(remote, hub, bindings, io, rounds: int | None = None) -> None:
     """Long-poll Telegram until interrupted (``rounds`` bounds it for tests)."""
-    token = remote.resolve_bot_token()
+    token = bot_token(remote)
     if token is None:
         raise CliError("TELEGRAM_BOT_TOKEN is not set")
     token = expose(token)

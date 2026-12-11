@@ -432,6 +432,11 @@ def _usage(cmd: Command, required: list[str] | None = None, used: list[str] | No
     return "Usage: " + out.rstrip()
 
 
+def _help_usage(help_cmd: Command) -> str:
+    """The usage line of clap's built-in ``help`` subcommand."""
+    return f"Usage: {help_cmd.path} [COMMAND]..."
+
+
 # ---------------------------------------------------------------------------- help
 
 _ENV: Mapping[str, str] = os.environ
@@ -750,14 +755,22 @@ class _Parser:
         return next((a for a in self.cmd.positionals() if a.index == index), None)
 
     def _help_subcommand(self, names: list[str]) -> ClapError:
+        """``Parser::parse_help_subcommand``: walk the names, then print the last one's help.
+
+        ``help`` is itself a subcommand on the walk (``ca help help``); it has no subcommands and
+        no ``--help`` flag, so a name after it is refused with its usage and no try-help line.
+        """
         target = self.cmd
         for name in names:
-            found = target.find_subcommand(name)
-            if found is None or found.is_help_subcommand and found is not target.subcommands[-1]:
+            found = None if target.is_help_subcommand else target.find_subcommand(name)
+            if found is None:
+                if target.is_help_subcommand:
+                    return ClapError(f"error: unrecognized subcommand '{name}'\n\n{_help_usage(target)}\n")
                 return _finish(f"unrecognized subcommand '{name}'", usage=_usage(target))
-            if found.is_help_subcommand:
-                break
             target = found
+        if target.is_help_subcommand:
+            return ClapError(f"{target.about}\n\n{_help_usage(target)}\n\nArguments:\n"
+                             f"  [COMMAND]...  Print help for the subcommand(s)\n", to_stdout=True)
         return ClapError(help_text(target), to_stdout=True)
 
     def _match_arg_error(self, raw: str, trailing: bool) -> ClapError:
