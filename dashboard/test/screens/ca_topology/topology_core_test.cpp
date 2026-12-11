@@ -482,7 +482,7 @@ void test_frame_and_pick() {
   check(mark_for(v.graph, Pick{DrawKind::kNode, "nobody"}) == nullptr, "an unknown id has no mark");
 }
 
-// place_labels on a crowded ring (the 17-agent roster of the screenshots): each placed
+// place_labels on a crowded ring of 17 agents (a full roster, more than CA seeds): each placed
 // tag is nearer its own sphere than any other by kLabelClearance, stays in view, overlaps
 // no tag, and most names still get one at every turn of the orbit.
 void test_labels() {
