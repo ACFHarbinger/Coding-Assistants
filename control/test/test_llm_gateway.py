@@ -7,6 +7,7 @@ from __future__ import annotations
 import json
 import os
 import threading
+import time
 
 from src.agents import events
 from src.agents.llm import events as llm_events
@@ -158,6 +159,36 @@ class GatewayTest(LlmEnv):
         server = self.serve([self.hang_reply(), json_response("200 OK", OK_JSON)])
         result = chat_with_fallback(server.base, KEY, ["slow", "fast"], "hi", 0.3, None)
         self.assertEqual(result.text, "via openrouter")
+
+    def test_body_with_a_bom_reads_as_reqwest_text(self) -> None:
+        # gateway.rs reads response.text(), which sniffs and drops a BOM.
+        server = self.serve([json_response("200 OK", "\ufeff" + OK_JSON)])
+        self.assertEqual(openrouter_chat_to(server.base + "/v1/chat/completions", KEY, "x", "hi", 5).text,
+                         "via openrouter")
+        utf16 = ("HTTP/1.1 200 OK\r\nContent-Type: application/json; charset=utf-16le\r\n"
+                 f"Content-Length: {len(OK_JSON) * 2}\r\nConnection: close\r\n\r\n").encode()
+        server = self.serve([utf16 + OK_JSON.encode("utf-16-le")])
+        self.assertEqual(openrouter_chat_to(server.base + "/v1/chat/completions", KEY, "x", "hi", 5).text,
+                         "via openrouter")
+
+    def test_connect_timeout_is_a_retryable_timeout(self) -> None:
+        hole = self.blackhole()
+        started = time.monotonic()
+        with self.assertRaises(DirectHttpError) as ctx:
+            openrouter_chat_to(hole.base + "/v1/chat/completions", KEY, "x", "hi", 0.3)
+        self.assertEqual(ctx.exception.code(), "timeout")
+        self.assertTrue(ctx.exception.is_retryable())
+        self.assertLess(time.monotonic() - started, 1)
+
+    def test_cancel_stops_a_hanging_connect(self) -> None:
+        hole = self.blackhole()
+        token = threading.Event()
+        self.set_later(token, 0.2)
+        started = time.monotonic()
+        with self.assertRaises(DirectHttpError) as ctx:
+            chat_with_fallback(hole.base, KEY, ["a", "b"], "hi", 10, token)
+        self.assertEqual(ctx.exception.code(), "cancelled")
+        self.assertLess(time.monotonic() - started, 1)
 
     @staticmethod
     def hang_reply():  # noqa: ANN205

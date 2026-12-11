@@ -6,7 +6,8 @@ Rust used the ``async-openai`` 0.42.3 client over reqwest; this is the same exch
   left out when the key is blank (an attached local endpoint with no credential).
 * **Retries** as ``async-openai``'s retry layer: up to 3 more attempts on a connect failure,
   a 429 (not ``insufficient_quota``) or a 5xx, after ``Retry-After`` seconds when the reply
-  gives a whole number, else 0.1 s doubling up to 8 s. A timeout is never retried.
+  gives a whole number, else 0.1 s doubling up to 8 s. A timeout is never retried, not even
+  one while connecting (reqwest's total timeout is not ``is_connect``).
 * **Errors** as ``async-openai`` reads them: a 5xx body is the message as text, any other
   failure status reads ``{"error": {"message": ...}}`` (a body that does not fit is
   ``invalid_response``), then ``map_openai_error``.
@@ -192,7 +193,7 @@ def _execute_response(url: str, api_key: str, body: dict, timeout: float, token:
         except WireError as error:
             if error.cancelled:
                 raise DirectHttpError.Cancelled() from None
-            if error.kind != "request" or not error.connect:
+            if error.kind != "request" or not error.connect or error.timeout:
                 raise _reqwest(error) from None
             pending_error = _reqwest(error)
         if exchange is not None:
@@ -350,6 +351,7 @@ def _events(exchange: Exchange, reader: SseReader, token: object):  # noqa: ANN2
     try:
         for chunk in exchange.chunks():
             yield from reader.feed(chunk)
+        reader.finish()
     except WireError as error:
         if error.cancelled or is_cancelled(token):
             raise DirectHttpError.Cancelled() from None

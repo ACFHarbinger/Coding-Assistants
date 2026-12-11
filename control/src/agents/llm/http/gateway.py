@@ -11,7 +11,7 @@ from __future__ import annotations
 
 from src.agents import serde_json
 from src.agents.llm import _shape
-from src.agents.llm._wire import Exchange, WireError, is_cancelled
+from src.agents.llm._wire import Exchange, WireError, is_cancelled, response_text
 from src.agents.llm.http.complete import ChatResult, TokenUsage, json_bytes, normalize_api_base
 from src.agents.llm.http.error import DirectHttpError
 from src.agents.providers.values import as_f64, as_u64
@@ -87,10 +87,11 @@ def openrouter_chat_to(url: str, api_key: str, model: str, prompt: str, timeout:
     try:
         with Exchange(url, "POST", headers, json_bytes(body), timeout, token) as exchange:
             status = exchange.status
+            content_type = exchange.header("Content-Type")
             raw = exchange.read()
     except WireError as error:
         raise _map_wire(error) from None
-    text = raw.decode("utf-8", errors="replace")
+    text = response_text(raw, content_type)
     if not 200 <= status <= 299:
         message = None
         try:

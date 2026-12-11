@@ -1,7 +1,8 @@
 """Muse Spark chat completion over HTTP (``src-tauri/src/client/muse_http.rs``).
 
 The cancel token is the same flag as the other HTTP completions. A token that is already set
-never opens a socket; one set while the call is in flight closes the connection. The assistant
+never opens a socket; one set while the call is in flight (connecting included) stops it within
+a poll and closes the connection, as Rust's ``with_cancel`` race does. The assistant
 text is published (``agent-event`` ``response``) only after a finished call that is still not
 cancelled. Transport failures are ``Muse (meta) unavailable: Model API request failed (...)``
 and are never retried.
@@ -10,7 +11,7 @@ and are never retried.
 from __future__ import annotations
 
 from src.agents.llm._bus import agent_event
-from src.agents.llm._wire import Exchange, WireError, is_cancelled
+from src.agents.llm._wire import Exchange, WireError, is_cancelled, response_text
 from src.agents.llm.http.complete import json_bytes
 from src.agents.llm.providers import (
     MUSE_REQUEST_TIMEOUT_SECS,
@@ -46,6 +47,7 @@ def muse_chat_request_to(url: str, api_key: str, model: str, prompt: str, timeou
             if is_cancelled(token):
                 raise _cancelled()
             status = exchange.status
+            content_type = exchange.header("Content-Type")
             raw = exchange.read()
     except WireError as error:
         if error.cancelled:
@@ -53,7 +55,7 @@ def muse_chat_request_to(url: str, api_key: str, model: str, prompt: str, timeou
         raise JobError(muse_unavailable_request(error.display()), 503) from None
     if is_cancelled(token):
         raise _cancelled()
-    body = raw.decode("utf-8", errors="replace")
+    body = response_text(raw, content_type)  # reqwest Response::text
     if not 200 <= status <= 299:
         raise JobError(f"Muse Model API returned {status_text(status)}: {body}", 502)
     return muse_response_text(body)

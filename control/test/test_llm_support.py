@@ -4,7 +4,7 @@ scrubbed environment. Nothing here reaches a provider, a keyring or a real CLI.
 ``ScriptedServer`` accepts one connection per scripted reply, in order. A reply is ``bytes``
 (written after the whole request is read, then the connection closes) or a callable
 ``reply(conn, request)`` for hangs, slow streams and the like. Every request is kept in
-``requests`` as ``Seen(head, body)``.
+``requests`` as ``Seen(head, body)``. ``Blackhole`` is a loopback port whose connects hang.
 """
 
 from __future__ import annotations
@@ -170,6 +170,24 @@ class ScriptedServer:
         return reply
 
 
+class Blackhole:
+    """A loopback host whose connects never finish: a listener with backlog 0 whose one queue
+    slot is already taken, so Linux drops every further SYN and ``connect`` stays pending (as
+    against an unroutable address, without leaving loopback)."""
+
+    def __init__(self) -> None:
+        self._listener = socket.socket()
+        self._listener.bind(("127.0.0.1", 0))
+        self._listener.listen(0)
+        self.port = self._listener.getsockname()[1]
+        self.base = f"http://127.0.0.1:{self.port}"
+        self._filler = socket.create_connection(("127.0.0.1", self.port), timeout=2)
+
+    def close(self) -> None:
+        self._filler.close()
+        self._listener.close()
+
+
 class LlmEnv(unittest.TestCase):
     """A temp CA home and user home, the file secret backend, no provider keys in the
     environment, and ``PATH`` holding only ``self.bin`` (for fake CLIs)."""
@@ -207,6 +225,17 @@ class LlmEnv(unittest.TestCase):
 
     def kinds(self) -> list[tuple[str, str]]:
         return [(p["event_type"], p["content"]) for _t, p in self.bus]
+
+    def blackhole(self) -> Blackhole:
+        hole = Blackhole()
+        self.addCleanup(hole.close)
+        return hole
+
+    @staticmethod
+    def set_later(token: threading.Event, seconds: float) -> None:
+        timer = threading.Timer(seconds, token.set)
+        timer.daemon = True
+        timer.start()
 
     def serve(self, replies: list) -> ScriptedServer:
         server = ScriptedServer(replies)

@@ -3,23 +3,32 @@
 ``Exchange`` sends one request on its own connection and reads the reply, with what reqwest
 gave the Rust code:
 
-* **A total deadline.** ``timeout`` covers connect, send, headers and the whole body, as
-  ``reqwest::ClientBuilder::timeout`` does. A watcher thread shuts the socket down when it
-  passes, so a hung host cannot hold the caller.
+* **A total deadline.** ``timeout`` covers name lookup, connect, send, headers and the whole
+  body, as ``reqwest::ClientBuilder::timeout`` does. The connect is non-blocking and polled, and
+  a watcher thread shuts the socket down when the deadline passes, so a hung or blackholed host
+  cannot hold the caller past it.
 * **A cancel flag.** A token that is set before the call opens no socket; one set while the
-  call is in flight shuts the socket down (Rust drops the request future, which closes it).
+  call is in flight (looking up the name, connecting, or waiting for the reply) stops it within
+  a poll and closes the socket (Rust drops the request future, which closes it).
 * **reqwest's error text.** ``WireError`` displays as reqwest's ``Error`` does:
   ``error sending request for url (<url>)`` before a reply arrives, ``error decoding response
   body`` while reading one.
 
 A token is anything with ``is_set()`` (``threading.Event``) or a callable that returns a bool;
 ``None`` is never cancelled. ``SseReader`` splits a ``text/event-stream`` body into events as
-``eventsource-stream`` 0.2.3 does.
+``eventsource-stream`` 0.2.3 does. ``response_text`` decodes a body as reqwest's
+``Response::text`` does (BOM sniffing, then the ``Content-Type`` charset, lossy).
 """
 
 from __future__ import annotations
 
+import codecs
+import errno
 import http.client
+import ipaddress
+import os
+import re
+import selectors
 import socket
 import ssl
 import threading
@@ -151,15 +160,17 @@ class Exchange:
             self._conn.close()
 
     def _watch(self) -> None:
+        # Once stopped, keep shutting down whatever socket is current: a socket opened after the
+        # first abort (a TLS handshake, the next address) must not outlive the stop either.
         while not self._done.wait(POLL):
-            if is_cancelled(self._token):
-                self._reason = "cancelled"
-            elif time.monotonic() >= self._deadline:
-                self._reason = "timeout"
-            else:
-                continue
+            if self._reason is None:
+                if is_cancelled(self._token):
+                    self._reason = "cancelled"
+                elif time.monotonic() >= self._deadline:
+                    self._reason = "timeout"
+                else:
+                    continue
             self._abort()
-            return
 
     def _abort(self) -> None:
         sock = self._sock
@@ -173,6 +184,80 @@ class Exchange:
 
     def _remaining(self) -> float:
         return max(0.001, self._deadline - time.monotonic())
+
+    def _check_stop(self) -> None:
+        """Raise once the token is set or the deadline has passed (``_fail`` tells them apart)."""
+        if self._reason == "cancelled" or is_cancelled(self._token):
+            raise OSError(errno.ECANCELED, "cancelled")
+        if self._reason == "timeout" or time.monotonic() >= self._deadline:
+            raise TimeoutError("timed out")
+
+    def _resolve(self, host: str, port: int) -> list:
+        """``getaddrinfo``; a name (not an IP literal) is looked up on a helper thread so the
+        token and the deadline still apply while the resolver blocks."""
+        try:
+            ipaddress.ip_address(host.partition("%")[0])
+        except ValueError:
+            pass
+        else:
+            return socket.getaddrinfo(host, port, 0, socket.SOCK_STREAM)
+        done = threading.Event()
+        box: dict[str, object] = {}
+
+        def lookup() -> None:
+            try:
+                box["infos"] = socket.getaddrinfo(host, port, 0, socket.SOCK_STREAM)
+            except OSError as exc:
+                box["error"] = exc
+            finally:
+                done.set()
+
+        threading.Thread(target=lookup, name="llm-http-resolve", daemon=True).start()
+        while not done.wait(POLL):
+            self._check_stop()
+        if "error" in box:
+            raise box["error"]  # type: ignore[misc]
+        return box["infos"]  # type: ignore[return-value]
+
+    def _open_socket(self, address: tuple[str, int], _timeout: object = None,
+                     _source: object = None) -> socket.socket:
+        """``http.client``'s ``_create_connection``: like ``socket.create_connection`` but the
+        connect is non-blocking and polled, so the token and the deadline stop it."""
+        host, port = address
+        last: OSError | None = None
+        for family, socktype, proto, _canon, sockaddr in self._resolve(host, port):
+            self._check_stop()
+            sock = socket.socket(family, socktype, proto)
+            self._sock = sock
+            try:
+                self._connect_one(sock, sockaddr)
+            except TimeoutError:
+                self._sock = None
+                sock.close()
+                raise
+            except OSError as exc:
+                self._sock = None
+                sock.close()
+                self._check_stop()
+                last = exc
+                continue
+            sock.settimeout(self._remaining())
+            return sock
+        raise last or OSError("getaddrinfo returned no addresses")
+
+    def _connect_one(self, sock: socket.socket, sockaddr: tuple) -> None:
+        sock.setblocking(False)
+        err = sock.connect_ex(sockaddr)
+        if err in (errno.EINPROGRESS, errno.EALREADY, errno.EWOULDBLOCK, errno.EINTR):
+            with selectors.DefaultSelector() as selector:
+                selector.register(sock, selectors.EVENT_WRITE)
+                while True:
+                    self._check_stop()
+                    if selector.select(min(POLL, self._remaining())):
+                        err = sock.getsockopt(socket.SOL_SOCKET, socket.SO_ERROR)
+                        break
+        if err:
+            raise OSError(err, os.strerror(err))
 
     def _fail(self, kind: str, exc: BaseException | None, *, connect: bool = False) -> WireError:
         if self._reason == "cancelled" or (self._reason is None and is_cancelled(self._token)):
@@ -190,6 +275,7 @@ class Exchange:
                 context=ssl.create_default_context())
         else:
             conn = http.client.HTTPConnection(target.host, target.port, timeout=self._remaining())
+        conn._create_connection = self._open_socket  # type: ignore[attr-defined]
         self._conn = conn
         try:
             conn.connect()
@@ -249,6 +335,65 @@ class Exchange:
             yield data
 
 
+# ---------------------------------------------------------------------------- body text
+
+_UTF8_LABELS = {"unicode-1-1-utf-8", "unicode11utf8", "unicode20utf8", "utf-8", "utf8",
+                "x-unicode20utf8"}
+_UTF16LE_LABELS = {"csunicode", "iso-10646-ucs-2", "ucs-2", "unicode", "unicodefeff", "utf-16",
+                   "utf-16le"}
+_UTF16BE_LABELS = {"unicodefffe", "utf-16be"}
+_WINDOWS_1252_LABELS = {"ansi_x3.4-1968", "ascii", "cp1252", "cp819", "csisolatin1", "ibm819",
+                        "iso-8859-1", "iso-ir-100", "iso8859-1", "iso88591", "iso_8859-1",
+                        "iso_8859-1:1987", "l1", "latin1", "us-ascii", "windows-1252", "x-cp1252"}
+# WHATWG windows-1252: cp1252, with the five bytes Python leaves undefined mapped to U+0081...
+_WINDOWS_1252 = {i: bytes([i]).decode("cp1252", errors="replace") for i in range(0x80, 0xA0)}
+_WINDOWS_1252.update({i: chr(i) for i in (0x81, 0x8D, 0x8F, 0x90, 0x9D)})
+
+
+def _charset(content_type: str | None) -> str | None:
+    """The ``charset`` parameter of a ``Content-Type`` value, as the ``mime`` crate reads it."""
+    if not content_type:
+        return None
+    media, *params = content_type.split(";")
+    if "/" not in media:
+        return None
+    for param in params:
+        name, eq, value = param.strip().partition("=")
+        if eq and name.strip().lower() == "charset":
+            value = value.strip()
+            if len(value) >= 2 and value[0] == value[-1] == '"':
+                value = value[1:-1]
+            return value
+    return None
+
+
+def response_text(raw: bytes, content_type: str | None) -> str:
+    """reqwest ``Response::text`` (the ``charset`` feature, on by default): a BOM picks the
+    encoding and is dropped; else the ``Content-Type`` charset, else UTF-8; bad bytes become
+    U+FFFD. Labels are WHATWG's for UTF-8, UTF-16 and windows-1252; any other label goes to the
+    Python codec of that name, and an unknown one falls back to UTF-8 as ``encoding_rs`` does."""
+    if raw.startswith(b"\xef\xbb\xbf"):
+        return raw[3:].decode("utf-8", errors="replace")
+    if raw.startswith(b"\xff\xfe"):
+        return raw[2:].decode("utf-16-le", errors="replace")
+    if raw.startswith(b"\xfe\xff"):
+        return raw[2:].decode("utf-16-be", errors="replace")
+    label = (_charset(content_type) or "utf-8").strip(" \t\n\f\r").lower()
+    if label in _UTF8_LABELS:
+        return raw.decode("utf-8", errors="replace")
+    if label in _UTF16LE_LABELS:
+        return raw.decode("utf-16-le", errors="replace")
+    if label in _UTF16BE_LABELS:
+        return raw.decode("utf-16-be", errors="replace")
+    if label in _WINDOWS_1252_LABELS:
+        return raw.decode("latin-1").translate(_WINDOWS_1252)
+    try:
+        codec = codecs.lookup(label)
+    except LookupError:
+        return raw.decode("utf-8", errors="replace")
+    return raw.decode(codec.name, errors="replace")
+
+
 # ---------------------------------------------------------------------------- SSE
 
 
@@ -260,54 +405,84 @@ class SseEvent:
 
 
 class SseUtf8Error(Exception):
-    """The stream was not UTF-8 (``EventStreamError::Utf8``)."""
+    """The stream was not UTF-8 (``EventStreamError::Utf8``); the text is ``FromUtf8Error``'s."""
+
+
+def utf8_error_text(exc: UnicodeDecodeError) -> str:
+    """Rust's ``Utf8Error`` display for Python's decode error on the same bytes."""
+    if exc.reason == "unexpected end of data":
+        return f"incomplete utf-8 byte sequence from index {exc.start}"
+    return f"invalid utf-8 sequence of {exc.end - exc.start} bytes from index {exc.start}"
+
+
+_LINE_END = re.compile(r"[\r\n]")
 
 
 class SseReader:
-    """``eventsource_stream::EventStream``: feed bytes, take complete events.
+    """``eventsource_stream::EventStream``: feed bytes, take complete events, then ``finish``.
 
-    Lines end in CRLF, CR or LF. ``field: value`` lines (one space after the colon dropped),
-    ``:comment`` lines, and a blank line that dispatches the event when its data is non-empty.
-    A leading BOM is dropped. An event with no closing blank line is never dispatched.
+    Bytes are decoded per read as ``Utf8Stream`` does: the valid UTF-8 prefix goes on, the rest
+    waits for more bytes. A bad byte therefore holds back everything after it, and only
+    ``finish`` (the end of the body) reports it, so the events before it are still delivered.
+    A leading BOM is dropped from the first non-empty text. Lines end in CRLF, CR or LF;
+    ``field: value`` lines (one space after the colon dropped), ``:comment`` lines, and a blank
+    line that dispatches the event when its data is non-empty. An event with no closing blank
+    line is never dispatched.
     """
 
     def __init__(self) -> None:
-        self._raw = b""
+        self._pending = b""  # bytes not yet valid UTF-8
+        self._text = ""
         self._started = False
         self._event = SseEvent(data="", event="")
-        self._last_id = ""
 
     def feed(self, data: bytes) -> list[SseEvent]:
-        self._raw += data
+        self._pending += data
+        try:
+            text = self._pending.decode("utf-8")
+            self._pending = b""
+        except UnicodeDecodeError as exc:
+            text = self._pending[:exc.start].decode("utf-8")
+            self._pending = self._pending[exc.start:]
+        if not text:
+            return []
+        if not self._started:
+            self._started = True
+            if text.startswith("\ufeff"):
+                text = text[1:]
+        self._text += text
         out: list[SseEvent] = []
         while True:
-            line, rest = self._take_line(self._raw)
+            line = self._take_line()
             if line is None:
                 return out
-            self._raw = rest
-            try:
-                text = line.decode("utf-8")
-            except UnicodeDecodeError as exc:
-                raise SseUtf8Error(str(exc)) from None
-            if not self._started:
-                self._started = True
-                if text.startswith("﻿"):
-                    text = text[1:]
-            event = self._add(text)
+            event = self._add(line)
             if event is not None:
                 out.append(event)
 
-    @staticmethod
-    def _take_line(raw: bytes) -> tuple[bytes | None, bytes]:
-        for index, byte in enumerate(raw):
-            if byte == 0x0A:
-                return raw[:index], raw[index + 1:]
-            if byte == 0x0D:
-                if index + 1 >= len(raw):
-                    return None, raw  # a CR at the end may be the first half of CRLF
-                end = index + 2 if raw[index + 1] == 0x0A else index + 1
-                return raw[:index], raw[end:]
-        return None, raw
+    def finish(self) -> None:
+        """The body ended: raise ``SseUtf8Error`` when bytes that are not UTF-8 are left over."""
+        if not self._pending:
+            return
+        rest, self._pending = self._pending, b""
+        try:
+            rest.decode("utf-8")
+        except UnicodeDecodeError as exc:
+            raise SseUtf8Error(utf8_error_text(exc)) from None
+
+    def _take_line(self) -> str | None:
+        match = _LINE_END.search(self._text)
+        if match is None:
+            return None
+        index = match.start()
+        if self._text[index] == "\r":
+            if index + 1 >= len(self._text):
+                return None  # a CR at the end may be the first half of CRLF
+            end = index + 2 if self._text[index + 1] == "\n" else index + 1
+        else:
+            end = index + 1
+        line, self._text = self._text[:index], self._text[end:]
+        return line
 
     def _add(self, text: str) -> SseEvent | None:
         if text == "":

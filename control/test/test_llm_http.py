@@ -5,8 +5,10 @@ and cancel, all against ``ScriptedServer`` on 127.0.0.1."""
 from __future__ import annotations
 
 import json
+import socket
 import threading
 import time
+from unittest import mock
 
 from src.agents.llm.http import complete
 from src.agents.llm.http.complete import (
@@ -358,3 +360,107 @@ class StreamTest(LlmEnv):
         self.assertEqual(out, [])
         out = reader.feed(b"\ndata: z\r\n\r\n")
         self.assertEqual([(e.event, e.data, e.id) for e in out], [("message", "z", "7")])
+
+    def test_bad_utf8_keeps_the_events_before_it_and_fails_at_the_end(self) -> None:
+        # eventsource-stream 0.2.3 Utf8Stream: the valid prefix of a read goes on, the bad bytes
+        # (and all after them) wait, and the error comes only at the end of the body.
+        body = f"data: {chunk('hi')}\n\ndata: \xff\n\ndata: [DONE]\n\n".encode("latin-1")
+        server = self.serve([sse_response([], raw="") + body])
+        deltas: list[str] = []
+        with self.assertRaises(DirectHttpError) as ctx:
+            chat_stream(server.base, KEY, "m", "hi", 5, None, deltas.append)
+        self.assertEqual(deltas, ["hi"])
+        self.assertEqual(str(ctx.exception), "OpenAI-compatible request failed (EventStream error: "
+                                             "UTF8 error: invalid utf-8 sequence of 1 bytes from index 0)")
+
+    def test_sse_reader_utf8_errors_use_rust_wording(self) -> None:
+        reader = SseReader()
+        self.assertEqual([e.data for e in reader.feed(b"data: a\n\ndata: \xe2\x82")], ["a"])
+        with self.assertRaisesRegex(Exception, r"^incomplete utf-8 byte sequence from index 0$"):
+            reader.finish()
+        reader = SseReader()
+        self.assertEqual(reader.feed(b"data: \xe2\x28\xa1 later\n\n"), [])
+        with self.assertRaisesRegex(Exception, r"^invalid utf-8 sequence of 1 bytes from index 0$"):
+            reader.finish()
+        reader = SseReader()  # a split character is only held until its second half arrives
+        self.assertEqual(reader.feed(b"data: \xc3"), [])
+        self.assertEqual([e.data for e in reader.feed(b"\xa9\n\n")], ["é"])
+        reader.finish()
+
+    def test_sse_reader_drops_the_bom_of_the_first_non_empty_text(self) -> None:
+        reader = SseReader()
+        self.assertEqual(reader.feed(b""), [])
+        self.assertEqual(reader.feed(b"\xef\xbb"), [])  # not yet text
+        self.assertEqual([e.data for e in reader.feed(b"\xbfdata: x\n\n")], ["x"])
+
+
+class ConnectTest(LlmEnv):
+    """The connect phase: async-openai retries a connect error (``is_connect``) but not reqwest's
+    total timeout, and a cancel token stops a connect that hangs."""
+
+    def counting(self) -> list[int]:
+        calls: list[int] = []
+        real = complete.Exchange
+
+        def exchange(*args, **kwargs):  # noqa: ANN002, ANN003, ANN202
+            calls.append(1)
+            return real(*args, **kwargs)
+
+        patcher = mock.patch.object(complete, "Exchange", side_effect=exchange)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        return calls
+
+    def test_refused_connect_is_retried_three_times(self) -> None:
+        calls = self.counting()
+        with self.assertRaises(DirectHttpError) as ctx:
+            chat(OFFLINE, KEY, "gpt-4o", "hi", 5)
+        self.assertEqual(ctx.exception.code(), "transport")
+        self.assertEqual(len(calls), 4)
+
+    def test_connect_timeout_is_not_retried(self) -> None:
+        # reqwest 0.13.4 maps its total timeout to error::request(TimedOut), which is not
+        # is_connect(), so OpenAIRetry returns it at once.
+        hole = self.blackhole()
+        calls = self.counting()
+        started = time.monotonic()
+        with self.assertRaises(DirectHttpError) as ctx:
+            chat(hole.base, KEY, "gpt-4o", "hi", 0.3)
+        elapsed = time.monotonic() - started
+        self.assertEqual(ctx.exception.code(), "timeout")
+        self.assertEqual(len(calls), 1)
+        self.assertGreaterEqual(elapsed, 0.25)
+        self.assertLess(elapsed, 0.9)
+
+    def test_cancel_stops_a_hanging_connect(self) -> None:
+        hole = self.blackhole()
+        token = threading.Event()
+        self.set_later(token, 0.2)
+        started = time.monotonic()
+        with self.assertRaises(DirectHttpError) as ctx:
+            chat_stream(hole.base, KEY, "m", "hi", 10, token, lambda _d: None)
+        self.assertEqual(ctx.exception.code(), "cancelled")
+        self.assertLess(time.monotonic() - started, 1)
+
+    def test_cancel_and_deadline_stop_a_hanging_name_lookup(self) -> None:
+        real = socket.getaddrinfo
+
+        def slow(host, *args, **kwargs):  # noqa: ANN001, ANN002, ANN003, ANN202
+            if host == "slow-dns.invalid":
+                time.sleep(3)
+                raise socket.gaierror(socket.EAI_NONAME, "not found")
+            return real(host, *args, **kwargs)
+
+        with mock.patch("socket.getaddrinfo", side_effect=slow):
+            token = threading.Event()
+            self.set_later(token, 0.2)
+            started = time.monotonic()
+            with self.assertRaises(DirectHttpError) as ctx:
+                chat_stream("http://slow-dns.invalid:9", KEY, "m", "hi", 10, token, lambda _d: None)
+            self.assertEqual(ctx.exception.code(), "cancelled")
+            self.assertLess(time.monotonic() - started, 1)
+            started = time.monotonic()
+            with self.assertRaises(DirectHttpError) as ctx:
+                chat("http://slow-dns.invalid:9", KEY, "m", "hi", 0.3)
+            self.assertEqual(ctx.exception.code(), "timeout")
+            self.assertLess(time.monotonic() - started, 1)
