@@ -140,16 +140,14 @@ pub trait Control {
     fn effective_settings(&self, workspace: Option<&str>) -> ControlResult<EffectiveSettings>;
     fn settings_load_status(&self) -> ControlResult<LoadStatus>;
     fn list_profiles(&self) -> ControlResult<Vec<ProfileSnapshot>>;
-
-    // No route yet: proposed paths in `pending.rs`.
     fn list_agent_budgets(&self) -> ControlResult<Vec<BudgetStatus>>;
-    fn list_settings_backups(&self) -> ControlResult<Vec<String>>;
+
+    // Settings writes.
     fn update_backup_retention(
         &self,
         workspace: Option<&str>,
         retention: u32,
     ) -> ControlResult<EffectiveSettings>;
-    fn update_tui_settings(&self, patch: &TuiPatch) -> ControlResult<EffectiveSettings>;
     fn set_default_workspace(&self, workspace: Option<&str>) -> ControlResult<EffectiveSettings>;
     fn set_default_session(
         &self,
@@ -163,6 +161,10 @@ pub trait Control {
         profile: &str,
     ) -> ControlResult<EffectiveSettings>;
     fn remove_profile(&self, name: &str) -> ControlResult<Vec<ProfileSnapshot>>;
+
+    // No route yet: proposed paths in `pending.rs`.
+    fn list_settings_backups(&self) -> ControlResult<Vec<String>>;
+    fn update_tui_settings(&self, patch: &TuiPatch) -> ControlResult<EffectiveSettings>;
     fn reset_workspace_overrides(&self, workspace: &str) -> ControlResult<EffectiveSettings>;
     fn restore_settings_backup(&self, name: &str) -> ControlResult<String>;
     fn quarantine_settings(&self) -> ControlResult<String>;
@@ -470,11 +472,11 @@ impl Control for HttpControl {
     }
 
     fn list_agent_budgets(&self) -> ControlResult<Vec<BudgetStatus>> {
-        pending::list_agent_budgets(self)
-    }
-
-    fn list_settings_backups(&self) -> ControlResult<Vec<String>> {
-        pending::list_settings_backups(self)
+        self.client.get(
+            "settings_list_agent_budgets",
+            "/ca/settings/agent-budgets",
+            &[],
+        )
     }
 
     fn update_backup_retention(
@@ -482,15 +484,20 @@ impl Control for HttpControl {
         workspace: Option<&str>,
         retention: u32,
     ) -> ControlResult<EffectiveSettings> {
-        pending::update_backup_retention(self, workspace, retention)
-    }
-
-    fn update_tui_settings(&self, patch: &TuiPatch) -> ControlResult<EffectiveSettings> {
-        pending::update_tui_settings(self, patch)
+        let body = json!({"workspace": workspace, "patch": {"backup_retention": retention}});
+        self.client
+            .send("settings_update", "PATCH", "/ca/settings", &[], Some(&body))
     }
 
     fn set_default_workspace(&self, workspace: Option<&str>) -> ControlResult<EffectiveSettings> {
-        pending::set_default_workspace(self, workspace)
+        let body = json!({"workspace": workspace});
+        self.client.send(
+            "settings_set_default_workspace",
+            "PUT",
+            "/ca/settings/default-workspace",
+            &[],
+            Some(&body),
+        )
     }
 
     fn set_default_session(
@@ -498,7 +505,14 @@ impl Control for HttpControl {
         workspace: Option<&str>,
         session: Option<&str>,
     ) -> ControlResult<EffectiveSettings> {
-        pending::set_default_session(self, workspace, session)
+        let body = json!({"workspace": workspace, "session": session});
+        self.client.send(
+            "settings_set_default_session",
+            "PUT",
+            "/ca/settings/default-session",
+            &[],
+            Some(&body),
+        )
     }
 
     fn set_workspace_default_profile(
@@ -507,11 +521,33 @@ impl Control for HttpControl {
         harness: &str,
         profile: &str,
     ) -> ControlResult<EffectiveSettings> {
-        pending::set_workspace_default_profile(self, workspace, harness, profile)
+        let body = json!({"workspace": workspace, "harness": harness, "profile": profile});
+        self.client.send(
+            "settings_set_workspace_default_profile",
+            "PUT",
+            "/ca/settings/workspace-default-profile",
+            &[],
+            Some(&body),
+        )
     }
 
     fn remove_profile(&self, name: &str) -> ControlResult<Vec<ProfileSnapshot>> {
-        pending::remove_profile(self, name)
+        let query = [("name", Some(name.to_string()))];
+        self.client.send(
+            "settings_remove_profile",
+            "DELETE",
+            "/ca/settings/profiles",
+            &query,
+            None,
+        )
+    }
+
+    fn list_settings_backups(&self) -> ControlResult<Vec<String>> {
+        pending::list_settings_backups(self)
+    }
+
+    fn update_tui_settings(&self, patch: &TuiPatch) -> ControlResult<EffectiveSettings> {
+        pending::update_tui_settings(self, patch)
     }
 
     fn reset_workspace_overrides(&self, workspace: &str) -> ControlResult<EffectiveSettings> {

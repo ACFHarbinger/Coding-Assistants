@@ -21,8 +21,8 @@ fn setup_test_env() -> (tempfile::TempDir, PathBuf, FakeControl, AppState) {
     (dir, home_path, fake, app)
 }
 
-/// Serve `effective` from GET and apply PATCH `/ca/settings/tui` and
-/// `/ca/settings` to it, as control would.
+/// Serve `effective` from GET and apply PATCH `/ca/settings/tui` (a proposed
+/// route control does not serve yet) and `/ca/settings` to it.
 fn script_settings(fake: &FakeControl) -> Arc<Mutex<Value>> {
     let state = Arc::new(Mutex::new(support::effective_missing_file()));
     let read = state.clone();
@@ -87,7 +87,8 @@ fn test_settings_navigation_and_typed_mutations() {
         "[Overridden: Workspace]"
     );
 
-    // 5. Typed mutations (proposed routes; control writes the audit rows)
+    // 5. Typed mutations (control writes the audit rows; the `[tui]` toggles use
+    // the proposed `PATCH /ca/settings/tui`, backup retention `PATCH /ca/settings`)
     let new_bell = app.settings.toggle_bell(control.as_ref()).unwrap();
     let eff = control.effective_settings(None).unwrap();
     assert_eq!(eff.tui.bell_notification, new_bell);
@@ -142,21 +143,22 @@ fn test_settings_navigation_and_typed_mutations() {
     );
 }
 
+/// `GET /ca/settings/profiles` with one env-var profile, in the route's key order.
+fn app_profiles_json() -> Value {
+    json!([{
+        "name": "gemini-pro", "provider": "gemini", "model": "gemini-2.5-pro",
+        "base_url": null, "secret_source": "env_var",
+        "secret_badge": "Env Var $GEMINI_API_KEY",
+    }])
+}
+
 #[test]
 fn test_provider_profiles_select_only_and_source_badges() {
     let (_dir, _home_path, fake, mut app) = setup_test_env();
     let control = app.control.clone();
 
     // A global profile as control lists it.
-    fake.on(
-        "GET",
-        "/ca/settings/profiles",
-        json!([{
-            "base_url": null, "model": "gemini-2.5-pro", "name": "gemini-pro",
-            "provider": "gemini", "secret_badge": "Env Var $GEMINI_API_KEY",
-            "secret_source": "env_var",
-        }]),
-    );
+    fake.on("GET", "/ca/settings/profiles", app_profiles_json());
 
     app.refresh();
     assert_eq!(app.read_model.profiles.len(), 1);
@@ -165,20 +167,31 @@ fn test_provider_profiles_select_only_and_source_badges() {
     assert_eq!(prof.provider, "gemini");
     assert_eq!(prof.secret_badge, "Env Var $GEMINI_API_KEY");
 
-    // Select profile for workspace (select-only)
+    // Select profile for workspace (select-only). A harness row as
+    // `PUT /ca/settings/workspace-default-profile` answers it.
     let mut updated = support::effective_missing_file();
     updated["workspace"] = json!("/repo/project");
+    updated["profiles"] = app_profiles_json();
     updated["harnesses"] = json!([{
-        "harness": "gemini", "default_profile": "gemini-pro",
-        "default_profile_status": "override",
+        "harness": "gemini", "executable": "gemini", "workdir": null,
+        "capture_polling": true, "inject_permission": true,
+        "default_profile": "gemini-pro", "default_profile_status": "override",
+        "default_profile_badge": "Env Var $GEMINI_API_KEY",
+        "selected_model": "gemini-2.5-pro", "selected_model_status": "inherited",
+        "selected_effort": null, "selected_effort_status": "inherited",
+        "selected_kimi_mode": null, "selected_kimi_mode_status": "inherited",
     }]);
-    fake.on("PUT", "/ca/settings/workspace-profile", updated.clone());
+    fake.on(
+        "PUT",
+        "/ca/settings/workspace-default-profile",
+        updated.clone(),
+    );
     fake.on("GET", "/ca/settings/effective", updated);
     app.settings
         .select_workspace_profile(control.as_ref(), "/repo/project", "gemini", "gemini-pro")
         .unwrap();
     assert_eq!(
-        fake.last("PUT", "/ca/settings/workspace-profile")
+        fake.last("PUT", "/ca/settings/workspace-default-profile")
             .unwrap()
             .body,
         json!({"workspace": "/repo/project", "harness": "gemini", "profile": "gemini-pro"})

@@ -163,19 +163,118 @@ fn route_level_404_is_not_available_and_others_are_refusals() {
 #[test]
 fn proposed_routes_are_listed_for_the_settings_lane() {
     let names: Vec<&str> = PROPOSED_ROUTES.iter().map(|r| r.0).collect();
-    for name in [
-        "settings_list_agent_budgets",
-        "settings_update",
-        "settings_update_tui",
-        "settings_list_backups",
-        "settings_restore_backup",
-        "settings_quarantine",
-        "settings_reset_workspace_overrides",
-        "settings_remove_profile",
-        "settings_set_workspace_default_profile",
-        "settings_set_default_workspace",
-        "settings_set_default_session",
-    ] {
-        assert!(names.contains(&name), "{name} missing from PROPOSED_ROUTES");
+    // Only the calls control has no route for are still proposed.
+    assert_eq!(
+        names,
+        [
+            "settings_update_tui",
+            "settings_reset_workspace_overrides",
+            "settings_list_backups",
+            "settings_restore_backup",
+            "settings_quarantine",
+        ]
+    );
+    for (_, method, path, _) in PROPOSED_ROUTES {
+        assert!(path.starts_with("/ca/settings/"), "{method} {path}");
     }
+}
+
+/// The settings routes the TUI calls, with control's method, path and body
+/// (`control/src/agents/routes/settings.py`). Answers are the Python routes'
+/// (`test_settings_write_routes.py`), recorded on a temp `CA_HOME`.
+#[test]
+fn settings_calls_use_the_routes_control_serves() {
+    let fake = FakeControl::start();
+    let ws = "/work/alpha";
+    let mut global = support::effective_missing_file();
+    global["default_workspace"] = json!(ws);
+    global["backup_retention"] = json!(5);
+    let mut scoped = global.clone();
+    scoped["workspace"] = json!(ws);
+    scoped["default_session"] = json!("feature_session");
+    scoped["default_session_status"] = json!("override");
+    let budget = json!({"agent_id": "gemini", "limit_units": 1000.0, "spent_units": 0.0,
+                        "paused": false, "updated_at": "2026-12-11T06:46:37.241549826+00:00"});
+    fake.on("GET", "/ca/settings/agent-budgets", json!([budget]));
+    fake.on("PATCH", "/ca/settings", global.clone());
+    fake.on("PUT", "/ca/settings/default-workspace", global);
+    fake.on("PUT", "/ca/settings/default-session", scoped.clone());
+    fake.on("PUT", "/ca/settings/workspace-default-profile", scoped);
+    fake.on("DELETE", "/ca/settings/profiles", json!([]));
+    let control = fake.control();
+
+    let budgets = control.list_agent_budgets().unwrap();
+    assert_eq!(
+        (budgets[0].agent_id.as_str(), budgets[0].limit_units),
+        ("gemini", 1000.0)
+    );
+    let eff = control.update_backup_retention(None, 5).unwrap();
+    assert_eq!((eff.backup_retention, eff.workspace), (5, None));
+    control.update_backup_retention(Some(ws), 2).unwrap();
+    let eff = control.set_default_workspace(Some(ws)).unwrap();
+    assert_eq!(eff.default_workspace.as_deref(), Some(ws));
+    let eff = control
+        .set_default_session(Some(ws), Some("feature_session"))
+        .unwrap();
+    assert_eq!(eff.default_session_status, FieldStatus::Override);
+    control
+        .set_workspace_default_profile(ws, "claude", "work")
+        .unwrap();
+    assert!(control.remove_profile("work").unwrap().is_empty());
+
+    let sent: Vec<(String, String, Value)> = fake
+        .writes()
+        .into_iter()
+        .map(|r| (r.method, r.path, r.body))
+        .collect();
+    let expect = |m: &str, p: &str, b: Value| (m.to_string(), p.to_string(), b);
+    assert_eq!(
+        sent,
+        vec![
+            expect(
+                "PATCH",
+                "/ca/settings",
+                json!({"workspace": null, "patch": {"backup_retention": 5}})
+            ),
+            expect(
+                "PATCH",
+                "/ca/settings",
+                json!({"workspace": ws, "patch": {"backup_retention": 2}})
+            ),
+            expect(
+                "PUT",
+                "/ca/settings/default-workspace",
+                json!({"workspace": ws})
+            ),
+            expect(
+                "PUT",
+                "/ca/settings/default-session",
+                json!({"workspace": ws, "session": "feature_session"})
+            ),
+            expect(
+                "PUT",
+                "/ca/settings/workspace-default-profile",
+                json!({"workspace": ws, "harness": "claude", "profile": "work"})
+            ),
+            expect("DELETE", "/ca/settings/profiles", Value::Null),
+        ]
+    );
+    let delete = fake.last("DELETE", "/ca/settings/profiles").unwrap();
+    assert_eq!(delete.q("name"), Some("work"));
+
+    // A store refusal is control's text, not "not available".
+    fake.on_status(
+        "PATCH",
+        "/ca/settings",
+        400,
+        json!({"error": "invalid settings: storage.backup_retention 21 is outside 1..=20"}),
+    );
+    let err = control.update_backup_retention(None, 21).unwrap_err();
+    assert_eq!(
+        err,
+        ControlError::Refused {
+            status: 400,
+            message: "invalid settings: storage.backup_retention 21 is outside 1..=20".into()
+        }
+    );
 }

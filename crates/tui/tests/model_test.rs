@@ -100,17 +100,24 @@ fn test_hub_read_model_reports_an_unreadable_home() {
 
 #[test]
 fn test_routes_control_lacks_fall_back_to_empty() {
-    // Today's control has no budget list or backup routes: the model still loads.
+    // Today's control has no backup route, and the budget list is overseer-only:
+    // the model still loads.
     let fake = FakeControl::with_empty_hub();
+    fake.on_status(
+        "GET",
+        "/ca/settings/agent-budgets",
+        403,
+        json!({"error": "overseer role required"}),
+    );
     let control = fake.control();
     let model = HubReadModel::load(control.as_ref(), None, None).unwrap();
     assert!(model.agent_budgets.is_empty());
     assert!(model.backups.is_empty());
     assert!(fake.last("GET", "/ca/settings/agent-budgets").is_some());
     assert!(fake.last("GET", "/ca/settings/backups").is_some());
-    let err = control.list_agent_budgets().unwrap_err();
+    let err = control.list_settings_backups().unwrap_err();
     assert_eq!(
         err.to_string(),
-        "not available from control yet: settings_list_agent_budgets"
+        "not available from control yet: settings_list_backups"
     );
 }

@@ -6,8 +6,10 @@
 //!   cargo test -p tui --offline --test live_control_test -- --ignored --nocapture
 //! ```
 //!
-//! It writes through the TUI's own calls (session, sends, purge) plus a few
-//! seed rows the TUI never writes (team, memory), then loads the read model.
+//! It writes through the TUI's own calls (session, sends, purge, settings)
+//! plus a few seed rows the TUI never writes (team, memory, a profile, a
+//! budget), then loads the read model. The calls control has no route for
+//! yet must answer `NotAvailable`.
 
 use serde_json::json;
 use std::path::Path;
@@ -164,14 +166,104 @@ fn live_control_round_trip() {
         .expect("settings audit");
     assert!(!audit.is_empty());
 
+    // The settings routes. Seed a profile and a budget the TUI never writes.
+    let _: serde_json::Value = raw
+        .send(
+            "settings_upsert_profile",
+            "POST",
+            "/ca/settings/profiles",
+            &[],
+            Some(
+                &json!({"profile": {"name": "live", "provider": "claude", "model": null,
+                         "base_url": null, "secret": {"kind": "env_var", "name": "LIVE_KEY"}}}),
+            ),
+        )
+        .expect("upsert profile");
+    let _: serde_json::Value = raw
+        .send(
+            "settings_set_agent_budget",
+            "PUT",
+            "/ca/settings/agent-budgets",
+            &[],
+            Some(&json!({"agent_id": "grok", "limit_units": 250})),
+        )
+        .expect("set budget");
+    let model = HubReadModel::load(&control, Some(Path::new(ws)), None).expect("reload");
+    assert_eq!(model.profiles[0].secret_badge, "Env Var $LIVE_KEY");
+    assert_eq!(model.agent_budgets.len(), 1);
+    assert_eq!(
+        (
+            model.agent_budgets[0].agent_id.as_str(),
+            model.agent_budgets[0].limit_units
+        ),
+        ("grok", 250.0)
+    );
+
+    let eff = control.update_backup_retention(None, 5).expect("retention");
+    assert_eq!((eff.backup_retention, eff.workspace.as_deref()), (5, None));
+    let eff = control
+        .update_backup_retention(Some(ws), 2)
+        .expect("ws retention");
+    assert_eq!(
+        (eff.backup_retention, eff.backup_retention_status),
+        (2, FieldStatus::Override)
+    );
+    match control.update_backup_retention(None, 21) {
+        Err(ControlError::Refused {
+            status: 400,
+            message,
+        }) => assert!(message.contains("outside 1..=20"), "{message}"),
+        other => panic!("expected a 400 refusal, got {other:?}"),
+    }
+    let eff = control.set_default_workspace(Some(ws)).expect("default ws");
+    assert_eq!(eff.default_workspace.as_deref(), Some(ws));
+    let eff = control
+        .set_default_session(Some(ws), Some(&session.id))
+        .expect("default session");
+    assert_eq!(eff.default_session.as_deref(), Some(session.id.as_str()));
+    let eff = control
+        .set_workspace_default_profile(ws, "claude", "live")
+        .expect("workspace profile");
+    let claude = eff
+        .harnesses
+        .iter()
+        .find(|h| h.harness == "claude")
+        .unwrap();
+    assert_eq!(claude.default_profile.as_deref(), Some("live"));
+    assert_eq!(claude.default_profile_status, FieldStatus::Override);
+    assert!(control.remove_profile("live").expect("remove").is_empty());
+    let fields: Vec<String> = control
+        .list_settings_audit_events()
+        .expect("settings audit")
+        .into_iter()
+        .map(|e| e.path)
+        .collect();
+    for field in [
+        "storage.backup_retention",
+        "general.default_workspace",
+        "general.default_session",
+        "workspace.default_profile.claude",
+        "orchestration.agent_budget",
+    ] {
+        assert!(fields.iter().any(|f| f == field), "{field} in {fields:?}");
+    }
+
     // Calls control has no route for yet say so.
     for err in [
-        control.list_agent_budgets().map(|_| ()).unwrap_err(),
         control
             .update_tui_settings(&TuiPatch::default())
             .map(|_| ())
             .unwrap_err(),
         control.list_settings_backups().map(|_| ()).unwrap_err(),
+        control
+            .restore_settings_backup("settings-x.toml")
+            .map(|_| ())
+            .unwrap_err(),
+        control.quarantine_settings().map(|_| ()).unwrap_err(),
+        control
+            .reset_workspace_overrides(ws)
+            .map(|_| ())
+            .unwrap_err(),
     ] {
         eprintln!("{err}");
         assert!(matches!(err, ControlError::NotAvailable(_)), "{err:?}");
