@@ -43,6 +43,10 @@
 #include "screens/ca_topology/register.hpp"
 #include "screens/ca_ops/register.hpp"
 #include "screens/ca_overview/register.hpp"
+#include "screens/ca_tasks/register.hpp"
+#include "screens/ca_board/register.hpp"
+#include "screens/ca_schedule/register.hpp"
+#include "screens/ca_channels/register.hpp"
 #include "screens/server/register.hpp"
 
 namespace rp::dashboard {
@@ -286,6 +290,17 @@ void MainWindow::register_default_screens() {
   reg(desc_or("ca-ops", "Operations", "Agents",
               "System, usage, tools, wakes and the team scorecard"),
       [this]() { return ca_overview_ops::create_ca_ops_screen(stack_); });
+  reg(desc_or("ca-tasks", "Tasks", "Agents",
+              "Workflow tasks: stages, timeline, advance, retry and cancel"),
+      [this]() { return ca_tasks::create_ca_tasks_screen(stack_); });
+  reg(desc_or("ca-board", "Board", "Agents",
+              "Kanban board (GitHub and Hub-only cards) and git branches"),
+      [this]() { return ca_board::create_ca_board_screen(stack_); });
+  reg(desc_or("ca-schedule", "Schedule", "Agents",
+              "Scheduled goals, the manual tick and the systemd trigger"),
+      [this]() { return ca_schedule::create_ca_schedule_screen(stack_); });
+  reg(desc_or("ca-channels", "Channels", "Agents", "Hub chat channels: posts, new channels, delete"),
+      [this]() { return ca_channels::create_ca_channels_screen(stack_); });
   reg(desc_or("server", "Server", "Command & Telemetry",
               "Start, stop and attach the loopback CA control server: health, PID, uptime, live log"),
       [this]() { return server::create_server_screen(stack_, server_control_); });
