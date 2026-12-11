@@ -52,33 +52,36 @@ fn test_set_as_default_workspace_and_session_settings_persistence_and_audit() {
         set_as_default_session_settings: true,
     };
 
-    // Control persists both defaults and writes their audit rows (proposed routes).
+    // Control persists both defaults and writes their audit rows. The answers
+    // are the Python routes' (`test_settings_write_routes.py`,
+    // `test_default_workspace_and_session`): `default-workspace` answers the
+    // global effective settings, `default-session` the workspace's.
     let fake = FakeControl::with_empty_hub();
-    let mut effective = support::effective_missing_file();
+    let mut global = support::effective_missing_file();
+    global["default_workspace"] = json!(ws_str);
+    let mut effective = global.clone();
     effective["workspace"] = json!(ws_str);
-    effective["default_workspace"] = json!(ws_str);
     effective["default_session"] = json!("feature_session");
     effective["default_session_status"] = json!("override");
-    for path in [
-        "/ca/settings/default-workspace",
-        "/ca/settings/default-session",
-    ] {
-        fake.on("PUT", path, effective.clone());
-    }
+    fake.on("PUT", "/ca/settings/default-workspace", global);
+    fake.on("PUT", "/ca/settings/default-session", effective.clone());
     fake.on("GET", "/ca/settings/effective", effective);
-    let audit = |path: &str, scope: &str| {
+    let audit = |n: u64, field: &str, scope: &str| {
         json!({
-            "id": path, "root_path": "settings", "path": path, "operation": "set_default",
-            "observed_at": "2026-12-11T00:00:00Z", "process_json": "{}", "content_hash": null,
-            "previous_hash": null, "event_hash": path, "status": "approved", "scope": scope,
+            "id": format!("00000000-0000-4000-8000-{n:012}"), "root_path": "settings",
+            "path": field, "operation": "update",
+            "observed_at": format!("2026-12-11T00:00:0{n}.000000000+00:00"),
+            "process_json": json!({"field": field, "scope": scope}).to_string(),
+            "content_hash": null, "previous_hash": null,
+            "event_hash": format!("{:064x}", n + 1), "status": "approved",
         })
     };
     fake.on(
         "GET",
         "/ca/settings/audit-events",
         json!([
-            audit("general.default_workspace", "global"),
-            audit("workspace.default_session", &ws_str)
+            audit(0, "general.default_workspace", "global"),
+            audit(1, "general.default_session", &ws_str)
         ]),
     );
 
@@ -117,11 +120,13 @@ fn test_set_as_default_workspace_and_session_settings_persistence_and_audit() {
     let audit_events = control.list_settings_audit_events().unwrap();
     assert_eq!(audit_events.len(), 2);
     assert_eq!(audit_events[0].path, "general.default_workspace");
-    assert_eq!(audit_events[1].path, "workspace.default_session");
+    assert_eq!(audit_events[1].path, "general.default_session");
+    assert!(audit_events[1].process_json.contains(&ws_str));
 }
 
 #[test]
 fn test_persist_defaults_reports_a_control_without_the_route() {
+    // A control from before the settings routes: the router's own 404.
     let fake = FakeControl::with_empty_hub();
     let opts = TuiOptions {
         workspace: Some(PathBuf::from("/repo/x")),
@@ -133,4 +138,17 @@ fn test_persist_defaults_reports_a_control_without_the_route() {
         err.to_string(),
         "not available from control yet: settings_set_default_workspace"
     );
+
+    // Today's control refuses to overwrite a settings.toml that did not load
+    // (`test_an_unusable_file_is_never_overwritten`): its text is shown as is.
+    let refusal = "refusing to overwrite unusable settings at /home/u/.ca/settings.toml: \
+                   expected `=`";
+    fake.on_status(
+        "PUT",
+        "/ca/settings/default-workspace",
+        409,
+        json!({"error": refusal}),
+    );
+    let err = tui::app::persist_requested_defaults(&opts, fake.control().as_ref()).unwrap_err();
+    assert_eq!(err.to_string(), refusal);
 }

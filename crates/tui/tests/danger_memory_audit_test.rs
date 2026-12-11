@@ -127,7 +127,8 @@ fn test_danger_zone_cancel_first_and_exact_target_match() {
         .unwrap();
     assert!(msg.contains("Purged 1 transcript message(s) and 1 memory item(s)"));
 
-    // 6. DeleteProfile (irreversible, proposed route)
+    // 6. DeleteProfile (irreversible): `DELETE /ca/settings/profiles?name=`
+    // answers the profiles left.
     fake.on("DELETE", "/ca/settings/profiles", json!([]));
     app.danger.open(
         DangerAction::DeleteProfile("doomed-profile".into()),
@@ -258,8 +259,8 @@ fn test_audit_journal_review_and_hash_chain() {
 fn test_truthful_budgets_and_metrics() {
     let (_dir, _home_path, fake, mut app) = setup_test_env();
 
-    // Budgets come from the proposed `GET /ca/settings/agent-budgets`
-    // (Tauri `settings_list_agent_budgets`); metrics from `GET /ca/metrics`.
+    // Budgets come from `GET /ca/settings/agent-budgets` (Tauri
+    // `settings_list_agent_budgets`); metrics from `GET /ca/metrics`.
     let mut row = golden_output("store_work/settings_list_agent_budgets.json", 1)[0].clone();
     row["agent_id"] = json!("gemini");
     row["limit_units"] = json!(1000.0);

@@ -87,8 +87,8 @@ impl FakeControl {
     }
 
     /// A fake that answers every read `HubReadModel::load` makes, as an empty
-    /// hub with no `settings.toml` would. Budgets and backups stay unrouted,
-    /// as on today's control.
+    /// hub with no `settings.toml` would. Backups stay unrouted, as on today's
+    /// control.
     pub fn with_empty_hub() -> Self {
         let fake = Self::start();
         fake.on("GET", "/ca/settings/effective", effective_missing_file());
@@ -99,6 +99,7 @@ impl FakeControl {
         );
         fake.on("GET", "/ca/settings/profiles", json!([]));
         fake.on("GET", "/ca/settings/audit-events", json!([]));
+        fake.on("GET", "/ca/settings/agent-budgets", json!([]));
         fake.on("GET", "/ca/agents/data-dir", json!("/fake/data"));
         for path in [
             "/ca/sessions",
