@@ -208,6 +208,31 @@ class FreshControlTest(unittest.TestCase):
         self.assertEqual(self.fresh_serve().stdout.split(),
                          ["_attached_endpoint_not_ported", "attached_endpoint"])
 
+    def test_a_saved_connected_role_chats_after_a_fresh_serve(self) -> None:
+        # The whole path, not the seam by hand: a role saved with a connected endpoint and no
+        # /ca/endpoint call sends its chat completion to that endpoint once control serves.
+        script = ("import json\n"
+                  "from src.agents.llm import llm\n"
+                  "from src.server.serving import serve\n"
+                  "from test_llm_support import ScriptedServer, chunk, sse_response\n"
+                  "fake = ScriptedServer([sse_response([chunk('o'), chunk('k'), '[DONE]'])])\n"
+                  "cfg = llm.ModelConfig.from_json({'provider': 'ollama', 'model': 'm', 'endpoint': fake.base})\n"
+                  "server = serve('127.0.0.1', 0)\n"
+                  "try:\n"
+                  "    text = llm.LLMClient.new().chat_completion(cfg, 'hello', None, lambda t, p: None,\n"
+                  "                                               'Developer', None, None)\n"
+                  "finally:\n"
+                  "    server.shutdown(); server.server_close(); fake.close()\n"
+                  "print(json.dumps([text, len(fake.requests)]))\n")
+        with tempfile.TemporaryDirectory(prefix="ca-p14-test-") as tmp:
+            env = {"PATH": str(Path(tmp) / "bin"), "PYTHONPATH": f"{CONTROL}:{CONTROL / 'test'}",
+                   "CA_HOME": str(Path(tmp) / "ca"), "HOME": tmp, "XDG_CONFIG_HOME": str(Path(tmp) / "xdg"),
+                   "CA_SECRET_BACKEND": "file"}
+            done = subprocess.run([sys.executable, "-c", script], cwd=CONTROL, env=env,
+                                  capture_output=True, text=True, timeout=60)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual(done.stdout.strip(), '["ok", 1]')
+
 
 class HealthTest(SecretEnv):
     def test_models_url_appends_models_and_drops_query_secrets(self) -> None:
