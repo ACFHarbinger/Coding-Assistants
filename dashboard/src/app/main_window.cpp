@@ -41,6 +41,8 @@
 #include "screens/ca_journal/register.hpp"
 #include "screens/ca_memory/register.hpp"
 #include "screens/ca_topology/register.hpp"
+#include "screens/ca_ops/register.hpp"
+#include "screens/ca_overview/register.hpp"
 #include "screens/server/register.hpp"
 
 namespace rp::dashboard {
@@ -278,6 +280,12 @@ void MainWindow::register_default_screens() {
   reg(desc_or("ca-topology", "Orion Topology", "Agents",
               "3D graph of agents, messages, goals and Hub wakes"),
       [this]() { return ca_topology::create_ca_topology_screen(stack_); });
+  reg(desc_or("ca-overview", "Overview", "Agents",
+              "Work dashboard: usage KPIs, collaboration counts, task timeline and activity"),
+      [this]() { return ca_overview_ops::create_ca_overview_screen(stack_); });
+  reg(desc_or("ca-ops", "Operations", "Agents",
+              "System, usage, tools, wakes and the team scorecard"),
+      [this]() { return ca_overview_ops::create_ca_ops_screen(stack_); });
   reg(desc_or("server", "Server", "Command & Telemetry",
               "Start, stop and attach the loopback CA control server: health, PID, uptime, live log"),
       [this]() { return server::create_server_screen(stack_, server_control_); });
