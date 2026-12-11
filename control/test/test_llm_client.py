@@ -248,6 +248,22 @@ class VibeTest(ClientEnv):
         self.assertEqual(text, f"-p\nfix\n--trust\n--output\ntext\n--auto-approve\n--workdir\n{self.work}\n"
                                "K=mistral-key M=devstral-small\n")
 
+    def test_vibe_gets_a_vault_only_key_in_its_environment(self) -> None:
+        # llm.rs vibe_completion: secret::resolve finds the saved key when the env has none. The
+        # vault cipher runs in a worker, so the active backend is a stand-in that holds the key.
+        from src.agents import secret
+        from src.agents.secret.string import SecretString
+
+        class Vault:
+            def get(self, key: str) -> SecretString | None:
+                return SecretString("vault-mistral-key") if key == "MISTRAL_API_KEY" else None
+
+        self.fake_cli("vibe", VIBE_HELP + 'printf "K=%s\\n" "$MISTRAL_API_KEY"\n')
+        self.assertNotIn("MISTRAL_API_KEY", os.environ)
+        with mock.patch.object(secret, "active_backend", return_value=Vault()):
+            text = self.run_chat(config("mistral", "devstral-small"), "fix", str(self.work))
+        self.assertEqual(text, "K=vault-mistral-key\n")
+
     def test_vibe_availability_errors(self) -> None:
         with self.assertRaises(JobError) as ctx:
             self.run_chat(config("vibe", "m"))

@@ -80,6 +80,25 @@ class Ipv6Test(LlmEnv):
         self.assertEqual(seen[0], ("::a", 80))
 
 
+class BadNameTest(LlmEnv):
+    def test_a_name_getaddrinfo_cannot_encode_is_a_transport_error(self) -> None:
+        # An empty or overlong label makes getaddrinfo raise UnicodeError, not OSError; for
+        # reqwest it is a failed lookup (a connect error), never an escape from the client.
+        for url in ("http://a..b/v1", "http://" + "x" * 70 + ".invalid/v1"):
+            with self.assertRaises(DirectHttpError) as ctx:
+                chat(url, KEY, "m", "hi", 5)
+            self.assertEqual(ctx.exception.code(), "transport")
+            with self.assertRaises(DirectHttpError) as ctx:
+                chat_stream(url, KEY, "m", "hi", 5, None, lambda _d: None)
+            self.assertEqual(ctx.exception.code(), "transport")
+            with self.assertRaises(DirectHttpError) as ctx:
+                chat_with_fallback(url, KEY, ["m"], "hi", 5, None)
+            self.assertEqual(ctx.exception.code(), "transport")
+            with self.assertRaises(JobError) as ctx:
+                muse_http.muse_chat_request_to(url, KEY, "m", "hi", 5, None)
+            self.assertEqual(ctx.exception.status, 503)
+
+
 class HandshakeContextTest(unittest.TestCase):
     def test_wrapper_answers_what_httpsconnection_reads(self) -> None:
         # Python 3.11's HTTPSConnection reads verify_mode and check_hostname off the context.

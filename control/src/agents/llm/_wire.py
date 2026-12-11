@@ -223,6 +223,17 @@ class Exchange:
         if self._reason == "timeout" or time.monotonic() >= self._deadline:
             raise TimeoutError("timed out")
 
+    @staticmethod
+    def _getaddrinfo(host: str, port: int) -> list:
+        """``socket.getaddrinfo``; a name it cannot even encode (an empty or overlong label
+        raises ``UnicodeError``) fails as a lookup does, so it is a connect error."""
+        try:
+            return socket.getaddrinfo(host, port, 0, socket.SOCK_STREAM)
+        except OSError:
+            raise
+        except ValueError:
+            raise OSError(errno.EINVAL, "name lookup failed") from None
+
     def _resolve(self, host: str, port: int) -> list:
         """``getaddrinfo``; a name (not an IP literal) is looked up on a helper thread so the
         token and the deadline still apply while the resolver blocks."""
@@ -231,14 +242,14 @@ class Exchange:
         except ValueError:
             pass
         else:
-            return socket.getaddrinfo(host, port, 0, socket.SOCK_STREAM)
+            return self._getaddrinfo(host, port)
         done = threading.Event()
         box: dict[str, object] = {}
 
         def lookup() -> None:
             try:
-                box["infos"] = socket.getaddrinfo(host, port, 0, socket.SOCK_STREAM)
-            except OSError as exc:
+                box["infos"] = self._getaddrinfo(host, port)
+            except BaseException as exc:  # noqa: BLE001 - handed to the caller's thread
                 box["error"] = exc
             finally:
                 done.set()
