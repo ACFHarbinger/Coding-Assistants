@@ -572,7 +572,7 @@ void model_tests(const std::filesystem::path& tmp) {
             parsed(control.sent.back().body).find("cwd")->as_string() == "/p/a",
         "Connect sends the leaf's cwd");
   check(model.session_for("a") == "sid-a" && model.spawn_serial("a") == 1, "the imported leaf is connected");
-  check(model.message() == std::string("ok ") + kPresenceNotPorted,
+  check(model.message() == std::string("ok. ") + kPresenceNotPorted,
         "the default registrar registers nothing and says so: " + model.message());
 
   // Relaunch replies that cannot be used.
@@ -694,7 +694,7 @@ void presence_tests(const std::filesystem::path& tmp) {
     check(!touches_registrations(control.sent), "the default never calls /ca/harness/sessions*");
     check(model.message() == "ok", "hermes has no presence field: no note");
     model.launch_harness("codex");
-    check(model.message() == std::string("ok ") + kPresenceNotPorted, "a presence harness says it is not registered");
+    check(model.message() == std::string("ok. ") + kPresenceNotPorted, "a presence harness says it is not registered");
     model.reset_grid();
   }
 

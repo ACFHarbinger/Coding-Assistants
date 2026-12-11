@@ -261,7 +261,10 @@ void TerminalGridModel::spawn_and_attach(const std::string& harness, const std::
     const std::string note = registrar_->pane_started(
         {leaf_id, harness, workspace, launch.session_id,
          launch.resumed_session_id.value_or(launch.session_id), static_cast<long>(spawned.pid)});
-    if (!note.empty()) message += " " + note;
+    if (!note.empty()) {
+      if (!message.empty() && message.back() != '.') message += '.';  // control's detail has no stop
+      message += " " + note;
+    }
   }
   set_message(message, Tone::kOk);
   changed();
