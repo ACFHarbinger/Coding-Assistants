@@ -1,0 +1,292 @@
+{
+  "args": [
+    "--port",
+    "$PORT"
+  ],
+  "env": {},
+  "plugin_received": [
+    "{\"args\":{\"path\":\"N\",\"property\":\"p\",\"value\":[1,2,3]},\"op\":\"set_node_property\"}\n",
+    "{\"args\":{\"path\":\"N\",\"property\":\"p\",\"value\":{\"x\":1,\"y\":2.5}},\"op\":\"set_node_property\"}\n",
+    "{\"args\":{\"path\":\"N\",\"property\":\"p\",\"value\":null},\"op\":\"set_node_property\"}\n",
+    "{\"args\":{\"path\":\"N\",\"property\":\"p\",\"value\":true},\"op\":\"set_node_property\"}\n",
+    "{\"args\":{\"path\":\"N\",\"property\":\"p\",\"value\":\"Hello é 你\"},\"op\":\"set_node_property\"}\n",
+    "{\"args\":{\"path\":\"N\",\"property\":\"p\",\"value\":-0.0},\"op\":\"set_node_property\"}\n",
+    "{\"args\":{\"path\":\"N\",\"property\":\"p\",\"value\":1e+21},\"op\":\"set_node_property\"}\n",
+    "{\"args\":{\"path\":\"N\",\"property\":\"p\",\"value\":18446744073709551615},\"op\":\"set_node_property\"}\n",
+    "{\"args\":{\"path\":\"N\",\"property\":\"p\",\"value\":{\"nested\":{\"a\":\"\",\"b\":[1,{\"a\":[],\"z\":0}]}}},\"op\":\"set_node_property\"}\n"
+  ],
+  "scenario": "set_node_property_values",
+  "stderr": [],
+  "steps": [
+    {
+      "request": {
+        "method": "initialize",
+        "params": {
+          "capabilities": {},
+          "clientInfo": {
+            "name": "ca-mcp-fixtures",
+            "version": "0"
+          },
+          "protocolVersion": "2024-11-05"
+        }
+      },
+      "response": {
+        "id": 1,
+        "jsonrpc": "2.0",
+        "result": {
+          "capabilities": {
+            "tools": {}
+          },
+          "protocolVersion": "2024-11-05",
+          "serverInfo": {
+            "name": "coding-assistants-mcp-godot",
+            "version": "0.1.0"
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "path": "N",
+            "property": "p",
+            "value": [
+              1,
+              2,
+              3
+            ]
+          },
+          "name": "set_node_property"
+        }
+      },
+      "response": {
+        "id": 2,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "null",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "path": "N",
+            "property": "p",
+            "value": {
+              "x": 1,
+              "y": 2.5
+            }
+          },
+          "name": "set_node_property"
+        }
+      },
+      "response": {
+        "id": 3,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "null",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "path": "N",
+            "property": "p",
+            "value": null
+          },
+          "name": "set_node_property"
+        }
+      },
+      "response": {
+        "id": 4,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "null",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "path": "N",
+            "property": "p",
+            "value": true
+          },
+          "name": "set_node_property"
+        }
+      },
+      "response": {
+        "id": 5,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "null",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "path": "N",
+            "property": "p",
+            "value": "Hello é 你"
+          },
+          "name": "set_node_property"
+        }
+      },
+      "response": {
+        "id": 6,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "null",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "path": "N",
+            "property": "p",
+            "value": -0.0
+          },
+          "name": "set_node_property"
+        }
+      },
+      "response": {
+        "id": 7,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "null",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "path": "N",
+            "property": "p",
+            "value": 1e+21
+          },
+          "name": "set_node_property"
+        }
+      },
+      "response": {
+        "id": 8,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "null",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "path": "N",
+            "property": "p",
+            "value": 18446744073709551615
+          },
+          "name": "set_node_property"
+        }
+      },
+      "response": {
+        "id": 9,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "null",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "path": "N",
+            "property": "p",
+            "value": {
+              "nested": {
+                "a": "",
+                "b": [
+                  1,
+                  {
+                    "a": [],
+                    "z": 0
+                  }
+                ]
+              }
+            }
+          },
+          "name": "set_node_property"
+        }
+      },
+      "response": {
+        "id": 10,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "null",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

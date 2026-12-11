@@ -1,0 +1,330 @@
+{
+  "args": [
+    "--port",
+    "$PORT"
+  ],
+  "env": {},
+  "plugin_received": [
+    "{\"args\":[1,2],\"op\":\"get_scene_summary\"}\n",
+    "{\"args\":\"s\",\"op\":\"get_scene_summary\"}\n",
+    "{\"args\":5,\"op\":\"get_scene_summary\"}\n",
+    "{\"args\":true,\"op\":\"get_scene_summary\"}\n",
+    "{\"args\":{\"big\":1.8446744073709552e+19,\"small\":-9.223372036854776e+18},\"op\":\"get_scene_summary\"}\n",
+    "{\"args\":{\"edge\":18446744073709551615,\"neg\":-9223372036854775808},\"op\":\"get_scene_summary\"}\n",
+    "{\"args\":{\"e\":100.0,\"f\":-0.0,\"z\":-0.0},\"op\":\"get_scene_summary\"}\n",
+    "{\"args\":{\"a\":2},\"op\":\"get_scene_summary\"}\n",
+    "{\"args\":{},\"op\":\"get_scene_summary\"}\n"
+  ],
+  "scenario": "arguments_exotic",
+  "stderr": [],
+  "steps": [
+    {
+      "request": {
+        "method": "initialize",
+        "params": {
+          "capabilities": {},
+          "clientInfo": {
+            "name": "ca-mcp-fixtures",
+            "version": "0"
+          },
+          "protocolVersion": "2024-11-05"
+        }
+      },
+      "response": {
+        "id": 1,
+        "jsonrpc": "2.0",
+        "result": {
+          "capabilities": {
+            "tools": {}
+          },
+          "protocolVersion": "2024-11-05",
+          "serverInfo": {
+            "name": "coding-assistants-mcp-godot",
+            "version": "0.1.0"
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": [
+            1,
+            2
+          ],
+          "name": "get_scene_summary"
+        }
+      },
+      "response": {
+        "id": 2,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "null",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": "s",
+          "name": "get_scene_summary"
+        }
+      },
+      "response": {
+        "id": 3,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "null",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": 5,
+          "name": "get_scene_summary"
+        }
+      },
+      "response": {
+        "id": 4,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "null",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": true,
+          "name": "get_scene_summary"
+        }
+      },
+      "response": {
+        "id": 5,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "null",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "big": 18446744073709551616,
+            "small": -9223372036854775809
+          },
+          "name": "get_scene_summary"
+        }
+      },
+      "response": {
+        "id": 6,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "null",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "edge": 18446744073709551615,
+            "neg": -9223372036854775808
+          },
+          "name": "get_scene_summary"
+        }
+      },
+      "response": {
+        "id": 7,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "null",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "raw": "{\"jsonrpc\":\"2.0\",\"id\":$ID,\"method\":\"tools/call\",\"params\":{\"name\":\"get_scene_summary\",\"arguments\":{\"z\":-0,\"f\":-0.0,\"e\":1E2}}}",
+        "reply": true
+      },
+      "response": {
+        "id": 8,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "null",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "raw": "{\"jsonrpc\":\"2.0\",\"id\":$ID,\"method\":\"tools/call\",\"params\":{\"name\":\"get_scene_summary\",\"arguments\":{\"a\":1,\"a\":2}}}",
+        "reply": true
+      },
+      "response": {
+        "id": 9,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "null",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "raw": "{\"jsonrpc\":\"2.0\",\"id\":$ID,\"method\":\"tools/call\",\"params\":{\"name\":\"get_scene_summary\",\"arguments\":{\"v\":1e400}}}",
+        "reply": false
+      },
+      "response": null
+    },
+    {
+      "request": {
+        "raw": "{\"jsonrpc\":\"2.0\",\"id\":$ID,\"method\":\"tools/call\",\"params\":{\"name\":\"get_scene_summary\",\"arguments\":{\"s\":\"\\ud800\"}}}",
+        "reply": false
+      },
+      "response": null
+    },
+    {
+      "request": {
+        "raw": "{\"jsonrpc\":\"2.0\",\"id\":$ID,\"method\":\"tools/call\",\"params\":{\"name\":\"get_scene_summary\",\"arguments\":[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]}}",
+        "reply": false
+      },
+      "response": null
+    },
+    {
+      "request": {
+        "raw": "{not json",
+        "reply": false
+      },
+      "response": null
+    },
+    {
+      "request": {
+        "raw": "   ",
+        "reply": false
+      },
+      "response": null
+    },
+    {
+      "request": {
+        "raw": "[1,2]",
+        "reply": false
+      },
+      "response": null
+    },
+    {
+      "request": {
+        "raw": "{\"jsonrpc\":\"2.0\",\"method\":\"tools/call\",\"params\":{\"name\":\"x\"}}",
+        "reply": false
+      },
+      "response": null
+    },
+    {
+      "request": {
+        "raw": "{\"jsonrpc\":\"2.0\",\"id\":$ID,\"method\":\"tools/call\",\"params\":{\"name\":5}}"
+      },
+      "response": {
+        "error": {
+          "code": -32602,
+          "message": "tools/call requires a params.name"
+        },
+        "id": 17,
+        "jsonrpc": "2.0"
+      }
+    },
+    {
+      "request": {
+        "raw": "{\"jsonrpc\":\"2.0\",\"id\":$ID,\"method\":\"tools/call\"}"
+      },
+      "response": {
+        "error": {
+          "code": -32602,
+          "message": "tools/call requires a params.name"
+        },
+        "id": 18,
+        "jsonrpc": "2.0"
+      }
+    },
+    {
+      "request": {
+        "method": "ping",
+        "reply": false
+      },
+      "response": null
+    },
+    {
+      "request": {
+        "method": "resources/list",
+        "reply": false
+      },
+      "response": null
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {},
+          "name": "get_scene_summary"
+        }
+      },
+      "response": {
+        "id": 21,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "null",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}
