@@ -6,11 +6,17 @@ and an overseer's call never reach a real process outside git.
 
 from __future__ import annotations
 
+import os
+import subprocess
+import tempfile
+from pathlib import Path
 from unittest import mock
 
 from src.agents import github, schedule_trigger
 from src.server import accounts
 from support import ServerCase
+from test_board_github import FakeGh, items_json
+from test_schedule_trigger import FakeRunner
 
 CREATE_ARGS = {"name": "nightly", "instruction": "Keep files small", "target": {"kind": "team"},
                "workspace": "/tmp/ws", "fire_at": "2026-10-20T00:00:00Z", "max_attempts": 3}
@@ -39,6 +45,15 @@ class ScheduleRoutesTest(ServerCase):
             patch = mock.patch.object(target, value, Refuse() if value == "RUNNER" else Refuse().run)
             patch.start()
             self.addCleanup(patch.stop)
+        # Unit files, should a later test install, land in a temp dir and never in ~/.config.
+        xdg = tempfile.TemporaryDirectory(prefix="ca-xdg-")
+        self.addCleanup(xdg.cleanup)
+        env = mock.patch.dict(os.environ, {"XDG_CONFIG_HOME": xdg.name})
+        env.start()
+        self.addCleanup(env.stop)
+        for key in ("CA_GH_PROJECT_OWNER", "CA_GH_PROJECT_NUMBER", "CA_GH_ISSUE_REPO"):
+            os.environ.pop(key, None)
+        self.xdg = Path(xdg.name)
         self.overseer = accounts.bootstrap_overseer("cross")
         self.partner = accounts.save_account("pat", "partner")["token"]
         self.start()
@@ -89,3 +104,51 @@ class ScheduleRoutesTest(ServerCase):
         self.assertEqual((status, error), (400, {"error": "github cards need an issue number"}))
         status, _, error = self.call("POST", "/ca/board/cards", {"title": "  "}, token=self.partner)
         self.assertEqual((status, error), (400, {"error": "invalid argument: title is required"}))
+
+    def test_overseer_installs_reads_and_removes_the_trigger_over_http(self) -> None:
+        runner = FakeRunner()
+        ca_bin = self.xdg / "ca"
+        ca_bin.write_text("#!/bin/sh\n")
+        ca_bin.chmod(0o755)
+        with mock.patch.object(schedule_trigger, "RUNNER", runner):
+            status, _, installed = self.call("POST", "/ca/schedule/trigger/install",
+                                             {"ca_bin": str(ca_bin), "interval_minutes": 5,
+                                              "workspace": str(self.xdg)}, token=self.overseer)
+            self.assertEqual(status, 200, installed)
+            self.assertTrue(installed["enabled"])
+            self.assertTrue(installed["service_path"].startswith(str(self.xdg / "systemd/user")))
+            status, _, read = self.call("GET", "/ca/schedule/trigger", token=self.overseer)
+            self.assertTrue((status, read["installed"]) == (200, True), read)
+            status, _, removed = self.call("POST", "/ca/schedule/trigger/remove", {}, token=self.overseer)
+            self.assertEqual((status, removed["installed"]), (200, False))
+        self.assertTrue(all(call.startswith("systemctl --user") for call in runner.calls))
+        self.assertEqual(list((self.xdg / "systemd/user").iterdir()), [])
+
+    def test_overseer_board_and_branch_routes_over_http(self) -> None:
+        gh = FakeGh({("project", "item-list"): items_json(), ("project", "item-edit"): "",
+                     ("issue", "view"): '{"title":"Spike","state":"OPEN","url":"u"}'})
+        with mock.patch.object(github, "GH", gh):
+            status, _, board = self.call("GET", "/ca/board", token=self.overseer)
+            self.assertEqual(status, 200, board)
+            self.assertIn("Kanban board", [c["title"] for col in board["columns"] for c in col["cards"]])
+            status, _, card = self.call("POST", "/ca/board/cards", {"title": "Hub card"}, token=self.overseer)
+            status, _, _ = self.call("POST", "/ca/board/cards/move",
+                                     {"kind": "internal", "id": card["id"], "status": "Done"}, token=self.overseer)
+            self.assertEqual(status, 200)
+            status, _, _ = self.call("POST", "/ca/board/cards/move",
+                                     {"kind": "github", "id": "PVTI_1", "url": "https://x/1", "status": "Done"},
+                                     token=self.overseer)
+            self.assertEqual((status, gh.calls[-1][:2]), (200, ["project", "item-edit"]))
+            repo = self.xdg / "repo"
+            repo.mkdir()
+            for args in (["init", "-q", "-b", "main"], ["commit", "-q", "--allow-empty", "-m", "init"]):
+                subprocess.run(["git", "-c", "user.email=u@test", "-c", "user.name=U", "-c", "commit.gpgsign=false",
+                                *args], cwd=repo, check=True, capture_output=True)
+            status, _, listed = self.call("GET", f"/ca/branches?workspace={repo}", token=self.overseer)
+            self.assertEqual((status, [b["name"] for b in listed["branches"]]), (200, ["main"]))
+            status, _, linked = self.call("PATCH", "/ca/branches/issue",
+                                          {"workspace": str(repo), "branch": "main", "issue_number": 9},
+                                          token=self.overseer)
+            self.assertEqual(status, 200, linked)
+            self.assertEqual((linked["branches"][0]["issue_number"], linked["branches"][0]["issue_title"]),
+                             (9, "Spike"))

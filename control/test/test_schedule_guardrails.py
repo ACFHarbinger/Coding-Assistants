@@ -83,6 +83,51 @@ class GuardrailTest(TickCase):
         with self.assertRaisesRegex(StoreError, "Conversion error"):
             schedule_guardrails.list_guardrails(self.hub, None)
 
+    def test_a_rule_serde_would_refuse_fails_the_read_and_the_tick(self) -> None:
+        # GuardrailSpec deserializes every field: a missing or mistyped one is a conversion
+        # error, never a silent default that fails open or trips everything.
+        from src.agents.store import schedule_guardrails
+
+        bad_specs = [
+            {"kind": "deny_phrases"},
+            {"kind": "require_phrases", "phrases": "x"},
+            {"kind": "deny_phrases", "phrases": [1]},
+            {"kind": "deny_phrases", "phrases": ["x"], "case_insensitive": None},
+            {"kind": "max_chars"},
+            {"kind": "max_chars", "max": "10"},
+            {"kind": "max_chars", "max": -1},
+            {"kind": "max_chars", "max": True},
+            {"phrases": ["x"]},
+            ["deny_phrases"],
+        ]
+        task = self.task(name="g", instruction="hello world", criteria=TRUE_GATE, timeout=3600)
+        for spec in bad_specs:
+            with self.subTest(spec=spec):
+                self.hub.conn.execute("DELETE FROM guardrail_rules")
+                add_rule(self.hub, "bad", "input", spec)
+                with self.assertRaisesRegex(StoreError, "Conversion error from type Text at index: 5"):
+                    schedule_guardrails.list_guardrails(self.hub, None)
+                with self.assertRaises(StoreError):
+                    self.tick("2020-01-01T00:00:01Z")
+                self.assertEqual((self.get(task)["status"], self.get(task)["attempts"]), ("scheduled", 0))
+        self.hub.conn.execute("DELETE FROM guardrail_rules")
+        for good in ({"kind": "no_secrets", "extra": 1}, {"kind": "deny_phrases", "phrases": ["x"]},
+                     {"kind": "max_chars", "max": 0}):
+            with self.subTest(spec=good):
+                add_rule(self.hub, "ok", "output", good)
+        self.assertEqual(len(schedule_guardrails.list_guardrails(self.hub, None)), 3)
+
+    def test_trip_detail_is_bounded_at_240_chars(self) -> None:
+        phrases = [f"forbidden-phrase-number-{n:02d}" for n in range(30)]
+        add_rule(self.hub, "wordy", "input", {"kind": "deny_phrases", "phrases": phrases})
+        self.task(name="g", instruction=" ".join(phrases), criteria=TRUE_GATE, timeout=3600)
+        outcome = self.tick("2020-01-01T00:00:01Z")[0]
+        detail = outcome["detail"].split(" tripped: ", 1)[1]
+        self.assertEqual(len(detail), 241)
+        self.assertTrue(detail.endswith("…"))
+        tripped = [e for e in audit.list_audit_events(self.hub.conn) if e["operation"] == "guardrail.tripped"]
+        self.assertEqual(json.loads(tripped[0]["process_json"])["detail"], detail)
+
 
 class HandoffTest(TickCase):
     def test_bad_handoff_options_are_rejected_before_the_row_exists(self) -> None:

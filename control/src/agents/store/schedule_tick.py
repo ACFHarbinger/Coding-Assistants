@@ -448,11 +448,14 @@ def pause_scheduled_task(hub: Hub, schedule_id: str, reason: str) -> dict:
 
 def classify_quota(quota: dict) -> dict:
     """``classify_quota`` (src-tauri quota/schedule_probe.rs) on a ``ProviderQuota`` dict."""
+    detail = quota.get("detail")  # Some("") is kept, as Rust's unwrap_or_else does
     if quota.get("status") != "ok":
-        return {"state": "unavailable", "reason": quota.get("detail") or f"quota status is {quota.get('status')}"}
+        return {"state": "unavailable",
+                "reason": detail if detail is not None else f"quota status is {quota.get('status')}"}
     windows = quota.get("windows") or []
     if not windows:
-        return {"state": "unavailable", "reason": quota.get("detail") or "no session/weekly percent window to enforce"}
+        return {"state": "unavailable",
+                "reason": detail if detail is not None else "no session/weekly percent window to enforce"}
     for window in windows:
         if window["remaining_percent"] <= 0:
             return {"state": "exhausted", "window_label": window["label"],

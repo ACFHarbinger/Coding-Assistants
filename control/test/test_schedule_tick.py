@@ -272,6 +272,24 @@ class PauseTest(TickCase):
         # The default probe (lane P9 not ported yet) never pauses either.
         self.assertEqual(tick.classify_quota(tick.unported_quota_probe("cursor"))["state"], "unavailable")
 
+    def test_exhausted_wins_over_unavailable_and_available(self) -> None:
+        states = [{"state": "unavailable", "reason": "unknown"}, {"state": "available"},
+                  {"state": "exhausted", "window_label": "7d", "remaining_percent": 0}]
+        self.assertEqual(tick.target_quota_state(states),
+                         {"state": "exhausted", "window_label": "7d", "remaining_percent": 0})
+        self.assertEqual(tick.target_quota_state(states[:2]), {"state": "available"})
+        self.assertEqual(tick.target_quota_state(states[:1]), {"state": "unavailable", "reason": "unknown"})
+        self.assertEqual(tick.target_quota_state([]),
+                         {"state": "unavailable", "reason": "no live quota measurement"})
+
+    def test_classify_quota_keeps_an_empty_detail_as_rust_does(self) -> None:
+        self.assertEqual(tick.classify_quota({"status": "error", "detail": "", "windows": []}),
+                         {"state": "unavailable", "reason": ""})
+        self.assertEqual(tick.classify_quota({"status": "ok", "detail": "", "windows": []}),
+                         {"state": "unavailable", "reason": ""})
+        self.assertEqual(tick.classify_quota({"status": "error", "detail": None, "windows": []})["reason"],
+                         "quota status is error")
+
     def test_stop_on_quota_exhausted_false_ignores_an_empty_window(self) -> None:
         task = self.due(stop_on_quota=False)
         outcomes = tick.tick_in_app(self.hub, "2020-01-01T00:00:01Z", quota("ok", 0))["outcomes"]

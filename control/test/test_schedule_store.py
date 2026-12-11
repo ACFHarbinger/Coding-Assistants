@@ -7,6 +7,7 @@ into ``agent_metrics`` (``record_agent_metrics`` belongs to another lane).
 
 from __future__ import annotations
 
+import json
 import os
 import unittest
 
@@ -144,6 +145,35 @@ class ScheduleCrudTest(StoreCase):
                          ([], "all", None))
         with self.assertRaises(StoreError):
             store.create_args_from_json({"name": "n"})
+
+    def test_create_args_from_json_refuses_null_for_defaulted_non_option_fields(self) -> None:
+        # serde's #[serde(default)] covers an absent field; an explicit null is still a type error.
+        base = {"name": "n", "instruction": "i", "target": TEAM, "workspace": "/w",
+                "fire_at": "2026-01-01T00:00:00Z", "max_attempts": 2}
+        for key in ("response_timeout_secs", "gate_criteria", "gate_combinator", "budget", "max_attempts"):
+            with self.subTest(key=key), self.assertRaisesRegex(StoreError, f"args.{key}"):
+                store.create_args_from_json({**base, key: None})
+        args = store.create_args_from_json({**base, "repeat_interval_secs": None, "deadline": None,
+                                            "handoff_metadata": None, "context_filter": None})
+        self.assertEqual((args["repeat_interval_secs"], args["deadline"], args["handoff_metadata"]), (None, None, None))
+
+    def test_corrupt_row_is_quarantined_with_the_first_field_rust_decodes(self) -> None:
+        # crud.rs decodes target, then gate_criteria, then gate_combinator, then budget.
+        first = make(self.hub)
+        second = make(self.hub)
+        self.hub.conn.execute("UPDATE scheduled_tasks SET target_json = '{', gate_combinator = 'some' WHERE id = ?",
+                              (first["id"],))
+        self.hub.conn.execute("UPDATE scheduled_tasks SET gate_criteria_json = '{', gate_combinator = 'some' "
+                              "WHERE id = ?", (second["id"],))
+        for task, label in ((first, "target"), (second, "gate_criteria")):
+            with self.subTest(label=label):
+                with self.assertRaisesRegex(StoreError, f"scheduled task {label} is corrupt"):
+                    store.get_scheduled_task(self.hub, task["id"])
+        reasons = [json.loads(e["process_json"])["reason"] for e in audit.list_audit_events(self.hub.conn)
+                   if e["operation"] == "schedule.quarantined"]
+        self.assertEqual(len(reasons), 2)
+        self.assertIn("scheduled task target is corrupt", reasons[0])
+        self.assertIn("scheduled task gate_criteria is corrupt", reasons[1])
 
 
 class TimeTest(unittest.TestCase):

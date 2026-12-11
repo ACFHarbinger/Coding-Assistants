@@ -18,7 +18,7 @@ from src.agents.store.hub import Hub
 from src.agents.store.jsontext import to_compact
 from src.agents.store.text import trim
 
-DETAIL_LIMIT = 480
+DETAIL_LIMIT = 240  # guardrails/mod.rs; gate.rs's 480 is a different constant
 _SELECT = "SELECT id, name, workspace_path, stage, mode, spec_json, enabled, created_at FROM guardrail_rules"
 _SECRET_PREFIXES = (
     ("sk-", 20), ("sk_live_", 20), ("sk_test_", 20), ("ghp_", 30), ("gho_", 30), ("ghu_", 30),
@@ -37,14 +37,42 @@ def _normalized_workspace(workspace: str | None) -> str | None:
     return trim(workspace) or None if workspace is not None else None
 
 
+def _spec_error(spec: object) -> str | None:
+    """Why serde would refuse ``spec`` as a ``GuardrailSpec`` (internally tagged on ``kind``)."""
+    if not isinstance(spec, dict):
+        return "invalid type: expected internally tagged enum GuardrailSpec"
+    kind = spec.get("kind")
+    if "kind" not in spec:
+        return "missing field `kind`"
+    if kind not in _KINDS:
+        return f"unknown variant `{kind}`, expected one of `deny_phrases`, `require_phrases`, `max_chars`, `no_secrets`"
+    if kind in ("deny_phrases", "require_phrases"):
+        if "phrases" not in spec:
+            return "missing field `phrases`"
+        phrases = spec["phrases"]
+        if not isinstance(phrases, list) or not all(isinstance(p, str) for p in phrases):
+            return "invalid type: expected a sequence of strings for `phrases`"
+        if "case_insensitive" in spec and not isinstance(spec["case_insensitive"], bool):
+            return "invalid type: expected a boolean for `case_insensitive`"
+    if kind == "max_chars":
+        if "max" not in spec:
+            return "missing field `max`"
+        limit = spec["max"]
+        if not isinstance(limit, int) or isinstance(limit, bool) or not 0 <= limit <= 2**64 - 1:
+            return "invalid type: expected usize for `max`"
+    return None
+
+
 def _spec(raw: object) -> dict:
     """``GuardrailSpec`` from ``spec_json``; a bad one fails the read, as rusqlite's conversion does."""
     try:
         spec = json.loads(raw)
-        if not isinstance(spec, dict) or spec.get("kind") not in _KINDS:
-            raise ValueError(f"unknown guardrail spec {spec!r}")
     except (TypeError, ValueError) as error:
-        raise StoreError("sqlite", f"Conversion error from type Text at index: 5, {error}") from None
+        spec, problem = None, str(error)
+    else:
+        problem = _spec_error(spec)
+    if problem is not None:
+        raise StoreError("sqlite", f"Conversion error from type Text at index: 5, {problem}")
     return spec
 
 

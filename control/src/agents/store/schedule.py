@@ -264,20 +264,23 @@ def decode_schedule(row: dict) -> dict:
     """``decode_schedule``: a row as a ``ScheduledTask`` dict, or ``Invalid`` if corrupt."""
     if row["status"] not in STATUSES:
         raise invalid(f"scheduled task status is corrupt: {row['status']}")
+    # Rust decodes in field order: target, gate_criteria, gate_combinator, budget, token_baseline.
+    target = _decode_json("target", row["target_json"], target_from_json)
+    criteria = _decode_json("gate_criteria", row["gate_criteria_json"], criteria_from_json)
     if row["gate_combinator"] not in COMBINATORS:
         raise invalid(f"scheduled task gate_combinator is corrupt: {row['gate_combinator']}")
     task = {
         "id": row["id"],
         "name": row["name"],
         "instruction": row["instruction"],
-        "target": _decode_json("target", row["target_json"], target_from_json),
+        "target": target,
         "workspace": row["workspace"],
         "fire_at": row["fire_at"],
         "repeat_interval_secs": row["repeat_interval_secs"],
         "response_timeout_secs": row["response_timeout_secs"]
         if _is_int(row["response_timeout_secs"])
         else DEFAULT_RESPONSE_TIMEOUT_SECS,
-        "gate_criteria": _decode_json("gate_criteria", row["gate_criteria_json"], criteria_from_json),
+        "gate_criteria": criteria,
         "gate_combinator": row["gate_combinator"],
         "budget": _decode_json("budget", row["budget_json"], budget_from_json),
         "max_attempts": row["max_attempts"] & U32_MAX,  # `as u32`
@@ -503,9 +506,13 @@ def create_args_from_json(args: object) -> dict:
     if not isinstance(args, dict):
         raise invalid("args must be an object")
 
-    def opt(key: str, default: object = None) -> object:
-        value = args.get(key, default)
-        return default if value is None else value
+    def opt(key: str, default: object) -> object:
+        """``#[serde(default)]`` on a non-``Option`` field: absent takes the default, null is refused."""
+        if key not in args:
+            return default
+        if args[key] is None:
+            raise invalid(f"args.{key}: invalid type: null")
+        return args[key]
 
     def i64(key: str, value: object) -> int:
         if not _is_int(value) or not I64_MIN <= value <= I64_MAX:

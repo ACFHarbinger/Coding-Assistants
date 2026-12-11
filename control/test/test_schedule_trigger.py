@@ -1,13 +1,15 @@
 """The schedule trigger (ports ``crates/hub/src/schedule_trigger/tests.rs``).
 
-Every test uses a fake ``systemctl`` and a temp unit directory; ``RealRunner.run`` is patched
-to fail the test, so the real ``systemctl`` and ``~/.config`` are never touched.
+Every lifecycle test uses a fake ``systemctl`` and a temp unit directory; ``RealRunner.run`` is
+patched to fail the test, so the real ``systemctl`` and ``~/.config`` are never touched.
+``RealRunnerTest`` runs only ``cat`` and ``ls``, as ``runner.rs`` does.
 """
 
 from __future__ import annotations
 
 import os
 import tempfile
+import time
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -99,6 +101,30 @@ class RenderTest(unittest.TestCase):
         with mock.patch.dict(os.environ, {"XDG_CONFIG_HOME": "", "HOME": ""}):
             with self.assertRaisesRegex(trigger.TriggerError, "HOME is not set"):
                 trigger.systemd_user_unit_dir()
+
+
+class RealRunnerTest(unittest.TestCase):
+    """``runner.rs`` tests: harmless programs only (``cat``, ``ls``), never ``systemctl``."""
+
+    def test_large_output_is_drained_without_stalling(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="ca-runner-") as tmp:
+            large = Path(tmp) / "large.txt"
+            large.write_bytes(b"x" * 200_000)
+            started = time.monotonic()
+            output = trigger.RealRunner().run("cat", [str(large)])
+        self.assertTrue(output.success)
+        self.assertLess(time.monotonic() - started, 5)
+        self.assertTrue(output.stdout)
+        self.assertLessEqual(len(output.stdout.encode()), trigger.CAPTURE_BYTES)
+
+    def test_nonzero_exit_keeps_stderr(self) -> None:
+        output = trigger.RealRunner().run("ls", ["/definitely-missing-ca-test-path"])
+        self.assertFalse(output.success)
+        self.assertTrue(output.stderr)
+
+    def test_a_missing_program_is_a_spawn_error(self) -> None:
+        with self.assertRaisesRegex(trigger.TriggerError, "^failed to spawn `/definitely-missing-ca-program`: "):
+            trigger.RealRunner().run("/definitely-missing-ca-program", [])
 
 
 class ResolveBinaryTest(unittest.TestCase):
