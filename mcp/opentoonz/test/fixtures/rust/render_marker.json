@@ -1,0 +1,88 @@
+{
+  "args": [
+    "--opentoonz",
+    "$ROOT/bin/marker",
+    "--allow-render"
+  ],
+  "env": {},
+  "plugin_received": [],
+  "scenario": "render_marker",
+  "stderr": [],
+  "steps": [
+    {
+      "request": {
+        "method": "initialize",
+        "params": {
+          "capabilities": {},
+          "clientInfo": {
+            "name": "ca-mcp-fixtures",
+            "version": "0"
+          },
+          "protocolVersion": "2024-11-05"
+        }
+      },
+      "response": {
+        "id": 1,
+        "jsonrpc": "2.0",
+        "result": {
+          "capabilities": {
+            "tools": {}
+          },
+          "protocolVersion": "2024-11-05",
+          "serverInfo": {
+            "name": "coding-assistants-mcp-opentoonz",
+            "version": "0.1.0"
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "args": [
+              "marker"
+            ]
+          },
+          "name": "render"
+        }
+      },
+      "response": {
+        "id": 2,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "{\n  \"exit_code\": 0,\n  \"exit_ok\": true,\n  \"stderr\": \"\",\n  \"stdout\": \"marker written\"\n}",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "path": "$ROOT/ran.marker"
+          },
+          "name": "scene_info"
+        }
+      },
+      "response": {
+        "id": 3,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "{\n  \"camera_height\": null,\n  \"camera_width\": null,\n  \"frame_count\": null,\n  \"level_count\": 0,\n  \"levels\": [],\n  \"note\": \"parsed from the .tnz XML directly; OpenToonz has no scripting API to query a live scene\",\n  \"path\": \"$ROOT/ran.marker\"\n}",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,481 @@
+{
+  "args": [
+    "--opentoonz",
+    "$ROOT/bin/opentoonz"
+  ],
+  "env": {},
+  "plugin_received": [],
+  "scenario": "scene_info_arguments",
+  "stderr": [],
+  "steps": [
+    {
+      "request": {
+        "method": "initialize",
+        "params": {
+          "capabilities": {},
+          "clientInfo": {
+            "name": "ca-mcp-fixtures",
+            "version": "0"
+          },
+          "protocolVersion": "2024-11-05"
+        }
+      },
+      "response": {
+        "id": 1,
+        "jsonrpc": "2.0",
+        "result": {
+          "capabilities": {
+            "tools": {}
+          },
+          "protocolVersion": "2024-11-05",
+          "serverInfo": {
+            "name": "coding-assistants-mcp-opentoonz",
+            "version": "0.1.0"
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "name": "scene_info"
+        }
+      },
+      "response": {
+        "id": 2,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "scene_info needs a `path`",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": null,
+          "name": "scene_info"
+        }
+      },
+      "response": {
+        "id": 3,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "scene_info needs a `path`",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {},
+          "name": "scene_info"
+        }
+      },
+      "response": {
+        "id": 4,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "scene_info needs a `path`",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "path": 5
+          },
+          "name": "scene_info"
+        }
+      },
+      "response": {
+        "id": 5,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "scene_info needs a `path`",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "path": null
+          },
+          "name": "scene_info"
+        }
+      },
+      "response": {
+        "id": 6,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "scene_info needs a `path`",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "path": [
+              "x"
+            ]
+          },
+          "name": "scene_info"
+        }
+      },
+      "response": {
+        "id": 7,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "scene_info needs a `path`",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "path": true
+          },
+          "name": "scene_info"
+        }
+      },
+      "response": {
+        "id": 8,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "scene_info needs a `path`",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "Path": "$ROOT/scenes/sample.tnz"
+          },
+          "name": "scene_info"
+        }
+      },
+      "response": {
+        "id": 9,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "scene_info needs a `path`",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": [
+            1,
+            2
+          ],
+          "name": "scene_info"
+        }
+      },
+      "response": {
+        "id": 10,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "scene_info needs a `path`",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": [
+            "$ROOT/scenes/sample.tnz"
+          ],
+          "name": "scene_info"
+        }
+      },
+      "response": {
+        "id": 11,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "scene_info needs a `path`",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": "s",
+          "name": "scene_info"
+        }
+      },
+      "response": {
+        "id": 12,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "scene_info needs a `path`",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": 5,
+          "name": "scene_info"
+        }
+      },
+      "response": {
+        "id": 13,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "scene_info needs a `path`",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": true,
+          "name": "scene_info"
+        }
+      },
+      "response": {
+        "id": 14,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "scene_info needs a `path`",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "extra": {
+              "a": [
+                1.5,
+                null
+              ],
+              "b": 1
+            },
+            "path": "$ROOT/scenes/sample.tnz"
+          },
+          "name": "scene_info"
+        }
+      },
+      "response": {
+        "id": 15,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "{\n  \"camera_height\": \"1080\",\n  \"camera_width\": \"1920\",\n  \"frame_count\": 48,\n  \"level_count\": 2,\n  \"levels\": [\n    {\n      \"name\": \"bg\",\n      \"path\": \"+drawings/bg.tlv\",\n      \"type\": \"raster\"\n    },\n    {\n      \"name\": \"char\",\n      \"path\": \"+drawings/char.pli\",\n      \"type\": \"vector\"\n    }\n  ],\n  \"note\": \"parsed from the .tnz XML directly; OpenToonz has no scripting API to query a live scene\",\n  \"path\": \"$ROOT/scenes/sample.tnz\"\n}",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "raw": "{\"jsonrpc\":\"2.0\",\"id\":$ID,\"method\":\"tools/call\",\"params\":{\"name\":\"scene_info\",\"arguments\":{\"path\":\"$ROOT/scenes/sample.tnz\",\"path\":\"$ROOT/scenes/bare.tnz\"}}}",
+        "reply": true
+      },
+      "response": {
+        "id": 16,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "{\n  \"camera_height\": null,\n  \"camera_width\": null,\n  \"frame_count\": null,\n  \"level_count\": 0,\n  \"levels\": [],\n  \"note\": \"parsed from the .tnz XML directly; OpenToonz has no scripting API to query a live scene\",\n  \"path\": \"$ROOT/scenes/bare.tnz\"\n}",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "raw": "{\"jsonrpc\":\"2.0\",\"id\":$ID,\"method\":\"tools/call\",\"params\":{\"name\":\"scene_info\",\"arguments\":{\"path\":\"$ROOT/scenes/bare.tnz\",\"z\":-0,\"f\":1e2,\"big\":18446744073709551616}}}",
+        "reply": true
+      },
+      "response": {
+        "id": 17,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "{\n  \"camera_height\": null,\n  \"camera_width\": null,\n  \"frame_count\": null,\n  \"level_count\": 0,\n  \"levels\": [],\n  \"note\": \"parsed from the .tnz XML directly; OpenToonz has no scripting API to query a live scene\",\n  \"path\": \"$ROOT/scenes/bare.tnz\"\n}",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "raw": "{\"jsonrpc\":\"2.0\",\"id\":$ID,\"method\":\"tools/call\",\"params\":{\"name\":\"scene_info\",\"arguments\":{\"path\":\"$ROOT/scenes/sample.tnz\",\"v\":1e400}}}",
+        "reply": false
+      },
+      "response": null
+    },
+    {
+      "request": {
+        "raw": "{\"jsonrpc\":\"2.0\",\"id\":$ID,\"method\":\"tools/call\",\"params\":{\"name\":\"scene_info\",\"arguments\":{\"path\":\"\\ud800\"}}}",
+        "reply": false
+      },
+      "response": null
+    },
+    {
+      "request": {
+        "raw": "{\"jsonrpc\":\"2.0\",\"id\":$ID,\"method\":\"tools/call\",\"params\":{\"name\":\"scene_info\",\"arguments\":{\"path\":\"$ROOT/scenes/bare.tnz\\u0000x\"}}}",
+        "reply": true
+      },
+      "response": {
+        "id": 20,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "could not read $ROOT/scenes/bare.tnz\u0000x: file name contained an unexpected NUL byte",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      }
+    },
+    {
+      "request": {
+        "raw": "{\"jsonrpc\":\"2.0\",\"id\":$ID,\"method\":\"tools/call\",\"params\":{\"name\":\"scene_info\",\"arguments\":{\"pa\\u0074h\":\"$ROOT/scenes/bare.tnz\"}}}",
+        "reply": true
+      },
+      "response": {
+        "id": 21,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "{\n  \"camera_height\": null,\n  \"camera_width\": null,\n  \"frame_count\": null,\n  \"level_count\": 0,\n  \"levels\": [],\n  \"note\": \"parsed from the .tnz XML directly; OpenToonz has no scripting API to query a live scene\",\n  \"path\": \"$ROOT/scenes/bare.tnz\"\n}",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "path": "$ROOT/scenes/sample.tnz"
+          },
+          "name": "scene_info"
+        }
+      },
+      "response": {
+        "id": 22,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "{\n  \"camera_height\": \"1080\",\n  \"camera_width\": \"1920\",\n  \"frame_count\": 48,\n  \"level_count\": 2,\n  \"levels\": [\n    {\n      \"name\": \"bg\",\n      \"path\": \"+drawings/bg.tlv\",\n      \"type\": \"raster\"\n    },\n    {\n      \"name\": \"char\",\n      \"path\": \"+drawings/char.pli\",\n      \"type\": \"vector\"\n    }\n  ],\n  \"note\": \"parsed from the .tnz XML directly; OpenToonz has no scripting API to query a live scene\",\n  \"path\": \"$ROOT/scenes/sample.tnz\"\n}",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

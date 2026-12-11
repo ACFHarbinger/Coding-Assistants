@@ -1,0 +1,161 @@
+{
+  "args": [
+    "--opentoonz",
+    "$ROOT/bin/opentoonz",
+    "--bogus",
+    "--workspace",
+    "relative/dir",
+    "--opentoonz"
+  ],
+  "env": {},
+  "plugin_received": [],
+  "scenario": "argv_warnings",
+  "stderr": [
+    "ignoring unknown argument --bogus",
+    "ignoring non-absolute MCP workspace path \"relative/dir\""
+  ],
+  "steps": [
+    {
+      "request": {
+        "method": "initialize",
+        "params": {
+          "capabilities": {},
+          "clientInfo": {
+            "name": "ca-mcp-fixtures",
+            "version": "0"
+          },
+          "protocolVersion": "2024-11-05"
+        }
+      },
+      "response": {
+        "id": 1,
+        "jsonrpc": "2.0",
+        "result": {
+          "capabilities": {
+            "tools": {}
+          },
+          "protocolVersion": "2024-11-05",
+          "serverInfo": {
+            "name": "coding-assistants-mcp-opentoonz",
+            "version": "0.1.0"
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/list"
+      },
+      "response": {
+        "id": 2,
+        "jsonrpc": "2.0",
+        "result": {
+          "tools": [
+            {
+              "description": "Parse a .tnz (Toonz scene) file: frame count, camera resolution, and the levels it references. Reads the file directly — OpenToonz has no API to inspect a running scene.",
+              "inputSchema": {
+                "properties": {
+                  "path": {
+                    "description": "Absolute path to a .tnz file.",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "path"
+                ],
+                "type": "object"
+              },
+              "name": "scene_info"
+            },
+            {
+              "description": "Best-effort passthrough: runs the OpenToonz binary with the given argv and returns its exit status + output. Mainline OpenToonz may have NO headless render mode — treat a nonzero exit as 'this build can't do it'. Gated behind --allow-render.",
+              "inputSchema": {
+                "properties": {
+                  "args": {
+                    "description": "Raw argv passed to the OpenToonz binary.",
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  }
+                },
+                "required": [
+                  "args"
+                ],
+                "type": "object"
+              },
+              "name": "render"
+            },
+            {
+              "description": "Save a short-term memory scoped to this creative tool and workspace.",
+              "inputSchema": {
+                "properties": {
+                  "body": {
+                    "description": "Memory text to retain.",
+                    "type": "string"
+                  },
+                  "tags": {
+                    "description": "Optional searchable tags.",
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  }
+                },
+                "required": [
+                  "body"
+                ],
+                "type": "object"
+              },
+              "name": "remember"
+            },
+            {
+              "description": "Search memories previously saved by this creative-tool server.",
+              "inputSchema": {
+                "properties": {
+                  "limit": {
+                    "default": 5,
+                    "maximum": 20,
+                    "minimum": 1,
+                    "type": "integer"
+                  },
+                  "query": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "query"
+                ],
+                "type": "object"
+              },
+              "name": "recall"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "path": "$ROOT/scenes/sample.tnz"
+          },
+          "name": "scene_info"
+        }
+      },
+      "response": {
+        "id": 3,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "{\n  \"camera_height\": \"1080\",\n  \"camera_width\": \"1920\",\n  \"frame_count\": 48,\n  \"level_count\": 2,\n  \"levels\": [\n    {\n      \"name\": \"bg\",\n      \"path\": \"+drawings/bg.tlv\",\n      \"type\": \"raster\"\n    },\n    {\n      \"name\": \"char\",\n      \"path\": \"+drawings/char.pli\",\n      \"type\": \"vector\"\n    }\n  ],\n  \"note\": \"parsed from the .tnz XML directly; OpenToonz has no scripting API to query a live scene\",\n  \"path\": \"$ROOT/scenes/sample.tnz\"\n}",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,369 @@
+{
+  "args": [
+    "--opentoonz",
+    "$ROOT/bin/opentoonz",
+    "--allow-render"
+  ],
+  "env": {},
+  "plugin_received": [],
+  "scenario": "render_outputs",
+  "stderr": [],
+  "steps": [
+    {
+      "request": {
+        "method": "initialize",
+        "params": {
+          "capabilities": {},
+          "clientInfo": {
+            "name": "ca-mcp-fixtures",
+            "version": "0"
+          },
+          "protocolVersion": "2024-11-05"
+        }
+      },
+      "response": {
+        "id": 1,
+        "jsonrpc": "2.0",
+        "result": {
+          "capabilities": {
+            "tools": {}
+          },
+          "protocolVersion": "2024-11-05",
+          "serverInfo": {
+            "name": "coding-assistants-mcp-opentoonz",
+            "version": "0.1.0"
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "args": [
+              "exit",
+              "3"
+            ]
+          },
+          "name": "render"
+        }
+      },
+      "response": {
+        "id": 2,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "{\n  \"exit_code\": 3,\n  \"exit_ok\": false,\n  \"stderr\": \"render failed\",\n  \"stdout\": \"partial output\"\n}",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "args": [
+              "exit",
+              "0"
+            ]
+          },
+          "name": "render"
+        }
+      },
+      "response": {
+        "id": 3,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "{\n  \"exit_code\": 0,\n  \"exit_ok\": true,\n  \"stderr\": \"render failed\",\n  \"stdout\": \"partial output\"\n}",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "args": [
+              "exit",
+              "255"
+            ]
+          },
+          "name": "render"
+        }
+      },
+      "response": {
+        "id": 4,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "{\n  \"exit_code\": 255,\n  \"exit_ok\": false,\n  \"stderr\": \"render failed\",\n  \"stdout\": \"partial output\"\n}",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "args": [
+              "exit",
+              "1"
+            ]
+          },
+          "name": "render"
+        }
+      },
+      "response": {
+        "id": 5,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "{\n  \"exit_code\": 1,\n  \"exit_ok\": false,\n  \"stderr\": \"render failed\",\n  \"stdout\": \"partial output\"\n}",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "args": [
+              "both"
+            ]
+          },
+          "name": "render"
+        }
+      },
+      "response": {
+        "id": 6,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "{\n  \"exit_code\": 0,\n  \"exit_ok\": true,\n  \"stderr\": \"to stderr\",\n  \"stdout\": \"to stdout\"\n}",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "args": [
+              "signal"
+            ]
+          },
+          "name": "render"
+        }
+      },
+      "response": {
+        "id": 7,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "{\n  \"exit_code\": null,\n  \"exit_ok\": false,\n  \"stderr\": \"\",\n  \"stdout\": \"about to die\"\n}",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "args": [
+              "latin1"
+            ]
+          },
+          "name": "render"
+        }
+      },
+      "response": {
+        "id": 8,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "{\n  \"exit_code\": 0,\n  \"exit_ok\": true,\n  \"stderr\": \"� truncated�\",\n  \"stdout\": \"caf� �� ok\"\n}",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "args": [
+              "badutf8"
+            ]
+          },
+          "name": "render"
+        }
+      },
+      "response": {
+        "id": 9,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "{\n  \"exit_code\": 0,\n  \"exit_ok\": true,\n  \"stderr\": \"��� ￾ ����� end �\",\n  \"stdout\": \"���|��|�|����|€|😀|�(�|��|�\"\n}",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "args": [
+              "whitespace"
+            ]
+          },
+          "name": "render"
+        }
+      },
+      "response": {
+        "id": 10,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "{\n  \"exit_code\": 0,\n  \"exit_ok\": true,\n  \"stderr\": \"err\",\n  \"stdout\": \"\\u001c hi \\u001f there\"\n}",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "args": [
+              "empty"
+            ]
+          },
+          "name": "render"
+        }
+      },
+      "response": {
+        "id": 11,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "{\n  \"exit_code\": 0,\n  \"exit_ok\": true,\n  \"stderr\": \"\",\n  \"stdout\": \"\"\n}",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "args": [
+              "big"
+            ]
+          },
+          "name": "render"
+        }
+      },
+      "response": {
+        "id": 12,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "{\n  \"exit_code\": 0,\n  \"exit_ok\": true,\n  \"stderr\": \"\",\n  \"stdout\": \"line of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\\nline of render output\"\n}",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "args": [
+              "stdin"
+            ]
+          },
+          "name": "render"
+        }
+      },
+      "response": {
+        "id": 13,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "{\n  \"exit_code\": 0,\n  \"exit_ok\": true,\n  \"stderr\": \"\",\n  \"stdout\": \"stdin bytes: 0\"\n}",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "args": [
+              "nope"
+            ]
+          },
+          "name": "render"
+        }
+      },
+      "response": {
+        "id": 14,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "{\n  \"exit_code\": 64,\n  \"exit_ok\": false,\n  \"stderr\": \"\",\n  \"stdout\": \"unknown mode nope\"\n}",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

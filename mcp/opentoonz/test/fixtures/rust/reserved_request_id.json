@@ -1,0 +1,180 @@
+{
+  "args": [
+    "--opentoonz",
+    "$ROOT/bin/opentoonz"
+  ],
+  "env": {},
+  "plugin_received": [],
+  "scenario": "reserved_request_id",
+  "stderr": [],
+  "steps": [
+    {
+      "request": {
+        "method": "initialize",
+        "params": {
+          "capabilities": {},
+          "clientInfo": {
+            "name": "ca-mcp-fixtures",
+            "version": "0"
+          },
+          "protocolVersion": "2024-11-05"
+        }
+      },
+      "response": {
+        "id": 1,
+        "jsonrpc": "2.0",
+        "result": {
+          "capabilities": {
+            "tools": {}
+          },
+          "protocolVersion": "2024-11-05",
+          "serverInfo": {
+            "name": "coding-assistants-mcp-opentoonz",
+            "version": "0.1.0"
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "raw": "{\"jsonrpc\":\"2.0\",\"id\":\"ca-bridge-initialize\",\"method\":\"tools/call\",\"params\":{\"name\":\"nope\"}}"
+      },
+      "response": {
+        "error": {
+          "code": -32601,
+          "message": "unknown tool nope"
+        },
+        "id": "ca-bridge-initialize",
+        "jsonrpc": "2.0"
+      }
+    },
+    {
+      "request": {
+        "raw": "{\"jsonrpc\":\"2.0\",\"id\":\"ca-bridge-initialize\",\"method\":\"tools/list\"}"
+      },
+      "response": {
+        "id": "ca-bridge-initialize",
+        "jsonrpc": "2.0",
+        "result": {
+          "tools": [
+            {
+              "description": "Parse a .tnz (Toonz scene) file: frame count, camera resolution, and the levels it references. Reads the file directly — OpenToonz has no API to inspect a running scene.",
+              "inputSchema": {
+                "properties": {
+                  "path": {
+                    "description": "Absolute path to a .tnz file.",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "path"
+                ],
+                "type": "object"
+              },
+              "name": "scene_info"
+            },
+            {
+              "description": "Best-effort passthrough: runs the OpenToonz binary with the given argv and returns its exit status + output. Mainline OpenToonz may have NO headless render mode — treat a nonzero exit as 'this build can't do it'. Gated behind --allow-render.",
+              "inputSchema": {
+                "properties": {
+                  "args": {
+                    "description": "Raw argv passed to the OpenToonz binary.",
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  }
+                },
+                "required": [
+                  "args"
+                ],
+                "type": "object"
+              },
+              "name": "render"
+            },
+            {
+              "description": "Save a short-term memory scoped to this creative tool and workspace.",
+              "inputSchema": {
+                "properties": {
+                  "body": {
+                    "description": "Memory text to retain.",
+                    "type": "string"
+                  },
+                  "tags": {
+                    "description": "Optional searchable tags.",
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  }
+                },
+                "required": [
+                  "body"
+                ],
+                "type": "object"
+              },
+              "name": "remember"
+            },
+            {
+              "description": "Search memories previously saved by this creative-tool server.",
+              "inputSchema": {
+                "properties": {
+                  "limit": {
+                    "default": 5,
+                    "maximum": 20,
+                    "minimum": 1,
+                    "type": "integer"
+                  },
+                  "query": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "query"
+                ],
+                "type": "object"
+              },
+              "name": "recall"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "raw": "{\"jsonrpc\":\"2.0\",\"id\":\"ca-bridge-initialize\",\"method\":\"initialize\",\"params\":{}}"
+      },
+      "response": {
+        "id": "ca-bridge-initialize",
+        "jsonrpc": "2.0",
+        "result": {
+          "capabilities": {
+            "tools": {}
+          },
+          "protocolVersion": "2024-11-05",
+          "serverInfo": {
+            "name": "coding-assistants-mcp-opentoonz",
+            "version": "0.1.0"
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {},
+          "name": "no_such_tool"
+        }
+      },
+      "response": {
+        "error": {
+          "code": -32601,
+          "message": "unknown tool no_such_tool"
+        },
+        "id": 5,
+        "jsonrpc": "2.0"
+      }
+    }
+  ]
+}

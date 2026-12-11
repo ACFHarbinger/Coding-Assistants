@@ -1,0 +1,108 @@
+{
+  "args": [
+    "--opentoonz",
+    "$ROOT/bin/opentoonz"
+  ],
+  "env": {},
+  "plugin_received": [],
+  "scenario": "scene_info_ok",
+  "stderr": [],
+  "steps": [
+    {
+      "request": {
+        "method": "initialize",
+        "params": {
+          "capabilities": {},
+          "clientInfo": {
+            "name": "ca-mcp-fixtures",
+            "version": "0"
+          },
+          "protocolVersion": "2024-11-05"
+        }
+      },
+      "response": {
+        "id": 1,
+        "jsonrpc": "2.0",
+        "result": {
+          "capabilities": {
+            "tools": {}
+          },
+          "protocolVersion": "2024-11-05",
+          "serverInfo": {
+            "name": "coding-assistants-mcp-opentoonz",
+            "version": "0.1.0"
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "path": "$ROOT/scenes/sample.tnz"
+          },
+          "name": "scene_info"
+        }
+      },
+      "response": {
+        "id": 2,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "{\n  \"camera_height\": \"1080\",\n  \"camera_width\": \"1920\",\n  \"frame_count\": 48,\n  \"level_count\": 2,\n  \"levels\": [\n    {\n      \"name\": \"bg\",\n      \"path\": \"+drawings/bg.tlv\",\n      \"type\": \"raster\"\n    },\n    {\n      \"name\": \"char\",\n      \"path\": \"+drawings/char.pli\",\n      \"type\": \"vector\"\n    }\n  ],\n  \"note\": \"parsed from the .tnz XML directly; OpenToonz has no scripting API to query a live scene\",\n  \"path\": \"$ROOT/scenes/sample.tnz\"\n}",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "path": "scenes/sample.tnz"
+          },
+          "name": "scene_info"
+        }
+      },
+      "response": {
+        "id": 3,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "{\n  \"camera_height\": \"1080\",\n  \"camera_width\": \"1920\",\n  \"frame_count\": 48,\n  \"level_count\": 2,\n  \"levels\": [\n    {\n      \"name\": \"bg\",\n      \"path\": \"+drawings/bg.tlv\",\n      \"type\": \"raster\"\n    },\n    {\n      \"name\": \"char\",\n      \"path\": \"+drawings/char.pli\",\n      \"type\": \"vector\"\n    }\n  ],\n  \"note\": \"parsed from the .tnz XML directly; OpenToonz has no scripting API to query a live scene\",\n  \"path\": \"scenes/sample.tnz\"\n}",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "path": "$ROOT/scenes/many_levels.tnz"
+          },
+          "name": "scene_info"
+        }
+      },
+      "response": {
+        "id": 4,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "{\n  \"camera_height\": null,\n  \"camera_width\": null,\n  \"frame_count\": null,\n  \"level_count\": 120,\n  \"levels\": [\n    {\n      \"name\": \"L0\",\n      \"path\": \"+drawings/L0.tlv\",\n      \"type\": \"raster\"\n    },\n    {\n      \"name\": \"L1\",\n      \"path\": \"+drawings/L1.tlv\",\n      \"type\": \"raster\"\n    },\n    {\n      \"name\": \"L2\",\n      \"path\": \"+drawings/L2.tlv\",\n      \"type\": \"raster\"\n    },\n    {\n      \"name\": \"L3\",\n      \"path\": \"+drawings/L3.tlv\",\n      \"type\": \"raster\"\n    },\n    {\n      \"name\": \"L4\",\n      \"path\": \"+drawings/L4.tlv\",\n      \"type\": \"raster\"\n    },\n    {\n      \"name\": \"L5\",\n      \"path\": \"+drawings/L5.tlv\",\n      \"type\": \"raster\"\n    },\n    {\n      \"name\": \"L6\",\n      \"path\": \"+drawings/L6.tlv\",\n      \"type\": \"raster\"\n    },\n    {\n      \"name\": \"L7\",\n      \"path\": \"+drawings/L7.tlv\",\n      \"type\": \"raster\"\n    },\n    {\n      \"name\": \"L8\",\n      \"path\": \"+drawings/L8.tlv\",\n      \"type\": \"raster\"\n    },\n    {\n      \"name\": \"L9\",\n      \"path\": \"+drawings/L9.tlv\",\n      \"type\": \"raster\"\n    },\n    {\n      \"name\": \"L10\",\n      \"path\": \"+drawings/L10.tlv\",\n      \"type\": \"raster\"\n    },\n    {\n      \"name\": \"L11\",\n      \"path\": \"+drawings/L11.tlv\",\n      \"type\": \"raster\"\n    },\n    {\n      \"name\": \"L12\",\n      \"path\": \"+drawings/L12.tlv\",\n      \"type\": \"raster\"\n    },\n    {\n      \"name\": \"L13\",\n      \"path\": \"+drawings/L13.tlv\",\n      \"type\": \"raster\"\n    },\n    {\n      \"name\": \"L14\",\n      \"path\": \"+drawings/L14.tlv\",\n      \"type\": \"raster\"\n    },\n    {\n      \"name\": \"L15\",\n      \"path\": \"+drawings/L15.tlv\",\n      \"type\": \"raster\"\n    },\n    {\n      \"name\": \"L16\",\n      \"path\": \"+drawings/L16.tlv\",\n      \"type\": \"raster\"\n    },\n    {\n      \"name\": \"L17\",\n      \"path\": \"+drawings/L17.tlv\",\n      \"type\": \"raster\"\n    },\n    {\n      \"name\": \"L18\",\n      \"path\": \"+drawings/L18.tlv\",\n      \"type\": \"raster\"\n    },\n    {\n      \"name\": \"L19\",\n      \"path\": \"+drawings/L19.tlv\",\n      \"type\": \"raster\"\n    },\n    {\n      \"name\": \"L20\",\n      \"path\": \"+drawings/L20.tlv\",\n      \"type\": \"raster\"\n    },\n    {\n      \"name\": \"L21\",\n      \"path\": \"+drawings/L21.tlv\",\n      \"type\": \"raster\"\n    },\n    {\n      \"name\": \"L22\",\n      \"path\": \"+drawings/L22.tlv\",\n      \"type\": \"raster\"\n    },\n    {\n      \"name\": \"L23\",\n      \"path\": \"+drawings/L23.tlv\",\n      \"type\": \"raster\"\n    },\n    {\n      \"name\": \"L24\",\n      \"path\": \"+drawings/L24.tlv\",\n      \"type\": \"raster\"\n    },\n    {\n      \"name\": \"L25\",\n      \"path\": \"+drawings/L25.tlv\",\n      \"type\": \"raster\"\n    },\n    {\n      \"name\": \"L26\",\n      \"path\": \"+drawings/L26.tlv\",\n      \"type\": \"raster\"\n    },\n    {\n      \"name\": \"L27\",\n      \"path\": \"+drawings/L27.tlv\",\n      \"type\": \"raster\"\n    },\n    {\n      \"name\": \"L28\",\n      \"path\": \"+drawings/L28.tlv\",\n      \"type\": \"raster\"\n    },\n    {\n      \"name\": \"L29\",\n      \"path\": \"+drawings/L29.tlv\",\n      \"type\": \"raster\"\n    },\n    {\n      \"name\": \"L30\",\n      \"path\": \"+drawings/L30.tlv\",\n      \"type\": \"raster\"\n    },\n    {\n      \"name\": \"L31\",\n      \"path\": \"+drawings/L31.tlv\",\n      \"type\": \"raster\"\n    },\n    {\n      \"name\": \"L32\",\n      \"path\": \"+drawings/L32.tlv\",\n      \"type\": \"raster\"\n    },\n    {\n      \"name\": \"L33\",\n      \"path\": \"+drawings/L33.tlv\",\n      \"type\": \"raster\"\n    },\n    {\n      \"name\": \"L34\",\n      \"path\": \"+drawings/L34.tlv\",\n      \"type\": \"raster\"\n    },\n    {\n      \"name\": \"L35\",\n      \"path\": \"+drawings/L35.tlv\",\n      \"type\": \"raster\"\n    },\n    {\n      \"name\": \"L36\",\n      \"path\": \"+drawings/L36.tlv\",\n      \"type\": \"raster\"\n    },\n    {\n      \"name\": \"L37\",\n      \"path\": \"+drawings/L37.tlv\",\n      \"type\": \"raster\"\n    },\n    {\n      \"name\": \"L38\",\n      \"path\": \"+drawings/L38.tlv\",\n      \"type\": \"raster\"\n    },\n    {\n      \"name\": \"L39\",\n      \"path\": \"+drawings/L39.tlv\",\n      \"type\": \"raster\"\n    },\n    {\n      \"name\": \"L40\",\n      \"path\": \"+drawings/L40.tlv\",\n      \"type\": \"raster\"\n    },\n    {\n      \"name\": \"L41\",\n      \"path\": \"+drawings/L41.tlv\",\n      \"type\": \"raster\"\n    },\n    {\n      \"name\": \"L42\",\n      \"path\": \"+drawings/L42.tlv\",\n      \"type\": \"raster\"\n    },\n    {\n      \"name\": \"L43\",\n      \"path\": \"+drawings/L43.tlv\",\n      \"type\": \"raster\"\n    },\n    {\n      \"name\": \"L44\",\n      \"path\": \"+drawings/L44.tlv\",\n      \"type\": \"raster\"\n    },\n    {\n      \"name\": \"L45\",\n      \"path\": \"+drawings/L45.tlv\",\n      \"type\": \"raster\"\n    },\n    {\n      \"name\": \"L46\",\n      \"path\": \"+drawings/L46.tlv\",\n      \"type\": \"raster\"\n    },\n    {\n      \"name\": \"L47\",\n      \"path\": \"+drawings/L47.tlv\",\n      \"type\": \"raster\"\n    },\n    {\n      \"name\": \"L48\",\n      \"path\": \"+drawings/L48.tlv\",\n      \"type\": \"raster\"\n    },\n    {\n      \"name\": \"L49\",\n      \"path\": \"+drawings/L49.tlv\",\n      \"type\": \"raster\"\n    },\n    {\n      \"name\": \"L50\",\n      \"path\": \"+drawings/L50.tlv\",\n      \"type\": \"raster\"\n    },\n    {\n      \"name\": \"L51\",\n      \"path\": \"+drawings/L51.tlv\",\n      \"type\": \"raster\"\n    },\n    {\n      \"name\": \"L52\",\n      \"path\": \"+drawings/L52.tlv\",\n      \"type\": \"raster\"\n    },\n    {\n      \"name\": \"L53\",\n      \"path\": \"+drawings/L53.tlv\",\n      \"type\": \"raster\"\n    },\n    {\n      \"name\": \"L54\",\n      \"path\": \"+drawings/L54.tlv\",\n      \"type\": \"raster\"\n    },\n    {\n      \"name\": \"L55\",\n      \"path\": \"+drawings/L55.tlv\",\n      \"type\": \"raster\"\n    },\n    {\n      \"name\": \"L56\",\n      \"path\": \"+drawings/L56.tlv\",\n      \"type\": \"raster\"\n    },\n    {\n      \"name\": \"L57\",\n      \"path\": \"+drawings/L57.tlv\",\n      \"type\": \"raster\"\n    },\n    {\n      \"name\": \"L58\",\n      \"path\": \"+drawings/L58.tlv\",\n      \"type\": \"raster\"\n    },\n    {\n      \"name\": \"L59\",\n      \"path\": \"+drawings/L59.tlv\",\n      \"type\": \"raster\"\n    },\n    {\n      \"name\": \"L60\",\n      \"path\": \"+drawings/L60.tlv\",\n      \"type\": \"raster\"\n    },\n    {\n      \"name\": \"L61\",\n      \"path\": \"+drawings/L61.tlv\",\n      \"type\": \"raster\"\n    },\n    {\n      \"name\": \"L62\",\n      \"path\": \"+drawings/L62.tlv\",\n      \"type\": \"raster\"\n    },\n    {\n      \"name\": \"L63\",\n      \"path\": \"+drawings/L63.tlv\",\n      \"type\": \"raster\"\n    },\n    {\n      \"name\": \"L64\",\n      \"path\": \"+drawings/L64.tlv\",\n      \"type\": \"raster\"\n    },\n    {\n      \"name\": \"L65\",\n      \"path\": \"+drawings/L65.tlv\",\n      \"type\": \"raster\"\n    },\n    {\n      \"name\": \"L66\",\n      \"path\": \"+drawings/L66.tlv\",\n      \"type\": \"raster\"\n    },\n    {\n      \"name\": \"L67\",\n      \"path\": \"+drawings/L67.tlv\",\n      \"type\": \"raster\"\n    },\n    {\n      \"name\": \"L68\",\n      \"path\": \"+drawings/L68.tlv\",\n      \"type\": \"raster\"\n    },\n    {\n      \"name\": \"L69\",\n      \"path\": \"+drawings/L69.tlv\",\n      \"type\": \"raster\"\n    },\n    {\n      \"name\": \"L70\",\n      \"path\": \"+drawings/L70.tlv\",\n      \"type\": \"raster\"\n    },\n    {\n      \"name\": \"L71\",\n      \"path\": \"+drawings/L71.tlv\",\n      \"type\": \"raster\"\n    },\n    {\n      \"name\": \"L72\",\n      \"path\": \"+drawings/L72.tlv\",\n      \"type\": \"raster\"\n    },\n    {\n      \"name\": \"L73\",\n      \"path\": \"+drawings/L73.tlv\",\n      \"type\": \"raster\"\n    },\n    {\n      \"name\": \"L74\",\n      \"path\": \"+drawings/L74.tlv\",\n      \"type\": \"raster\"\n    },\n    {\n      \"name\": \"L75\",\n      \"path\": \"+drawings/L75.tlv\",\n      \"type\": \"raster\"\n    },\n    {\n      \"name\": \"L76\",\n      \"path\": \"+drawings/L76.tlv\",\n      \"type\": \"raster\"\n    },\n    {\n      \"name\": \"L77\",\n      \"path\": \"+drawings/L77.tlv\",\n      \"type\": \"raster\"\n    },\n    {\n      \"name\": \"L78\",\n      \"path\": \"+drawings/L78.tlv\",\n      \"type\": \"raster\"\n    },\n    {\n      \"name\": \"L79\",\n      \"path\": \"+drawings/L79.tlv\",\n      \"type\": \"raster\"\n    },\n    {\n      \"name\": \"L80\",\n      \"path\": \"+drawings/L80.tlv\",\n      \"type\": \"raster\"\n    },\n    {\n      \"name\": \"L81\",\n      \"path\": \"+drawings/L81.tlv\",\n      \"type\": \"raster\"\n    },\n    {\n      \"name\": \"L82\",\n      \"path\": \"+drawings/L82.tlv\",\n      \"type\": \"raster\"\n    },\n    {\n      \"name\": \"L83\",\n      \"path\": \"+drawings/L83.tlv\",\n      \"type\": \"raster\"\n    },\n    {\n      \"name\": \"L84\",\n      \"path\": \"+drawings/L84.tlv\",\n      \"type\": \"raster\"\n    },\n    {\n      \"name\": \"L85\",\n      \"path\": \"+drawings/L85.tlv\",\n      \"type\": \"raster\"\n    },\n    {\n      \"name\": \"L86\",\n      \"path\": \"+drawings/L86.tlv\",\n      \"type\": \"raster\"\n    },\n    {\n      \"name\": \"L87\",\n      \"path\": \"+drawings/L87.tlv\",\n      \"type\": \"raster\"\n    },\n    {\n      \"name\": \"L88\",\n      \"path\": \"+drawings/L88.tlv\",\n      \"type\": \"raster\"\n    },\n    {\n      \"name\": \"L89\",\n      \"path\": \"+drawings/L89.tlv\",\n      \"type\": \"raster\"\n    },\n    {\n      \"name\": \"L90\",\n      \"path\": \"+drawings/L90.tlv\",\n      \"type\": \"raster\"\n    },\n    {\n      \"name\": \"L91\",\n      \"path\": \"+drawings/L91.tlv\",\n      \"type\": \"raster\"\n    },\n    {\n      \"name\": \"L92\",\n      \"path\": \"+drawings/L92.tlv\",\n      \"type\": \"raster\"\n    },\n    {\n      \"name\": \"L93\",\n      \"path\": \"+drawings/L93.tlv\",\n      \"type\": \"raster\"\n    },\n    {\n      \"name\": \"L94\",\n      \"path\": \"+drawings/L94.tlv\",\n      \"type\": \"raster\"\n    },\n    {\n      \"name\": \"L95\",\n      \"path\": \"+drawings/L95.tlv\",\n      \"type\": \"raster\"\n    },\n    {\n      \"name\": \"L96\",\n      \"path\": \"+drawings/L96.tlv\",\n      \"type\": \"raster\"\n    },\n    {\n      \"name\": \"L97\",\n      \"path\": \"+drawings/L97.tlv\",\n      \"type\": \"raster\"\n    },\n    {\n      \"name\": \"L98\",\n      \"path\": \"+drawings/L98.tlv\",\n      \"type\": \"raster\"\n    },\n    {\n      \"name\": \"L99\",\n      \"path\": \"+drawings/L99.tlv\",\n      \"type\": \"raster\"\n    },\n    {\n      \"name\": \"L100\",\n      \"path\": \"+drawings/L100.tlv\",\n      \"type\": \"raster\"\n    },\n    {\n      \"name\": \"L101\",\n      \"path\": \"+drawings/L101.tlv\",\n      \"type\": \"raster\"\n    },\n    {\n      \"name\": \"L102\",\n      \"path\": \"+drawings/L102.tlv\",\n      \"type\": \"raster\"\n    },\n    {\n      \"name\": \"L103\",\n      \"path\": \"+drawings/L103.tlv\",\n      \"type\": \"raster\"\n    },\n    {\n      \"name\": \"L104\",\n      \"path\": \"+drawings/L104.tlv\",\n      \"type\": \"raster\"\n    },\n    {\n      \"name\": \"L105\",\n      \"path\": \"+drawings/L105.tlv\",\n      \"type\": \"raster\"\n    },\n    {\n      \"name\": \"L106\",\n      \"path\": \"+drawings/L106.tlv\",\n      \"type\": \"raster\"\n    },\n    {\n      \"name\": \"L107\",\n      \"path\": \"+drawings/L107.tlv\",\n      \"type\": \"raster\"\n    },\n    {\n      \"name\": \"L108\",\n      \"path\": \"+drawings/L108.tlv\",\n      \"type\": \"raster\"\n    },\n    {\n      \"name\": \"L109\",\n      \"path\": \"+drawings/L109.tlv\",\n      \"type\": \"raster\"\n    },\n    {\n      \"name\": \"L110\",\n      \"path\": \"+drawings/L110.tlv\",\n      \"type\": \"raster\"\n    },\n    {\n      \"name\": \"L111\",\n      \"path\": \"+drawings/L111.tlv\",\n      \"type\": \"raster\"\n    },\n    {\n      \"name\": \"L112\",\n      \"path\": \"+drawings/L112.tlv\",\n      \"type\": \"raster\"\n    },\n    {\n      \"name\": \"L113\",\n      \"path\": \"+drawings/L113.tlv\",\n      \"type\": \"raster\"\n    },\n    {\n      \"name\": \"L114\",\n      \"path\": \"+drawings/L114.tlv\",\n      \"type\": \"raster\"\n    },\n    {\n      \"name\": \"L115\",\n      \"path\": \"+drawings/L115.tlv\",\n      \"type\": \"raster\"\n    },\n    {\n      \"name\": \"L116\",\n      \"path\": \"+drawings/L116.tlv\",\n      \"type\": \"raster\"\n    },\n    {\n      \"name\": \"L117\",\n      \"path\": \"+drawings/L117.tlv\",\n      \"type\": \"raster\"\n    },\n    {\n      \"name\": \"L118\",\n      \"path\": \"+drawings/L118.tlv\",\n      \"type\": \"raster\"\n    },\n    {\n      \"name\": \"L119\",\n      \"path\": \"+drawings/L119.tlv\",\n      \"type\": \"raster\"\n    }\n  ],\n  \"note\": \"parsed from the .tnz XML directly; OpenToonz has no scripting API to query a live scene\",\n  \"path\": \"$ROOT/scenes/many_levels.tnz\"\n}",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}
