@@ -196,6 +196,33 @@ Pinned RP commit: `bc8fe2c141b25e55d7570cf352880074c91ecbfc`
 | `test/screens/ca_tasks/ca_tasks_gui_smoke_test.cpp` | ca-only | |
 | `test/screens/ca_tasks/fake_control.hpp` | ca-only | Canned CA control on 127.0.0.1 port 0 for the S2 smoke tests; a reply can be held back. |
 | `test/screens/ca_tasks/golden_output.hpp` | ca-only | Reads fixtures/golden outputs for the S2 core tests. |
+| `src/screens/ca_terminals/browser_pane.cpp` | ca-only | The grid's browser pane as a QWebEngineView (port of `src-tauri/src/browser_pane.rs`). |
+| `src/screens/ca_terminals/browser_pane.hpp` | ca-only | |
+| `src/screens/ca_terminals/browser_policy.cpp` | ca-only | Browser pane URL rules (port of `browser_pane.rs`: public https only), injectable. |
+| `src/screens/ca_terminals/browser_policy.hpp` | ca-only | |
+| `src/screens/ca_terminals/ca_terminals_screen.cpp` | ca-only | The `ca-terminals` screen (lane S4): React Orchestrate -> Terminal Grid. |
+| `src/screens/ca_terminals/ca_terminals_screen.hpp` | ca-only | |
+| `src/screens/ca_terminals/grid_layout.cpp` | ca-only | Port of React `layoutTree.ts`, `gridConstants.ts` and `browserUrl.ts`. |
+| `src/screens/ca_terminals/grid_layout.hpp` | ca-only | |
+| `src/screens/ca_terminals/grid_panes.cpp` | ca-only | Grid canvas: panes placed from the layout tree, splitters, drag to move or swap. |
+| `src/screens/ca_terminals/grid_panes.hpp` | ca-only | |
+| `src/screens/ca_terminals/pty_hub.cpp` | ca-only | QSocketNotifier and exit polling over `pty_session`. |
+| `src/screens/ca_terminals/pty_hub.hpp` | ca-only | |
+| `src/screens/ca_terminals/pty_session.cpp` | ca-only | Qt-free PTY sessions (port of `src-tauri/src/pty.rs`): openpty/fork, resize, kill, exit status. |
+| `src/screens/ca_terminals/pty_session.hpp` | ca-only | |
+| `src/screens/ca_terminals/register.cpp` | ca-only | |
+| `src/screens/ca_terminals/register.hpp` | ca-only | |
+| `src/screens/ca_terminals/terminal_grid_model.cpp` | ca-only | Grid state and the CA control calls (relaunch, presence, layouts, llama.cpp). |
+| `src/screens/ca_terminals/terminal_grid_model.hpp` | ca-only | |
+| `src/screens/ca_terminals/terminal_screen.cpp` | ca-only | libvterm (MIT) screen wrapper: cells, scrollback, keys. |
+| `src/screens/ca_terminals/terminal_screen.hpp` | ca-only | |
+| `src/screens/ca_terminals/terminal_view.cpp` | ca-only | Paints a terminal pane with QPainter; keys to the PTY. |
+| `src/screens/ca_terminals/terminal_view.hpp` | ca-only | |
+| `test/screens/ca_terminals/ca_terminals_browser_test.cpp` | ca-only | |
+| `test/screens/ca_terminals/ca_terminals_core_test.cpp` | ca-only | |
+| `test/screens/ca_terminals/ca_terminals_gui_smoke_test.cpp` | ca-only | |
+| `test/screens/ca_terminals/ca_terminals_screenshots.cpp` | ca-only | Screenshot program against a scratch CA control (not a test). |
+| `test/screens/ca_terminals/pty_session_test.cpp` | ca-only | |
 
 ## Not copied
 

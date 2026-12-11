@@ -202,3 +202,44 @@ add_screen_test(NAME ca_channels_gui_smoke_test DIR ca_channels SOURCES ca_chann
 if(TARGET agents_qt AND TARGET ca_channels_qt)
   target_link_libraries(agents_qt PUBLIC ca_channels_qt)
 endif()
+
+# ---- ca_terminals (CA, lane S4) ----------------------------------------------
+# Terminals ("ca-terminals"): the terminal grid with in-process PTYs (pty.rs), libvterm
+# panes, layouts saved through /ca/terminal-layouts, the llama.cpp form and the browser pane.
+# libvterm (MIT, apt libvterm-dev) is required; Qt WebEngine is optional (the browser pane
+# then says it is not built in).
+find_package(PkgConfig REQUIRED)
+pkg_check_modules(VTERM REQUIRED IMPORTED_TARGET vterm)
+add_screen(ca_terminals
+  CORE pty_session.cpp pty_session.hpp terminal_screen.cpp terminal_screen.hpp
+       grid_layout.cpp grid_layout.hpp browser_policy.cpp browser_policy.hpp
+       terminal_grid_model.cpp terminal_grid_model.hpp
+  CORE_LINK ca_overview_core dashboard_core PkgConfig::VTERM util
+  QT register.cpp register.hpp ca_terminals_screen.cpp ca_terminals_screen.hpp
+     pty_hub.cpp pty_hub.hpp terminal_view.cpp terminal_view.hpp
+     browser_pane.cpp browser_pane.hpp grid_panes.cpp grid_panes.hpp)
+add_screen_test(NAME ca_terminals_pty_tests DIR ca_terminals SOURCES pty_session_test.cpp
+  LINK ca_terminals_core TIMEOUT 60)
+add_screen_test(NAME ca_terminals_core_tests DIR ca_terminals SOURCES ca_terminals_core_test.cpp
+  LINK ca_terminals_core TIMEOUT 60)
+if(TARGET ca_terminals_qt)
+  find_package(Qt6WebEngineWidgets QUIET)
+  if(TARGET Qt6::WebEngineWidgets)
+    # PRIVATE: only this screen's sources see WebEngine; the shell only links it.
+    target_link_libraries(ca_terminals_qt PRIVATE Qt6::WebEngineWidgets)
+    target_compile_definitions(ca_terminals_qt PRIVATE CA_TERMINALS_HAS_WEBENGINE=1)
+  endif()
+  if(TARGET agents_qt)
+    target_link_libraries(agents_qt PUBLIC ca_terminals_qt)
+  endif()
+endif()
+add_screen_test(NAME ca_terminals_gui_smoke_test DIR ca_terminals SOURCES ca_terminals_gui_smoke_test.cpp
+  LINK ca_terminals_qt Qt6::Test GUI TIMEOUT 120)
+if(TARGET ca_terminals_qt AND TARGET Qt6::WebEngineWidgets)
+  # Chromium refuses its sandbox as uid 0 (as in `unshare -r`); this test only opens a local page.
+  add_screen_test(NAME ca_terminals_browser_test DIR ca_terminals SOURCES ca_terminals_browser_test.cpp
+    LINK ca_terminals_qt Qt6::WebEngineWidgets Qt6::Test DEFINES CA_TERMINALS_HAS_WEBENGINE=1 GUI ENV QTWEBENGINE_DISABLE_SANDBOX=1 TIMEOUT 120)
+  # Screenshots against a running CA control (not a test; see the source).
+  add_screen_program(ca_terminals_screenshots DIR ca_terminals SOURCES ca_terminals_screenshots.cpp
+    LINK ca_terminals_qt Qt6::WebEngineWidgets DEFINES CA_TERMINALS_HAS_WEBENGINE=1)
+endif()

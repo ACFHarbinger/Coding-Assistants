@@ -1,0 +1,302 @@
+// Offscreen smoke test for the ca-terminals screen (lane S4). A fake CA control answers the
+// routes; its embedded relaunch names /bin/sh, so the panes run a real shell in a real PTY
+// and never a harness CLI. Covers: the screen renders in every theme, Connect -> relaunch ->
+// PTY -> libvterm -> pixels, typing into the pane, presence registration, layout
+// save/list/load/delete/export/import through the panel, maximize/close, and the llama.cpp
+// form's "not available" message.
+
+#include <QApplication>
+#include <QElapsedTimer>
+#include <QImage>
+#include <QKeyEvent>
+#include <QTest>
+#include <QTreeWidget>
+
+#include <unistd.h>
+
+#include <filesystem>
+#include <functional>
+#include <iostream>
+#include <string>
+#include <vector>
+
+#include "core/json/json_util.hpp"
+#include "core/screen.h"
+#include "core/theme.hpp"
+#include "screens/ca_terminals/ca_terminals_screen.hpp"
+#include "screens/ca_terminals/register.hpp"
+#include "support/isolated_settings.hpp"
+
+namespace {
+
+using namespace rp::dashboard::ca_terminals;
+namespace json_util = rp::dashboard::json_util;
+
+int g_failures = 0;
+
+void check(bool cond, const std::string& msg) {
+  if (!cond) {
+    std::cerr << "FAIL: " << msg << "\n";
+    ++g_failures;
+  }
+}
+
+bool wait_for(const std::function<bool()>& done, int ms = 10000) {
+  QElapsedTimer t;
+  t.start();
+  while (!done()) {
+    if (t.elapsed() > ms) return false;
+    QApplication::processEvents(QEventLoop::AllEvents, 20);
+    QTest::qWait(10);
+  }
+  return true;
+}
+
+json_util::JsonValue parsed(const std::string& body) {
+  json_util::JsonValue v;
+  json_util::json_parse(body, v);
+  return v;
+}
+
+// A CA control that keeps saved layouts in memory.
+class FakeControl : public CaTransport {
+ public:
+  struct Call {
+    std::string verb, path, body;
+  };
+  void send(const std::string& verb, const std::string& path, const std::string& body,
+            rp::dashboard::ca_overview_ops::CaReplyFn done) override {
+    calls.push_back({verb, path, body});
+    done(answer(verb, path, body));
+  }
+  CaReply answer(const std::string& verb, const std::string& path, const std::string& body) {
+    if (path == "/ca/harness/relaunch/embedded") {
+      auto b = parsed(body);
+      const std::string harness = b.find("harness")->as_string();
+      const std::string sid = "harness-terminal:" + harness + ":" + b.find("workspace")->as_string() + ":" +
+                              b.find("instance_key")->as_string();
+      return {200,
+              R"({"sessionId":")" + sid + R"(","detail":"Started a fresh )" + harness +
+                  R"( instance session in-app","program":"/bin/sh","args":["-c","printf 'pane-ready\n'; exec /bin/sh -i"],"cwd":")" +
+                  b.find("workspace")->as_string() + R"(","rows":24,"cols":80})",
+              ""};
+    }
+    if (path == "/ca/harness/sessions/managed") return {200, "{}", ""};
+    if (path == "/ca/terminal-layouts" && verb == "POST") {
+      auto b = parsed(body);
+      saved_name = b.find("name")->as_string();
+      saved_layout = json_util::json_stringify(*b.find("layout"));
+      return {200, R"({"version":1,"name":")" + saved_name + R"(","savedAt":"2026-12-11T00:00:00Z","canvas":null,"layout":)" + saved_layout + "}", ""};
+    }
+    if (path == "/ca/terminal-layouts" && verb == "GET") {
+      if (saved_name.empty()) return {200, "[]", ""};
+      return {200, R"([{"name":")" + saved_name + R"(","savedAt":"2026-12-11T00:00:00Z","paneCount":2}])", ""};
+    }
+    if (path.rfind("/ca/terminal-layouts/layout?name=", 0) == 0) {
+      if (verb == "DELETE") {
+        saved_name.clear();
+        return {200, "null", ""};
+      }
+      return {200, R"({"version":1,"name":")" + saved_name + R"(","savedAt":"x","canvas":null,"layout":)" + saved_layout + "}", ""};
+    }
+    if (path == "/ca/terminal-layouts/export") return {200, "{}", ""};
+    if (path == "/ca/terminal-layouts/import") {
+      return {200, R"({"version":1,"name":"imported","savedAt":"x","canvas":null,"layout":{"type":"leaf","id":"imp-1","harness":"gemini","cwd":"/p/one"}})", ""};
+    }
+    return {404, R"({"error":"not found"})", ""};
+  }
+  std::vector<Call> calls;
+  std::string saved_name, saved_layout;
+};
+
+void apply_theme(QWidget* w, const char* theme) {
+  w->setProperty("theme_id", QString::fromLatin1(theme));
+  w->setStyleSheet(QString::fromStdString(rp::dashboard::stylesheet_for_theme(theme)));
+}
+
+bool has_ink(const QImage& img, QColor bg) {
+  int differing = 0;
+  for (int y = 0; y < img.height(); y += 2) {
+    for (int x = 0; x < img.width(); x += 2) {
+      if (img.pixelColor(x, y) != bg) ++differing;
+    }
+  }
+  return differing > 20;
+}
+
+}  // namespace
+
+int main(int argc, char* argv[]) {
+  rp::dashboard::test::IsolatedSettings isolated_settings;
+  const auto tmp = std::filesystem::temp_directory_path() / ("ca_terminals_gui_" + std::to_string(::getpid()));
+  std::filesystem::create_directories(tmp);
+  ::setenv("HOME", tmp.c_str(), 1);
+  ::setenv("CA_HOME", (tmp / "ca").c_str(), 1);
+  ::setenv("SHELL", "/bin/sh", 1);
+  ::setenv("PS1", "$ ", 1);
+  QApplication app(argc, argv);
+
+  {
+    // The registration entry point builds the screen the shell lists.
+    auto screen = create_ca_terminals_screen(nullptr);
+    check(screen->descriptor().id == "ca-terminals" && screen->descriptor().group == "Agents" &&
+              screen->descriptor().label == "Terminals",
+          "descriptor");
+    screen->attach(rp::dashboard::ScreenContext{});  // no API client: nothing is sent
+    screen->on_activated({"ca-terminals", {}});
+    check(screen->commands().size() == 5, "five palette commands");
+    delete screen->widget();
+  }
+
+  FakeControl control;
+  auto* w = new CaTerminalsWidget(nullptr, &control);
+  w->set_confirm([](const QString&) { return true; });
+  std::string chooser_answer;
+  w->set_path_chooser([&](bool) { return QString::fromStdString(chooser_answer); });
+  w->set_workspace(QString::fromStdString(tmp.string()));
+  w->resize(1280, 800);
+  w->show();
+  QApplication::processEvents();
+
+  check(w->canvas()->empty_label()->isVisible(), "the empty grid explains itself");
+  check(w->add_button("claude") && w->add_button("claude")->text() == "+ Claude", "add buttons per harness");
+  check(w->add_button(kShellHarness) && w->add_button(kBrowserHarness) && w->add_button(kLlamaCppHarness),
+        "shell, browser and llama.cpp buttons");
+
+  // Add a Claude pane: relaunch -> /bin/sh in a PTY -> the libvterm view shows its output.
+  w->add_button("claude")->click();
+  check(wait_for([&] { return w->canvas()->pane_count() == 1; }), "one pane after + Claude");
+  const std::string leaf = w->model().terminals().begin()->first;
+  const std::string sid = w->model().terminals().begin()->second;
+  TerminalPane* pane = w->canvas()->terminal_pane(leaf);
+  check(pane && pane->view() && pane->view()->isVisible(), "the pane shows a terminal view");
+  check(wait_for([&] { return pane->view()->screen()->text().find("pane-ready") != std::string::npos; }),
+        "the relaunched program's output reaches the view");
+  check(control.calls.size() == 2 && control.calls[1].path == "/ca/harness/sessions/managed",
+        "the session is registered for presence");
+  check(pane->view()->rows() > 10 && pane->view()->cols() > 60, "the view sized the PTY to the pane");
+
+  // Type into the pane: keys go through libvterm to the PTY.
+  pane->view()->setFocus();
+  QTest::keyClicks(pane->view(), "echo typed-$((6*7))");
+  QTest::keyClick(pane->view(), Qt::Key_Return);
+  check(wait_for([&] { return pane->view()->screen()->text().find("typed-42") != std::string::npos; }),
+        "typed input runs in the shell");
+  // stty size inside the pane reports the view's size.
+  QTest::keyClicks(pane->view(), "stty size");
+  QTest::keyClick(pane->view(), Qt::Key_Return);
+  const std::string size_line =
+      std::to_string(pane->view()->rows()) + " " + std::to_string(pane->view()->cols());
+  check(wait_for([&] { return pane->view()->screen()->text().find(size_line) != std::string::npos; }),
+        "stty size in the pane reports " + size_line);
+
+  // Render: every theme paints text over the theme background.
+  for (const char* theme : {"velvet", "obsidian", "parchment"}) {
+    apply_theme(w, theme);
+    QApplication::processEvents();
+    const QImage img = pane->view()->grab().toImage();
+    const QColor bg(rp::dashboard::palette_for(theme).bg_input);
+    check(img.pixelColor(img.width() - 3, img.height() - 3) == bg, std::string("terminal background in ") + theme);
+    check(has_ink(img, bg), std::string("terminal text painted in ") + theme);
+    check(!w->grab().isNull(), std::string("screen grabs in ") + theme);
+  }
+
+  // A second pane: a shell, side by side, with a splitter between.
+  w->add_button(kShellHarness)->click();
+  check(wait_for([&] { return w->canvas()->pane_count() == 2 && w->canvas()->splitter_count() == 1; }),
+        "two panes and a splitter");
+  check(w->add_button("claude")->text() == "+ Claude · 1", "the add button counts open panes");
+
+  // Layouts panel: save, list, load, delete, export, import.
+  w->layouts_button()->click();
+  check(w->layouts_panel()->isVisible(), "the layouts panel opens");
+  check(wait_for([&] { return w->layouts_tree()->topLevelItemCount() == 1; }), "empty list row");
+  check(w->layouts_tree()->topLevelItem(0)->text(0) == "No saved layouts yet.", "empty list text");
+  check(!w->save_layout_button()->isEnabled(), "save needs a name");
+  w->layout_name_edit()->setText("two panes");
+  check(w->save_layout_button()->isEnabled(), "save enabled with a name");
+  w->save_layout_button()->click();
+  check(control.saved_name == "two panes", "saved through POST /ca/terminal-layouts");
+  check(wait_for([&] {
+          return w->layouts_tree()->topLevelItemCount() == 1 && w->layouts_tree()->topLevelItem(0)->text(0) == "two panes";
+        }),
+        "the saved layout is listed");
+  check(w->message_label()->text() == "Layout \"two panes\" saved successfully.", "save message");
+  const NodePtr saved_tree = w->model().layout();
+
+  // Close the shell pane, then load the layout back: the tree returns, the shell is not restarted.
+  std::string shell_leaf;
+  for (const auto& [l, s] : w->model().terminals()) {
+    if (l != leaf) shell_leaf = l;
+  }
+  w->canvas()->terminal_pane(shell_leaf)->close_button()->click();
+  check(wait_for([&] { return w->canvas()->pane_count() == 1; }), "closing a pane removes it");
+  w->layouts_tree()->setCurrentItem(w->layouts_tree()->topLevelItem(0));
+  check(w->load_layout_button()->isEnabled(), "load enabled with a selection");
+  w->load_layout_button()->click();
+  check(wait_for([&] { return w->canvas()->pane_count() == 2; }), "loading restores two panes");
+  check(nodes_equal(w->model().layout(), saved_tree), "the loaded tree is the saved tree");
+  TerminalPane* restored = w->canvas()->terminal_pane(shell_leaf);
+  check(restored && restored->connect_button()->isVisible() && restored->connect_button()->text() == "Connect",
+        "a restored pane waits for Connect");
+  check(w->model().session_for(leaf) == sid, "the still-running pane keeps its PTY");
+
+  // Connect on the restored pane starts a shell in it.
+  restored->connect_button()->click();
+  check(wait_for([&] { return restored->view() && restored->view()->isVisible(); }), "Connect starts the pane");
+
+  // Export / import through the injected chooser.
+  chooser_answer = (tmp / "grid.json").string();
+  w->export_button()->click();
+  check(control.calls.back().path == "/ca/terminal-layouts/export" &&
+            parsed(control.calls.back().body).find("path")->as_string() == chooser_answer,
+        "export posts the chosen path");
+  chooser_answer.clear();
+  const std::size_t before = control.calls.size();
+  w->import_button()->click();
+  check(control.calls.size() == before, "a cancelled chooser sends nothing");
+
+  // Delete (confirmed by the injected prompt).
+  w->layouts_tree()->setCurrentItem(w->layouts_tree()->topLevelItem(0));
+  w->delete_layout_button()->click();
+  check(control.saved_name.empty() &&
+            wait_for([&] { return w->message_label()->text() == "Layout \"two panes\" deleted."; }),
+        "delete");
+
+  // Maximize and restore.
+  pane->maximize_button()->click();
+  check(wait_for([&] { return w->model().maximized() == leaf && pane->geometry() == w->canvas()->rect(); }),
+        "maximize fills the canvas");
+  pane->maximize_button()->click();
+  check(wait_for([&] { return w->model().maximized().empty(); }), "restore");
+
+  // llama.cpp: the form posts to /ca/llamacpp/launch; this control has no such route.
+  w->add_button(kLlamaCppHarness)->click();
+  check(w->llama_form()->isVisible(), "the llama.cpp form opens");
+  w->llama_model_edit()->setText("/models/x.gguf");
+  w->llama_start_button()->click();
+  check(wait_for([&] { return w->message_label()->text() == "llama.cpp launch is not available from control yet"; }),
+        "llama.cpp 404 message");
+  check(w->llama_form()->isVisible(), "the form stays open after a refusal");
+
+  // Import replaces the grid and closes the PTYs that are not in it.
+  chooser_answer = "/tmp/in.json";
+  w->import_button()->click();
+  check(wait_for([&] { return w->canvas()->pane_count() == 1; }), "import shows the imported pane");
+  check(w->model().terminals().empty(), "the old panes' sessions were closed");
+  check(wait_for([&] { return !w->hub().status(sid).running; }), "the closed pane's shell exited");
+
+  // Reset.
+  w->reset_button()->click();
+  check(wait_for([&] { return w->canvas()->pane_count() == 0 && w->canvas()->empty_label()->isVisible(); }),
+        "reset empties the grid");
+
+  delete w;  // reaps every PTY child
+  std::filesystem::remove_all(tmp);
+  if (g_failures == 0) {
+    std::cout << "ca_terminals_gui_smoke_test: all tests passed\n";
+    return 0;
+  }
+  std::cerr << "ca_terminals_gui_smoke_test: " << g_failures << " failure(s)\n";
+  return 1;
+}
