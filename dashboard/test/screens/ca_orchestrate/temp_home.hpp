@@ -46,6 +46,8 @@ class TempHome {
   bool ok() const { return !root_.empty(); }
   const std::filesystem::path& root() const { return root_; }
   std::filesystem::path config_dir() const { return root_ / "config"; }
+  // HOME: with QStandardPaths test mode on, QSettings writes under ~/.qttest/config here.
+  std::filesystem::path home_dir() const { return root_ / "home"; }
 
  private:
   static constexpr const char* kSubdirs[] = {"home", "config", "data", "cache", "state"};

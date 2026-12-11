@@ -224,6 +224,7 @@ int main(int argc, char* argv[]) {
   rp::dashboard::ca_orchestrate::test::TempHome temp_home("ca_orch_gui_");
   if (!temp_home.ok()) return EXIT_FAILURE;
   const std::filesystem::path config_dir = temp_home.config_dir();
+  const std::filesystem::path home_dir = temp_home.home_dir();
   rp::dashboard::test::IsolatedSettings isolated_settings;
   QStandardPaths::setTestModeEnabled(true);
   QApplication app(argc, argv);
@@ -1008,7 +1009,8 @@ int main(int argc, char* argv[]) {
     screen5.on_deactivated();
   }
 
-  check(files_under(config_dir) == 0, "nothing is written under the user's config dir");
+  check(files_under(config_dir) == 0 && files_under(home_dir) == 0,
+        "nothing is written under the user's config dir or HOME (QSettings in test mode: ~/.qttest)");
 
   if (g_failures > 0) {
     std::cerr << g_failures << " failure(s)\n";
