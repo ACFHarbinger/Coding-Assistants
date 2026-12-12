@@ -56,3 +56,22 @@ jobs:
             exit 1
           fi
           tail -n 1 "$RUNNER_TEMP/host-control.log" | grep -Eo '[0-9]+ (passed|skipped|xfailed|xpassed)' || true
+      - name: Run the host-owned harness and control tests against this app
+        working-directory: app/control
+        env:
+          ROGUE_PLAY_HOST_ROOT: ${{ github.workspace }}/host
+          ROGUE_PLAY_BUS_GPU_CLAIMS: '0'
+          PYTHONDONTWRITEBYTECODE: '1'
+        run: |
+          # Control and common come from this app, including in child Python processes.
+          # The host provides its canonical tests, harness, and test fixtures.
+          export PYTHONPATH="$PWD:$PWD/..:$ROGUE_PLAY_HOST_ROOT"
+          host_tests="$ROGUE_PLAY_HOST_ROOT/control/test"
+          if ! ../.venv/bin/python -m pytest -q -c pyproject.toml \
+            "$host_tests/test_research_exp.py" \
+            "$host_tests/test_style_lab_score_extra.py" \
+            "$host_tests/test_style_lab_significance.py" > "$RUNNER_TEMP/host-hybrid.log" 2>&1; then
+            echo "Host-owned harness tests failed. Reproduce locally with the same host revision."
+            exit 1
+          fi
+          tail -n 1 "$RUNNER_TEMP/host-hybrid.log" | grep -Eo '[0-9]+ (passed|skipped|xfailed|xpassed)' || true
