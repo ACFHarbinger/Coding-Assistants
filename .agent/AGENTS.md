@@ -122,6 +122,14 @@ Write, append, and edit run through the write bridge and `control/src/agents/fil
 then the file is read back into the next model turn. The written file is not
 executed. Paths stay inside the selected workspace.
 
+## Agent coordination bus
+
+Run `just bus::open` for current tasks, claims, GPU holds and questions. Use
+`just bus::post` for tasks, status, results and byproducts, `just bus::answer`
+to reply, and `just bus::release` when done. The log is
+`.agent/bus/events.jsonl` in the main checkout. `.agent/cache/AGENT_BUS.md` is
+a read-only archive pointer; history lives in `.agent/archive/`.
+
 ## Contribution Guidelines
 
 See [CONTRIBUTING.md](../git/CONTRIBUTING.md) for the full contribution workflow.

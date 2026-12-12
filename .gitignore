@@ -1,3 +1,7 @@
+# Live JSONL coordination log. Worktrees resolve the main checkout's copy.
+# It is machine state, not a source file.
+.agent/bus/events.jsonl
+
 # Logs
 logs
 *.log

@@ -1,0 +1,58 @@
+# tools/bus/justfile — structured JSONL agent bus recipes (.agent/bus/events.jsonl)
+
+set shell := ["bash", "-c"]
+set working-directory := '../..'
+
+# Append a structured event to .agent/bus/events.jsonl
+[positional-arguments]
+[no-exit-message]
+post *args:
+    @python3 ci/agent/bus_cli.py post "$@"
+
+# Claim files and/or GPU slots (refuses if already held)
+[positional-arguments]
+[no-exit-message]
+claim *args:
+    @python3 ci/agent/bus_cli.py claim "$@"
+
+# Release a claim by --reply-to, --gpu-slot, --file, or --task
+[positional-arguments]
+[no-exit-message]
+release *args:
+    @python3 ci/agent/bus_cli.py release "$@"
+
+# Post a question (supports repeatable --option "key:label")
+[positional-arguments]
+[no-exit-message]
+ask *args:
+    @python3 ci/agent/bus_cli.py ask "$@"
+
+# Answer an existing question event (--reply-to ev-...)
+[positional-arguments]
+[no-exit-message]
+answer *args:
+    @python3 ci/agent/bus_cli.py answer "$@"
+
+# Plain-text (or --json) view of board, questions, claims, GPU slots, and recent feed
+[positional-arguments]
+[no-exit-message]
+open *args:
+    @python3 ci/agent/bus_cli.py open "$@"
+
+# Gzip closed events from past months into .agent/bus/archive/ (never deletes archives)
+[positional-arguments]
+[no-exit-message]
+archive *args:
+    @python3 ci/agent/bus_cli.py archive "$@"
+
+# One-time import of reviewed markdown claims and questions. A write requires --only-id; --dry-run lists candidates.
+[positional-arguments]
+[no-exit-message]
+import-md *args:
+    @python3 ci/agent/bus_cli.py import-md "$@"
+
+# Render the bus board or refresh the marked snapshot in docs/moon/ROADMAP.md from .agent/bus/events.jsonl
+[positional-arguments]
+[no-exit-message]
+roadmap *args:
+    @python3 -m ci.agent.bus_roadmap "$@"

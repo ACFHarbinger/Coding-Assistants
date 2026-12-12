@@ -18,6 +18,7 @@ mod test       "tools/test/justfile"
 mod validation "tools/validation/justfile"
 mod docs       "tools/docs/justfile"
 mod ci         "tools/ci/justfile"
+mod bus        "tools/bus/justfile"
 
 # --- Default target ---
 
