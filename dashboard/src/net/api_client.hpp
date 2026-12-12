@@ -53,7 +53,7 @@ struct ApiRequest {
 };
 
 // JSON + binary HTTP client for the Python control server (default
-// `http://127.0.0.1:8877`). Uses `dashboard/src/core/url_policy` and `dashboard/src/core/auth`
+// `http://127.0.0.1:8878`). Uses `dashboard/src/core/url_policy` and `dashboard/src/core/auth`
 // to match `control/src/server/accounts.py`. A non-loopback control URL sends the
 // bearer token over plain HTTP (no TLS yet).
 class ApiClient : public QObject {

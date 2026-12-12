@@ -67,8 +67,8 @@ void CaHomeWidget::build_ui() {
   health_layout->addWidget(health_table_);
   health_layout->addWidget(muted(health_card, QStringLiteral(
       "Start or attach CA control on the Server screen. The dashboard only attaches to "
-      "a server whose /health says \"service\": \"ca-control\"; port 8877 is Rogue "
-      "Play's control server and is never used here.")));
+      "a server whose /health says \"service\": \"ca-control\"; the port is one setting "
+      "(default 8878).")));
   layout->addWidget(health_card);
 
   // --- Planned screens -----------------------------------------------------

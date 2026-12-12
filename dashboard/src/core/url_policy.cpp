@@ -103,7 +103,7 @@ ValidationResult validate_control_url(std::string_view raw) {
       has_explicit_port = true;
     }
     if (host.find(':') != std::string::npos) {
-      res.error = "Control URL IPv6 host must be in brackets, e.g. http://[::1]:8877";
+      res.error = "Control URL IPv6 host must be in brackets, e.g. http://[::1]:8878";
       return res;
     }
   }
@@ -150,9 +150,9 @@ ValidationResult resolve_control_url(std::optional<std::string_view> env_overrid
     std::string trimmed = trim(*env_override);
     if (!trimmed.empty()) return validate_control_url(trimmed);
   } else {
-    const char* env = std::getenv("ROGUE_PLAY_CONTROL_URL");
-    if (env != nullptr && env[0] != '\0') {
-      return validate_control_url(env);
+    for (const char* name : {"CA_CONTROL_URL", "ROGUE_PLAY_CONTROL_URL"}) {
+      const char* env = std::getenv(name);
+      if (env != nullptr && env[0] != '\0') return validate_control_url(env);
     }
   }
   return validate_control_url(kDefaultControlUrl);

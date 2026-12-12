@@ -14,6 +14,7 @@
 #include "screens/atlas/scene/scene_models.hpp"
 #include "screens/atlas/scene/scene_nav_model.hpp"
 #include "screens/atlas/scene/scene_placement.hpp"
+#include "support/host_repo.hpp"
 
 using namespace rp::dashboard::atlas_scene;
 
@@ -850,10 +851,13 @@ int main() {
 
   // 12. The shipped world_map with the measured model footprints: no overlaps anywhere, with
   // every region loaded together; entering at each building keeps props clear and frames it.
-  const auto wm = std::filesystem::path(__FILE__).parent_path() / "../../../../.." /
-                  "game" / "data" / "world_map" / "world_map.json";
+  const auto wm = std::filesystem::path(RP_ATLAS_REPO_ROOT) / "game" / "data" / "world_map" /
+                  "world_map.json";
   std::vector<BuildingSite> atlas;
-  if (load_world_map_sites(wm, "", atlas) && !atlas.empty()) {
+  if (!rp::dashboard::test::host_has_world_map(RP_ATLAS_REPO_ROOT)) {
+    std::cout << "SKIPPED the shipped world_map checks: the host repository's game/data is not at "
+              << RP_ATLAS_REPO_ROOT << "\n";
+  } else if (load_world_map_sites(wm, "", atlas) && !atlas.empty()) {
     check(!atlas.empty(), "world_map buildings load");
     bool all_uv = true;
     for (const auto& s : atlas) {

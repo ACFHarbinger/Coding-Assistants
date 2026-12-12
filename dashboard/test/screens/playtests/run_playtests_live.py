@@ -34,9 +34,17 @@ def main() -> int:
     for key, sub in (("ROGUE_PLAY_DATA", "data"), ("ROGUE_PLAY_HOT", "hot"),
                      ("ROGUE_PLAY_PLAYTESTS_DIR", "pt"), ("ROGUE_PLAY_TELEMETRY_DIR", "tele")):
         os.environ[key] = str(tmp / sub)
+    for key in ("CA_HOME", "CA_DASHBOARD_TOKEN", "CA_CONTROL_URL"):
+        os.environ.pop(key, None)  # the CA data root is then $ROGUE_PLAY_DATA/ca, for both sides
     (tmp / "tele").mkdir()
-    from src.server import serve
-    from src.server.accounts import bootstrap_overseer
+    sys.path.insert(0, str(ROOT / "dashboard" / "test" / "support"))
+    from control_gate import import_or_skip
+    try:  # imported after the environment above: control reads its paths at import time
+        serve = import_or_skip("src.server", ROOT / "control").serve
+        bootstrap_overseer = import_or_skip("src.server.accounts", ROOT / "control").bootstrap_overseer
+    except SystemExit:
+        shutil.rmtree(tmp, ignore_errors=True)  # a skip leaves no temp directory behind
+        raise
 
     token = bootstrap_overseer("boss")
     server = serve("127.0.0.1", 0)

@@ -9,6 +9,7 @@
 #include <string>
 
 #include "screens/atlas/common/atlas_json.hpp"
+#include "support/host_repo.hpp"
 
 namespace {
 
@@ -303,6 +304,10 @@ void test_history() {
 }  // namespace
 
 int main() {
+  if (!rp::dashboard::test::host_has_world_map(RP_ATLAS_REPO_ROOT)) {
+    return rp::dashboard::test::skip_without_host_data(RP_ATLAS_REPO_ROOT);
+  }
+
   test_pyramid();
   test_visible_region();
   test_format_uv();

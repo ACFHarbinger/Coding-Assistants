@@ -1,7 +1,7 @@
 # Native dashboard — Review screen (`#219`)
 
 Native C++/Qt 6 port of `dashboard/src/screens/Review.tsx` (frozen web dashboard, read as
-the spec). Talks to the existing Python control server on `127.0.0.1:8877` over the
+the spec). Talks to the existing Python control server on `127.0.0.1:8878` over the
 same JSON routes the web screen used; nothing new was needed server-side.
 
 ## Layout

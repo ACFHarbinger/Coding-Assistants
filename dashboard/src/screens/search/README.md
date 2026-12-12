@@ -2,7 +2,7 @@
 
 Native C++/Qt 6 port of `dashboard/src/screens/Search.tsx` and its
 `components/QueryBuilder.tsx` (search mode; frozen web dashboard, read as the
-spec). Talks to the existing Python control server on `127.0.0.1:8877` over
+spec). Talks to the existing Python control server on `127.0.0.1:8878` over
 the same JSON routes the web screen used (`POST /catalog/search`,
 `POST /pipeline/query/preview`, optional `GET /session`).
 

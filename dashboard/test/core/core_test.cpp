@@ -7,6 +7,7 @@
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
+#include <algorithm>
 #include <chrono>
 #include <iostream>
 #include <memory>
@@ -95,7 +96,7 @@ void test_url_policy() {
   check(!rp::dashboard::validate_control_url("http://127.0.0.1:99999").ok, "rejects invalid port");
 
   auto def = rp::dashboard::resolve_control_url("");
-  check(def.ok && def.url.origin == "http://127.0.0.1:8877", "default control URL");
+  check(def.ok && def.url.origin == "http://127.0.0.1:8878", "default control URL (8878; 8877 only through a setting)");
 
   auto nav = rp::dashboard::parse_navigation_uri("#/stitch?inputs=run42:0,2&mode=panorama");
   check(nav.screen_id == "stitch", "parse nav screen_id");
@@ -260,9 +261,13 @@ void test_server_config_and_port_probe(const std::filesystem::path& tmp_root) {
   check(spec.program == "python3", "launch spec python3");
   check(spec.working_directory == fake_repo / "control", "launch spec runs in <repo>/control");
   check(spec.pythonpath == ".", "launch spec PYTHONPATH=.");
+  check(spec.arguments.size() == 11 && spec.arguments[2] == "serve", "launch spec args");
   check((spec.arguments == std::vector<std::string>{"-m", "src.main", "serve", "--host", "127.0.0.1",
-                                                    "--port", "8878"}),
-        "launch spec args: python3 -m src.main serve --host H --port P");
+                                                    "--port", "8878", "--cpu-job-cap", "2",
+                                                    "--session-kind", "loopback"}),
+        "launch spec args: python3 -m src.main serve --host H --port P --cpu-job-cap C --session-kind K");
+  check(spec.cpu_job_cap == 2 && spec.session_kind == "loopback",
+        "launch spec carries default cpu cap and session kind");
   check(rp::dashboard::ServerLaunchOptions{}.port == 8878, "default launch port is 8878");
 
   // Ownership invariant: stop only if started_by_us.
@@ -511,9 +516,22 @@ void test_server_launch_options(const std::filesystem::path& tmp_root) {
   bad.port = 65536;
   check(!rp::dashboard::validate_server_launch_options(bad).empty(), "port 65536 rejected");
   bad = ok;
+  bad.cpu_job_cap = 0;
+  check(!rp::dashboard::validate_server_launch_options(bad).empty(), "cpu cap 0 rejected");
+  bad = ok;
+  bad.cpu_job_cap = 65;
+  check(!rp::dashboard::validate_server_launch_options(bad).empty(), "cpu cap 65 rejected");
+  bad = ok;
+  bad.session_kind = "public";
+  check(!rp::dashboard::validate_server_launch_options(bad).empty(), "bad session kind rejected");
+  bad = ok;
+  bad.session_kind = "ssh-forwarded";
+  check(rp::dashboard::validate_server_launch_options(bad).empty(),
+        "ssh-forwarded session kind accepted");
+  bad = ok;
   bad.port = 8877;
-  check(!rp::dashboard::validate_server_launch_options(bad).empty(),
-        "port 8877 (Rogue Play's control server) rejected");
+  check(rp::dashboard::validate_server_launch_options(bad).empty(),
+        "port 8877 is valid when the setting says so (never the default)");
 
   // Full-options spec: the serve CLI receives every form field.
   const auto fake_repo = tmp_root / "repo_opts";
@@ -521,8 +539,10 @@ void test_server_launch_options(const std::filesystem::path& tmp_root) {
   rp::dashboard::ServerLaunchOptions opts;
   opts.host = "localhost";
   opts.port = 8890;
+  opts.cpu_job_cap = 4;
+  opts.session_kind = "ssh-forwarded";
   const auto spec = rp::dashboard::build_server_launch_spec(fake_repo, opts, "python3");
-  check(spec.arguments.size() == 7, "full spec arg count");
+  check(spec.arguments.size() == 11, "full spec arg count");
   const std::string joined = [&] {
     std::string j;
     for (const auto& a : spec.arguments) j += a + " ";
@@ -530,10 +550,12 @@ void test_server_launch_options(const std::filesystem::path& tmp_root) {
   }();
   check(joined.find("--host localhost") != std::string::npos, "spec forwards --host");
   check(joined.find("--port 8890") != std::string::npos, "spec forwards --port");
-  check(joined.find("cpu-job-cap") == std::string::npos &&
-            joined.find("session-kind") == std::string::npos,
-        "spec carries no Rogue Play-only options");
-  check(spec.host == "localhost" && spec.port == 8890, "spec echoes options");
+  check(joined.find("--cpu-job-cap 4") != std::string::npos, "spec forwards --cpu-job-cap");
+  check(joined.find("--session-kind ssh-forwarded") != std::string::npos,
+        "spec forwards --session-kind");
+  check(spec.host == "localhost" && spec.port == 8890 && spec.cpu_job_cap == 4 &&
+            spec.session_kind == "ssh-forwarded",
+        "spec echoes options");
 
   // Read-only PID-file peek (lane 29 Server screen shows the attached PID).
   const auto pid_file = rp::dashboard::server_pid_file_path(tmp_root / "peek_case");
@@ -551,19 +573,37 @@ void test_server_launch_options(const std::filesystem::path& tmp_root) {
 
 void test_nav_registry() {
   const auto items = rp::dashboard::default_screen_descriptors();
-  check(items.size() == 2, "default nav has the CA shell screens");
-  check(!items.empty() && items[0].id == "ca-home" && items[0].group == "Agents",
-        "ca-home leads the Agents group");
-  const auto groups = rp::dashboard::default_nav_groups();
-  check(!groups.empty() && groups[0] == "Agents", "Agents is the first nav group");
-  check(rp::dashboard::resolve_screen_alias("") == "ca-home", "empty alias -> ca-home");
-  check(rp::dashboard::resolve_screen_alias("Home") == "ca-home", "home alias -> ca-home");
-  check(rp::dashboard::resolve_screen_alias("queue") == "queue", "no Rogue Play aliases");
+  check(items.size() >= 6, "default nav has core screens");
+  check(rp::dashboard::resolve_screen_alias("gallery") == "review", "gallery alias -> review");
+  check(rp::dashboard::resolve_screen_alias("media") == "review", "media alias -> review");
+  check(rp::dashboard::resolve_screen_alias("queue") == "jobs", "queue alias -> jobs");
+  check(rp::dashboard::resolve_screen_alias("") == "overview", "empty alias -> overview");
 
-  const auto filtered = rp::dashboard::filter_screens(items, "loopback");
-  check(filtered.size() == 1 && filtered[0].id == "server", "filter matches Server summary");
+  const auto filtered = rp::dashboard::filter_screens(items, "libmpv");
+  check(filtered.size() == 1 && filtered[0].id == "extract", "filter matches Extract summary");
+  const auto atlas_hits = rp::dashboard::filter_screens(items, "atlas");
+  check(!atlas_hits.empty() && atlas_hits[0].id == "atlas", "default nav includes Atlas screen");
+  bool cast_beside_atlas = false;
+  for (std::size_t i = 1; i < items.size(); ++i) {
+    cast_beside_atlas = cast_beside_atlas || (items[i].id == "cast" && items[i - 1].id == "atlas" &&
+                                              items[i].group == items[i - 1].group);
+  }
+  check(cast_beside_atlas, "Cast sits after the Atlas in the same nav section");
+
+  // The Agents group (Coding-Assistants) sits beside Rogue Play's groups; "agents" opens its home.
+  const auto groups = rp::dashboard::default_nav_groups();
+  check(std::find(groups.begin(), groups.end(), "Agents") != groups.end() &&
+            std::find(groups.begin(), groups.end(), "Command & Telemetry") != groups.end(),
+        "nav groups: Agents and Rogue Play's");
+  bool has_home = false;
+  for (const auto& d : items) has_home = has_home || (d.id == "ca-home" && d.group == "Agents");
+  check(has_home, "ca-home is in the Agents group");
+  check(rp::dashboard::resolve_screen_alias("agents") == "ca-home", "agents alias -> ca-home");
+  check(rp::dashboard::resolve_screen_alias("Home") == "overview", "home alias -> overview");
   const auto agent_hits = rp::dashboard::filter_screens(items, "agents");
-  check(!agent_hits.empty() && agent_hits[0].id == "ca-home", "filter matches the Agents group");
+  check(!agent_hits.empty(), "filter matches the Agents group");
+  const auto server_hits = rp::dashboard::filter_screens(items, "uptime, live log");
+  check(server_hits.size() == 1 && server_hits[0].id == "server", "filter matches Server summary");
 }
 
 void test_command_palette_and_shortcuts() {

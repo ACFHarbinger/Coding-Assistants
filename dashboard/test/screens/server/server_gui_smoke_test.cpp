@@ -3,6 +3,7 @@
 
 #include <QApplication>
 #include <QCheckBox>
+#include <QComboBox>
 #include <QLineEdit>
 #include <QPlainTextEdit>
 #include <QPushButton>
@@ -116,14 +117,10 @@ int main(int argc, char* argv[]) {
   check(!widget.stop_button()->isEnabled(), "Stop disabled when stopped");
   check(widget.restart_button()->isEnabled(), "Restart enabled when stopped");
   check(widget.host_edit()->text() == "127.0.0.1", "default host 127.0.0.1");
-<<<<<<< CA
-  check(widget.port_spin()->value() == 8878, "default port 8878");
-=======
   check(widget.host_warning()->isHidden(), "no host warning on loopback");
-  check(widget.port_spin()->value() == 8877, "default port 8877");
+  check(widget.port_spin()->value() == 8878, "default port 8878 (8877 only through the setting)");
   check(widget.cap_spin()->value() == 2, "default cpu cap 2");
   check(widget.session_combo()->currentText() == "loopback", "default session kind loopback");
->>>>>>> RP
   check(!widget.autostart_check()->isChecked(), "auto-start off by default");
   check(widget.log_view()->toPlainText().contains("fake server line one") &&
             widget.log_view()->toPlainText().contains("fake server line two"),
@@ -137,14 +134,6 @@ int main(int argc, char* argv[]) {
   check(fake->start_calls == 0, "malformed host: start not attempted");
   check(widget.state_value()->text() == "Stopped", "state unchanged after invalid start");
 
-<<<<<<< CA
-  // 2b. Rogue Play's port 8877 never reaches the control surface either.
-  widget.host_edit()->setText("127.0.0.1");
-  widget.port_spin()->setValue(8877);
-  widget.start_button()->click();
-  app.processEvents();
-  check(fake->start_calls == 0, "port 8877: start not attempted");
-=======
   // 2b. A non-loopback host is allowed but shows the warning (theme warn colour
   // via the serverHostWarning QSS rule); loopback hides it again.
   widget.host_edit()->setText("0.0.0.0");
@@ -176,16 +165,18 @@ int main(int argc, char* argv[]) {
   check(!widget.host_warning()->isHidden() &&
             widget.host_warning()->text().contains("192.168.1.20"),
         "loading a LAN host from settings shows the warning");
->>>>>>> RP
 
   // 3. Valid start: options forwarded, status card flips to owned-running.
   widget.host_edit()->setText("127.0.0.1");
   widget.port_spin()->setValue(8891);
+  widget.cap_spin()->setValue(4);
+  widget.session_combo()->setCurrentText("ssh-forwarded");
   widget.start_button()->click();
   app.processEvents();
   widget.refresh_now();
   check(fake->start_calls == 1, "start called once");
-  check(fake->last_options.host == "127.0.0.1" && fake->last_options.port == 8891,
+  check(fake->last_options.port == 8891 && fake->last_options.cpu_job_cap == 4 &&
+            fake->last_options.session_kind == "ssh-forwarded",
         "form options forwarded to control");
   check(widget.state_value()->text().contains("started by this dashboard"),
         "state label shows owned running");

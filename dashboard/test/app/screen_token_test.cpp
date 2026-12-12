@@ -18,6 +18,7 @@
 
 #include "app/main_window.hpp"
 #include "net/api_client.hpp"
+#include "core/ca_control.hpp"
 #include "core/settings_store.hpp"
 #include "core/url_policy.hpp"
 #include "screens/curate/curate_screen.hpp"
@@ -229,7 +230,9 @@ int main(int argc, char** argv) {
   std::setlocale(LC_NUMERIC, "C");
 
   rp::dashboard::SettingsStore settings(std::filesystem::path(data_root) / "token_test.json");
-  rp::dashboard::ApiClient api{std::filesystem::path(data_root)};
+  // The control server keeps its accounts under the CA data root (CA_HOME, else
+  // $ROGUE_PLAY_DATA/ca); the runner sets the environment so both sides agree.
+  rp::dashboard::ApiClient api{rp::dashboard::ca::resolve_data_root()};
   if (!api.set_base_url("http://127.0.0.1:" + port)) return 2;
 
   const std::string uri = args.count("--nav") ? args["--nav"] : screen;

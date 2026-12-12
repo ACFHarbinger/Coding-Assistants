@@ -20,6 +20,7 @@
 #include "screens/playtests/telemetry_panel.hpp"
 #include "net/api_client.hpp"
 #include "core/auth.hpp"
+#include "core/ca_control.hpp"
 #include "support/isolated_settings.hpp"
 
 namespace {
@@ -57,7 +58,8 @@ int main(int argc, char* argv[]) {
     std::cerr << "ROGUE_PLAY_DATA must point at a temp data dir\n";
     return 2;
   }
-  rp::dashboard::ApiClient api{rp::dashboard::resolve_data_root()};
+  // Accounts live under the CA data root ($ROGUE_PLAY_DATA/ca here), as the control server has it.
+  rp::dashboard::ApiClient api{rp::dashboard::ca::resolve_data_root()};
   std::string err;
   check(api.set_base_url(url, &err), "base url accepted");
   check(!api.refresh_auth().authorization_header.empty(), "token resolved");

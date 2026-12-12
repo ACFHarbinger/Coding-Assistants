@@ -15,6 +15,9 @@ Already present on the overseer PCs: cmake, libmpv2 (runtime), qt6-base-dev-tool
 
 ## just recipes
 
+These recipes belong to the host Rogue Play repository's `justfile`; a standalone Coding-Assistants
+checkout builds with the cmake presets below.
+
 ```bash
 just dashboard-build    # configure + build dashboard/ (delegates to build::dashboard-build)
 just dashboard-test     # build + ctest, incl. offscreen GUI smoke (test::dashboard-test)
@@ -62,7 +65,7 @@ output, never committed.
 Both detect the toolchain:
 
 - **ninja + Qt6 Widgets/Network present** → CMake `debug` preset (Ninja,
-  `RP_DASHBOARD_REQUIRE_QT=ON`, tree `dashboard/build/debug`): full app `rogue_play_dashboard`,
+  `RP_DASHBOARD_REQUIRE_QT=ON`, tree `dashboard/build/debug`): full app `ca_dashboard`,
   `dashboard_api`, `dashboard_shell`, plus `dashboard_gui_smoke` run by ctest with
   `QT_QPA_PLATFORM=offscreen`.
 - **Qt6 present, ninja missing** → same full build with the default generator

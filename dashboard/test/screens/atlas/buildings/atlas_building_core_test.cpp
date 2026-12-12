@@ -14,6 +14,7 @@
 #include <fstream>
 #include <iostream>
 #include <string>
+#include "support/host_repo.hpp"
 
 namespace {
 
@@ -692,10 +693,15 @@ int main(int argc, char** argv) {
 
   test_slugs_and_path_validation(tmp_root);
   test_glb_generation_and_discovery(tmp_root);
-  const auto repo = std::filesystem::path(__FILE__).parent_path() / "../../../../..";
-  if (argc == 2) test_atlas_draft_models(argv[1], repo, false);
-  else test_atlas_draft_models(tmp_root / "drafts", repo, true);
-  test_world_map_uv_and_overlap(repo);
+  const std::filesystem::path repo(RP_ATLAS_REPO_ROOT);
+  if (rp::dashboard::test::host_has_world_map(repo)) {
+    if (argc == 2) test_atlas_draft_models(argv[1], repo, false);
+    else test_atlas_draft_models(tmp_root / "drafts", repo, true);
+    test_world_map_uv_and_overlap(repo);
+  } else {
+    std::cout << "SKIPPED the draft-model and world_map checks: the host repository's game/data is not at "
+              << repo.string() << "\n";
+  }
   test_turntable_camera_math();
   test_camera_view_presets();
   test_building_sidebar_filter();

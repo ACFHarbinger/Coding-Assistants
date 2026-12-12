@@ -21,11 +21,13 @@
 #include <memory>
 #include <optional>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "app/command_palette_dialog.hpp"
 #include "app/server_launcher.hpp"
 #include "app/shortcut_help_dialog.hpp"
+#include "app/task_tray_widget.hpp"
 #include "net/api_client.hpp"
 #include "core/command_palette.hpp"
 #include "core/screen.h"
@@ -53,6 +55,10 @@ class MainWindow : public QMainWindow {
              std::string repo_root,
              std::optional<NavigationRequest> initial_nav = std::nullopt,
              QWidget* parent = nullptr);
+
+  // ScreenContext::data_root for the screens created afterwards (the art screens read
+  // $ROGUE_PLAY_DATA through it); the dashboard's own files stay under `data_root`.
+  void set_screen_data_root(std::string root) { screen_data_root_ = std::move(root); }
 
   // Registers (or replaces) an already-instantiated screen behind the Screen interface.
   // Screens remain alive inside the QStackedWidget across tab switches.
@@ -97,6 +103,11 @@ class MainWindow : public QMainWindow {
   QString nav_item_text(const std::string& screen_id) const;
 
   void check_control_health();
+  void refresh_tasks_unread();
+  void set_tasks_unread_count(int unread);
+  int tasks_unread_count() const { return tasks_unread_count_; }
+  // Floating open-tasks tray over every screen (collapsible).
+  TaskTrayWidget* task_tray() const { return task_tray_; }
 
   void apply_theme(const std::string& theme_id);
   std::string current_theme() const { return current_theme_; }
@@ -104,12 +115,18 @@ class MainWindow : public QMainWindow {
   void step_font_scale_by(int delta_steps);
   double font_scale() const { return font_scale_; }
 
-  // Persistent status bar & notifications (Lane 28). CA: the server pill only;
-  // Rogue Play's GPU, jobs and bus pills poll routes CA control does not have.
+  // Persistent status bar & job completion/failure notifications (Lane 28).
+  void refresh_status_bar();
+  void ingest_status_payloads(const std::string& gpu_json,
+                              const std::string& jobs_json,
+                              const std::string& bus_json);
   void push_notification(const JobNotification& note);
   void dismiss_notification();
   bool notification_visible() const;
   QString notification_text() const;
+  QString status_gpu_pill_text() const;
+  QString status_jobs_pill_text() const;
+  QString status_bus_pill_text() const;
 
   // Walk registered screens. `delta` is +1 (next) or -1 (previous); wraps.
   void cycle_screen(int delta);
@@ -160,9 +177,11 @@ class MainWindow : public QMainWindow {
   void update_nav_history_buttons();
   void apply_sidebar_collapsed(bool collapsed, bool persist);
   bool handle_escape_for_widget(QWidget* target);
+  void update_tasks_nav_badge();
   void update_offline_banner(BannerMode mode, const QString& detail);
   void restore_window_geometry();
   void save_window_geometry();
+  void place_task_tray();
   void place_toast_overlay();
   void update_status_bar_pills();
   ScreenContext make_context() const;
@@ -172,7 +191,8 @@ class MainWindow : public QMainWindow {
   ServerLauncher* launcher_ = nullptr;
   // Qt-free control surface handed to the Server screen (lane 29).
   std::shared_ptr<server::ServerControl> server_control_;
-  std::string data_root_;
+  std::string data_root_;         // the dashboard's own data root (settings, layouts, accounts)
+  std::string screen_data_root_;  // ScreenContext::data_root for the art screens; empty = data_root_
   std::string repo_root_;
   std::string current_theme_ = "velvet";
   double font_scale_ = 1.0;
@@ -193,7 +213,9 @@ class MainWindow : public QMainWindow {
   bool control_online_ = false;
   bool reactivated_online_ = false;
   bool health_check_in_flight_ = false;
+  bool tasks_unread_in_flight_ = false;
   bool first_painted_ = false;
+  int tasks_unread_count_ = 0;
   BannerMode banner_mode_ = BannerMode::Hidden;
   QTimer* health_timer_ = nullptr;
 
@@ -217,11 +239,17 @@ class MainWindow : public QMainWindow {
   QPushButton* retry_now_btn_ = nullptr;
   QStackedWidget* stack_ = nullptr;
   QLabel* footer_status_ = nullptr;
+  TaskTrayWidget* task_tray_ = nullptr;
 
-  // Lane 28: Persistent status bar, font scale controls & toast overlay.
+  // Lane 28: Persistent status bar, font scale controls & job toast overlay.
   StatusBarState status_bar_state_;
+  JobNotificationTracker job_notifier_;
+  QTimer* status_bar_timer_ = nullptr;
   QFrame* persistent_status_bar_ = nullptr;
   QPushButton* status_server_pill_ = nullptr;
+  QPushButton* status_gpu_pill_ = nullptr;
+  QPushButton* status_jobs_pill_ = nullptr;
+  QPushButton* status_bus_pill_ = nullptr;
   QPushButton* font_dec_btn_ = nullptr;
   QPushButton* font_pct_btn_ = nullptr;
   QPushButton* font_inc_btn_ = nullptr;

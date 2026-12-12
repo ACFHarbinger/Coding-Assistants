@@ -10,9 +10,11 @@
 
 namespace rp::dashboard::ca {
 
-// CA control listens here until the two apps merge (plan Q1, ADR 0004).
+// The one control server's default port (plan Q1, ADR 0004). Rogue Play's old port is
+// reachable only through the setting (Server form port or CA_CONTROL_URL), never by default.
 inline constexpr int kDefaultControlPort = 8878;
-// Rogue Play's control server. The CA dashboard never launches or attaches here.
+// Rogue Play's former control port. Only the screenshot and live-test programs refuse it
+// (control_port_refusal), so a tool run never touches a live server there.
 inline constexpr int kRoguePlayControlPort = 8877;
 // The "service" value CA control's GET /health returns.
 inline constexpr const char* kControlService = "ca-control";
@@ -23,14 +25,14 @@ inline constexpr const char* kControlService = "ca-control";
 inline constexpr const char* kOrganizationName = "CodingAssistants";
 inline constexpr const char* kApplicationName = "ca-dashboard";
 
-// Pins the control URL the dashboard polls (Rogue Play's is ROGUE_PLAY_CONTROL_URL,
-// which the CA dashboard ignores so it never polls RP's control server by accident).
+// Pins the control URL the dashboard polls (ROGUE_PLAY_CONTROL_URL, Rogue Play's older name
+// for the same setting, is still read by core/url_policy when this one is not set).
 inline constexpr const char* kControlUrlEnv = "CA_CONTROL_URL";
 
-// CA control's account store, relative to the CA data root (P2's
-// control/src/server/accounts.py), and the env var that overrides its token. Rogue
-// Play's are accounts/accounts.json and ROGUE_PLAY_DASHBOARD_TOKEN; the CA dashboard
-// reads neither, so RP's overseer token never reaches a CA server.
+// The control server's account store, relative to the CA data root
+// (control/src/server/accounts.py), and the env var that overrides its token. Rogue Play's
+// older names (accounts/accounts.json, ROGUE_PLAY_DASHBOARD_TOKEN) are not read: there is
+// one control server and one store.
 inline constexpr const char* kAccountsDir = "control";
 inline constexpr const char* kAccountsFile = "accounts.json";
 inline constexpr const char* kDashboardTokenEnv = "CA_DASHBOARD_TOKEN";
@@ -49,13 +51,18 @@ std::filesystem::path resolve_data_root(std::optional<std::string> ca_home = std
 // if present, is the boolean true.
 bool is_control_health(const std::string& body);
 
-// Why the dashboard must not use this control port, or "" when it may. Port 8877 is
-// Rogue Play's control server, wherever the port came from (form or CA_CONTROL_URL).
+// Why a screenshot or live-test program must not use this port, or "" when it may: 8877
+// (Rogue Play's former control port) may be a live server. The dashboard itself does not
+// refuse it; the setting decides.
 std::string control_port_refusal(int port);
 
-// The control URL the dashboard uses: `pinned` (CA_CONTROL_URL) when set, a valid
-// loopback URL and not on port 8877; else `form_url` (the Server screen's host and
-// port). When a non-empty `pinned` is passed over, `warning` says why.
+// True when CA_CONTROL_URL (or Rogue Play's older ROGUE_PLAY_CONTROL_URL) is set and not blank:
+// the operator pinned the URL, and the Server form then only controls what gets launched.
+bool control_url_pinned_by_env();
+
+// The control URL the dashboard uses: `pinned` (CA_CONTROL_URL) when set and valid
+// (control URL policy: http, a host and a port); else `form_url` (the Server screen's host
+// and port). When a non-empty `pinned` is passed over, `warning` says why.
 std::string choose_control_url(const std::string& pinned, const std::string& form_url,
                                std::string* warning = nullptr);
 

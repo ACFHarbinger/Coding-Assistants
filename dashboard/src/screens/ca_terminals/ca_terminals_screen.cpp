@@ -418,7 +418,7 @@ rp::dashboard::ScreenDescriptor CaTerminalsScreen::descriptor() const {
 
 void CaTerminalsScreen::attach(const rp::dashboard::ScreenContext& ctx) {
   widget_->set_api(ctx.api);
-  widget_->set_data_root(ctx.data_root);
+  widget_->set_data_root(ctx.ca_data_root.empty() ? ctx.data_root : ctx.ca_data_root);
   widget_->set_settings(ctx.settings, ctx.repo_root);
 }
 

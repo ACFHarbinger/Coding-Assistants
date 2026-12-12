@@ -6,18 +6,16 @@
 
 namespace rp::dashboard {
 
-<<<<<<< CA
-// User-tunable launch options for the loopback CA control server (Server screen).
-// Mirrors `python3 -m src.main serve --host --port` run in <repo>/control.
-=======
 // User-tunable launch options for the control server (Server screen).
-// Mirrors `python3 -m src.main serve --host --port --cpu-job-cap --session-kind`.
-// The host defaults to loopback; any other address is allowed when the
-// overseer chooses it, and the Server screen then shows a warning.
->>>>>>> RP
+// Mirrors `python3 -m src.main serve --host --port --cpu-job-cap --session-kind`,
+// run in <repo>/control. The host defaults to loopback; any other address is allowed
+// when the overseer chooses it, and the Server screen then shows a warning.
+// The port is one setting for the whole dashboard (default 8878).
 struct ServerLaunchOptions {
   std::string host = "127.0.0.1";
-  int port = 8878;  // CA control; 8877 is Rogue Play's and is refused
+  int port = 8878;
+  int cpu_job_cap = 2;
+  std::string session_kind = "loopback";  // "loopback" | "ssh-forwarded"
 };
 
 // True for 127.0.0.1, localhost and ::1 (case-insensitive, IPv6 brackets ok).
@@ -56,10 +54,12 @@ struct ServerLaunchSpec {
   std::string pythonpath;
   std::string host;
   int port = 8878;
+  int cpu_job_cap = 2;
+  std::string session_kind = "loopback";
 };
 
 // Walks upward from `start_dir` looking for a directory containing
-// `control/src/agents/routes/__init__.py` (CA control; Rogue Play has no such file).
+// `control/src/agents/routes/__init__.py` (the merged control server's agents package).
 std::filesystem::path find_repo_root(const std::filesystem::path& start_dir);
 
 // Resolves repo root checking: (1) explicit env_override (or CA_REPO),
@@ -74,7 +74,7 @@ bool is_loopback_port_open(const std::string& host, int port, int timeout_ms = 2
 
 enum class PortProbeState {
   Free,
-  RoguePlayDashboard,  // this dashboard's own control server: CA control here (name kept from RP)
+  RoguePlayDashboard,  // the control server (`"service": "ca-control"`); name kept from RP
   OccupiedByOther,
 };
 
@@ -83,9 +83,8 @@ struct PortProbeResult {
   std::string detail;
 };
 
-// Probes `host:port` and, if open, checks `GET /health` to distinguish CA control
-// (`"service": "ca-control"`) from any other process holding the port, Rogue Play's
-// control server included.
+// Probes `host:port` and, if open, checks `GET /health` to distinguish the control
+// server (`"service": "ca-control"`) from any other process holding the port.
 PortProbeResult probe_control_port(const std::string& host, int port, int timeout_ms = 250);
 
 // PID file tracking for autostarted control servers (`<data_root>/dashboard/control_server.pid`).
@@ -122,13 +121,13 @@ struct ServerPidInfo {
 ServerPidInfo peek_server_pid_file(const std::filesystem::path& pid_path);
 
 // Builds the `python3 -m src.main serve --host H --port P` launch spec: run in
-// <repo>/control with PYTHONPATH=. (CA control's command line).
+// <repo>/control with PYTHONPATH=. .
 ServerLaunchSpec build_server_launch_spec(const std::filesystem::path& repo_root,
                                           const std::string& host = "127.0.0.1",
                                           int port = 8878,
                                           const std::string& python_exe = "python3");
 
-// Same, from the Server-screen options.
+// Same, with the full Server-screen options (`--cpu-job-cap`, `--session-kind`).
 ServerLaunchSpec build_server_launch_spec(const std::filesystem::path& repo_root,
                                           const ServerLaunchOptions& options,
                                           const std::string& python_exe);

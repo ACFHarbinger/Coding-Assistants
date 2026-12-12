@@ -51,6 +51,7 @@ struct ScreenContext {
   ApiClient* api = nullptr;          // Loopback control API client (null in Qt-free tests)
   SettingsStore* settings = nullptr; // Persistent local dashboard settings
   std::string data_root;             // Resolved $ROGUE_PLAY_DATA (default ~/RoguePlay-Data)
+  std::string ca_data_root;          // The dashboard's own root (CA_HOME, else $ROGUE_PLAY_DATA/ca)
   std::string repo_root;             // Resolved repository root
   std::function<void(const NavigationRequest&)> navigate;
   std::function<void(const std::string&)> set_status;

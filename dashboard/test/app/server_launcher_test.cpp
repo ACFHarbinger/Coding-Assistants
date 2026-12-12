@@ -62,8 +62,9 @@ int pick_free_port() {
   return 0;
 }
 
-// Fake CA control server: a `src/main.py` that understands
-// `serve --host H --port P` and serves CA control's /health signature.
+// Fake control server: a `src/main.py` that understands
+// `serve --host H --port P --cpu-job-cap C --session-kind K` and serves the control server's
+// /health signature.
 // FAKE_SERVER_MODE=ok|exit|die_after_ready|rp ("rp" answers like Rogue Play's
 // control server). It prints its argv, cwd, PYTHONPATH and CA_HOME.
 const char* kFakeMainPy = R"PY(
@@ -197,8 +198,9 @@ int main(int argc, char* argv[]) {
       if (line.contains("fake control server")) saw_banner = true;
     }
     check(saw_banner, "log tail carries fake server output");
-    check(log_has(launcher, QString("fake args=serve --host 127.0.0.1 --port %1").arg(kPortA)),
-          "launched as: python3 -m src.main serve --host H --port P (no RP-only options)");
+    check(log_has(launcher, QString("fake args=serve --host 127.0.0.1 --port %1 --cpu-job-cap 2 "
+                                    "--session-kind loopback").arg(kPortA)),
+          "launched as: python3 -m src.main serve --host H --port P --cpu-job-cap C --session-kind K");
     check(log_has(launcher, QStringLiteral("fake cwd=") +
                                 QString::fromStdString(
                                     std::filesystem::canonical(repo / "control").string())),

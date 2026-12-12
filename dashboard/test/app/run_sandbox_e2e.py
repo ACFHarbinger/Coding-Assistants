@@ -28,12 +28,13 @@ def _repo_root() -> Path:
 
 
 def _load_sandbox_module():
-    ctrl = str(_repo_root() / "control")
-    if ctrl not in sys.path:
-        sys.path.insert(0, ctrl)
-    from src.dashboard import sandbox as sb  # type: ignore[import-not-found]
+    root = _repo_root()
+    sys.path.insert(0, str(root / "dashboard" / "test" / "support"))
+    from control_gate import import_or_skip
 
-    return sb
+    # control/ imports the repository's `common` package, so the repo root is on the path too.
+    import_or_skip("src.server", root / "control")  # the server the test starts must import too
+    return import_or_skip("src.dashboard.sandbox", root / "control")
 
 
 def _assert(cond: bool, msg: str) -> None:
@@ -192,10 +193,11 @@ def main(argv: list[str] | None = None) -> int:
     assert port != 8877
     base_url = f"http://127.0.0.1:{port}"
 
-    srv_env = dict(os.environ)
+    srv_env = {k: v for k, v in os.environ.items()
+               if k not in ("CA_HOME", "CA_DASHBOARD_TOKEN", "CA_CONTROL_URL")}
     ctrl_pp = str(repo / "control")
     existing_pp = srv_env.get("PYTHONPATH", "")
-    srv_env["PYTHONPATH"] = f"{ctrl_pp}:{existing_pp}" if existing_pp else ctrl_pp
+    srv_env["PYTHONPATH"] = f"{ctrl_pp}:{repo}:{existing_pp}" if existing_pp else f"{ctrl_pp}:{repo}"
     srv_env["ROGUE_PLAY_DATA"] = str(sandbox_root)
     srv_env["ROGUE_PLAY_PACKS"] = str(packs_dir)
     srv_env["ROGUE_PLAY_PIPELINE_PYTHON"] = sb.detect_pipeline_python()
@@ -217,7 +219,8 @@ def main(argv: list[str] | None = None) -> int:
         stitch_out = (manifest.get("stitch_run") or {}).get("output_path") or ""
         ask_task_id = (manifest.get("tasks") or [""])[0]
 
-        gui_env = dict(os.environ)
+        gui_env = {k: v for k, v in os.environ.items()
+                   if k not in ("CA_HOME", "CA_DASHBOARD_TOKEN", "CA_CONTROL_URL")}
         gui_env["ROGUE_PLAY_DATA"] = str(sandbox_root)
         gui_env["ROGUE_PLAY_PACKS"] = str(packs_dir)
         gui_env["ROGUE_PLAY_CONTROL_URL"] = base_url

@@ -29,6 +29,7 @@
 #include <algorithm>
 #include <utility>
 
+#include "screens/extract/extract_screen.hpp"
 #include "app/launcher_server_control.hpp"
 #include "core/ca_control.hpp"
 #include "core/layout_keys.hpp"
@@ -50,7 +51,41 @@
 #include "screens/ca_terminals/register.hpp"
 #include "screens/ca_settings/register.hpp"
 #include "screens/ca_orchestrate/register.hpp"
+#include "screens/atlas/shell/register.hpp"
+#include "screens/blind/blind_screen.hpp"
+#include "screens/bus/bus_screen.hpp"
+#include "screens/cast/register.hpp"
+#include "screens/crawl/crawl_screen.hpp"
+#include "screens/curate/register.hpp"
+#include "screens/dataset/register.hpp"
+#include "screens/drafts/drafts_screen.hpp"
+#include "screens/economy/economy_screen.hpp"
+#include "screens/playtests/playtests_screen.hpp"
+#include "screens/editor/editor_screen.hpp"
+#include "screens/gallery/register.hpp"
+#include "screens/inspect/register.hpp"
+#include "screens/jobs/register.hpp"
+#include "screens/hpo/register.hpp"
+#include "screens/library/register.hpp"
+#include "screens/media/register.hpp"
+#include "screens/overview/register.hpp"
+#include "screens/presets/presets_screen.hpp"
+#include "screens/provenance/provenance_screen.hpp"
+#include "screens/research/register.hpp"
+#include "screens/workbench/register.hpp"
+#include "screens/telemetry/register.hpp"
 #include "screens/server/register.hpp"
+#include "screens/bench_review/register.hpp"
+#include "screens/report/report_screen.hpp"
+#include "screens/review/review_screen.hpp"
+#include "screens/search/search_screen.hpp"
+#include "screens/stats/stats_screen.hpp"
+#include "screens/stitch/stitch_screen.hpp"
+#include "screens/stitch/workspace_screen.hpp"
+#include "screens/studio/register.hpp"
+#include "screens/tasks/register.hpp"
+#include "screens/tasks/tasks_screen.hpp"
+#include "screens/training/training_screen.hpp"
 
 namespace rp::dashboard {
 
@@ -161,7 +196,7 @@ MainWindow::MainWindow(ApiClient* api,
       launcher_(launcher),
       data_root_(std::move(data_root)),
       repo_root_(std::move(repo_root)) {
-  setWindowTitle("Coding-Assistants Dashboard (Native)");
+  setWindowTitle("Dashboard (Native)");
   setWindowIcon(make_app_icon());
   if (!data_root_.empty()) {
     common::LayoutStore::set_backing_file(common::LayoutStore::backing_file_for_data_root(data_root_));
@@ -193,6 +228,11 @@ MainWindow::MainWindow(ApiClient* api,
   health_timer_ = new QTimer(this);
   health_timer_->setInterval(2000);
   QObject::connect(health_timer_, &QTimer::timeout, this, [this]() { check_control_health(); });
+
+  status_bar_timer_ = new QTimer(this);
+  status_bar_timer_->setInterval(5000);
+  QObject::connect(status_bar_timer_, &QTimer::timeout, this, [this]() { refresh_status_bar(); });
+  status_bar_timer_->start();
 
   if (launcher_) {
     QObject::connect(launcher_, &ServerLauncher::status_changed, this,
@@ -236,7 +276,7 @@ MainWindow::MainWindow(ApiClient* api,
 
   if (initial_nav.has_value()) {
     if (!navigate_to(*initial_nav)) {
-      navigate_to(ca::kHomeScreenId);
+      navigate_to("overview");
     }
   } else {
     const auto saved_route = common::LayoutStore::load_last_route();
@@ -246,9 +286,9 @@ MainWindow::MainWindow(ApiClient* api,
     }
     if (!navigated) {
       const std::string initial_screen =
-          settings_ ? settings_->get_string("ui.last_screen", ca::kHomeScreenId) : ca::kHomeScreenId;
+          settings_ ? settings_->get_string("ui.last_screen", "overview") : "overview";
       if (!navigate_to(initial_screen)) {
-        navigate_to(ca::kHomeScreenId);
+        navigate_to("overview");
       }
     }
   }
@@ -272,8 +312,7 @@ void MainWindow::register_default_screens() {
     return ScreenDescriptor{id, label, group, summary};
   };
 
-  // CA: the Agents group (plan §5) and the Server screen. Rogue Play's screens are not
-  // part of this shell; the Agents screens of lanes S1-S5 are registered here.
+  // The Agents group (Coding-Assistants, plan §5): talks to the control server's /ca/ routes.
   reg(desc_or(ca::kHomeScreenId, "Agents Home", "Agents",
               "CA control health and the agent screens still to come"),
       [this]() { return agents::create_ca_home_screen(stack_); });
@@ -313,13 +352,98 @@ void MainWindow::register_default_screens() {
   reg(desc_or("ca-orchestrate", "Orchestrate", "Agents",
               "Agent team and task runs, harnesses, llama.cpp, remote listeners and approvals"),
       [this]() { return ca_orchestrate::create_ca_orchestrate_screen(stack_); });
+
+  // Rogue Play's art, atlas, research and pipeline screens.
+  reg(desc_or("overview", "Overview", "Command & Telemetry",
+              "Pipeline health, review queue counters, and quick jumps"),
+      [this]() { return overview::create_overview_screen(stack_); });
+  reg(desc_or("atlas", "Atlas", "Command & Telemetry",
+              "Interactive lore world map, §7 relationship graph, and cited canon inspector"),
+      [this]() { return atlas_shell::create_atlas_screen(stack_); });
+  reg(desc_or("cast", "Cast", "Command & Telemetry", "Character statistics"),
+      [this]() { return cast::create_cast_screen(stack_); });
+  reg(desc_or("stats", "Stats", "Command & Telemetry", "Dataset and pipeline statistics"),
+      []() { return std::make_unique<stats::StatsScreen>(); });
+  reg(desc_or("economy", "Economy", "Command & Telemetry", "Cost ledger and spend breakdown"),
+      []() { return std::make_unique<economy::EconomyScreen>(); });
+  reg(desc_or("playtests", "Playtests", "Command & Telemetry",
+              "Playtest sessions: notes, scores, media, telemetry, and build comparison"),
+      []() { return std::make_unique<playtests::PlaytestsScreen>(); });
+  reg(desc_or("bus", "Agent Bus", "Command & Telemetry", "Open claims, GPU slots and stale claims"),
+      []() { return std::make_unique<bus::BusScreen>(); });
+  reg(desc_or("telemetry", "Command Telemetry", "Command & Telemetry",
+              "Dense live view: GPU slots, job queue, HPO studies, bench trends, agent bus (read-only)"),
+      []() { return telemetry::create_telemetry_screen(); });
   reg(desc_or("server", "Server", "Command & Telemetry",
-<<<<<<< CA
-              "Start, stop and attach the loopback CA control server: health, PID, uptime, live log"),
-=======
               "Start, stop and attach the control server: health, PID, uptime, live log"),
->>>>>>> RP
       [this]() { return server::create_server_screen(stack_, server_control_); });
+  reg(desc_or("report", "Report", "Command & Telemetry", "Exportable pipeline reports"),
+      []() { return std::make_unique<report::ReportScreen>(); });
+
+  reg(desc_or("blind", "Blind", "Art Review", "Blind A/B preference comparison"),
+      []() { return std::make_unique<blind::BlindScreen>(); });
+  reg(desc_or("editor", "Editor", "Art Review", "Quick image crop, rotate, and adjustments"),
+      []() { return std::make_unique<editor::EditorScreen>(); });
+  reg(desc_or("review", "Review", "Art Review",
+              "Visual review of stills, clips, and 3D assets"),
+      []() { return std::make_unique<review::ReviewScreen>(); });
+  reg(desc_or("gallery", "Gallery", "Art Review", "Browse generated gallery images"),
+      [this]() { return gallery::create_gallery_screen(stack_); });
+  reg(desc_or("media", "Media", "Art Review", "Browse concepts, clips, models, and outfits"),
+      [this]() { return media::create_media_screen(stack_); });
+  reg(desc_or("inspect", "Inspect", "Art Review", "Side-by-side image diff and metrics"),
+      [this]() { return inspect::create_inspect_screen(stack_); });
+  reg(desc_or("tasks", "Tasks", "Art Review",
+              "Overseer task queue: pending, in progress, done, rejected, and ask-block answers"),
+      [this]() { return tasks::create_tasks_screen(stack_); });
+  reg(desc_or("jobs", "Job Queue", "Art Review",
+              "Art jobs, PNG edits, overseer rating, Keep/Reject decisions, and ComfyUI probe"),
+      [this]() { return jobs::create_jobs_screen(stack_); });
+
+  reg(desc_or("studio", "Studio", "Creation & Pipeline", "Workflow boards and draft studio"),
+      [this]() { return studio::create_studio_screen(stack_); });
+  reg(desc_or("curate", "Curate", "Creation & Pipeline", "Art sets and catalog curation"),
+      [this]() { return curate::create_curate_screen(stack_); });
+  reg(desc_or("drafts", "Drafts", "Creation & Pipeline", "Prompt drafts and assistant"),
+      [this]() { return std::make_unique<drafts::DraftsScreen>(stack_); });
+  reg(desc_or("presets", "Presets", "Creation & Pipeline", "Local model cards and dashboard rules"),
+      [this]() { return std::make_unique<presets::PresetsScreen>(stack_); });
+  reg(desc_or("training", "Training", "Creation & Pipeline",
+              "Training plan, network variants, and dataset browser"),
+      [this]() { return std::make_unique<training::TrainingScreen>(stack_); });
+  reg(desc_or("provenance", "Provenance", "Creation & Pipeline", "Provenance log table"),
+      [this]() { return std::make_unique<provenance::ProvenanceScreen>(stack_); });
+  reg(desc_or("research", "Research", "Creation & Pipeline",
+              "Research journals, experiment runs with side-by-side images, and launching new runs"),
+      [this]() { return research::create_research_screen(stack_); });
+  reg(desc_or("hpo", "HPO Studies", "Creation & Pipeline",
+              "Read-only HPO studies: Pareto front, parameter importance, trials, and trial images"),
+      [this]() { return hpo::create_hpo_screen(stack_); });
+  reg(desc_or("bench-review", "Bench Review", "Creation & Pipeline",
+              "Read-only style-lab run browser: score trends, per-shot dino_cos deltas, sheets"),
+      [this]() { return bench_review::create_bench_review_screen(stack_); });
+  reg(desc_or("workbench", "Graph Builder", "Creation & Pipeline",
+              "ML-model & solver node editor validated against L0 rp-component@1 with L2 config export"),
+      [this]() { return workbench::create_workbench_screen(stack_); });
+
+  reg(desc_or("crawl", "Crawl", "Dataset & Models", "Dataset source crawl runner"),
+      []() { return std::make_unique<crawl::CrawlScreen>(); });
+  reg(desc_or("extract", "Extract", "Dataset & Models",
+              "Direct libmpv video frame extractor, scrubber, range/cuts, and gallery"),
+      [this]() { return std::make_unique<ExtractScreen>(stack_); });
+  reg(desc_or("stitch", "Stitch", "Dataset & Models",
+              "Merge frames into layouts, GIFs, or ASP/OpenCV panoramas"),
+      []() { return std::make_unique<stitch::StitchScreen>(); });
+  reg(desc_or("stitch-workspace", "Stitch Workspace", "Dataset & Models",
+              "Inspect ASP match graph and adjust panorama frame transforms"),
+      []() { return std::make_unique<stitch::StitchWorkspaceScreen>(); });
+  reg(desc_or("library", "Library", "Dataset & Models",
+              "Workflows, prompt recipes, style block, pinned custom nodes, and model ledger"),
+      [this]() { return library::create_library_screen(stack_); });
+  reg(desc_or("search", "Search", "Dataset & Models", "Tag query builder and catalog search"),
+      [this]() { return std::make_unique<search::SearchScreen>(stack_); });
+  reg(desc_or("dataset", "Dataset", "Dataset & Models", "Catalog statistics and pass-rate health"),
+      [this]() { return dataset::create_dataset_screen(stack_); });
 
   defer_nav_rebuild_ = false;
   rebuild_nav_tree(nav_filter_ ? nav_filter_->text() : QString());
@@ -342,7 +466,7 @@ void MainWindow::build_ui() {
   side_layout->setContentsMargins(10, 12, 10, 12);
   side_layout->setSpacing(8);
 
-  auto* brand = new QLabel("Coding-Assistants", sidebar_);
+  auto* brand = new QLabel("Dashboard", sidebar_);
   QFont bf = brand->font();
   bf.setPointSize(bf.pointSize() + 2);
   bf.setBold(true);
@@ -446,7 +570,7 @@ void MainWindow::build_ui() {
 
   auto* title_col = new QVBoxLayout();
   title_col->setSpacing(2);
-  header_title_ = new QLabel("Agents Home", header);
+  header_title_ = new QLabel("Overview", header);
   QFont hf = header_title_->font();
   hf.setPointSize(hf.pointSize() + 3);
   hf.setBold(true);
@@ -515,6 +639,23 @@ void MainWindow::build_ui() {
   stack_ = new QStackedWidget(right);
   right_layout->addWidget(stack_, 1);
 
+  // Floating open-tasks tray: overlays the top-right of the screen area on every
+  // screen; the header click drops it down / rolls it up (state kept in settings).
+  task_tray_ = new TaskTrayWidget(right);
+  // The toggle sits in the header bar next to Commands; the panel drops below it.
+  header_layout->insertWidget(header_layout->indexOf(palette_btn_), task_tray_->header_button());
+  task_tray_->set_collapsed(settings_ ? settings_->get_bool("ui.task_tray_collapsed", false)
+                                      : false);
+  QObject::connect(task_tray_, &TaskTrayWidget::collapsed_changed, this, [this](bool collapsed) {
+    if (settings_) settings_->set_bool("ui.task_tray_collapsed", collapsed);
+  });
+  QObject::connect(task_tray_, &TaskTrayWidget::task_activated, this, [this](const QString& id) {
+    navigate_to(NavigationRequest{"tasks", {{"open", id.toStdString()}}});
+  });
+  QObject::connect(task_tray_, &TaskTrayWidget::open_all_tasks_requested, this, [this]() {
+    if (task_tray_) task_tray_->set_collapsed(true);
+    navigate_to(NavigationRequest{"tasks", {}});
+  });
   stack_->installEventFilter(this);
 
   splitter->addWidget(sidebar_);
@@ -524,7 +665,7 @@ void MainWindow::build_ui() {
   common::LayoutStore::bind_splitter("window", "main", splitter, {240, 1120});
   root_layout->addWidget(splitter, 1);
 
-  // Lane 28: Persistent status bar (server, font scale).
+  // Lane 28: Persistent status bar (server, GPU slots, running jobs, bus activity, font scale).
   persistent_status_bar_ = new QFrame(central);
   persistent_status_bar_->setObjectName(QStringLiteral("persistentStatusBar"));
   persistent_status_bar_->setAccessibleName(QStringLiteral("Persistent status bar"));
@@ -548,9 +689,24 @@ void MainWindow::build_ui() {
   status_server_pill_ = make_pill(QStringLiteral("Server: Offline"),
                                   QStringLiteral("Click to check control server health"),
                                   QStringLiteral("Server health status"));
+  status_gpu_pill_ = make_pill(QStringLiteral("GPU: --"),
+                               QStringLiteral("Open Command & Telemetry screen"),
+                               QStringLiteral("GPU slot utilization"));
+  status_jobs_pill_ = make_pill(QStringLiteral("Jobs: Idle"),
+                                QStringLiteral("Open Job Queue screen"),
+                                QStringLiteral("Running and queued jobs"));
+  status_bus_pill_ = make_pill(QStringLiteral("Bus: 0 open"),
+                               QStringLiteral("Open Agent Bus screen"),
+                               QStringLiteral("Agent bus open claims"));
 
   QObject::connect(status_server_pill_, &QPushButton::clicked, this,
                    [this]() { check_control_health(); });
+  QObject::connect(status_gpu_pill_, &QPushButton::clicked, this,
+                   [this]() { navigate_to("telemetry"); });
+  QObject::connect(status_jobs_pill_, &QPushButton::clicked, this,
+                   [this]() { navigate_to("jobs"); });
+  QObject::connect(status_bus_pill_, &QPushButton::clicked, this,
+                   [this]() { navigate_to("bus"); });
 
   font_dec_btn_ = make_pill(QStringLiteral("A-"), QStringLiteral("Decrease font size (Ctrl+-)"),
                             QStringLiteral("Decrease font scale"));
@@ -565,6 +721,9 @@ void MainWindow::build_ui() {
                    [this]() { step_font_scale_by(1); });
 
   sb_layout->addWidget(status_server_pill_);
+  sb_layout->addWidget(status_gpu_pill_);
+  sb_layout->addWidget(status_jobs_pill_);
+  sb_layout->addWidget(status_bus_pill_);
   sb_layout->addWidget(font_dec_btn_);
   sb_layout->addWidget(font_pct_btn_);
   sb_layout->addWidget(font_inc_btn_);
@@ -591,8 +750,7 @@ void MainWindow::build_ui() {
   toast_close_btn->setAccessibleName(QStringLiteral("Dismiss notification"));
   toast_close_btn->setMaximumWidth(28);
   QObject::connect(toast_open_btn_, &QPushButton::clicked, this, [this]() {
-    const std::string target =
-        toast_target_screen_.empty() ? std::string(ca::kHomeScreenId) : toast_target_screen_;
+    const std::string target = toast_target_screen_.empty() ? "jobs" : toast_target_screen_;
     dismiss_notification();
     navigate_to(target);
   });
@@ -637,7 +795,7 @@ void MainWindow::build_ui() {
   bind_shortcut(QKeySequence(QStringLiteral("Ctrl+-")), [this]() { step_font_scale_by(-1); });
   bind_shortcut(QKeySequence(QStringLiteral("Ctrl+0")), [this]() { set_font_scale(1.0); });
 
-  // Window-scoped Escape handling (nav filter clear -> toast dismiss)
+  // Window-scoped Escape handling (nav filter clear -> toast dismiss -> task tray collapse)
   // even when a child widget has focus, without interfering with dialogs or popups.
   new EscapeEventFilter([this](QWidget* target) { return handle_escape_for_widget(target); }, this);
 }
@@ -647,7 +805,8 @@ ScreenContext MainWindow::make_context() const {
   ScreenContext ctx;
   ctx.api = api_;
   ctx.settings = settings_;
-  ctx.data_root = data_root_;
+  ctx.data_root = screen_data_root_.empty() ? data_root_ : screen_data_root_;
+  ctx.ca_data_root = data_root_;
   ctx.repo_root = repo_root_;
   ctx.navigate = [self](const NavigationRequest& req) { self->navigate_to(req); };
   ctx.set_status = [self](const std::string& msg) {
@@ -689,6 +848,15 @@ void MainWindow::register_screen(std::unique_ptr<Screen> screen) {
   screen->attach(make_context());
   if (QWidget* w = screen->widget()) {
     stack_->addWidget(w);
+    if (desc.id == "tasks") {
+      if (auto* tw = qobject_cast<tasks::TasksWidget*>(w)) {
+        QObject::connect(tw, &tasks::TasksWidget::tasks_loaded, this,
+                         [this](int, int, int unread) {
+                           set_tasks_unread_count(unread);
+                           refresh_tasks_unread();  // keep the task tray in step
+                         });
+      }
+    }
   }
   screens_[desc.id] = std::move(screen);
   if (!defer_nav_rebuild_) {
@@ -714,6 +882,16 @@ Screen* MainWindow::ensure_screen_materialized(const std::string& resolved_id) c
   created->attach(make_context());
   if (QWidget* w = created->widget()) {
     stack_->addWidget(w);
+    if (resolved_id == "tasks") {
+      if (auto* tw = qobject_cast<tasks::TasksWidget*>(w)) {
+        auto* self = const_cast<MainWindow*>(this);
+        QObject::connect(tw, &tasks::TasksWidget::tasks_loaded, self,
+                         [self](int, int, int unread) {
+                           self->set_tasks_unread_count(unread);
+                           self->refresh_tasks_unread();  // keep the task tray in step
+                         });
+      }
+    }
   }
   Screen* ptr = created.get();
   screens_[resolved_id] = std::move(created);
@@ -888,6 +1066,7 @@ void MainWindow::apply_sidebar_collapsed(bool collapsed, bool persist) {
     settings_->set_bool("ui.sidebar_collapsed", sidebar_collapsed_);
     settings_->save();
   }
+  place_task_tray();
   place_toast_overlay();
 }
 
@@ -899,8 +1078,10 @@ void MainWindow::activate_from_external(const QString& video_path, const QString
   raise();
   activateWindow();
 
-  (void)video_path;  // CA has no Extract screen; only --screen is forwarded
-  if (!screen_uri.isEmpty()) {
+  if (!video_path.isEmpty()) {
+    navigate_to(NavigationRequest{"extract", {{"video", video_path.toStdString()}}});
+    footer_status_->setText("Opened video in existing dashboard window");
+  } else if (!screen_uri.isEmpty()) {
     navigate_to(screen_uri.toStdString());
   }
 }
@@ -973,6 +1154,7 @@ void MainWindow::rebuild_nav_tree(const QString& query) {
       group_item->setExpanded(true);
     }
   }
+  update_tasks_nav_badge();
   sync_nav_selection(active_screen_id_);
 }
 
@@ -1011,6 +1193,64 @@ std::string MainWindow::selected_nav_screen_id() const {
   return cur->data(0, kRoleScreenId).toString().toStdString();
 }
 
+void MainWindow::update_tasks_nav_badge() {
+  if (!nav_tree_) return;
+  for (int i = 0; i < nav_tree_->topLevelItemCount(); ++i) {
+    QTreeWidgetItem* group = nav_tree_->topLevelItem(i);
+    for (int j = 0; j < group->childCount(); ++j) {
+      QTreeWidgetItem* child = group->child(j);
+      if (child->data(0, kRoleScreenId).toString() == "tasks") {
+        QFont f = child->font(0);
+        if (tasks_unread_count_ > 0) {
+          child->setText(0, QString("Tasks (%1)").arg(tasks_unread_count_));
+          f.setBold(true);
+          const QColor accent =
+              (current_theme_ == "parchment") ? QColor("#b33b2e") : QColor("#f5b041");
+          child->setForeground(0, QBrush(accent));
+        } else {
+          child->setText(0, "Tasks");
+          f.setBold(false);
+          child->setData(0, Qt::ForegroundRole, QVariant());
+        }
+        child->setFont(0, f);
+        return;
+      }
+    }
+  }
+}
+
+void MainWindow::set_tasks_unread_count(int unread) {
+  const int clamped = std::max(0, unread);
+  if (tasks_unread_count_ == clamped) {
+    update_tasks_nav_badge();
+    return;
+  }
+  tasks_unread_count_ = clamped;
+  update_tasks_nav_badge();
+}
+
+void MainWindow::refresh_tasks_unread() {
+  if (!api_ || tasks_unread_in_flight_) return;
+  tasks_unread_in_flight_ = true;
+  api_->get_json("/tasks", [this](const ApiResponse& res) {
+    tasks_unread_in_flight_ = false;
+    if (res.ok && res.json.isObject()) {
+      set_tasks_unread_count(res.json.object().value("unread").toInt(0));
+      if (task_tray_) {
+        tasks::TaskList list;
+        if (tasks::parse_task_list_json(res.raw_body.toStdString(), list)) {
+          task_tray_->set_task_list(list);
+          place_task_tray();
+        }
+      }
+    }
+  });
+}
+
+void MainWindow::place_task_tray() {
+  if (task_tray_ && stack_) task_tray_->reposition(stack_->y() + 8);
+}
+
 void MainWindow::place_toast_overlay() {
   if (!toast_overlay_ || !stack_ || !toast_overlay_->isVisible()) return;
   QWidget* parent_w = toast_overlay_->parentWidget();
@@ -1028,6 +1268,7 @@ bool MainWindow::eventFilter(QObject* watched, QEvent* event) {
   if (watched == stack_ &&
       (event->type() == QEvent::Resize || event->type() == QEvent::Move ||
        event->type() == QEvent::Show)) {
+    place_task_tray();
     place_toast_overlay();
   }
   return QMainWindow::eventFilter(watched, event);
@@ -1045,6 +1286,10 @@ bool MainWindow::handle_escape_for_widget(QWidget* target) {
   }
   if (notification_visible()) {
     dismiss_notification();
+    return true;
+  }
+  if (task_tray_ && task_tray_->panel_shown() && !task_tray_->is_collapsed()) {
+    task_tray_->set_collapsed(true);
     return true;
   }
   return false;
@@ -1093,7 +1338,7 @@ void MainWindow::update_offline_banner(BannerMode mode, const QString& detail) {
     }
   } else if (mode == BannerMode::PortBusy) {
     offline_banner_label_->setText(
-        QString("%1 — stop that process or pick a free port on the Server screen.")
+        QString("%1 — stop that process or pick a free port on the Server screen (or set CA_CONTROL_URL).")
             .arg(reason));
     if (start_server_btn_) {
       start_server_btn_->setVisible(false);
@@ -1136,6 +1381,8 @@ void MainWindow::check_control_health() {
       if (health_timer_) {
         health_timer_->start(10000);
       }
+      refresh_tasks_unread();
+      refresh_status_bar();
       if (!was_online || !reactivated_online_) {
         reactivated_online_ = true;
         footer_status_->setText("Control server online");
@@ -1188,6 +1435,7 @@ void MainWindow::apply_theme(const std::string& theme_id) {
   // Painted widgets read the palette from this; set it before the restyle repaints them.
   setProperty("theme_id", QString::fromStdString(clean));
   setStyleSheet(QString::fromStdString(stylesheet_for_theme(clean, font_scale_)));
+  update_tasks_nav_badge();
   update_status_bar_pills();
   if (theme_box_) {
     const int idx = theme_box_->findData(QString::fromStdString(clean));
@@ -1231,9 +1479,59 @@ void MainWindow::update_status_bar_pills() {
   };
   set_pill(status_server_pill_, format_server_pill(status_bar_state_),
            status_bar_state_.server_online ? "ok" : "error");
+  const char* gpu_tone = status_bar_state_.gpu_total <= 0
+                             ? "muted"
+                             : (status_bar_state_.gpu_busy > 0 ? "warn" : "ok");
+  set_pill(status_gpu_pill_, format_gpu_pill(status_bar_state_), gpu_tone);
+  const char* jobs_tone =
+      (status_bar_state_.jobs_running > 0 || status_bar_state_.jobs_queued > 0) ? "warn" : "muted";
+  set_pill(status_jobs_pill_, format_jobs_pill(status_bar_state_), jobs_tone);
+  const char* bus_tone = status_bar_state_.bus_stale_claims > 0
+                             ? "warn"
+                             : (status_bar_state_.bus_open_claims > 0 ? "ok" : "muted");
+  set_pill(status_bus_pill_, format_bus_pill(status_bar_state_), bus_tone);
   if (font_pct_btn_) {
     font_pct_btn_->setText(QString::fromStdString(format_font_scale_pct(font_scale_)));
   }
+}
+
+void MainWindow::ingest_status_payloads(const std::string& gpu_json,
+                                        const std::string& jobs_json,
+                                        const std::string& bus_json) {
+  if (!gpu_json.empty()) parse_gpu_lock_summary(gpu_json, status_bar_state_);
+  if (!jobs_json.empty()) {
+    int running = 0;
+    int queued = 0;
+    if (parse_jobs_summary(jobs_json, running, queued)) {
+      status_bar_state_.jobs_running = running;
+      status_bar_state_.jobs_queued = queued;
+    }
+    const auto notes = job_notifier_.ingest_json(jobs_json, "jobs");
+    if (!notes.empty()) push_notification(notes.back());
+  }
+  if (!bus_json.empty()) parse_bus_claims_summary(bus_json, status_bar_state_);
+  update_status_bar_pills();
+}
+
+void MainWindow::refresh_status_bar() {
+  if (!api_ || !control_online_) return;
+  api_->get_json("/research/gpu-lock", [this](const ApiResponse& res) {
+    if (res.ok) {
+      parse_gpu_lock_summary(res.raw_body.toStdString(), status_bar_state_);
+      update_status_bar_pills();
+    }
+  });
+  api_->get_json("/workbench/runs", [this](const ApiResponse& res) {
+    if (res.ok) {
+      ingest_status_payloads("", res.raw_body.toStdString(), "");
+    }
+  });
+  api_->get_json("/bus/claims", [this](const ApiResponse& res) {
+    if (res.ok) {
+      parse_bus_claims_summary(res.raw_body.toStdString(), status_bar_state_);
+      update_status_bar_pills();
+    }
+  });
 }
 
 void MainWindow::push_notification(const JobNotification& note) {
@@ -1266,6 +1564,18 @@ bool MainWindow::notification_visible() const {
 
 QString MainWindow::notification_text() const {
   return toast_title_label_ ? toast_title_label_->text() : QString();
+}
+
+QString MainWindow::status_gpu_pill_text() const {
+  return status_gpu_pill_ ? status_gpu_pill_->text() : QString();
+}
+
+QString MainWindow::status_jobs_pill_text() const {
+  return status_jobs_pill_ ? status_jobs_pill_->text() : QString();
+}
+
+QString MainWindow::status_bus_pill_text() const {
+  return status_bus_pill_ ? status_bus_pill_->text() : QString();
 }
 
 void MainWindow::focus_nav_filter() {
@@ -1366,6 +1676,12 @@ std::vector<PaletteEntry> MainWindow::collect_palette_entries(
   push_action("global.screen.next", "Next Screen", "Global", "Ctrl+]",
               "next screen cycle navigation", PaletteKind::GlobalAction,
               [self]() { self->cycle_screen(1); });
+  push_action("global.tray.collapse", "Collapse Task Tray", "Global", "Esc",
+              "tasks tray hide overlay escape", PaletteKind::GlobalAction, [self]() {
+                if (self->task_tray_ && self->task_tray_->panel_shown()) {
+                  self->task_tray_->set_collapsed(true);
+                }
+              });
   push_action("global.reset_layout", "Reset Window Layout & Screen Filters", "Global", "",
               "reset clear layout window geometry state splitters filters sort default",
               PaletteKind::GlobalAction, [self]() { self->reset_layout(); });
@@ -1492,7 +1808,7 @@ ShortcutHelpDialog* MainWindow::open_shortcut_help() {
 void MainWindow::reset_layout() {
   common::LayoutStore::clear_all();
   if (settings_) {
-    settings_->set_string("ui.last_screen", ca::kHomeScreenId);
+    settings_->set_string("ui.last_screen", "overview");
     settings_->set_bool("ui.sidebar_collapsed", false);
     settings_->set_bool("window.has_pos", false);
     settings_->set_bool("window.maximized", false);
@@ -1594,6 +1910,9 @@ void MainWindow::closeEvent(QCloseEvent* event) {
   }
   if (health_timer_) {
     health_timer_->stop();
+  }
+  if (status_bar_timer_) {
+    status_bar_timer_->stop();
   }
   if (toast_timer_) {
     toast_timer_->stop();

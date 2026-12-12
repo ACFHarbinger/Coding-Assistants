@@ -14,16 +14,10 @@
 
 namespace rp::dashboard {
 
-<<<<<<< CA
-// Starts CA control (`python3 -m src.main serve` in <repo>/control) if the loopback
-// port is free, attaches to an already-running CA control server instead of launching a
-// second one (only when GET /health says "service": "ca-control"), detects stale PID
-// files, port conflicts with anything else (Rogue Play's control server included),
-=======
-// Starts `python3 -m src.main serve` if the control port is free,
-// attaches to an already-running dashboard control server instead of launching a
-// second one, detects stale PID files, port conflicts with non-dashboard processes,
->>>>>>> RP
+// Starts the control server (`python3 -m src.main serve` in <repo>/control) if the port is
+// free, attaches to an already-running control server instead of launching a second one
+// (only when GET /health says "service": "ca-control"), detects stale PID files, port
+// conflicts with non-control processes,
 // and server crashes, and stops the child on exit ONLY if this process launched it.
 //
 // The Server screen drives it through set_options()/start_with_options()/

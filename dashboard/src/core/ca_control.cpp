@@ -117,18 +117,25 @@ bool is_control_health(const std::string& body) {
 
 std::string control_port_refusal(int port) {
   if (port == kRoguePlayControlPort) {
-    return "port " + std::to_string(port) + " is Rogue Play's control server, not CA control";
+    return "port " + std::to_string(port) + " is Rogue Play's former control port and may be live";
   }
   return {};
+}
+
+bool control_url_pinned_by_env() {
+  for (const char* name : {kControlUrlEnv, "ROGUE_PLAY_CONTROL_URL"}) {
+    const char* value = std::getenv(name);
+    if (value != nullptr && value[0] != '\0') return true;
+  }
+  return false;
 }
 
 std::string choose_control_url(const std::string& pinned, const std::string& form_url,
                                std::string* warning) {
   if (pinned.empty()) return form_url;
   const ValidationResult checked = validate_control_url(pinned);
-  std::string why = checked.ok ? control_port_refusal(checked.url.port) : checked.error;
-  if (why.empty()) return pinned;
-  if (warning != nullptr) *warning = std::string(kControlUrlEnv) + " ignored: " + why;
+  if (checked.ok) return pinned;
+  if (warning != nullptr) *warning = std::string(kControlUrlEnv) + " ignored: " + checked.error;
   return form_url;
 }
 
