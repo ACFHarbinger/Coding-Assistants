@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import re
+import shutil
+import subprocess
 import unittest
 from pathlib import Path
 
@@ -57,18 +59,21 @@ class AndroidRouteContractTests(unittest.TestCase):
                 f"Android ControlClient calls {method} {sample_path}, which is not in control routes.ROUTES",
             )
 
-    def test_android_uses_json_only_no_graphql_and_no_gradle_caches(self) -> None:
-        kt_files = list(ANDROID_DIR.rglob("*.kt"))
+    def test_android_uses_json_only_and_declares_network_security(self) -> None:
+        kt_files = list((ANDROID_DIR / "app" / "src").rglob("*.kt"))
         self.assertGreaterEqual(len(kt_files), 10)
         for path in kt_files:
             self.assertNotIn("graphql", path.read_text(encoding="utf-8").lower(), str(path))
-        self.assertFalse(
-            (ANDROID_DIR / "app" / ".gradle").exists(),
-            "app/.gradle cache files must never be committed",
-        )
         manifest = MANIFEST_XML.read_text(encoding="utf-8")
         self.assertIn('android:allowBackup="false"', manifest)
         self.assertIn("network_security_config", manifest)
+
+    @unittest.skipUnless(shutil.which("git") and (REPO_ROOT / ".git").exists(), "requires a git checkout")
+    def test_android_does_not_track_gradle_caches(self) -> None:
+        files = subprocess.check_output(
+            ["git", "-C", str(ANDROID_DIR), "ls-files", "-z", "--", "."],
+        ).split(b"\0")
+        self.assertFalse(any(b".gradle" in path.split(b"/") for path in files))
 
 
 if __name__ == "__main__":
