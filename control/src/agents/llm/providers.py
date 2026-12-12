@@ -1,5 +1,6 @@
-"""OpenCode (DeepSeek) and Mistral Vibe argv, model listing and availability, and the Muse
-Spark Model API contract (``src-tauri/src/client/providers.rs``).
+"""OpenCode and Mistral Vibe argv, model listing and availability, and the Muse Spark Model
+API contract (``src-tauri/src/client/providers.rs``). DeepSeek's official ``dsh`` harness lives
+in ``llm.deepseek`` / ``harness.deepseek_spawn``.
 
 Nothing here reads a secret file or builds a shell string: callers pass the argv lists to
 ``subprocess`` as they are. Auth checks look at presence only.
@@ -95,8 +96,9 @@ def vibe_unavailable_unauthenticated() -> str:
 
 
 def deepseek_unavailable_opencode(error: object) -> str:
-    return ("DeepSeek (OpenCode) unavailable: opencode CLI is not installed or failed to start "
-            f"({error}). Install OpenCode, confirm `opencode models` lists deepseek/*, and retry.")
+    """Kept for callers that still import the OpenCode-era name; DeepSeek now uses ``dsh``."""
+    from src.agents.llm.deepseek import deepseek_unavailable
+    return deepseek_unavailable(error)
 
 
 # ---------------------------------------------------------------------------- Muse Spark

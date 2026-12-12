@@ -270,8 +270,11 @@ NodePtr stamp_leaf(const NodePtr& root, const std::string& leaf_id, const LeafPa
   return changed ? changed : root;
 }
 
+bool is_web_harness(const std::string& harness) { return harness == "deepseek"; }
+
 bool is_browser_leaf(const LayoutNode& leaf) {
-  return leaf.kind == std::optional<std::string>("browser") || leaf.harness == kBrowserHarness;
+  if (leaf.kind == std::optional<std::string>("browser") || leaf.harness == kBrowserHarness) return true;
+  return leaf.kind == std::optional<std::string>("web_app") && leaf.url && !leaf.url->empty();
 }
 
 bool nodes_equal(const NodePtr& a, const NodePtr& b) {
@@ -338,7 +341,10 @@ NodePtr layout_from_json(const JsonValue& value) {
         !opt_string("modelPath", leaf->model_path) || !opt_string("kind", leaf->kind)) {
       return nullptr;
     }
-    if (leaf->kind && *leaf->kind != "terminal" && *leaf->kind != "browser") return nullptr;
+    if (leaf->kind && *leaf->kind != "terminal" && *leaf->kind != "browser" &&
+        *leaf->kind != "web_app") {
+      return nullptr;
+    }
     if (const JsonValue* port = get("port")) {
       if (!port->is_number()) return nullptr;
       leaf->port = port->as_double();
@@ -376,7 +382,7 @@ NodePtr deserialize_layout(const std::string& raw) {
 
 const std::vector<std::string>& all_harnesses() {
   static const std::vector<std::string> kAll = {"grok", "chat",   "claude", "gemini", "muse",
-                                                "cursor", "qwen", "kimi",   "hermes"};
+                                                "cursor", "qwen", "kimi",   "hermes", "deepseek"};
   return kAll;
 }
 
@@ -385,7 +391,8 @@ std::string display_name(const std::string& harness) {
       {"grok", "Grok"},       {"chat", "Codex"},       {"claude", "Claude"},
       {"gemini", "Gemini"},   {"muse", "Muse"},        {"cursor", "Cursor"},
       {"qwen", "Qwen"},       {"kimi", "Kimi"},        {"hermes", "Hermes"},
-      {"browser", "DeepSeek GUI"}, {"llamacpp", "llama.cpp"}, {"shell", "Shell"},
+      {"deepseek", "DeepSeek"}, {"browser", "DeepSeek GUI"}, {"llamacpp", "llama.cpp"},
+      {"shell", "Shell"},
   };
   for (const auto& [id, name] : kNames) {
     if (id == harness) return name;

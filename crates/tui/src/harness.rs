@@ -43,7 +43,8 @@ impl HarnessId {
             Self::Chat => "codex",
             Self::Claude => "claude",
             Self::Gemini => "agy",
-            Self::OpenCode | Self::DeepSeek => "opencode",
+            Self::OpenCode => "opencode",
+            Self::DeepSeek => "dsh",
             Self::Vibe => "vibe",
             Self::Muse => "muse",
             Self::Cursor => "agent",
@@ -51,5 +52,10 @@ impl HarnessId {
             Self::Kimi => "kimi",
             Self::Hermes => "hermes",
         }
+    }
+
+    /// Official DeepSeek `dsh` is a local web app; the TUI cannot embed it.
+    pub fn is_web_app(self) -> bool {
+        matches!(self, Self::DeepSeek)
     }
 }

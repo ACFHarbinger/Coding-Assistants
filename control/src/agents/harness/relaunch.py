@@ -15,7 +15,7 @@ import time
 from pathlib import Path
 
 from src.agents import serde_json
-from src.agents.harness import bridges, ids, processes
+from src.agents.harness import bridges, ids, processes, surface
 from src.agents.harness.managed import _fail
 from src.agents.providers.values import io_error_text
 from src.agents.store.errors import StoreError
@@ -115,6 +115,8 @@ def resolve_interactive_relaunch(harness_id: str, workspace: str, existing_pid: 
         harness = ids.parse(harness_id)
     except StoreError as err:
         raise _fail(err) from None
+    if surface.is_web_app(harness):
+        raise JobError(f"{harness} is a web-app harness, not a PTY")
     if not is_absolute(workspace):
         raise JobError("workspace must be an absolute path")
     if (name := discovery_bridge(harness)) is not None:
@@ -200,6 +202,8 @@ def relaunch_harness_embedded(harness: str, workspace: str, existing_pid: int | 
             parsed = ids.parse(harness)
         except StoreError as err:
             raise _fail(err) from None
+        if surface.is_web_app(parsed):
+            raise JobError(f"{parsed} is a web-app harness, not a PTY")
         session_id = f"harness-terminal:{harness}:{workspace}:{instance_key}"
         resolved = {"harness": parsed, "killed_pid": None, "resumed_session_id": None,
                     "program": ids.spawn_program(parsed), "args": interactive_resume_args(parsed, None),

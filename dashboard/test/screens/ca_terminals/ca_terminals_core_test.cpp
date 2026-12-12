@@ -29,6 +29,7 @@
 #include "screens/ca_terminals/terminal_grid_model.hpp"
 #include "screens/ca_terminals/terminal_screen.hpp"
 #include "screens/ca_terminals/scratch_dir.hpp"
+#include "screens/ca_terminals/web_harness.hpp"
 
 namespace {
 
@@ -212,7 +213,14 @@ void layout_tree_tests() {
           "React's JSON names and an integer port: " + json);
     check(!deserialize_layout(R"({"type":"leaf","id":"1","harness":"llamacpp","port":"8080"})"), "port must be a number");
     check(!deserialize_layout(R"({"type":"leaf","id":"1","harness":"llamacpp","modelPath":1})"), "modelPath must be a string");
-    check(!deserialize_layout(R"({"type":"leaf","id":"1","harness":"x","kind":"tab"})"), "kind is terminal or browser");
+    check(!deserialize_layout(R"({"type":"leaf","id":"1","harness":"x","kind":"tab"})"), "kind is terminal, browser or web_app");
+    LeafPatch web;
+    web.kind = std::string("web_app");
+    web.url = std::string("http://127.0.0.1:3080/?token=abc");
+    auto ds = stamp_leaf(leaf("ds-1", "deepseek"), "ds-1", web);
+    check(nodes_equal(deserialize_layout(serialize_layout(ds)), ds), "web_app round trip");
+    check(is_browser_leaf(*ds) && is_web_harness("deepseek") && !is_web_harness("claude"),
+          "a live web_app DeepSeek leaf is a browser leaf");
   }
 
   // swapLeaves: "swaps two leaves by id or harness"
@@ -261,9 +269,12 @@ void layout_tree_tests() {
             Strings{"--host", "127.0.0.1", "--port", "8080", "-m", "/m.gguf"},
         "llama-server argv");
   check(display_name("chat") == "Codex" && display_name("browser") == "DeepSeek GUI" &&
-            display_name("llamacpp") == "llama.cpp" && display_name("x") == "x",
+            display_name("deepseek") == "DeepSeek" && display_name("llamacpp") == "llama.cpp" &&
+            display_name("x") == "x",
         "display names");
-  check(all_harnesses().size() == 9 && all_harnesses().front() == "grok", "nine harnesses, grok first");
+  check(all_harnesses().size() == 10 && all_harnesses().front() == "grok" &&
+            all_harnesses().back() == "deepseek",
+        "ten harnesses, grok first, official DeepSeek last");
   json_util::JsonValue canvas;
   json_util::json_parse(R"({"width":100.4,"height":99999})", canvas);
   auto c = parse_canvas_size(canvas);
@@ -289,6 +300,15 @@ void browser_policy_tests() {
   }
   // allows_other_public_https_pages
   check(!browser_url_error("https://example.com/docs?q=1#top"), "a public https page opens");
+  {
+    const BrowserUrlPolicy web = web_harness_policy();
+    check(!web.open("http://127.0.0.1:3080/?token=abc") && web.follow("http://127.0.0.1:3080/?token=abc"),
+          "dsh loopback URL opens in the web harness pane");
+    check(web.open("https://chat.deepseek.com/") == std::optional<std::string>(kWebHarnessUrlError),
+          "the public DeepSeek GUI is not the official harness");
+    check(web.open("https://user:secret@127.0.0.1/") == std::optional<std::string>(kWebHarnessUrlError),
+          "web harness URLs may not carry credentials");
+  }
   // pane_label_rejects_path_characters
   check(!pane_label_error("leaf-browser-1") && pane_label_error("../main") && pane_label_error("leaf/browser") &&
             pane_label_error(""),
@@ -1178,6 +1198,37 @@ void registrar_tests(const std::filesystem::path& tmp) {
   }
 }
 
+void web_harness_model_tests(const std::filesystem::path& tmp) {
+  const std::string ws = tmp.string();
+  FakeControl control;
+  control.handler = [](const Sent& s) -> CaReply {
+    if (s.path == kWebStartPath) {
+      return {200,
+              R"({"harness":"deepseek","workspace":"/w","url":"http://127.0.0.1:3080/?token=abc","port":3080,)"
+              R"("pid":4242,"detail":"DeepSeek web app on http://127.0.0.1:3080"})",
+              ""};
+    }
+    if (s.path == kWebStopPath) return {200, "{}", ""};
+    return {404, R"({"error":"not found"})", ""};
+  };
+  SessionsBackend backend;
+  TerminalGridModel model(&control, &backend);
+  model.set_workspace(ws);
+  model.launch_harness("deepseek");
+  check(control.sent.size() == 1 && control.sent[0].path == kWebStartPath, "DeepSeek starts via the web route");
+  check(parsed(control.sent[0].body).find("harness")->as_string() == "deepseek", "web start body names deepseek");
+  check(backend.specs.empty(), "the web harness starts no PTY");
+  NodePtr leaf;
+  for (const NodePtr& l : collect_leaves(model.layout())) leaf = l;
+  check(leaf && leaf->harness == "deepseek" && leaf->kind == std::optional<std::string>("web_app") &&
+            leaf->url == std::optional<std::string>("http://127.0.0.1:3080/?token=abc"),
+        "the leaf is a web_app at the printed URL");
+  check(is_browser_leaf(*leaf), "the live DeepSeek leaf is a browser leaf");
+  model.close_pane(leaf->id);
+  check(control.sent.back().path == kWebStopPath, "closing the last DeepSeek pane stops the server");
+  check(!model.layout(), "the pane is gone");
+}
+
 }  // namespace
 
 int main() {
@@ -1216,6 +1267,7 @@ int main() {
   model_tests(tmp);
   presence_tests(tmp);
   registrar_tests(tmp);
+  web_harness_model_tests(tmp);
   if (g_failures == 0) {
     std::cout << "ca_terminals_core_tests: all tests passed\n";
     return 0;

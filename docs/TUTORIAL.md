@@ -57,7 +57,7 @@ Click the **Provider** dropdown for the default role. Choose from:
 | Provider         | Requirements                              |
 | ---------------- | ----------------------------------------- |
 | OpenCode Zen     | `opencode` CLI installed                  |
-| DeepSeek         | Official `dsh` harness (`dsh --profile web`); source in `submodules/deepseek` |
+| DeepSeek         | Official `dsh` harness (`dsh --profile web`); source in `vendor/deepseek-harness` |
 | Mistral (Vibe)   | `vibe` CLI installed; run `vibe --setup`  |
 | Google           | `GOOGLE_GENAI_API_KEY` in `env/.env`      |
 | Anthropic        | API key configured                        |

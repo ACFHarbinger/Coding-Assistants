@@ -90,8 +90,8 @@ class ProvidersRoutesTest(ServerCase):
         status, _, body = self.call("GET", "/ca/providers/health")
         self.assertEqual((status, len(body)), (200, 17))
         status, _, body = self.call("POST", "/ca/providers/health/refresh", {"agent_id": "deepseek"})
-        self.assertEqual((status, body["authenticated"], body["detail"]),
-                         (200, True, "DEEPSEEK_API_KEY is configured"))
+        self.assertEqual((status, body["authenticated"], body["installed"]), (200, True, False))
+        self.assertIn("dsh is not installed", body["detail"])
         self.assertNotIn("sk-test", json.dumps(body))
 
     def test_system_snapshot_route(self) -> None:

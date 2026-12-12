@@ -84,8 +84,8 @@ DeepSeek is the official `dsh` web app, not an OpenCode model. The grid runs `ds
 
 1. Install the CLI (`npm install -g @deepseek-ai/dsh`) or build the pinned checkout:
    ```bash
-   git submodule update --init --depth 1 submodules/deepseek
-   cd submodules/deepseek && pnpm install && pnpm run build
+   git submodule update --init vendor/deepseek-harness
+   cd vendor/deepseek-harness && pnpm install && pnpm run build
    ```
 2. Put `dsh` on `$PATH`, or leave the built `apps/cli/lib/bin.js` in the submodule so the app can start it with `node`.
 3. Set `DEEPSEEK_API_KEY` in Settings → Credentials. The web process receives that key; it is not passed on the command line.

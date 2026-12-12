@@ -95,7 +95,7 @@ These external tools must be available on `$PATH` for full functionality:
 | `cargo`    | Rust package manager and build tool        | Yes      |
 | `ollama`   | Local LLM inference (Ollama provider)      | Optional |
 | `opencode` | OpenCode CLI                               | Optional |
-| `dsh`      | Official DeepSeek Harness web app (`submodules/deepseek`) | Optional |
+| `dsh`      | Official DeepSeek Harness web app (`vendor/deepseek-harness`) | Optional |
 | `vibe`     | Mistral Vibe CLI (Mistral provider)        | Optional |
 
 ---

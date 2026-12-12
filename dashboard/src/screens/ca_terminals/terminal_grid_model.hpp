@@ -20,6 +20,9 @@
 //          The model's own default registers nothing (as Rust's embedded panes never did).
 //   POST   /ca/llamacpp/launch                      Rust's launch_llamacpp_server parameters
 //          (lane P11 part 2; a 404 shows "not available from control yet")
+//   POST   /ca/harness/web/start                    {harness, workspace} -> {url, port, pid, detail}
+//   GET    /ca/harness/web/status?harness=&workspace=
+//   POST   /ca/harness/web/stop                     {harness, workspace}
 
 #include <functional>
 #include <map>
@@ -33,6 +36,7 @@
 #include "grid_layout.hpp"
 #include "pty_session.hpp"
 #include "screens/ca_overview/ca_common.hpp"
+#include "web_harness.hpp"
 
 namespace rp::dashboard::ca_terminals {
 
@@ -239,6 +243,8 @@ class TerminalGridModel {
   void changed();
   void spawn_and_attach(const std::string& harness, const std::string& leaf_id, bool new_leaf,
                         const EmbeddedLaunch& launch, const std::string& workspace);
+  void launch_web_harness(const std::string& harness, const std::string& leaf_id, bool new_leaf);
+  void stop_web_harness_if_last(const std::string& harness, const std::string& closing_leaf_id);
   void end_presence(const std::string& leaf_id);
   void add_note(const std::string& note);
 

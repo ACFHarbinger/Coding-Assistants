@@ -27,7 +27,6 @@ from src.agents.harness.qwen_spawn import (
     qwen_spawn_args,
 )
 from src.agents.harness.spawn import (
-    DEFAULT_DEEPSEEK_MODEL,
     claude_spawn_args,
     codex_spawn_args,
     gemini_managed_spawn_args,
@@ -103,7 +102,7 @@ class CoreArgvTest(unittest.TestCase):
             self.assertEqual(ids.parse(raw), canonical)
         self.assertEqual((ids.executable("qwen"), ids.executable("muse"), ids.executable("cursor"),
                           ids.executable("gemini"), ids.executable("deepseek")),
-                         ("qwen", "muse", "agent", "agy", "opencode"))
+                         ("qwen", "muse", "agent", "agy", "dsh"))
         with self.assertRaises(StoreError) as caught:
             ids.parse("ollama")
         self.assertEqual(str(caught.exception), "invalid argument: unknown harness: ollama (expected grok, chat, "
@@ -145,7 +144,7 @@ class CoreArgvTest(unittest.TestCase):
     def test_opencode_and_vibe_argv_are_explicit(self) -> None:  # opencode_and_vibe_argv_are_explicit
         self.assertEqual(opencode_spawn_args(WS, "review", None, None),
                          ["run", "review", "--model", "opencode-go/glm-5.3", "--dir", WS])
-        self.assertEqual(opencode_spawn_args(WS, "review", DEFAULT_DEEPSEEK_MODEL, "high"),
+        self.assertEqual(opencode_spawn_args(WS, "review", "deepseek/deepseek-v4-flash", "high"),
                          ["run", "review", "--model", "deepseek/deepseek-v4-flash", "--variant", "high", "--dir", WS])
         self.assertEqual(vibe_spawn_args(WS, "review", None, None),
                          ["-p", "review", "--workdir", WS, "--trust", "--output", "streaming", "--auto-approve"])

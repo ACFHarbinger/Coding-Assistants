@@ -40,13 +40,13 @@ _ALIASES = {
 # ``HarnessId::executable``: the static label. Cursor and Kimi are resolved at use.
 _EXECUTABLES = {
     "grok": "grok", "chat": "codex", "claude": "claude", "gemini": "agy",
-    "opencode": "opencode", "deepseek": "opencode", "vibe": "vibe", "muse": "muse",
+    "opencode": "opencode", "deepseek": "dsh", "vibe": "vibe", "muse": "muse",
     "cursor": "agent", "qwen": "qwen", "kimi": "kimi", "hermes": "hermes",
 }
 # fmt: on
 
 DEFAULT_OPENCODE_MODEL = "opencode-go/glm-5.3"
-DEFAULT_DEEPSEEK_MODEL = "deepseek/deepseek-v4-flash"
+DEFAULT_DEEPSEEK_MODEL = "deepseek-flash"
 
 # ``HarnessSettings::default_for``: harnesses not listed have no default.
 DEFAULT_MODELS = {
@@ -59,7 +59,7 @@ DEFAULT_MODELS = {
     "vibe": "mistral-medium-3.5",
 }
 DEFAULT_EFFORTS = {
-    h: "medium" for h in ("claude", "chat", "gemini", "grok", "opencode", "deepseek")
+    h: "medium" for h in ("claude", "chat", "gemini", "grok", "opencode")
 }
 
 KIMI_TASK_MODES = ("swarm", "goal")

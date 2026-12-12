@@ -21,6 +21,7 @@
 namespace rp::dashboard::ca_terminals {
 
 inline constexpr const char* kBrowserPaneUrlError = "browser pane only opens public https pages";
+inline constexpr const char* kWebHarnessUrlError = "web harness pane only opens the local dsh page";
 inline constexpr const char* kDeepSeekGuiHome = "https://chat.deepseek.com/";
 
 struct ParsedUrl {
@@ -61,7 +62,9 @@ struct BrowserUrlPolicy {
   explicit operator bool() const { return open && follow; }
 };
 BrowserUrlPolicy default_browser_policy();
-// The page guard's answer: nullopt when `policy.follow` allows the URL, else kBrowserPaneUrlError.
+// Loopback http(s) only, for the official dsh web app. Rejects credentials and non-loopback hosts.
+BrowserUrlPolicy web_harness_policy();
+// The page guard's answer: nullopt when `policy.follow` allows the URL, else the policy's refusal.
 std::optional<std::string> page_navigation_error(const BrowserUrlPolicy& policy, const std::string& url);
 
 }  // namespace rp::dashboard::ca_terminals

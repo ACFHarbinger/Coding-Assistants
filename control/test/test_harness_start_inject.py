@@ -46,7 +46,7 @@ class StartTest(HarnessHome):
         ws = str(self.ws)
         base = {"workspace": ws, "prompt": "p", "session_id": "managed-123e4567-e89b-42d3-a456-426614174000"}
         self.assertEqual(start.harness_command({**base, "harness": "deepseek"}),
-                         ["run", "p", "--model", "deepseek/deepseek-v4-flash", "--dir", ws])
+                         ["--profile", "headless", "--session-id", base["session_id"], "p"])
         self.assertEqual(start.harness_command({**base, "harness": "opencode"})[3], "opencode-go/glm-5.3")
         self.assertEqual(start.harness_command({**base, "harness": "gemini"})[:4],
                          ["--output-format", "stream-json", "--conversation", base["session_id"]])

@@ -37,8 +37,7 @@ class ProvidersTest(LlmEnv):
         self.assertEqual(p.opencode_run_args("p", "m", "x", "  "), ["run", "x", "-m", "p/m"])
         self.assertEqual(p.opencode_model_spec(" deepseek ", " chat "), "deepseek/chat")
 
-    def test_deepseek_models_come_from_opencode_listing_not_hardcoded_secrets(self) -> None:
-        # providers.rs deepseek_models_come_from_opencode_listing_not_hardcoded_secrets
+    def test_opencode_can_still_list_deepseek_prefixed_models(self) -> None:
         listing = ("openai/gpt-4.1\ndeepseek/deepseek-chat\ndeepseek/deepseek-reasoner\n"
                    "opencode/deepseek-v4-flash-free\ndeepseek/deepseek-v4-flash\n")
         self.assertEqual(deepseek_models_from_opencode(listing),
@@ -137,7 +136,8 @@ class ProvidersTest(LlmEnv):
                                                             "(boom). Check connectivity and retry.")
         self.assertIn("MODEL_API_KEY", p.muse_unavailable_unauthenticated())
         self.assertIn("(boom)", p.vibe_unavailable_not_installed("boom"))
-        self.assertIn("(boom)", p.deepseek_unavailable_opencode("boom"))
+        self.assertIn("dsh", p.deepseek_unavailable_opencode("boom"))
+        self.assertNotIn("OpenCode", p.deepseek_unavailable_opencode("boom"))
         self.assertIn("vibe --setup", p.vibe_unavailable_unauthenticated())
         self.assertIn("Upgrade vibe", p.vibe_unavailable_unsupported())
 
