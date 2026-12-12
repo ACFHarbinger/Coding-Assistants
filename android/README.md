@@ -2,6 +2,13 @@
 
 This Android app allows you to remotely control the Coding Assistants PC application over WiFi.
 
+The repository contains two independent Android Studio projects. From the repository root, select the directory for the service you use.
+
+| Companion | Project directory | Debug build |
+| --- | --- | --- |
+| Coding Assistants Remote Launcher | `android/` | `cd android && ./gradlew :app:assembleDebug` |
+| [Rogue Play Remote](rogue-play/README.md) | `android/rogue-play/` | `cd android/rogue-play && ./gradlew :app:assembleDebug` |
+
 ## Features
 
 - Connect to your PC over local WiFi network
