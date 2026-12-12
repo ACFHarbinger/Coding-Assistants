@@ -39,11 +39,9 @@ class LockCase(unittest.TestCase):
         self.addCleanup(tmp.cleanup)
         self.tmp = Path(tmp.name)
         env = {k: v for k, v in os.environ.items() if k not in _SCRUB}
-        # `unittest discover` does not load common/test/conftest.py. Copy the same
-        # opt-out into this environment so acquire() and its children stay off the
-        # machine bus unless the test named its own log.
-        if gpu_lock.BUS_LOG_ENV not in env:
-            env[gpu_lock.BUS_CLAIMS_ENV] = "0"
+        # unittest does not run the pytest fixture. Ignore any caller-owned bus,
+        # including one selected explicitly by the launching shell.
+        env[gpu_lock.BUS_CLAIMS_ENV] = "0"
         env.update({"ROGUE_PLAY_DATA": str(self.tmp / "data"),
                     "ROGUE_PLAY_HOT": str(self.tmp / "hot"), "PYTHONPATH": str(REPO)})
         patcher = mock.patch.dict(os.environ, env, clear=True)
