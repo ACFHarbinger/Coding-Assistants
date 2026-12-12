@@ -374,7 +374,9 @@ class ControlHandler(RPHandlerMixin, BaseHTTPRequestHandler):
             return
         if method == "POST" and path == "/extract/export-job":
             from src.dashboard.review import extract as extract_dashboard
-            self._send(201, extract_dashboard.export_job(self._read_json(), self.server.supervisor))
+            body = self._read_json()
+            extract_dashboard.export_job_payload(body)  # a bad body must not start the pipeline supervisor
+            self._send(201, extract_dashboard.export_job(body, self.server.supervisor))
             return
         if routes.claims(method, path):
             query = query_map(parsed.query)

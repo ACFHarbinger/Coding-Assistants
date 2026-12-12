@@ -104,7 +104,8 @@ outside JSON (provider responses, transcripts, CLI input) with the same module. 
 keep their own text, `body must be JSON`. An unknown `/ca/` path is 404; a known one with the
 wrong method is 405 with `Allow`; unknown paths need an account too. RP's unknown paths are 404.
 
-`GET /health` needs no token on a loopback session. On any other session it needs a
+`GET /health` needs no token on a loopback session, and a bad token there is ignored (RP's
+`/health` answered 401; the merged server keeps CA's open `/health`). On any other session it needs a
 valid token once accounts exist. It returns RP's shape plus fields of CA's:
 
 ```json
@@ -146,7 +147,9 @@ wrong or disabled token gets 401. RP's `dataset_export` grant is kept in the sam
 
 The store is `<data root>/control/accounts.json` (mode 0600), the CA data root. An RP install
 whose accounts are in `$ROGUE_PLAY_DATA/accounts/accounts.json` and that has no CA store yet
-keeps using that file (it is not consulted when `CA_HOME` is set). Two logs, by route family:
+has that file copied once into the CA store (mode 0600; the original is left alone and never
+read again; nothing is copied when `CA_HOME` is set; a legacy file with the wrong mode or bad
+JSON is refused with 503). The dashboard reads only the CA store, so both see the same accounts. Two logs, by route family:
 `/ca/` calls go to `<data root>/control/access.jsonl`; RP's go to `$ROGUE_PLAY_HOT/audit.jsonl`
 (default `$ROGUE_PLAY_DATA/hot/`). Both get one line before a privileged call runs
 (`attempt`) and one with the status when it ends; a refused call gets only the status line.

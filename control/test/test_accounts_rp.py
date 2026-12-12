@@ -10,6 +10,7 @@ import json
 import os
 import stat
 import tempfile
+import threading
 import unittest
 import urllib.error
 import urllib.request
@@ -232,3 +233,107 @@ class AccountTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class LegacyStoreMigrationTests(unittest.TestCase):
+    """Rogue Play's accounts file is copied once into CA's store, never read in place."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        root = Path(self.tmp.name)
+        env = {k: v for k, v in os.environ.items() if k not in ("CA_HOME", "ROGUE_PLAY_DATA")}
+        env.update(HOME=str(root / "home"), ROGUE_PLAY_DATA=str(root / "rp"))
+        patcher = patch.dict(os.environ, env, clear=True)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        (root / "home").mkdir()
+        self.legacy = root / "rp" / "accounts" / "accounts.json"
+        self.legacy.parent.mkdir(parents=True)
+
+    def _legacy(self, mode=0o600, text='{"old": {"role": "overseer", "enabled": true}}'):
+        self.legacy.write_text(text)
+        self.legacy.chmod(mode)
+
+    def test_the_store_is_copied_once_and_the_original_is_left_alone(self):
+        from src.server import accounts
+
+        self._legacy()
+        own = accounts.accounts_path()
+        self.assertNotEqual(own, self.legacy)
+        self.assertEqual(own.stat().st_mode & 0o777, 0o600)
+        self.assertEqual(json.loads(own.read_text()), {"old": {"role": "overseer", "enabled": True}})
+        self.assertTrue(accounts.accounts_initialized())
+        self.legacy.write_text('{"changed": {}}')  # later edits to the old file do not leak in
+        self.legacy.chmod(0o600)
+        self.assertEqual(json.loads(accounts.accounts_path().read_text()), {"old": {"role": "overseer", "enabled": True}})
+        self.assertEqual(json.loads(self.legacy.read_text()), {"changed": {}})
+
+    def test_new_accounts_go_to_the_ca_store_not_the_legacy_file(self):
+        from src.server import accounts
+
+        self._legacy()
+        accounts.save_account("partner", "partner")
+        self.assertEqual(json.loads(self.legacy.read_text()), {"old": {"role": "overseer", "enabled": True}})
+        self.assertIn("partner", json.loads(accounts.accounts_path().read_text()))
+
+    def test_a_legacy_file_with_the_wrong_mode_or_bad_json_is_refused(self):
+        from src.server import accounts
+        from src.shared.errors import JobError
+
+        self._legacy(mode=0o644)
+        with self.assertRaises(JobError) as caught:
+            accounts.accounts_path()
+        self.assertEqual(caught.exception.status, 503)
+        self._legacy(text="{not json")
+        with self.assertRaises(JobError):
+            accounts.accounts_path()
+
+    def test_a_ca_home_names_its_own_store_and_nothing_is_copied(self):
+        from src.server import accounts
+
+        self._legacy()
+        os.environ["CA_HOME"] = str(Path(self.tmp.name) / "ca")
+        own = accounts.accounts_path()
+        self.assertFalse(own.exists())
+        self.assertFalse(accounts.accounts_initialized())
+
+
+class MergedServerBehaviourTests(unittest.TestCase):
+    """Two decisions of the merge, pinned so a later change is deliberate."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        env = patch.dict(os.environ, {"ROGUE_PLAY_DATA": self.tmp.name,
+                                      "CA_HOME": str(Path(self.tmp.name) / "ca"),
+                                      "ROGUE_PLAY_HOT": str(Path(self.tmp.name) / "hot")})
+        env.start()
+        self.addCleanup(env.stop)
+        self.server = serve(port=0)
+        self.addCleanup(self.server.server_close)
+        self.addCleanup(self.server.shutdown)
+        threading.Thread(target=self.server.serve_forever, daemon=True).start()
+        self.base = f"http://127.0.0.1:{self.server.server_port}"
+
+    def request(self, path, method="GET", payload=None, token=None):
+        headers = {"Authorization": "Bearer " + token} if token else {}
+        raw = None if payload is None else json.dumps(payload).encode()
+        req = urllib.request.Request(self.base + path, data=raw, headers=headers, method=method)
+        try:
+            response = urllib.request.urlopen(req)
+        except urllib.error.HTTPError as exc:
+            response = exc
+        with response:
+            return response.status
+
+    def test_health_ignores_a_bad_token_on_loopback_as_ca_does(self):
+        # Rogue Play's /health answered 401 to a bad bearer; the merged server keeps CA's open /health.
+        bootstrap_overseer("overseer")
+        self.assertEqual(self.request("/health", token="not-a-token"), 200)
+
+    def test_a_bad_export_job_body_does_not_start_the_pipeline_supervisor(self):
+        self.assertIsNone(self.server._supervisor)
+        self.assertEqual(self.request("/extract/export-job", "POST", {}), 400)
+        self.assertIsNone(self.server._supervisor)
+

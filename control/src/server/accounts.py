@@ -25,17 +25,40 @@ _GRANTS = {"dataset_export"}
 
 
 def accounts_path() -> Path:
-    """CA's store, ``<data root>/control/accounts.json``.
+    """CA's store, ``<data root>/control/accounts.json``; it is the only store anything reads.
 
     A Rogue Play install that has no CA store yet keeps its accounts in
-    ``$ROGUE_PLAY_DATA/accounts/accounts.json``; that file is used until the CA one exists, so
-    the first merged start does not drop the install back to "no accounts, every caller is the
-    overseer". It is looked up only when ``CA_HOME`` is unset (a CA home names its own store)."""
+    ``$ROGUE_PLAY_DATA/accounts/accounts.json``. The first merged start copies that file once into
+    the CA store (mode 0600, the original is left alone), so the install does not drop back to
+    "no accounts, every caller is the overseer" and the dashboard, which reads only the CA store,
+    sees the same accounts the server does. The copy happens only when ``CA_HOME`` is unset (a CA
+    home names its own store). A legacy file with the wrong mode or unreadable JSON is refused (503),
+    never skipped."""
     own = data_root() / "control" / "accounts.json"
     if own.exists() or os.environ.get("CA_HOME", "").strip():
         return own
     legacy = _rp_data_root() / "accounts" / "accounts.json"
-    return legacy if legacy.exists() else own
+    if legacy.exists():
+        _migrate_legacy(legacy, own)
+    return own
+
+
+def _migrate_legacy(legacy: Path, own: Path) -> None:
+    if legacy.stat().st_mode & 0o777 != 0o600:
+        raise JobError("accounts file must have mode 0600", 503)
+    try:
+        rows = json.loads(legacy.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        raise JobError(f"the Rogue Play accounts file cannot be read: {exc}", 503) from exc
+    own.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+    try:
+        fd = os.open(own, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)  # a racing start made it first: keep theirs
+    except FileExistsError:
+        return
+    with os.fdopen(fd, "w", encoding="utf-8") as stream:
+        json.dump(rows, stream)
+        stream.flush()
+        os.fsync(stream.fileno())
 
 
 def _rp_data_root() -> Path:
