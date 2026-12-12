@@ -26,10 +26,16 @@ from __future__ import annotations
 
 import os
 import re
-import subprocess
+import sys
 from dataclasses import dataclass, field
 from datetime import datetime, time, timedelta
 from pathlib import Path
+
+# The bus tooling can be imported directly from ci/agent or run as a package.
+if not __package__:
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+
+from common.paths import main_checkout
 
 BUS_RELATIVE = Path(".agent") / "cache" / "AGENT_BUS.md"
 ENV_BUS = "ROGUE_PLAY_BUS"
@@ -67,15 +73,8 @@ class Post:
 
 
 def default_bus_path(start: Path | None = None) -> Path:
-    """The main checkout's bus, found through ``git rev-parse --git-common-dir`` (works from any worktree)."""
-    start = Path(start) if start else Path.cwd()
-    if start.is_file():
-        start = start.parent
-    out = subprocess.run(
-        ["git", "-C", str(start), "rev-parse", "--path-format=absolute", "--git-common-dir"],
-        check=True, capture_output=True, text=True, timeout=10,
-    ).stdout.strip()
-    return Path(out).parent / BUS_RELATIVE
+    """The host main checkout's bus, or the main checkout containing an explicit start."""
+    return main_checkout(start) / BUS_RELATIVE
 
 
 def resolve_bus_path(explicit: str | os.PathLike | None = None, start: Path | None = None) -> Path:
@@ -286,7 +285,7 @@ def analyze_file(path: str | os.PathLike, now: datetime | None = None,
     """Read ``path`` (read-only) and analyse it. Raises FileNotFoundError when missing."""
     p = Path(path)
     if p.suffix == ".jsonl":
-        import bus_log
+        from ci.agent import bus_log
 
         return bus_log.analyze_log_file(p, now=now, stale_after=stale_after)
     text = p.read_text(encoding="utf-8", errors="replace")

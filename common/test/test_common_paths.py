@@ -112,6 +112,10 @@ class PathCase(unittest.TestCase):
         git("-C", str(main), "commit", "-q", "--allow-empty", "-m", "one")
         git("-C", str(main), "worktree", "add", "-q", str(linked))
         self.assertEqual(paths.main_checkout(linked), main)
+        nested_file = linked / "file.py"
+        nested_file.touch()
+        with mock.patch.dict(os.environ, {"ROGUE_PLAY_HOST_ROOT": str(self.tmp / "another")}):
+            self.assertEqual(paths.main_checkout(nested_file), main)
         self.assertEqual(paths.main_checkout(main), main)
         os.environ["GIT_DIR"] = str(self.tmp / "elsewhere")  # as inside a git hook
         self.assertEqual(paths.main_checkout(linked), main)

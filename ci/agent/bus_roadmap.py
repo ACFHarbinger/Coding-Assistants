@@ -11,7 +11,11 @@ import sys
 from pathlib import Path
 from typing import Any
 
+if not __package__:  # Direct invocation may start outside either checkout.
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+
 from ci.agent import bus_log
+from common.paths import repo_root
 
 SECTION_HEADER = "## 13. Task board"
 SNAPSHOT_START = "<!-- bus-snapshot:start -->"
@@ -101,7 +105,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--roadmap",
         type=Path,
-        default=Path("docs/moon/ROADMAP.md"),
+        default=repo_root() / "docs" / "moon" / "ROADMAP.md",
         help="Target ROADMAP.md path (used with --write or --check)",
     )
     mode = parser.add_mutually_exclusive_group()

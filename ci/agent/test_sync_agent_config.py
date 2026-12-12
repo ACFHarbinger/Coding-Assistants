@@ -16,6 +16,8 @@ import sync_agent_config as sac  # noqa: E402
 class GeneratedConfigTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
+        if not (sac.ROOT / "game" / "project.godot").is_file():
+            raise unittest.SkipTest("generated configuration uses the Rogue Play host's .agent tree")
         cls.servers = sac.load_servers()
         cls.files = sac.generated_files()
 
@@ -79,11 +81,6 @@ class GeneratedConfigTest(unittest.TestCase):
             cmd = tomllib.loads(self.files[f".gemini/commands/{wf.stem}.toml"])
             self.assertEqual(cmd["prompt"].strip(), wf.read_text().strip())
 
-    def test_git_root_command_enters_server_dir(self) -> None:
-        cmd, args = sac.git_root_command({"dir": "mcp/x", "command": "uv", "args": ["run", "python", "a b.py"]})
-        self.assertEqual(cmd, "sh")
-        self.assertIn('/mcp/x" && exec uv run python \'a b.py\'', args[1])
-
     def test_server_dirs_and_entry_points_exist(self) -> None:
         for name, srv in self.servers.items():
             entry = sac.ROOT / srv["dir"] / srv["args"][-1]
@@ -91,6 +88,13 @@ class GeneratedConfigTest(unittest.TestCase):
 
     def test_hand_written_cursor_rule_is_never_generated(self) -> None:
         self.assertNotIn(".cursor/rules/protected-filter-files.mdc", self.files)
+
+
+class ServerCommandTest(unittest.TestCase):
+    def test_git_root_command_enters_server_dir(self) -> None:
+        cmd, args = sac.git_root_command({"dir": "mcp/x", "command": "uv", "args": ["run", "python", "a b.py"]})
+        self.assertEqual(cmd, "sh")
+        self.assertIn('/mcp/x" && exec uv run python \'a b.py\'', args[1])
 
 
 if __name__ == "__main__":

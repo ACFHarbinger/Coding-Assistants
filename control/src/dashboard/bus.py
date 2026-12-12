@@ -16,12 +16,12 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
-from common.paths import repo_root
+from common.paths import app_root, repo_root
 
 from src.shared.errors import JobError
 
 REPO_ROOT = repo_root()
-_CI_AGENT_DIR = REPO_ROOT / "ci" / "agent"
+_CI_AGENT_DIR = app_root() / "ci" / "agent"
 _PARSER_PATH = _CI_AGENT_DIR / "bus_parse.py"
 _LOG_PATH = _CI_AGENT_DIR / "bus_log.py"
 _PARSER_MODULE = "rp_bus_parse"

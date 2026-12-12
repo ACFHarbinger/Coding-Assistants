@@ -244,16 +244,15 @@ class AnalyzeTest(unittest.TestCase):
 
 class RealBusTest(unittest.TestCase):
     def test_parses_real_bus_read_only(self) -> None:
-        try:
-            path = bp.default_bus_path(Path(__file__))
-        except Exception:  # noqa: BLE001  (no git: nothing to read)
-            self.skipTest("main checkout not resolvable")
-        if not path.is_file():
-            self.skipTest("no bus file in the main checkout")
+        # The old live path is now a read-only pointer. Exercise the archived entries
+        # from the date preceding NOW instead of counting a changing live file.
+        path = bp.default_bus_path().parents[1] / "archive" / "AGENT_BUS-2026-12-01.md"
+        if not (path.parents[2] / "game" / "project.godot").is_file():
+            self.skipTest("the historical bus assertions require a Rogue Play host")
         before = path.stat()
         result = bp.analyze_file(path, NOW)
         self.assertEqual(path.stat().st_mtime_ns, before.st_mtime_ns)
-        self.assertEqual(result["bus_path_name"], "AGENT_BUS.md")
+        self.assertEqual(result["bus_path_name"], path.name)
         self.assertGreater(result["posts"], 20)
         self.assertGreater(result["counts"].get("CLAIM", 0), 0)
         self.assertGreaterEqual(result["counts"].get("RELEASE", 0), 1)
