@@ -68,7 +68,7 @@ class SandboxTests(unittest.TestCase):
                 health.assert_not_called()
             self.assertFalse((root / ".sandbox_seeded.json").exists())
 
-    @needs_host()
+    @needs_host("pipeline/data/comfyui/workflows")
     def test_seed_only_end_to_end_and_clean(self) -> None:
         with TemporaryDirectory(prefix="rp_244_test_") as tmp:
             sb_root = Path(tmp) / "sandbox"

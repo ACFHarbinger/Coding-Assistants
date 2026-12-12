@@ -34,13 +34,13 @@ class MermaidTests(unittest.TestCase):
 
 
 class DocTests(unittest.TestCase):
-    @needs_host()
+    @needs_host("docs/planning/state-machines.md")
     def test_committed_doc_is_current(self):
         text = DOC.read_text(encoding="utf-8")
         self.assertEqual(fsm_diagram.stale_blocks(text), [])
         self.assertIn(fsm_diagram.mermaid(TASK_MACHINE), text)
 
-    @needs_host()
+    @needs_host("docs/planning/state-machines.md")
     def test_edited_table_fails_then_regeneration_fixes(self):
         text = DOC.read_text(encoding="utf-8")
         edited = Machine("task_board", states=TASK_MACHINE.states, initial="pending", terminal=(),
@@ -51,7 +51,7 @@ class DocTests(unittest.TestCase):
         self.assertNotEqual(fixed, text)
         self.assertEqual(fsm_diagram.stale_blocks(fixed, {**fsm_diagram.machines(), "TASK_MACHINE": edited}), [])
 
-    @needs_host()
+    @needs_host("docs/planning/state-machines.md")
     def test_hand_edited_block_is_stale(self):
         text = DOC.read_text(encoding="utf-8").replace("    done --> pending", "    done --> rejected")
         self.assertEqual(fsm_diagram.stale_blocks(text), ["TASK_MACHINE"])

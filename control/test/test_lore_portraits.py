@@ -31,7 +31,7 @@ def _manifest_rows_by_path(repo: Path) -> dict:
     return rows
 
 
-@needs_host()
+@needs_host("docs/design/bibles/lore_bible.md")
 class PortraitMapTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
@@ -306,7 +306,7 @@ class PortraitEndpointTests(unittest.TestCase):
             finally:
                 exc.close()
 
-    @needs_host()
+    @needs_host("game/data/assets/manifest.json")
     def test_serves_original(self) -> None:
         status, body, ctype = self._get("/lore/portrait/charlotte?size=full&safe=0")
         self.assertEqual(status, 200)
@@ -314,7 +314,7 @@ class PortraitEndpointTests(unittest.TestCase):
         rel = lore_portraits.PORTRAITS["charlotte"]["path"]
         self.assertEqual(body, (REPO_ROOT / rel).read_bytes())
 
-    @needs_host()
+    @needs_host("game/data/assets/manifest.json")
     def test_safe_masks(self) -> None:
         status, body, ctype = self._get("/lore/portrait/charlotte?safe=1")
         self.assertEqual(status, 200)
@@ -326,7 +326,7 @@ class PortraitEndpointTests(unittest.TestCase):
         _, thumb, _ = self._get("/lore/portrait/sabine?size=thumb")
         self.assertEqual(full, thumb)
 
-    @needs_host()
+    @needs_host("game/data/assets/manifest.json")
     def test_unknown_and_unavailable_404(self) -> None:
         for cid in ("nobody", "client", "childhood_friend"):
             status, body, ctype = self._get(f"/lore/portrait/{cid}")
@@ -338,7 +338,7 @@ class PortraitEndpointTests(unittest.TestCase):
         status, _, _ = self._get("/lore/portrait/charlotte?size=huge")
         self.assertEqual(status, 400)
 
-    @needs_host()
+    @needs_host("game/data/assets/manifest.json")
     def test_index_exposes_portrait_urls(self) -> None:
         status, body, ctype = self._get("/lore/index")
         self.assertEqual(status, 200)

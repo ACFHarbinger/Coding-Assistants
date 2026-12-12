@@ -146,7 +146,7 @@ class IngestTests(BenchBase):
 
 
 class CompareTests(BenchBase):
-    @needs_host()
+    @needs_host("pipeline/src/core/contracts/__init__.py")
     def test_compare_lists_og_and_every_variant_in_shot_order(self):
         data = bench_runs.compare("_agent_claude_bench_child")
         self.assertEqual([r["shot"] for r in data["shots"]], list(SHOTS))
@@ -231,7 +231,7 @@ class CompareTests(BenchBase):
         winfo = bench_runs.file_info(webp)
         self.assertEqual((winfo["format"], winfo["width"], winfo["height"], winfo["alpha"]), ("webp", 12, 8, True))
 
-    @needs_host()
+    @needs_host("pipeline/src/core/contracts/__init__.py")
     def test_symlink_escapes_refused(self):
         outside = self.tmp / "secret.png"
         outside.write_bytes(PNG)
@@ -257,7 +257,7 @@ class CompareTests(BenchBase):
             bench_runs.image_path("_agent_claude_bench_base", "og", shot="dev1_cap")
         self.assertIsNone(bench_runs.compare("_agent_claude_bench_base")["shots"][0]["og"])
 
-    @needs_host()
+    @needs_host("pipeline/src/core/contracts/__init__.py")
     def test_og_ref_pointing_at_key_or_outside_is_refused(self):
         meta = json.loads((self.child / "run_meta.json").read_text())
         meta["images"][0]["og_ref"] = "../sets_KEY.csv"
@@ -267,7 +267,7 @@ class CompareTests(BenchBase):
             bench_runs.image_path("_agent_claude_bench_child", "og", shot="dev1_cap")
         self.assertIsNone(bench_runs.compare("_agent_claude_bench_child")["shots"][0]["og"])
 
-    @needs_host()
+    @needs_host("pipeline/src/core/contracts/__init__.py")
     def test_legacy_style_lab_run_also_compares(self):
         legacy = self.runs / "old_run"
         _write(legacy / "config.json", _cfg())
@@ -459,7 +459,7 @@ class LaunchTests(BenchBase):
         self.assertEqual((caught.exception.status, str(caught.exception)), (500, "bad GPU pool: bad GPU pool entry 'x'"))
         self.assertEqual(launcher.list(), {"jobs": []})
 
-    @needs_host()
+    @needs_host("harness/src/style_lab/lab_paths.py")
     def test_a_benchmark_launch_is_refused_while_the_main_checkouts_pool_cannot_be_read(self):
         """A control server run from a worktree has no pool of its own. The main checkout's
         pool marks the paid tunnel; with one bad entry in it the launch is refused, not
@@ -479,7 +479,7 @@ class LaunchTests(BenchBase):
         self.assertEqual((launcher.list(), started), ({"jobs": []}, []))
         self.assertFalse(launcher._workers, "a worker was started for a refused launch")
 
-    @needs_host()
+    @needs_host("harness/src/style_lab/gpu_slot.py")
     def test_a_benchmark_launch_on_a_paid_slot_runs_with_the_servers_budget(self):
         launcher = rr.RunLauncher(command=lambda job: [sys.executable, "-c", "pass"], health=lambda: True,
                                   slots=paid_slot)

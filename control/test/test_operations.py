@@ -87,7 +87,7 @@ class OperationsTests(unittest.TestCase):
             variants = network_plans(Path(folder) / "absent")["variants"]
         self.assertFalse(any(item["available"] for item in variants))
 
-    @needs_host()
+    @needs_host("pipeline/data/comfyui/workflows")
     def test_studio_queues_only_after_accept(self) -> None:
         board = create_board(
             asset_id="card.advance.art",

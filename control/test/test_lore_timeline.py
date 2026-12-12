@@ -103,7 +103,7 @@ class LoreTimelineTests(unittest.TestCase):
                 get()
             self.assertEqual(error.exception.status, 500)
 
-    @needs_host()
+    @needs_host("docs/design/bibles/lore_bible.md")
     def test_live_timeline(self):
         repo = HOST
         result = lore_timeline.build_timeline(repo)

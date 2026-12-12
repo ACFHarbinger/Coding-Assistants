@@ -138,7 +138,7 @@ class LiveDecisionsTests(unittest.TestCase):
         env.start()
         self.addCleanup(env.stop)
 
-    @needs_host()
+    @needs_host("docs/design/bibles/lore_bible.md")
     def test_live_counts_and_shape(self):
         d = lore_decisions.decisions(REPO)
         self.assertGreater(d["count"], 100)
@@ -198,7 +198,7 @@ class DecisionsRouteTests(unittest.TestCase):
             finally:
                 exc.close()
 
-    @needs_host()
+    @needs_host("docs/design/bibles/lore_bible.md")
     def test_route_200_shape(self):
         status, body, ctype = self._get("/lore/decisions")
         self.assertEqual(status, 200)

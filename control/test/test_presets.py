@@ -11,7 +11,7 @@ from rp_host import needs_host
 
 
 class PresetTests(unittest.TestCase):
-    @needs_host()
+    @needs_host("pipeline/data/generation/llm/presets.ini")
     def test_repo_file_lists_four_roles(self) -> None:
         text = presets_path().read_text(encoding="utf-8")
         names = [section["name"] for section in parse_presets(text)]

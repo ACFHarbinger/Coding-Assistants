@@ -75,7 +75,7 @@ class TableTests(Base):
         self.assertTrue(problems)
         self.assertTrue(any("done must only move to invalidated" in p for p in problems))
 
-    @needs_host()
+    @needs_host("docs/planning/state-machines.md")
     def test_diagram_doc_matches(self):
         known = {**fsm_diagram.machines(), "RUN_ATTEMPT_MACHINE": RUN_ATTEMPT_MACHINE}
         self.assertEqual(fsm_diagram.stale_blocks(DOC.read_text(encoding="utf-8"), known), [])

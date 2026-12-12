@@ -25,7 +25,7 @@ def _world_map() -> dict:
     return json.loads((REPO / WORLD_MAP_REL).read_text(encoding="utf-8"))
 
 
-@needs_host()
+@needs_host("game/data/world_map/world_map.json")
 class LiveIndexCoverageTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -49,7 +49,7 @@ class LiveIndexCoverageTests(unittest.TestCase):
         self.assertTrue(report["ok"])
 
 
-@needs_host()
+@needs_host("game/data/world_map/world_map.json")
 class MutationTests(unittest.TestCase):
     """Simulate the #284 regression: strip keys from the built index."""
 

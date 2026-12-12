@@ -50,7 +50,7 @@ class JobTests(unittest.TestCase):
             os.environ["ROGUE_PLAY_DATA"] = self._old
         self._tmp.cleanup()
 
-    @needs_host()
+    @needs_host("pipeline/data/comfyui/workflows")
     def test_queue_edit_keep_and_freeze(self) -> None:
         self.assertIn("card_art", jobs.workflow_names())
         unscreened = jobs.create_job(workflow="card_art", prompt="nude portrait", seed=1)
@@ -82,7 +82,7 @@ class JobTests(unittest.TestCase):
             jobs.edit_job(job["id"], rotate_degrees=90)
         self.assertEqual(frozen.exception.status, 409)
 
-    @needs_host()
+    @needs_host("pipeline/data/comfyui/workflows")
     def test_probe_records_command_without_running_batch(self) -> None:
         server = ThreadingHTTPServer(("127.0.0.1", 0), _Stats)
         thread = threading.Thread(target=server.serve_forever, daemon=True)
@@ -105,7 +105,7 @@ class JobTests(unittest.TestCase):
         with self.assertRaises(JobError):
             jobs.record_comfy(job["id"], url="http://example.com")
 
-    @needs_host()
+    @needs_host("pipeline/data/comfyui/workflows")
     def test_comfy_url_must_be_loopback_without_credentials(self) -> None:
         # RP-27H audit regression: no egress and no credential smuggling.
         job = jobs.create_job(workflow="background", prompt="empty arena, warm wood", seed=3)
@@ -120,7 +120,7 @@ class JobTests(unittest.TestCase):
         accepted = jobs.record_comfy(job["id"], url="http://localhost:9")
         self.assertFalse(accepted["comfy"]["reachable"])
 
-    @needs_host()
+    @needs_host("pipeline/data/comfyui/workflows")
     def test_keep_requires_an_image(self) -> None:
         job = jobs.create_job(workflow="enemy_sprite", prompt="standing wooden dummy", seed=0)
         with self.assertRaises(JobError):

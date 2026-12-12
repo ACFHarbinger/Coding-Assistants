@@ -18,7 +18,7 @@ from rp_host import needs_host
 
 
 class RunsReadTests(RunsBase):
-    @needs_host()
+    @needs_host("harness/src/style_lab/lab_paths.py")
     def test_list_runs(self):
         listed = rr.list_runs()
         self.assertEqual(listed["root"], str(self.runs.resolve()))
@@ -42,7 +42,7 @@ class RunsReadTests(RunsBase):
         self.assertIsNone(old["base"])
         self.assertEqual([r["name"] for r in rr.list_runs("_agent_claude_")["runs"]], ["_agent_claude_g_cfg30"])
 
-    @needs_host()
+    @needs_host("harness/src/style_lab/lab_paths.py")
     def test_get_run_and_summary_fallback(self):
         d = rr.get_run("_agent_claude_g_cfg30")
         self.assertEqual(d["scores"]["dev"]["composite_score"], [0.75, 0.7546])
@@ -60,7 +60,7 @@ class RunsReadTests(RunsBase):
         self.assertEqual(old["shot_deltas"], {"dev": {}, "eval": {}})
         self.assertEqual(old["base_images"], [])
 
-    @needs_host()
+    @needs_host("harness/src/style_lab/lab_paths.py")
     def test_graph_listing_serving_and_traversal(self):
         run = self.runs / "_agent_claude_g_cfg30"
         self.assertEqual(rr.get_run("_agent_claude_g_cfg30")["graphs"], [])
@@ -77,7 +77,7 @@ class RunsReadTests(RunsBase):
                 rr.graph_bytes("_agent_claude_g_cfg30", bad)
             self.assertEqual(ctx.exception.status, code, bad)
 
-    @needs_host()
+    @needs_host("harness/src/style_lab/lab_paths.py")
     def test_image_serving_and_traversal(self):
         self.assertEqual(rr.image_bytes("_agent_claude_g_cfg30", "dev3_gym_s101.png"), PNG + b"new")
         self.assertEqual(rr.image_bytes("_agent_claude_g_cfg30", "dev3_gym_s101.png", "full16"), PNG)
@@ -106,7 +106,7 @@ class RunsReadTests(RunsBase):
                     rr.image_bytes(name, file, which)
                 self.assertEqual(ctx.exception.status, status)
 
-    @needs_host()
+    @needs_host("harness/src/style_lab/lab_paths.py")
     def test_t1_merge(self):
         run = "_agent_claude_g_cfg30"
         self.assertEqual(rr.save_t1(run, {"dev3_gym_s101.png": True}), {"dev3_gym_s101.png": True})
@@ -140,7 +140,7 @@ class LauncherTests(RunsBase):
         self.launcher = rr.RunLauncher(command=command, health=lambda: True, slots=one_slot,
                                        lock_poll=0.05)
 
-    @needs_host()
+    @needs_host("harness/src/style_lab/lab_paths.py")
     def test_serializes_jobs_and_reports_results(self):
         a = self.launcher.submit({"name": "a1", "agent": "claude", "base": "base_v2", "shots": "all",
                                   "edit": "w['cfg']=3.0"})
@@ -165,14 +165,14 @@ class LauncherTests(RunsBase):
         self.assertEqual([j["id"] for j in listed], [b["id"], a["id"]])
         self.assertEqual(rr.list_runs("_agent_codex_")["runs"][0]["dev"]["value"], 0.76)
 
-    @needs_host()
+    @needs_host("harness/src/style_lab/lab_paths.py")
     def test_failed_job(self):
         job = self.launcher.submit({"name": "fail1", "base": "base_v2", "edit": "pass"})
         done = self.launcher.wait(job["id"])
         self.assertEqual(done["status"], "failed")
         self.assertEqual(done["returncode"], 3)
 
-    @needs_host()
+    @needs_host("harness/src/style_lab/lab_paths.py")
     def test_cancel_running_and_queued(self):
         self.sleep["slow"] = "30"
         slow = self.launcher.submit({"name": "slow", "base": "base_v2", "edit": "pass"})
@@ -191,7 +191,7 @@ class LauncherTests(RunsBase):
         self.assertEqual(self.launcher.wait(queued["id"])["status"], "cancelled")
         self.assertNotIn("start next", self.trace.read_text())
 
-    @needs_host()
+    @needs_host("harness/src/style_lab/lab_paths.py")
     def test_waits_for_gpu_lock(self):
         self.lock.parent.mkdir(parents=True)
         holder = open(self.lock, "a+")  # noqa: SIM115 — held across the test, closed by cleanup
@@ -207,14 +207,14 @@ class LauncherTests(RunsBase):
         fcntl.flock(holder, fcntl.LOCK_UN)
         self.assertEqual(self.launcher.wait(job["id"])["status"], "done")
 
-    @needs_host()
+    @needs_host("harness/src/style_lab/lab_paths.py")
     def test_job_reports_its_slot(self):
         job = self.launcher.submit({"name": "s1", "base": "base_v2", "edit": "pass"})
         self.assertIsNone(job["slot"])
         done = self.launcher.wait(job["id"])
         self.assertEqual(done["slot"], {"index": 0, "url": rr.comfy_url(), "cuda": None})
 
-    @needs_host()
+    @needs_host("harness/src/style_lab/lab_paths.py")
     def test_refusals(self):
         down = rr.RunLauncher(command=lambda job: ["false"], health=lambda: False, slots=one_slot)
         with self.assertRaises(JobError) as ctx:
@@ -235,7 +235,7 @@ class LauncherTests(RunsBase):
                     self.launcher.submit(payload)
                 self.assertEqual(ctx.exception.status, status)
 
-    @needs_host()
+    @needs_host("harness/src/style_lab/lab_paths.py")
     def test_cancel_unknown(self):
         with self.assertRaises(JobError) as ctx:
             self.launcher.cancel("0" * 32)

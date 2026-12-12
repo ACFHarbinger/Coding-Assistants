@@ -244,7 +244,7 @@ class SlotPoolLauncherTests(RunsBase):
     def _submit(self, name: str) -> dict:
         return self.launcher.submit({"name": name, "base": "base_v2", "edit": "pass"})
 
-    @needs_host()
+    @needs_host("harness/src/style_lab/lab_paths.py")
     def test_two_jobs_run_at_once_on_different_slots_and_a_third_waits(self):
         jobs = [self._submit(n) for n in ("p1", "p2", "p3")]
         done = [self.launcher.wait(j["id"]) for j in jobs]
@@ -268,7 +268,7 @@ class SlotPoolLauncherTests(RunsBase):
             self.assertEqual(d["slot"], {k: self.pool[d["slot"]["index"]][k] for k in ("index", "url", "cuda")})
             self.assertEqual(str(d["slot"]["index"]), start[d["request"]["name"]]["slot"])
 
-    @needs_host()
+    @needs_host("harness/src/style_lab/lab_paths.py")
     def test_a_slot_held_by_someone_else_is_skipped(self):
         self.pool[0]["lock"].parent.mkdir(parents=True)
         holder = open(self.pool[0]["lock"], "a+")  # noqa: SIM115 — held across the test
@@ -279,7 +279,7 @@ class SlotPoolLauncherTests(RunsBase):
         self.assertEqual([d["slot"]["index"] for d in done], [1, 1])
         fcntl.flock(holder, fcntl.LOCK_UN)
 
-    @needs_host()
+    @needs_host("harness/src/style_lab/lab_paths.py")
     def test_a_slot_whose_comfyui_is_down_is_skipped_and_none_up_fails(self):
         self.sleep = "0.05"
         self.up[0] = False
@@ -291,7 +291,7 @@ class SlotPoolLauncherTests(RunsBase):
         self.assertIn("no ComfyUI in the GPU pool", failed["error"])
         self.assertIsNone(failed["slot"])
 
-    @needs_host()
+    @needs_host("harness/src/style_lab/lab_paths.py")
     def test_cancel_while_every_slot_is_busy(self):
         self.sleep = "30"
         busy = [self._submit(n) for n in ("b1", "b2")]
@@ -307,7 +307,7 @@ class SlotPoolLauncherTests(RunsBase):
         self.assertEqual([self.launcher.wait(j["id"], timeout=15)["status"] for j in busy], ["cancelled"] * 2)
         self.assertEqual(len([e for e in self._events() if e["event"] == "start"]), 2)
 
-    @needs_host()
+    @needs_host("harness/src/style_lab/lab_paths.py")
     def test_gpu_lock_state_reports_every_slot(self):
         with patch.dict(os.environ, {"ROGUE_PLAY_GPU_POOL": "http://127.0.0.1:9=0,http://127.0.0.1:10=1"}):
             second = rr.pool_slots()[1]["lock"]
@@ -324,7 +324,7 @@ class SlotPoolLauncherTests(RunsBase):
             rr.gpu_lock_state()
         self.assertEqual(ctx.exception.status, 500)
 
-    @needs_host()
+    @needs_host("harness/src/style_lab/lab_paths.py")
     def test_a_slot_the_experiment_gave_back_is_free_and_is_not_interrupted_on_cancel(self):
         # exp.py unlocks the launcher's hold after its renders (ROGUE_PLAY_GPU_LOCK_FD). From
         # then on the slot belongs to whoever takes it, so a cancel must not interrupt it.
@@ -353,7 +353,7 @@ class SlotPoolLauncherTests(RunsBase):
         self.assertEqual(self.launcher.wait(job["id"], timeout=15)["status"], "cancelled")
         self.assertEqual(calls, [])
 
-    @needs_host()
+    @needs_host("harness/src/style_lab/lab_paths.py")
     def test_cancel_interrupts_the_slots_comfyui_and_a_finished_job_does_not(self):
         calls = []
         self.launcher._interrupt = lambda slot: calls.append(slot["url"])
@@ -382,12 +382,12 @@ class SlotPoolLauncherTests(RunsBase):
         self.assertEqual(done["status"], "cancelled")
         self.assertTrue(any("could not interrupt ComfyUI" in line for line in done["log_tail"]))
 
-    @needs_host()
+    @needs_host("harness/src/style_lab/lab_paths.py")
     def test_explicit_launchers_never_touch_a_real_comfyui(self):
         self.assertIsNone(rr.RunLauncher(command=lambda job: ["true"], slots=lambda: list(self.pool))._interrupt)
         self.assertIs(rr.RunLauncher()._interrupt, rr.comfy_interrupt)
 
-    @needs_host()
+    @needs_host("harness/src/style_lab/lab_paths.py")
     def test_default_pool_comes_from_lab_paths(self):
         with patch.dict(os.environ, {"ROGUE_PLAY_GPU_POOL": "http://127.0.0.1:9=0,http://127.0.0.1:10=1"}):
             slots = rr.pool_slots()

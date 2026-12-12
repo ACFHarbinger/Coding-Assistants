@@ -129,7 +129,7 @@ class StitchWorkspaceTests(unittest.TestCase):
 
     # -- permissions and claims ----------------------------------------------
 
-    @needs_host()
+    @needs_host("pipeline/src/core/contracts/__init__.py")
     def test_overseer_only_and_claims(self):
         out = self.make_output()
         self.assertEqual(self.ws(out, token=self.partner)[0], 403)
@@ -142,7 +142,7 @@ class StitchWorkspaceTests(unittest.TestCase):
 
     # -- path rules ----------------------------------------------------------
 
-    @needs_host()
+    @needs_host("pipeline/src/core/contracts/__init__.py")
     def test_path_rejection(self):
         self.make_output()
         with tempfile.TemporaryDirectory() as other:
@@ -162,7 +162,7 @@ class StitchWorkspaceTests(unittest.TestCase):
                               {"adjustments_path": "/tmp/nowhere_adjustments.json"})
         self.assertEqual(status, 403)
 
-    @needs_host()
+    @needs_host("pipeline/src/core/contracts/__init__.py")
     def test_job_out_dir_is_allowed(self):
         elsewhere = Path(tempfile.mkdtemp()).resolve()
         self.addCleanup(lambda: __import__("shutil").rmtree(elsewhere, ignore_errors=True))
@@ -174,7 +174,7 @@ class StitchWorkspaceTests(unittest.TestCase):
 
     # -- workspace read ------------------------------------------------------
 
-    @needs_host()
+    @needs_host("pipeline/src/core/contracts/__init__.py")
     def test_workspace_shape_and_sidecar_path(self):
         out = self.make_output()
         status, body = self.ws(out)
@@ -192,7 +192,7 @@ class StitchWorkspaceTests(unittest.TestCase):
 
     # -- versioned adjustments + rerun ---------------------------------------
 
-    @needs_host()
+    @needs_host("pipeline/src/core/contracts/__init__.py")
     def test_adjustments_versioned_and_rerun_never_overwrites(self):
         out = self.make_output()
         orig_adj = out.with_name(out.stem + "_adjustments.json")
@@ -228,7 +228,7 @@ class StitchWorkspaceTests(unittest.TestCase):
         self.assertEqual(len(body["match_graph"]["edges"]), 6)  # linked from the source stitch
         self.assertEqual(len(body["inputs"]), 4)
 
-    @needs_host()
+    @needs_host("pipeline/src/core/contracts/__init__.py")
     def test_adjustments_validation(self):
         out = self.make_output()
         def post(adj):

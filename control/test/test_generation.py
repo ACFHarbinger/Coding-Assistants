@@ -10,7 +10,7 @@ from rp_host import HOST as REPO_ROOT, needs_host
 
 
 class GenerationTests(unittest.TestCase):
-    @needs_host()
+    @needs_host("pipeline/data/generation/llm/presets.ini")
     def test_presets_and_loopback_binds(self) -> None:
         root = REPO_ROOT
         names = [section["name"] for section in parse_presets(presets_path().read_text(encoding="utf-8"))]

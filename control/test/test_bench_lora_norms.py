@@ -103,7 +103,7 @@ class NormsRouteTests(BenchBase):
         status, _, _ = self._get("/research/bench/training/nope/norms")
         self.assertEqual(status, 404)
 
-    @needs_host()
+    @needs_host("pipeline/src/train/lora/norms.py")
     def test_no_checkpoints_is_empty(self):
         if not HAVE_NUMPY:
             self.skipTest("numpy is needed by the pipeline norms module")

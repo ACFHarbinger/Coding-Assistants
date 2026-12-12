@@ -88,7 +88,7 @@ class LoreConcordanceTests(unittest.TestCase):
             ("retired", "Séraphine", ["aster"]),
             ("near_miss", "Seraphin", ["seraphine"])])
 
-    @needs_host()
+    @needs_host("docs/design/bibles/lore_bible.md")
     def test_live_repo_has_no_near_miss_for_retired_names(self):
         repo = HOST
         report = lore_concordance.concordance(repo)
