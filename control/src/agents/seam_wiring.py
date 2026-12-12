@@ -1,4 +1,4 @@
-"""Install the real function behind each seam while control serves (lane WIRE-SEAMS).
+"""Install the real functions for control, one-shot tasks and explicit message dispatch.
 
 The port lanes were built against seams: injectable functions that default to ``JobError`` 501
 ``not ported yet: <name>`` while tests pass fakes. Their owners are ported now, so a serving control
@@ -10,7 +10,7 @@ Rules, so a test can still patch any seam:
 
 * a seam is replaced only while it is still its own stub (never over a fake), and restored on stop
   only if it is still what this module installed;
-* nothing outside a serving control changes, so the tests that pin the 501 defaults still see them.
+* when the final server or one-shot command exits, the original stubs are restored.
 
 What is wired here, by seam home:
 
@@ -44,7 +44,7 @@ _lock = threading.Lock()
 # (owner, attribute, installed, replaced stub); (dict, key, installed, None) for the capture table.
 _attrs: list[tuple[object, str, object, object]] = []
 _items: list[tuple[dict, str, object]] = []
-_depth = 0  # servers up: the hooks are process-wide, so the last one to stop restores the stubs
+_depth = 0  # active servers and one-shot commands; the last to exit restores the stubs
 
 
 def _install_attr(owner: object, attr: str, ours: object, is_stub: Callable[[object], bool]) -> None:

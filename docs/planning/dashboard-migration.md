@@ -383,7 +383,7 @@ A serving control installs the real function behind every seam it can (`src.agen
 | --- | --- |
 | X2 | All nine creative tools run from `mcp/` through `coding-assistants-mcp`: blender, krita, godot and opentoonz were ported from the Rust crates (`crates/mcp` deleted). `remember` and `recall` use the hub through `HubMemoryBackend`. `~/.local/bin/ca` is a launcher for the Python CLI; the Rust binary is kept as `ca.rust-2026-11-29`. `src-tauri/` leftovers deleted. |
 | L | Control serves the five settings routes the TUI waited for (`PATCH /ca/settings/tui`, `POST /ca/settings/danger/reset-workspace`, `GET /ca/settings/backups`, `POST /ca/settings/backups/restore`, `POST /ca/settings/quarantine`; all OVERSEER) and `pending.rs` is gone. `POST /ca/episodic/ingest` writes one `approved` audit row and publishes `episodic-changed` when it added events. |
-| W | A serving control wires every seam it can; only the three in section 14 remain. `ca` one-shot commands (`ca task ...`, `ca msg --task --dispatch`) run in-process and do not install the wiring yet: they still see the 501 stubs. |
+| W | Control, one-shot `ca task` commands and `ca msg tag --dispatch` share the installed functions. The three unported seams in section 14 still return 501. |
 | Layout | `mcp/bridge/src/` is flat (no `mcp_bridge` folder); `mcp/godot` and `mcp/claude` replace `godot_editor` and `claude-channel` (the executable, routes and Python package keep their names). RP's `mcp/_common` became `mcp/bridge` the same way, and its `runtime` and `tool_discovery` modules are in CA's `bridge`, so the two trees merge by union. `mcp/godot` also serves Rogue Play's eight godot tools in-process; RP's `mcp/godot` is superseded by it at the merge. |
 
 | Check (CA `main`) | Result |

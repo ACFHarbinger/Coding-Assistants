@@ -107,7 +107,12 @@ def run(matches: clap.Matches, home: Path, io: Io) -> None:
     os.environ["CA_HOME"] = ca_home_value(home)
     try:
         _create_home(home)
-        with open_hub(home) as hub:
+        with open_hub(home) as hub, contextlib.ExitStack() as cleanup:
+            if name == "task" or (name == "msg" and sub.subcommand and sub.subcommand[1].get("dispatch")):
+                from src.agents import seam_wiring
+
+                cleanup.callback(seam_wiring.uninstall)
+                seam_wiring.install()
             # HubStore keeps the PathBuf it was opened with; open_hub normalises (./h/ -> h),
             # and Rust stores and prints data_dir as given (audit root_path, journal paths).
             hub.data_dir = home

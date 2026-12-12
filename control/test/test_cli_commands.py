@@ -415,6 +415,20 @@ class ScheduleTests(CliSandbox):
 
 
 class MainTests(CliSandbox):
+    def test_one_shot_task_restores_wiring_even_when_dispatch_fails(self) -> None:
+        from src.agents.store import tasks, tasks_branch, schedule_gate
+
+        with mock.patch.object(tasks_branch, "_gate_evaluator", None):
+            def fail(hub, status):
+                self.assertIs(tasks_branch._gate_evaluator, schedule_gate.evaluate_gate_subject)
+                raise CliError("task lookup failed")
+
+            with mock.patch.object(tasks, "list_tasks", fail):
+                code, _, err = self.ca("task", "list")
+            self.assertEqual(code, 1)
+            self.assertIn("task lookup failed", err)
+            self.assertIsNone(tasks_branch._gate_evaluator)
+
     def test_home_flag_and_blank_ca_home(self) -> None:
         """main.rs / helpers::default_home: ``--home`` wins; a blank ``CA_HOME`` is clap's empty-value error."""
         target = self.root / "explicit"
@@ -533,6 +547,9 @@ class MainTests(CliSandbox):
             return real_open(cls, path)
 
         def fake_inject(hub, request):
+            from src.agents.harness import bridges, deliver_managed
+
+            self.assertIs(bridges.deliver_kimi_task, deliver_managed.deliver_kimi_task)
             requests.append((hub.data_dir, request))
             return {"injected": True}
         with mock.patch.object(SettingsStore, "open", classmethod(spy_open)), \
