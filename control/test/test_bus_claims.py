@@ -6,7 +6,7 @@ import http.client
 import json
 from pathlib import Path
 
-from rp_host import package
+from rp_host import needs_host, package
 
 pytest = package("pytest")
 from src.dashboard import bus as agent_bus
@@ -73,6 +73,7 @@ def test_missing_bus_is_404(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> 
     assert err.value.status == 404
 
 
+@needs_host()  # reads the host's real agent bus
 def test_real_main_checkout_bus_parses_when_present(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.delenv("ROGUE_PLAY_BUS", raising=False)
     try:

@@ -6,7 +6,7 @@ import json
 from datetime import datetime
 from pathlib import Path
 
-from rp_host import package
+from rp_host import needs_host, package
 
 pytest = package("pytest")
 from src.dashboard import bus as agent_bus
@@ -63,6 +63,7 @@ def test_routes_are_get_only() -> None:
         assert routes.claims(method, path) is False, (method, path)
 
 
+@needs_host("harness/src/style_lab/gpu_slot.py")
 def test_handle_serves_gpu_usage(monkeypatch: pytest.MonkeyPatch) -> None:
     status, payload, ctype = routes.handle("GET", "/research/gpu-usage", {}, None, b"", None)
     assert status == 200 and ctype.startswith("application/json")

@@ -28,7 +28,7 @@ from src.shared.errors import JobError
 
 from _research_util import one_slot
 from common import gpu_lock
-from rp_host import HOST as REPO, needs_host  # harness/ is the host's
+from rp_host import HOST as REPO, needs_host, needs_package  # harness/ is the host's
 
 CONTROL = Path(__file__).resolve().parents[1]
 PNG = b"\x89PNG\r\n\x1a\nfake"
@@ -122,7 +122,8 @@ class ExpScriptTests(RunsBase):
         self.assertEqual(proc.returncode == 0, ok, proc.stdout + proc.stderr)
         return self.runs / f"_agent_tester_{name}"
 
-    @needs_host()
+    @needs_host("harness/src/style_lab/exp.py")
+    @needs_package("PIL", "Pillow")  # exp.py scores with it
     def test_reused_run_folder_does_not_score_the_previous_attempts_images(self):
         # First attempt renders dev3 with one edit, the second renders dev5 with another.
         self.exp("e1", "dev3_gym", "w['cfg'] = 3.0")
@@ -135,7 +136,8 @@ class ExpScriptTests(RunsBase):
         per = {x["file"]: x["dino_cos"] for x in json.loads((out / "score_dev_t1.json").read_text())["per_image"]}
         self.assertEqual(per["dev3_gym_s101.png"], 0.7)
 
-    @needs_host()
+    @needs_host("harness/src/style_lab/exp.py")
+    @needs_package("PIL", "Pillow")  # exp.py scores with it
     def test_failed_rerun_does_not_keep_the_previous_attempts_results(self):
         out = self.exp("e3", "dev3_gym", "w['cfg'] = 3.0")
         rr.save_t1("_agent_tester_e3", {"dev3_gym_s101.png": True})
@@ -158,7 +160,8 @@ class ExpScriptTests(RunsBase):
         out = self.exp("e4", "dev3_gym", ok=False, base="unscored")
         self.assertFalse(out.exists())
 
-    @needs_host()
+    @needs_host("harness/src/style_lab/exp.py")
+    @needs_package("PIL", "Pillow")  # exp.py scores with it
     def test_inherited_second_pass_on_the_base_image_is_not_applied_twice(self):
         # second_pass was itself made with post_input "base": its dev3 image already has the
         # colour match. Using it as a base with an unrelated edit would skip the render
@@ -178,7 +181,8 @@ class ExpScriptTests(RunsBase):
         self.exp("e7", "dev3_gym", "d['shots']['dev3_gym']['post'][0]['strength'] = 0.75", base="second_pass")
         self.exp("e8", "dev3_gym", "d['shots']['dev3_gym']['post_input'] = 'render'", base="second_pass")
 
-    @needs_host()
+    @needs_host("harness/src/style_lab/exp.py")
+    @needs_package("PIL", "Pillow")  # exp.py scores with it
     def test_shot_list_with_spaces_keeps_every_shot_in_the_summary(self):
         out = self.exp("e2", "dev3_gym, dev5_cheer_stand")
         summary = json.loads((out / "summary.json").read_text())
@@ -192,7 +196,8 @@ class ExpScriptTests(RunsBase):
     def scored(self, out: Path) -> list[str]:
         return sorted(x["file"] for x in json.loads((out / "score_dev_t1.json").read_text())["per_image"])
 
-    @needs_host()
+    @needs_host("harness/src/style_lab/exp.py")
+    @needs_package("PIL", "Pillow")  # exp.py scores with it
     def test_fresh_seed_run_scores_only_its_own_seeds(self):
         fresh = sorted(f"{s}_s{seed}.png" for s in SHOTS for seed in (303, 404, 505, 606))
         out = self.exp("s4", "all", "w['seeds'] = [303, 404, 505, 606]")
@@ -214,7 +219,8 @@ class ExpScriptTests(RunsBase):
         self.assertEqual(len(summary["dev_shots"]), 32)
         self.assertNotIn("seed_mismatch", summary)
 
-    @needs_host()
+    @needs_host("harness/src/style_lab/exp.py")
+    @needs_package("PIL", "Pillow")  # exp.py scores with it
     def test_old_mixed_seed_base_does_not_pass_its_stale_copies_on(self):
         # A fresh-seed run made before the fix: its full16 still holds its base's s101/s202.
         old = self.exp("old", "all", "w['seeds'] = [303, 404]")
@@ -229,7 +235,8 @@ class ExpScriptTests(RunsBase):
         # The base's stored mean covers the s101/s202 copies too, so it is not a paired base value.
         self.assertIsNone(json.loads((out / "summary.json").read_text())["dev"]["composite_score"][0])
 
-    @needs_host()
+    @needs_host("harness/src/style_lab/exp.py")
+    @needs_package("PIL", "Pillow")  # exp.py scores with it
     def test_shot_local_run_with_new_seeds_is_refused_before_rendering(self):
         done = self.exp("local", "dev3_gym")
         out = self.exp("local", "dev3_gym", "w['seeds'] = [101, 303]", ok=False)
@@ -240,14 +247,16 @@ class ExpScriptTests(RunsBase):
         out = self.exp("named", ",".join(SHOTS), "w['seeds'] = [303]")
         self.assertEqual(self.full16(out), sorted(f"{s}_s303.png" for s in SHOTS))
 
-    @needs_host()
+    @needs_host("harness/src/style_lab/exp.py")
+    @needs_package("PIL", "Pillow")  # exp.py scores with it
     def test_shot_local_run_on_fewer_seeds_reuses_only_those(self):
         out = self.exp("fewer", "dev3_gym", "w['seeds'] = [202]")
         self.assertEqual(self.full16(out), sorted(f"{s}_s202.png" for s in SHOTS))
         self.assertEqual((out / "full16" / "dev5_cheer_stand_s202.png").read_bytes(), PNG)
         self.assertIsNone(json.loads((out / "summary.json").read_text())["dev"]["composite_score"][0])
 
-    @needs_host()
+    @needs_host("harness/src/style_lab/exp.py")
+    @needs_package("PIL", "Pillow")  # exp.py scores with it
     def test_second_pass_on_a_base_image_needs_the_bases_seeds(self):
         post = "d['shots']['dev3_gym'].update(post=[{'type': 'color_match'}], post_input='base'); "
         out = self.exp("pass2", "all", post + "w['seeds'] = [303]", ok=False)
@@ -257,7 +266,8 @@ class ExpScriptTests(RunsBase):
         self.assertEqual(list((out / "images").glob("*.png")), [])
         self.exp("pass2", "dev3_gym", post)  # the base's own seeds still work
 
-    @needs_host()
+    @needs_host("harness/src/style_lab/exp.py")
+    @needs_package("PIL", "Pillow")  # exp.py scores with it
     def test_image_the_base_deleted_is_not_copied_back(self):
         (self.runs / "base_v2" / "images" / "dev1_cap_s202.png").unlink()
         out = self.exp("t1", "dev3_gym")

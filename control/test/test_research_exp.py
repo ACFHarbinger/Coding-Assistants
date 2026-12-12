@@ -18,11 +18,12 @@ from src.shared.errors import JobError
 
 from _research_util import FAKE_PYTHON, REPO, SLOT_EXP, RunsBase, _write, lab_slot
 from common import gpu_lock
-from rp_host import needs_host
+from rp_host import needs_host, needs_package
 
 
 class ExpScriptTests(RunsBase):
-    @needs_host()
+    @needs_host("harness/src/style_lab/exp.py")
+    @needs_package("PIL", "Pillow")  # exp.py scores with it
     def test_exp_end_to_end_with_fake_python(self):
         fake = self.tmp / "fakepython"
         fake.write_text(FAKE_PYTHON.format(python=sys.executable))
@@ -98,7 +99,8 @@ class ExpScriptTests(RunsBase):
             fcntl.flock(fh, fcntl.LOCK_UN)
             return True
 
-    @needs_host()
+    @needs_host("harness/src/style_lab/exp.py")
+    @needs_package("PIL", "Pillow")  # exp.py scores with it
     def test_a_caller_hold_passed_down_is_released_after_the_render(self):
         # The launcher holds the slot and hands exp.py the lock's descriptor. Scoring must not
         # keep the slot: the fake scorer fails if any slot lock is held while it runs.
@@ -114,7 +116,8 @@ class ExpScriptTests(RunsBase):
             self.assertLess(out.index("[style_lab] slot released"), out.index("[style_lab] phase=score"))
             self.assertTrue(self._free(lock))  # our descriptor is still open, and no longer holds it
 
-    @needs_host()
+    @needs_host("harness/src/style_lab/exp.py")
+    @needs_package("PIL", "Pillow")  # exp.py scores with it
     def test_a_caller_hold_without_a_descriptor_or_with_a_wrong_one_is_kept(self):
         lock = self._slot_lock()
         other = self.tmp / "not-the-lock"
@@ -129,7 +132,8 @@ class ExpScriptTests(RunsBase):
             self.assertNotIn("slot released", proc.stdout)
             self.assertFalse(self._free(lock))
 
-    @needs_host()
+    @needs_host("harness/src/style_lab/exp.py")
+    @needs_package("PIL", "Pillow")  # exp.py scores with it
     def test_rebase_same_slot_renders_scores_and_reuses_a_cache(self):
         (self.runs / "base_v2" / "images" / "dev3_gym_s202.png").unlink()  # an T1 deletion stays deleted
         proc, out = self._run_exp("rb1", "--rebase")
@@ -150,7 +154,8 @@ class ExpScriptTests(RunsBase):
         self.assertNotIn("phase=rebase", proc2.stdout)
         self.assertIn("rebase: reusing _slot1_full16/", proc2.stdout)
 
-    @needs_host()
+    @needs_host("harness/src/style_lab/exp.py")
+    @needs_package("PIL", "Pillow")  # exp.py scores with it
     def test_same_slot_base_does_not_warn(self):
         _write(self.runs / "base_v2" / "gpu_slot.txt", "0 http://127.0.0.1:9 1\n")
         proc, out = self._run_exp("ss1")
@@ -160,7 +165,8 @@ class ExpScriptTests(RunsBase):
         self.assertEqual(summary["base_slot"]["url"], "http://127.0.0.1:9")
         self.assertEqual((out / "gpu_slot.txt").read_text(), "0 http://127.0.0.1:9 1\n")
 
-    @needs_host()
+    @needs_host("harness/src/style_lab/exp.py")
+    @needs_package("PIL", "Pillow")  # exp.py scores with it
     def test_full_run_on_another_slot_warns_and_rebase_compares_same_slot(self):
         _write(self.runs / "base_v2" / "gpu_slot.txt", "0 http://127.0.0.1:8 0\n")  # rendered elsewhere
         proc, out = self._run_exp("fa1", shots="all")
@@ -176,7 +182,8 @@ class ExpScriptTests(RunsBase):
         self.assertNotIn("slot_warning", summary)
         self.assertEqual(lab_slot(self.runs / "base_v2" / "_slot1_full16")["url"], "http://127.0.0.1:9")
 
-    @needs_host()
+    @needs_host("harness/src/style_lab/exp.py")
+    @needs_package("PIL", "Pillow")  # exp.py scores with it
     def test_a_caller_holding_a_slot_names_it(self):
         # The caller's hold is real. exp.py must render under it: were it to lock device 1
         # itself it would wait for ever, and were it to lock another card that file would show.
@@ -194,7 +201,8 @@ class ExpScriptTests(RunsBase):
                 self.assertEqual(gpu_lock.read_holder(1)["purpose"], "the caller")  # still the caller's
                 self.assertEqual(sorted(p.name for p in gpu_lock.lock_dir().glob("*.lock")), ["gpu-1.lock"])
 
-    @needs_host()
+    @needs_host("harness/src/style_lab/exp.py")
+    @needs_package("PIL", "Pillow")  # exp.py scores with it
     def test_extra_folds_key_deltas_into_summary(self):
         proc, out = self._run_exp("x1", "--extra")
         self.assertIn("phase=extra", proc.stdout)

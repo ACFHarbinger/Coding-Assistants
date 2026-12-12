@@ -38,7 +38,7 @@ def raw_enum(path):
 
 
 class SchemaTests(unittest.TestCase):
-    @needs_host()
+    @needs_host("docs/design/characters/_card.schema.json")
     def test_fields_and_values_come_from_the_schema(self):
         info = load_schema(SCHEMA)
         self.assertEqual(list(info.values("stats.hair_colour")), raw_enum("hair_colour"))
@@ -47,7 +47,7 @@ class SchemaTests(unittest.TestCase):
         self.assertIsNotNone(info.get("category"))
         self.assertEqual((info.age_min, info.age_max), (18, 60))
 
-    @needs_host()
+    @needs_host("docs/design/characters/_card.schema.json")
     def test_an_age_bound_set_only_for_some_cards_is_still_read(self):
         root = json.loads(SCHEMA.read_text(encoding="utf-8"))
         root["properties"]["age"] = {"type": ["integer", "null"]}
@@ -69,11 +69,12 @@ class SchemaTests(unittest.TestCase):
             info = load_schema(path)
             self.assertEqual((info.age_min, info.age_max), (None, None))
 
-    @needs_host()
+    @needs_host("docs/design/characters/_card.schema.json")
     def test_ignored_fields_are_dropped(self):
         self.assertIsNone(load_schema(SCHEMA, ["open"]).get("open"))
 
     @needs_jsonschema
+    @needs_host("docs/design/characters/_card.schema.json")
     def test_a_new_enum_value_is_picked_up_without_code_changes(self):
         root = json.loads(SCHEMA.read_text(encoding="utf-8"))
         root["$defs"]["hairColour"]["enum"].insert(0, "fixture-shade")
@@ -85,6 +86,7 @@ class SchemaTests(unittest.TestCase):
 
 
 @needs_jsonschema
+@needs_host("docs/design/characters/_card.schema.json")
 class ParserTests(unittest.TestCase):
     def setUp(self):
         self.records = load_cast(VALID, SCHEMA)
@@ -112,6 +114,7 @@ class ParserTests(unittest.TestCase):
 
 
 @needs_jsonschema
+@needs_host("docs/design/characters/_card.schema.json")
 class ComputeTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -248,6 +251,7 @@ class ComputeTests(unittest.TestCase):
 
 
 @needs_jsonschema
+@needs_host("docs/design/characters/_card.schema.json")
 class OutputTests(unittest.TestCase):
     def test_summary_has_every_part(self):
         text = summary.render(build(VALID, SCHEMA), "all/base")
