@@ -19,6 +19,15 @@ migration = [
   "sqlite-vec",           # vec0 tables in hub.db (P4, P5)
 ]
 
+# Packages the imported Rogue Play control tests and the colab pin test need (approved by Cross, 2026-12-12).
+dev = [
+  "pytest>=8.0",                  # RP's control tests are pytest-style (route golden, fixtures)
+  "PyYAML>=6.0",                  # control/src/dashboard/cast
+  "jsonschema>=4.18",             # control/src/dashboard/cast
+  "hypothesis>=6",                # control/test/property
+  "google-colab-cli==0.8.1 ; python_full_version >= '3.12'",  # the colab pin-parity test
+]
+
 [tool.uv]
 package = false
-default-groups = ["migration"]
+default-groups = ["migration", "dev"]
