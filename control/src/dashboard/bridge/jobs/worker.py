@@ -129,6 +129,7 @@ class _RunWorkerMixin:
         rdir = self._run_dir(run_id)
         gpu_hold: gpu_lock.Hold | None = None
         final_status = "failed"
+        proc: subprocess.Popen[str] | None = None
         try:
             if run["gpu"]:
                 if not self._transition(run_id, "waiting_gpu", gpu_slot=run["gpu_slot"]):
@@ -202,6 +203,12 @@ class _RunWorkerMixin:
             self._transition(run_id, "failed", error=str(exc))
             final_status = "failed"
         finally:
+            if proc is not None:
+                if proc.poll() is None:
+                    proc.kill()
+                    proc.wait()
+                assert proc.stdout is not None
+                proc.stdout.close()
             with self._mu:
                 self._procs.pop(run_id, None)
             self._release_gpu_slot(gpu_hold, run_id, run.get("gpu_slot"), run["agent"], final_status)

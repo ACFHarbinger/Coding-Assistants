@@ -173,14 +173,21 @@ def _run_ffmpeg(cmd: list[str], pid: str, duration_ms: int, cancel: threading.Ev
         except OSError:
             pass
     errors: list[str] = []
-    drain = threading.Thread(target=lambda: errors.extend((proc.stderr.read() or "").splitlines()[-20:]),
-                             daemon=True)
+    assert proc.stderr is not None and proc.stdout is not None
+
+    def read_errors() -> None:
+        try:
+            errors.extend((proc.stderr.read() or "").splitlines()[-20:])
+        finally:
+            proc.stderr.close()
+
+    drain = threading.Thread(target=read_errors, daemon=True)
     drain.start()
     deadline = time.monotonic() + _PREVIEW_TIMEOUT
     timer = threading.Timer(_PREVIEW_TIMEOUT, proc.kill)
     timer.start()
     try:
-        for line in proc.stdout:  # type: ignore[union-attr]
+        for line in proc.stdout:
             if cancel is not None and cancel.is_set():
                 proc.terminate()
                 break
@@ -197,6 +204,7 @@ def _run_ffmpeg(cmd: list[str], pid: str, duration_ms: int, cancel: threading.Ev
             job = _preview_jobs.get(pid)
             if job is not None and job.get("proc") is proc:
                 job["proc"] = None
+        proc.stdout.close()
         drain.join(timeout=2)
     if cancel is not None and cancel.is_set():
         raise _PreviewCancelled()

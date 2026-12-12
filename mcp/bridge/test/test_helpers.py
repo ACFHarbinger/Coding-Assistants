@@ -72,6 +72,16 @@ def test_find_system_binary_finds_python() -> None:
     assert found.exists()
 
 
+def test_system_binary_uses_only_the_configured_path(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    override = tmp_path / "custom-python"
+    monkeypatch.setenv("TEST_PYTHON_BIN", str(override))
+    assert find_system_binary("python3", env_var="TEST_PYTHON_BIN") is None
+    override.touch(mode=0o600)
+    assert find_system_binary("python3", env_var="TEST_PYTHON_BIN") is None
+    override.chmod(0o700)
+    assert find_system_binary("python3", env_var="TEST_PYTHON_BIN") == override
+
+
 def test_find_tool_rejects_unknown_name() -> None:
     with pytest.raises(ValueError, match="Unknown tool name"):
         find_tool("not-a-real-tool")

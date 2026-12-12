@@ -72,13 +72,12 @@ def find_system_binary(
     *,
     env_var: str | None = None,
 ) -> Path | None:
-    """Locate a system binary on `PATH` with an optional env-var override."""
+    """Use an explicit binary path if configured, otherwise search `PATH`."""
     if env_var:
         override = os.environ.get(env_var, "").strip()
         if override:
             candidate = Path(override).expanduser()
-            if candidate.is_file():
-                return candidate.resolve()
+            return candidate.resolve() if candidate.is_file() and os.access(candidate, os.X_OK) else None
 
     found = shutil.which(name)
     if not found:

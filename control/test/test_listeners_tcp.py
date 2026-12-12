@@ -91,6 +91,7 @@ class Client:
         return self.read()
 
     def close(self) -> None:
+        self.reader.close()
         self.sock.close()
 
 
@@ -426,7 +427,10 @@ class LifecycleTest(ListenerCase):
     def test_start_stop_and_status(self) -> None:
         from src.agents.llm import llm
 
-        with mock.patch.object(listeners, "bind_address", lambda: ("127.0.0.1", 0)), \
+        listener = loopback_only("127.0.0.1", 0)
+        self.addCleanup(listener.close)
+        with mock.patch.object(sockets, "listen", return_value=listener), \
+                mock.patch.object(listeners, "bind_address", lambda: ("127.0.0.1", 0)), \
                 mock.patch.object(tcp_server, "local_ip", lambda: "192.0.2.10"):
             address = listeners.start_tcp_server()
         status = listeners.status()["tcp"]
@@ -440,8 +444,7 @@ class LifecycleTest(ListenerCase):
         self.assertIs(llm._attached_endpoint, endpoint_link.attached_endpoint)
         listeners.stop_tcp_server()
         self.assertFalse(listeners.status()["tcp"]["running"])
-        with self.assertRaises(OSError):
-            socket.create_connection(("127.0.0.1", port), timeout=1)
+        self.assertEqual(listener.fileno(), -1)
         listeners.stop_tcp_server()  # idempotent
 
     def test_bind_must_be_an_ip_address(self) -> None:
