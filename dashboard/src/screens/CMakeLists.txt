@@ -487,11 +487,15 @@ add_screen(ca_ops
   CORE ca_ops_core.cpp ca_ops_core.hpp
   CORE_LINK ca_overview_core dashboard_core
   QT register.cpp register.hpp ca_ops_screen.cpp ca_ops_screen.hpp ca_ops_tabs.hpp
-     ca_ops_system.cpp ca_ops_usage.cpp ca_ops_tools.cpp ca_ops_wakes.cpp ca_ops_scorecard.cpp)
+     ca_ops_system.cpp ca_ops_usage.cpp ca_ops_tools.cpp ca_ops_wakes.cpp ca_ops_scorecard.cpp
+     ../credit/credit_panel.cpp ../credit/credit_panel.hpp)
 add_screen_test(NAME ca_ops_core_tests DIR ca_ops SOURCES ca_ops_core_test.cpp
   LINK ca_ops_core DEFINES CA_GOLDEN_DIR="${PROJECT_SOURCE_DIR}/../fixtures/golden")
 add_screen_test(NAME ca_ops_gui_smoke_test DIR ca_ops SOURCES ca_ops_gui_smoke_test.cpp
   LINK ca_ops_qt GUI)
+add_screen_test(NAME ca_rp_credit_gui_test DIR ca_ops SOURCES ca_rp_credit_gui_test.cpp
+  LINK ca_ops_qt GUI)
+
 # Screenshots of both S2 screens against a running CA control (not a test; see the source).
 if(TARGET ca_ops_qt AND TARGET ca_overview_qt)
   add_screen_program(ca_s2_screenshots DIR ca_ops SOURCES ca_s2_screenshots.cpp

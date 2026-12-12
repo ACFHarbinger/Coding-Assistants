@@ -1,7 +1,7 @@
 #pragma once
 
-// Qt 6 "Operations" screen (id "ca-ops", lane S2): the React Operations view with its five
-// tabs, System, Usage, Tools, Wakes and Scorecard (ca_ops_tabs.hpp). A tab loads when it
+// Qt 6 "Operations" screen (id "ca-ops", lane S2): the CA Operations tabs plus the
+// optional connection to the Rogue Play credit service. A tab loads when it
 // is first shown and on Refresh; the System tab polls while it is visible.
 
 #include <QLabel>
@@ -37,7 +37,7 @@ class CaOpsWidget : public QWidget {
 
   void set_api(rp::dashboard::ApiClient* api);
   void refresh();                            // the current tab
-  void select_tab(const std::string& id);    // system, usage, tools, wakes, scorecard
+  void select_tab(const std::string& id);    // one of the IDs in ops_tabs()
   std::string current_tab() const;
   void set_active(bool active);              // screen shown or hidden: System polling
 
@@ -70,7 +70,7 @@ class CaOpsScreen : public rp::dashboard::Screen {
   rp::dashboard::ScreenDescriptor descriptor() const override;
   QWidget* widget() override { return widget_; }
   void attach(const rp::dashboard::ScreenContext& ctx) override;
-  // Params: tab=system|usage|tools|wakes|scorecard.
+  // Params: tab=system|usage|tools|wakes|scorecard|rp-credit.
   void on_activated(const rp::dashboard::NavigationRequest& request) override;
   void on_deactivated() override;
   std::vector<rp::dashboard::ScreenCommand> commands() override;

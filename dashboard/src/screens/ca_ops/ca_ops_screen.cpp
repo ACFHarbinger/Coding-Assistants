@@ -1,14 +1,46 @@
-// ca-ops: the React Operations view (System, Usage, Tools, Wakes, Scorecard) over CA control.
+// CA Operations and its optional Rogue Play credit connection.
 
 #include "ca_ops_screen.hpp"
 
 #include <QHBoxLayout>
 #include <QVBoxLayout>
 
+#include <utility>
+
+#include "net/api_client.hpp"
+#include "screens/credit/credit_panel.hpp"
 #include "screens/ca_overview/ca_api_transport.hpp"
 #include "screens/ca_overview/ca_widgets.hpp"
 
 namespace rp::dashboard::ca_overview_ops {
+
+namespace {
+
+QWidget* create_rp_credit_tab(QWidget* parent) {
+  // RP control issues its own overseer token. Never send the CA session's credentials there.
+  const auto endpoint = qgetenv("CA_RP_CREDIT_URL").trimmed();
+  const auto token = qgetenv("ROGUE_PLAY_DASHBOARD_TOKEN").trimmed();
+  const auto url = validate_control_url(endpoint.toStdString());
+  if (endpoint.isEmpty() || !url.ok || token.isEmpty() || token.contains('\r') || token.contains('\n')) {
+    auto* setup = new QLabel(QObject::tr(
+        "Set CA_RP_CREDIT_URL to the Rogue Play control URL and ROGUE_PLAY_DASHBOARD_TOKEN "
+        "to its overseer token, then restart the dashboard."), parent);
+    setup->setObjectName("rpCreditSetup");
+    setup->setWordWrap(true);
+    setup->setAlignment(Qt::AlignCenter);
+    return setup;
+  }
+
+  AuthResolution auth;
+  auth.authorization_header = "Bearer " + token.toStdString();
+  auth.accounts_initialized = true;
+  auto* client = new ApiClient(ApiTarget{url.url, std::move(auth)}, parent);
+  auto* panel = new CreditPanel(client, parent);
+  client->setParent(panel);
+  return panel;
+}
+
+}  // namespace
 
 CaOpsWidget::CaOpsWidget(QWidget* parent, CaTransport* transport) : QWidget(parent) {
   if (transport) {
@@ -39,7 +71,7 @@ CaOpsWidget::CaOpsWidget(QWidget* parent, CaTransport* transport) : QWidget(pare
   wakes_ = new OpsWakesTab(transport_, tabs_);
   scorecard_ = new OpsScorecardTab(transport_, tabs_);
   const auto labels = ops_tabs();
-  QWidget* pages[] = {system_, usage_, tools_, wakes_, scorecard_};
+  QWidget* pages[] = {system_, usage_, tools_, wakes_, scorecard_, create_rp_credit_tab(tabs_)};
   for (size_t i = 0; i < labels.size(); ++i) tabs_->addTab(pages[i], qs(labels[i].second));
   connect(tabs_, &QTabWidget::currentChanged, this, [this](int index) { on_tab_changed(index); });
   layout->addWidget(tabs_, 1);
@@ -69,6 +101,9 @@ void CaOpsWidget::refresh() {
   if (auto* tab = qobject_cast<OpsTabBase*>(tabs_->currentWidget())) {
     loaded_.insert(tabs_->currentIndex());
     tab->refresh();
+  } else if (auto* credit = dynamic_cast<CreditPanel*>(tabs_->currentWidget())) {
+    loaded_.insert(tabs_->currentIndex());
+    credit->refresh_balance();
   }
 }
 
