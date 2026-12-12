@@ -53,6 +53,7 @@ class GpuLockBusBridgeTests(unittest.TestCase):
             env_patch = {
                 "ROGUE_PLAY_HOT": str(hot),
                 "ROGUE_PLAY_BUS_LOG": str(log),
+                "ROGUE_PLAY_BUS_GPU_CLAIMS": "1",
             }
             with mock.patch.dict(os.environ, env_patch, clear=False):
                 with gpu_lock.acquire(1, purpose="inner render", holder="gemini-3"):
@@ -79,6 +80,7 @@ class GpuLockBusBridgeTests(unittest.TestCase):
             env_patch = {
                 "ROGUE_PLAY_HOT": str(hot),
                 "ROGUE_PLAY_BUS_LOG": str(log),
+                "ROGUE_PLAY_BUS_GPU_CLAIMS": "1",
             }
             with mock.patch.dict(os.environ, env_patch, clear=False):
                 with self.assertRaises(gpu_lock.LockHeld):

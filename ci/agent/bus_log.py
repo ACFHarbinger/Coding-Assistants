@@ -17,13 +17,19 @@ import json
 import os
 import re
 import secrets
-import subprocess
+import sys
 import tempfile
 from collections.abc import Mapping, Sequence
 from contextlib import contextmanager
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
+
+# The bus tooling can be imported directly from ci/agent or run as a package.
+if not __package__:
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+
+from common.paths import main_checkout
 
 BUS_LOG_RELATIVE = Path(".agent") / "bus" / "events.jsonl"
 BUS_ARCHIVE_RELATIVE = Path(".agent") / "bus" / "archive"
@@ -98,18 +104,8 @@ def canonical_agent(name: str) -> str:
 
 
 def default_bus_log_path(start: Path | None = None) -> Path:
-    """The main checkout's ``.agent/bus/events.jsonl`` (works from any worktree)."""
-    probe = Path(start) if start else Path.cwd()
-    if probe.is_file():
-        probe = probe.parent
-    out = subprocess.run(
-        ["git", "-C", str(probe), "rev-parse", "--path-format=absolute", "--git-common-dir"],
-        check=True,
-        capture_output=True,
-        text=True,
-        timeout=10,
-    ).stdout.strip()
-    return Path(out).parent / BUS_LOG_RELATIVE
+    """The host main checkout's bus, or the main checkout containing an explicit start."""
+    return main_checkout(start) / BUS_LOG_RELATIVE
 
 
 def resolve_bus_log_path(

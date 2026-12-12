@@ -78,6 +78,8 @@ def main_checkout(start: Path | str | None = None) -> Path:
 
     Returns ``start`` itself when git cannot say."""
     root = Path(start).resolve() if start is not None else repo_root()
+    if root.is_file():
+        root = root.parent
     env = {k: v for k, v in os.environ.items() if k not in _GIT_LOCATION_ENV}
     try:
         out = subprocess.run(
