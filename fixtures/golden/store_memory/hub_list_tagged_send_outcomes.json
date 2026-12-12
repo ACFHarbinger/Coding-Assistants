@@ -1,0 +1,67 @@
+[
+  {
+    "input": {
+      "subject": "tagged:release-2"
+    },
+    "output": [
+      {
+        "accepted": true,
+        "created_at": "<ts:19>",
+        "enrolled": false,
+        "from_agent": "human",
+        "id": "<uuid:17>",
+        "is_task": true,
+        "is_wake": false,
+        "message_id": "<uuid:18>",
+        "policy_decision": "accepted",
+        "reason": null,
+        "subject": "tagged:release-2",
+        "to_agent": "claude",
+        "wake_requested": false
+      },
+      {
+        "accepted": false,
+        "created_at": "<ts:20>",
+        "enrolled": false,
+        "from_agent": "human",
+        "id": "<uuid:19>",
+        "is_task": true,
+        "is_wake": false,
+        "message_id": null,
+        "policy_decision": "task_refused_not_present",
+        "reason": "task target is not a current team/session member",
+        "subject": "tagged:release-2",
+        "to_agent": "kimi",
+        "wake_requested": false
+      }
+    ],
+    "setup": [
+      {
+        "command": "hub_send_tagged_message",
+        "input": {
+          "args": {
+            "body": "cut the branch",
+            "from": "human",
+            "isTask": true,
+            "isWake": false,
+            "sessionId": null,
+            "subject": "tagged:release-2",
+            "task": null,
+            "to": [
+              "claude",
+              "kimi"
+            ],
+            "workspace": null
+          }
+        },
+        "op": "command"
+      }
+    ]
+  },
+  {
+    "input": {
+      "subject": "tagged:unknown"
+    },
+    "output": []
+  }
+]

@@ -1,0 +1,10 @@
+{
+  "backupRetention0": "invalid settings: storage.backup_retention 0 is outside 1..=20",
+  "backupRetention21": "invalid settings: storage.backup_retention 21 is outside 1..=20",
+  "memoryRecallLimit0": "invalid settings: orchestration.memory_recall_limit must be within 1..=20",
+  "memoryRecallLimit21": "invalid settings: orchestration.memory_recall_limit must be within 1..=20",
+  "quotaInterval29": "invalid settings: orchestration.quota_auto_refresh_interval_secs must be within 30..=3600",
+  "quotaInterval3601": "invalid settings: orchestration.quota_auto_refresh_interval_secs must be within 30..=3600",
+  "workspaceBlankPath": "invalid settings: workspace path must not be empty",
+  "workspaceRecallLimit0": "invalid settings: orchestration.memory_recall_limit must be within 1..=20"
+}

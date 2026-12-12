@@ -1,4 +1,4 @@
-# Coding-Assistants Roadmap
+# Agent-Assistants Roadmap
 
 > **Version:** 2.0
 > **Date:** 2026-08-10
@@ -18,7 +18,7 @@ by capability rather than programming language. Research remains under
 5. A2A interoperability (next major milestone)
 6. Daemon/multi-client extraction when justified by a second client
 7. Android monitoring and approval
-8. Someday/research: 3D visualization, GraphQL, and actor frameworks
+8. Someday/research: further 3D visualization, GraphQL, and actor frameworks. One 3D collaboration template is scheduled (`roadmaps/dashboard.md` D6, #387). The old "no 3D until a 2D gap shows up" rule still applies to any scene after that one.
 9. Someday/research: multi-human, multi-team coordination (not started — see
    [`roadmaps/multi_human.md`](roadmaps/multi_human.md); explicitly not
    urgent as of 2026-08-14, revisit once a second developer approaches
@@ -26,7 +26,7 @@ by capability rather than programming language. Research remains under
 
 ```mermaid
 gantt
-    title Coding-Assistants capability roadmap
+    title Agent-Assistants capability roadmap
     dateFormat  YYYY-MM-DD
     axisFormat  %b %d
     section Foundation
@@ -47,6 +47,13 @@ gantt
     3D research                               :later, after daemon, 42d
 ```
 
+**Proposed, not committed:** items M8–M17 in `roadmaps/memory.md` (Track W,
+a wiki layer on the Hub store) and C17–C22 in `roadmaps/communication.md`
+(threads, typed envelopes, human question queue, cross-process bus,
+blackboard, A2A wiki skills) (trackers [#402](https://github.com/ACFHarbinger/Agent-Assistants/issues/402) and [#403](https://github.com/ACFHarbinger/Agent-Assistants/issues/403), On hold) come from the Second-Mind lab report
+`Second-Mind/docs/moon/research/lab/reports/coding-assistants.md`. They sit
+inside the existing P0 capabilities and do not change the priority order.
+
 The dates are sequencing placeholders, not delivery promises. Each capability
 roadmap must add acceptance criteria at least every few entries.
 
@@ -54,8 +61,8 @@ roadmap must add acceptance criteria at least every few entries.
 
 | Capability | Roadmap | Priority |
 | --- | --- | --- |
-| Memory and private journals | [`roadmaps/memory.md`](roadmaps/memory.md) | P0 |
-| Communication and delegation | [`roadmaps/communication.md`](roadmaps/communication.md) | P0 |
+| Memory and private journals | [`roadmaps/memory.md`](roadmaps/memory.md) | P0 · Track W wiki memory M8–M17 proposed (not committed) |
+| Communication and delegation | [`roadmaps/communication.md`](roadmaps/communication.md) | P0 · C17–C22 typed messaging proposed (not committed) |
 | Platform/providers/tools/security | [`roadmaps/platform.md`](roadmaps/platform.md) | P1 |
 | Persistent settings and local configuration | [`roadmaps/settings.md`](roadmaps/settings.md) | P1 · approved implementation plan |
 | Desktop/mobile/TUI UI | [`roadmaps/ui.md`](roadmaps/ui.md) | P1 · approved TUI implementation plan |
@@ -116,9 +123,10 @@ bumping to `1.0.0`.
   truthful lifecycle/delivery state, and recover without racing a second
   writer or attaching to an unowned terminal. See C14 in
   [`roadmaps/communication.md`](roadmaps/communication.md).
-- **Source-organization gate:** no production Rust, TypeScript, or React
-  source unit exceeds 500 physical lines; responsibility-focused splits retain
-  the existing public API, IPC, CLI, and UI contracts. See I8 / #158 in
+- **Source-organization gate:** no Rust, TypeScript, or React source unit
+  under `crates/`, `src-tauri/`, `src/`, or `docs/website/src/` exceeds 500
+  physical lines. `tools/dev/check-source-length.mjs` enforces it. Splits
+  retain the existing public API, IPC, CLI, and UI contracts. See I8 / #158 in
   [`roadmaps/infrastructure.md`](roadmaps/infrastructure.md).
 
 LAN TCP now requires a pairing token (`Authenticate` on connect; vault

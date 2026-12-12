@@ -1,0 +1,27 @@
+# #321 retired-name leak allowlist — deliberate mentions only.
+# Format: <repo-relative file>\t<retired name>\t<quote substring (optional)>
+# An entry allows a hit when file + name match and the substring (if given)
+# appears in the offending line. Anything not listed here FAILS `just ci lore`
+# (rule "retired-name-leak"). lore_bible §1 (canon rules) and docs/archive/
+# are out of scope by construction. Reviewed against the 21 hits of 2026-11-29.
+docs/design/art_pipeline_v0.md	Lady Séraphine	design draft, not a final lock
+docs/design/art_pipeline_v0.md	Séraphine	design draft, not a final lock
+docs/design/bibles/enemy_bible.md	Quicksilver Mirror	Boss 2 as the Quicksilver Mirror
+docs/design/characters/bosses/thalassa.md	Séraphine	distinct from Aster
+docs/design/characters/bosses/aster-kensington.md	Lady Séraphine	Who she is
+docs/design/characters/bosses/aster-kensington.md	Séraphine	Who she is
+docs/design/characters/bosses/aster-kensington.md	Quicksilver Mirror	The old Quicksilver Mirror appearance
+docs/design/characters/bosses/aster-kensington.md	Lady Séraphine	Status**: The slot
+docs/design/characters/bosses/aster-kensington.md	Séraphine	Status**: The slot
+docs/design/characters/bosses/aster-kensington.md	Lady Séraphine	was formerly
+docs/design/characters/bosses/aster-kensington.md	Séraphine	was formerly
+docs/design/characters/bosses/aster-kensington.md	Quicksilver Mirror	was formerly
+docs/design/characters/bosses/aster-kensington.md	Lady Séraphine	was formerly the Lady
+docs/design/characters/bosses/aster-kensington.md	Séraphine	was formerly the Lady
+docs/design/characters/bosses/aster-kensington.md	Quicksilver Mirror	is retired
+docs/design/characters/playable/charlotte.md	Starlit Weaver-Duelist	replaces the earlier
+docs/design/characters/playable/charlotte.md	Starlit Weaver-Duelist	stays retired
+docs/design/characters/playable/scarlett.md	Lady Séraphine	formerly Lady
+docs/design/characters/playable/scarlett.md	Séraphine	formerly Lady
+docs/archive/design/enemy_design.md	Lady Séraphine	not the Mirror Duellist
+docs/archive/design/enemy_design.md	Séraphine	not the Mirror Duellist

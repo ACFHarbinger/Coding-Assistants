@@ -1,0 +1,82 @@
+[
+  {
+    "input": {
+      "args": {
+        "body": "Retry the checkout payment call five times.",
+        "id": "<uuid:6>",
+        "tags": [
+          "checkout",
+          "v2"
+        ],
+        "title": "Checkout retry policy v2"
+      }
+    },
+    "output": {
+      "agent_id": "claude",
+      "body": "Retry the checkout payment call five times.",
+      "created_at": "<ts:4>",
+      "id": "<uuid:6>",
+      "scope": "global",
+      "source_event_id": null,
+      "stale": false,
+      "tags_json": "[\"checkout\",\"v2\"]",
+      "tier": "short_term",
+      "title": "Checkout retry policy v2",
+      "tool": null,
+      "updated_at": "<ts:19>",
+      "workspace_path": null
+    }
+  },
+  {
+    "input": {
+      "args": {
+        "body": "Retries need an idempotency key.",
+        "id": "<uuid:7>",
+        "tags": null,
+        "title": null
+      }
+    },
+    "note": "tags null keeps the stored tags; title null clears the title",
+    "output": {
+      "agent_id": "grok",
+      "body": "Retries need an idempotency key.",
+      "created_at": "<ts:5>",
+      "id": "<uuid:7>",
+      "scope": "global",
+      "source_event_id": null,
+      "stale": false,
+      "tags_json": "[\"checkout\",\"retries\"]",
+      "tier": "short_term",
+      "title": null,
+      "tool": null,
+      "updated_at": "<ts:20>",
+      "workspace_path": null
+    }
+  },
+  {
+    "input": {
+      "args": {
+        "body": "x",
+        "id": "missing",
+        "tags": null,
+        "title": null
+      }
+    },
+    "output": {
+      "error": "not found: missing"
+    }
+  },
+  {
+    "input": {
+      "args": {
+        "body": " ",
+        "id": "<uuid:6>",
+        "tags": null,
+        "title": null
+      }
+    },
+    "output": {
+      "error": "invalid argument: memory body must not be empty"
+    }
+  }
+]

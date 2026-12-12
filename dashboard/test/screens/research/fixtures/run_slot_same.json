@@ -1,0 +1,155 @@
+{
+ "name": "_agent_lab3_slotdemo_same",
+ "change": "pass",
+ "config": {
+  "workflow_defaults": {
+   "cfg": 5.0,
+   "steps": 28,
+   "seeds": [
+    101,
+    202
+   ]
+  }
+ },
+ "base": "_agent_lab3_slotdemo_ctl",
+ "base_via": "run",
+ "shots": "dev2_bucket",
+ "scores": {
+  "dev": {
+   "composite_score": [
+    0.7535,
+    0.7535
+   ],
+   "dino_style_cos": [
+    0.96,
+    0.96
+   ],
+   "siglip_cos": [
+    0.8713,
+    0.8713
+   ],
+   "dino_cos": [
+    0.731,
+    0.731
+   ],
+   "cel_low_zdist": [
+    2.083,
+    2.083
+   ]
+  },
+  "eval": {
+   "composite_score": [
+    0.669,
+    0.669
+   ],
+   "dino_style_cos": [
+    0.9579,
+    0.9579
+   ],
+   "siglip_cos": [
+    0.8509,
+    0.8509
+   ],
+   "dino_cos": [
+    0.702,
+    0.702
+   ],
+   "cel_low_zdist": [
+    3.451,
+    3.451
+   ]
+  }
+ },
+ "extra": null,
+ "shot_deltas": {
+  "dev": {
+   "dev2_bucket_s101.png": 0.0,
+   "dev2_bucket_s202.png": 0.0
+  },
+  "eval": {
+   "dev2_bucket_s101.png": 0.0,
+   "dev2_bucket_s202.png": 0.0
+  }
+ },
+ "images": [
+  "dev2_bucket_s101.png",
+  "dev2_bucket_s202.png"
+ ],
+ "full16": [
+  "dev1_cap_s101.png",
+  "dev1_cap_s202.png",
+  "dev2_bucket_s101.png",
+  "dev2_bucket_s202.png",
+  "dev3_gym_s101.png",
+  "dev4_behind_s101.png",
+  "dev4_behind_s202.png",
+  "dev5_cheer_stand_s101.png",
+  "dev5_cheer_stand_s202.png",
+  "dev6_cheer_shock_s101.png",
+  "dev6_cheer_shock_s202.png",
+  "dev7_bikini_up_s101.png",
+  "dev7_bikini_up_s202.png",
+  "dev8_closeup_s101.png",
+  "dev8_closeup_s202.png"
+ ],
+ "base_images": [
+  "dev1_cap_s101.png",
+  "dev1_cap_s202.png",
+  "dev2_bucket_s101.png",
+  "dev2_bucket_s202.png",
+  "dev3_gym_s101.png",
+  "dev4_behind_s101.png",
+  "dev4_behind_s202.png",
+  "dev5_cheer_stand_s101.png",
+  "dev5_cheer_stand_s202.png",
+  "dev6_cheer_shock_s101.png",
+  "dev6_cheer_shock_s202.png",
+  "dev7_bikini_up_s101.png",
+  "dev7_bikini_up_s202.png",
+  "dev8_closeup_s101.png",
+  "dev8_closeup_s202.png"
+ ],
+ "og": {
+  "dev1_cap": "dev/t1/frame_0.png",
+  "dev2_bucket": "dev/t1/frame_1.png",
+  "dev3_gym": "dev/t1/frame_2.png",
+  "dev4_behind": "dev/t1/frame_3.png",
+  "dev5_cheer_stand": "dev/t1/frame_4.png",
+  "dev6_cheer_shock": "dev/t1/frame_5.png",
+  "dev7_bikini_up": "dev/t1/frame_6.png",
+  "dev8_closeup": "dev/t1/frame_7.png"
+ },
+ "t1": {},
+ "notes": [
+  "T1 check by eye on contact sheets: none removed."
+ ],
+ "graphs": [
+  "dev2_bucket_s101.json",
+  "dev2_bucket_s202.json"
+ ],
+ "significance": null,
+ "scored": {
+  "dev": {
+   "run": 15,
+   "base": 15
+  },
+  "eval": {
+   "run": 15,
+   "base": 15
+  }
+ },
+ "slot": {
+  "index": 0,
+  "url": "http://127.0.0.1:8188",
+  "cuda": "0",
+  "render_mode": "dynamic"
+ },
+ "base_slot": {
+  "index": 0,
+  "url": "http://127.0.0.1:8188",
+  "cuda": "0",
+  "render_mode": "dynamic"
+ },
+ "base_rebased": null,
+ "slot_warning": null
+}

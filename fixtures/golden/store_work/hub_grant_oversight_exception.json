@@ -1,0 +1,160 @@
+{
+  "cases": [
+    {
+      "error": "invalid argument: only the owner can grant oversight exceptions",
+      "family": "oversight",
+      "input": {
+        "granted_by": "gemini",
+        "request": {
+          "agent_id": "claude",
+          "expires_at": "2099-01-01T00:00:00Z",
+          "reason": "Cover review",
+          "scope": {
+            "branch": null,
+            "issue": null,
+            "task_id": "<uuid:1>"
+          },
+          "to_role": "reviewer"
+        }
+      },
+      "step": 9
+    },
+    {
+      "family": "oversight",
+      "input": {
+        "granted_by": "gemini",
+        "request": {
+          "agent_id": "claude",
+          "expires_at": "2099-01-01T00:00:00Z",
+          "reason": "Cover review while the lead is out",
+          "scope": {
+            "branch": null,
+            "issue": null,
+            "task_id": "<uuid:1>"
+          },
+          "to_role": "reviewer"
+        }
+      },
+      "output": {
+        "content_hash": null,
+        "event_hash": "<sha256>",
+        "id": "<uuid:2>",
+        "observed_at": "<ts:5>",
+        "operation": "oversight.exception",
+        "path": "agent.claude",
+        "previous_hash": "<sha256>",
+        "process_json": "{\"action\":\"grant\",\"actor\":\"gemini\",\"agent\":\"claude\",\"authorizes_self_review\":false,\"expires_at\":\"<ts:6>\",\"from\":\"implementer\",\"grant_id\":\"<uuid:3>\",\"granted_by\":\"gemini\",\"grants_network\":false,\"grants_p5\":false,\"grants_vault\":false,\"reason\":\"Cover review while the lead is out\",\"scope\":{\"branch\":null,\"issue\":null,\"task_id\":\"<uuid:1>\"},\"started_at\":\"<ts:7>\",\"to\":\"reviewer\"}",
+        "root_path": "oversight",
+        "status": "approved"
+      },
+      "step": 11
+    },
+    {
+      "family": "oversight",
+      "input": {
+        "granted_by": "human",
+        "request": {
+          "agent_id": "claude",
+          "expires_at": null,
+          "reason": "Issue-scoped lead",
+          "scope": {
+            "branch": "agent/claude-42",
+            "issue": "#42",
+            "task_id": null
+          },
+          "to_role": "lead"
+        }
+      },
+      "output": {
+        "content_hash": null,
+        "event_hash": "<sha256>",
+        "id": "<uuid:4>",
+        "observed_at": "<ts:8>",
+        "operation": "oversight.exception",
+        "path": "agent.claude",
+        "previous_hash": "<sha256>",
+        "process_json": "{\"action\":\"grant\",\"actor\":\"human\",\"agent\":\"claude\",\"authorizes_self_review\":false,\"expires_at\":null,\"from\":\"reviewer\",\"grant_id\":\"<uuid:5>\",\"granted_by\":\"human\",\"grants_network\":false,\"grants_p5\":false,\"grants_vault\":false,\"reason\":\"Issue-scoped lead\",\"scope\":{\"branch\":\"agent/claude-42\",\"issue\":\"#42\",\"task_id\":null},\"started_at\":\"<ts:9>\",\"to\":\"lead\"}",
+        "root_path": "oversight",
+        "status": "approved"
+      },
+      "step": 12
+    },
+    {
+      "error": "invalid argument: a trial agent cannot hold an oversight exception",
+      "family": "oversight",
+      "input": {
+        "granted_by": "human",
+        "request": {
+          "agent_id": "grok",
+          "expires_at": null,
+          "reason": "trial agents cannot hold one",
+          "scope": {
+            "branch": null,
+            "issue": "#1",
+            "task_id": null
+          },
+          "to_role": "reviewer"
+        }
+      },
+      "step": 13
+    },
+    {
+      "error": "invalid argument: expires_at must be later than the grant",
+      "family": "oversight",
+      "input": {
+        "granted_by": "human",
+        "request": {
+          "agent_id": "claude",
+          "expires_at": "2000-01-01T00:00:00Z",
+          "reason": "already expired",
+          "scope": {
+            "branch": null,
+            "issue": "#1",
+            "task_id": null
+          },
+          "to_role": "reviewer"
+        }
+      },
+      "step": 14
+    },
+    {
+      "error": "invalid argument: an oversight exception needs a task, issue, or branch scope",
+      "family": "oversight",
+      "input": {
+        "granted_by": "human",
+        "request": {
+          "agent_id": "claude",
+          "expires_at": null,
+          "reason": "no scope",
+          "scope": {
+            "branch": null,
+            "issue": " ",
+            "task_id": null
+          },
+          "to_role": "reviewer"
+        }
+      },
+      "step": 15
+    },
+    {
+      "error": "not found: task missing-task",
+      "family": "oversight",
+      "input": {
+        "granted_by": "human",
+        "request": {
+          "agent_id": "claude",
+          "expires_at": null,
+          "reason": "unknown task",
+          "scope": {
+            "branch": null,
+            "issue": null,
+            "task_id": "missing-task"
+          },
+          "to_role": "reviewer"
+        }
+      },
+      "step": 16
+    }
+  ],
+  "command": "hub_grant_oversight_exception"
+}

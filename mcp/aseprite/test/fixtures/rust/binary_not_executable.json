@@ -1,0 +1,65 @@
+{
+  "args": [
+    "--aseprite",
+    "$ROOT/bin/notexec",
+    "--script",
+    "$ROOT/dispatch.lua"
+  ],
+  "env": {},
+  "plugin_received": [],
+  "scenario": "binary_not_executable",
+  "stderr": [],
+  "steps": [
+    {
+      "request": {
+        "method": "initialize",
+        "params": {
+          "capabilities": {},
+          "clientInfo": {
+            "name": "ca-mcp-fixtures",
+            "version": "0"
+          },
+          "protocolVersion": "2024-11-05"
+        }
+      },
+      "response": {
+        "id": 1,
+        "jsonrpc": "2.0",
+        "result": {
+          "capabilities": {
+            "tools": {}
+          },
+          "protocolVersion": "2024-11-05",
+          "serverInfo": {
+            "name": "coding-assistants-mcp-aseprite",
+            "version": "0.1.0"
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "path": "$ROOT/art/hero.aseprite"
+          },
+          "name": "sprite_info"
+        }
+      },
+      "response": {
+        "id": 2,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "could not run $ROOT/bin/notexec: Permission denied (os error 13). Is Aseprite installed and on PATH (or pass --aseprite <path>)?",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      }
+    }
+  ]
+}

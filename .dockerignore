@@ -12,7 +12,7 @@ docs/website/dist
 # Build outputs
 site/
 target/
-src-tauri/target
+dashboard/build
 *.so
 
 # Rust / Cargo

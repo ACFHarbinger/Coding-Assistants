@@ -4,15 +4,16 @@ set shell := ["bash", "-c"]
 
 # Run all linters
 [no-cd]
-all: backend frontend
+all: tui source-length
 
 [no-cd]
-backend:
-    cd src-tauri && cargo fmt -- --check && cargo clippy --all-targets -- -D warnings
+tui:
+    cargo fmt -p tui -- --check && cargo clippy -p tui --all-targets -- -D warnings
 
+# Fail when a Rust or TypeScript source unit exceeds 500 physical lines (#158).
 [no-cd]
-frontend:
-    npm run lint --if-present
+source-length:
+    node tools/dev/check-source-length.mjs
 
 [no-cd]
 android:

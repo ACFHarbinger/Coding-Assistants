@@ -1,0 +1,11 @@
+{
+  "cases": [
+    {
+      "family": "agents",
+      "input": {},
+      "output": "<hub>",
+      "step": 1
+    }
+  ],
+  "command": "hub_get_data_dir"
+}

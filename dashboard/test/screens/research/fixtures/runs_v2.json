@@ -1,0 +1,366 @@
+{
+ "root": "temp/ref-frames/runs",
+ "runs": [
+  {
+   "name": "_agent_claude_c3_d4a_d5a",
+   "agent": "claude",
+   "change": "rep('dev4_behind','positive','from behind, looking away, hand pressed against sunlit beige wall','from behind, leaning forward, (both hands …",
+   "shots": "dev4_behind,dev5_cheer_stand",
+   "base": null,
+   "mtime": 1796074247,
+   "dev": {
+    "base": 0.7508,
+    "value": 0.7549,
+    "delta": 0.0041
+   },
+   "eval": {
+    "base": 0.6652,
+    "value": 0.6668,
+    "delta": 0.0016
+   },
+   "has_summary": true,
+   "n_images": 4,
+   "t1": {
+    "checked": 0,
+    "total": 4
+   },
+   "has_t1_note": true,
+   "sig": "noise",
+   "sig_splits": {
+    "dev": "noise",
+    "eval": "noise"
+   },
+   "slot": null,
+   "base_slot": null,
+   "base_rebased": null,
+   "slot_warning": null
+  },
+  {
+   "name": "_agent_claude_d3n_neg_calm",
+   "agent": "claude",
+   "change": "add_neg('dev3_gym','closed mouth, calm expression, smile')",
+   "shots": "dev3_gym",
+   "base": null,
+   "mtime": 1796073906,
+   "dev": {
+    "base": 0.7549,
+    "value": 0.7546,
+    "delta": -0.0003
+   },
+   "eval": {
+    "base": 0.6668,
+    "value": 0.674,
+    "delta": 0.0072
+   },
+   "has_summary": true,
+   "n_images": 1,
+   "t1": {
+    "checked": 0,
+    "total": 1
+   },
+   "has_t1_note": true,
+   "sig": "mixed",
+   "sig_splits": {
+    "dev": "noise",
+    "eval": "real"
+   },
+   "slot": null,
+   "base_slot": null,
+   "base_rebased": null,
+   "slot_warning": null
+  },
+  {
+   "name": "_agent_claude_g_cfg30",
+   "agent": "claude",
+   "change": "w['cfg']=3.0",
+   "shots": "all",
+   "base": null,
+   "mtime": 1796073911,
+   "dev": {
+    "base": 0.7549,
+    "value": 0.7546,
+    "delta": -0.0003
+   },
+   "eval": {
+    "base": 0.6668,
+    "value": 0.6868,
+    "delta": 0.02
+   },
+   "has_summary": true,
+   "n_images": 16,
+   "t1": {
+    "checked": 0,
+    "total": 16
+   },
+   "has_t1_note": false,
+   "sig": "mixed",
+   "sig_splits": {
+    "dev": "noise",
+    "eval": "real"
+   },
+   "slot": null,
+   "base_slot": null,
+   "base_rebased": null,
+   "slot_warning": null
+  },
+  {
+   "name": "_agent_claude_g_steps36",
+   "agent": "claude",
+   "change": "w['steps']=36",
+   "shots": "all",
+   "base": null,
+   "mtime": 1796073914,
+   "dev": {
+    "base": 0.7549,
+    "value": 0.7405,
+    "delta": -0.0144
+   },
+   "eval": {
+    "base": 0.6668,
+    "value": 0.6462,
+    "delta": -0.0206
+   },
+   "has_summary": true,
+   "n_images": 16,
+   "t1": {
+    "checked": 0,
+    "total": 16
+   },
+   "has_t1_note": false,
+   "sig": "real",
+   "sig_splits": {
+    "dev": "real",
+    "eval": "real"
+   },
+   "slot": null,
+   "base_slot": null,
+   "base_rebased": null,
+   "slot_warning": null
+  },
+  {
+   "name": "_agent_lab3_slotdemo_ctl",
+   "agent": "lab3",
+   "change": "pass",
+   "shots": "dev1_cap",
+   "base": "_agent_claude_c3_d4a_d5a",
+   "mtime": 1796077966,
+   "dev": {
+    "base": 0.7535,
+    "value": 0.7535,
+    "delta": 0.0
+   },
+   "eval": {
+    "base": 0.669,
+    "value": 0.669,
+    "delta": 0.0
+   },
+   "has_summary": true,
+   "n_images": 2,
+   "t1": {
+    "checked": 0,
+    "total": 2
+   },
+   "has_t1_note": true,
+   "sig": null,
+   "sig_splits": null,
+   "slot": {
+    "index": 0,
+    "url": "http://127.0.0.1:8188",
+    "cuda": "0",
+    "render_mode": "dynamic"
+   },
+   "base_slot": null,
+   "base_rebased": "_agent_claude_c3_d4a_d5a/_slot0_full16",
+   "slot_warning": null
+  },
+  {
+   "name": "_agent_lab3_slotdemo_same",
+   "agent": "lab3",
+   "change": "pass",
+   "shots": "dev2_bucket",
+   "base": "_agent_lab3_slotdemo_ctl",
+   "mtime": 1796077966,
+   "dev": {
+    "base": 0.7535,
+    "value": 0.7535,
+    "delta": 0.0
+   },
+   "eval": {
+    "base": 0.669,
+    "value": 0.669,
+    "delta": 0.0
+   },
+   "has_summary": true,
+   "n_images": 2,
+   "t1": {
+    "checked": 0,
+    "total": 2
+   },
+   "has_t1_note": true,
+   "sig": null,
+   "sig_splits": null,
+   "slot": {
+    "index": 0,
+    "url": "http://127.0.0.1:8188",
+    "cuda": "0",
+    "render_mode": "dynamic"
+   },
+   "base_slot": {
+    "index": 0,
+    "url": "http://127.0.0.1:8188",
+    "cuda": "0",
+    "render_mode": "dynamic"
+   },
+   "base_rebased": null,
+   "slot_warning": null
+  },
+  {
+   "name": "_agent_lab3_slotdemo_warn",
+   "agent": "lab3",
+   "change": "pass",
+   "shots": "dev1_cap",
+   "base": "_agent_claude_c3_d4a_d5a",
+   "mtime": 1796077966,
+   "dev": {
+    "base": 0.7549,
+    "value": 0.7535,
+    "delta": -0.0014
+   },
+   "eval": {
+    "base": 0.6668,
+    "value": 0.669,
+    "delta": 0.0022
+   },
+   "has_summary": true,
+   "n_images": 2,
+   "t1": {
+    "checked": 0,
+    "total": 2
+   },
+   "has_t1_note": true,
+   "sig": null,
+   "sig_splits": null,
+   "slot": {
+    "index": 0,
+    "url": "http://127.0.0.1:8188",
+    "cuda": "0",
+    "render_mode": "dynamic"
+   },
+   "base_slot": null,
+   "base_rebased": null,
+   "slot_warning": "base rendered on another or an unknown slot"
+  },
+  {
+   "name": "_agent_x2_c4a",
+   "agent": "x2",
+   "change": "w.pop('graph_patch',None); d['shots']['dev3_gym']['post']=[{'type': 'face_detailer', 'positive': 'highres, best quality, masterpi …",
+   "shots": "all",
+   "base": "_agent_x1_c4p3_slot1",
+   "mtime": 1796077147,
+   "dev": {
+    "base": 0.7616,
+    "value": 0.7626,
+    "delta": 0.001
+   },
+   "eval": {
+    "base": 0.6747,
+    "value": 0.6761,
+    "delta": 0.0014
+   },
+   "has_summary": true,
+   "n_images": 15,
+   "t1": {
+    "checked": 0,
+    "total": 15
+   },
+   "has_t1_note": true,
+   "sig": "noise",
+   "sig_splits": {
+    "dev": "noise",
+    "eval": "noise"
+   },
+   "slot": {
+    "index": 0,
+    "url": "http://127.0.0.1:8189",
+    "cuda": null,
+    "render_mode": null
+   },
+   "base_slot": null,
+   "base_rebased": null,
+   "slot_warning": null
+  },
+  {
+   "name": "_agent_x2_c4a_s4",
+   "agent": "x2",
+   "change": "w['seeds']=[303,404,505,606]",
+   "shots": "all",
+   "base": "_agent_x2_c4a",
+   "mtime": 1796077613,
+   "dev": {
+    "base": 0.7626,
+    "value": 0.7542,
+    "delta": -0.0084
+   },
+   "eval": {
+    "base": 0.6761,
+    "value": 0.67,
+    "delta": -0.0061
+   },
+   "has_summary": true,
+   "n_images": 30,
+   "t1": {
+    "checked": 0,
+    "total": 30
+   },
+   "has_t1_note": true,
+   "sig": "noise",
+   "sig_splits": {
+    "dev": "noise",
+    "eval": "noise"
+   },
+   "slot": {
+    "index": 0,
+    "url": "http://127.0.0.1:8189",
+    "cuda": null,
+    "render_mode": null
+   },
+   "base_slot": null,
+   "base_rebased": null,
+   "slot_warning": null
+  },
+  {
+   "name": "_dev8_t1_baseline_v2_20261130",
+   "agent": null,
+   "change": null,
+   "shots": "all",
+   "base": null,
+   "mtime": 1796073966,
+   "dev": {
+    "base": null,
+    "value": 0.7508,
+    "delta": null
+   },
+   "eval": {
+    "base": null,
+    "value": 0.6652,
+    "delta": null
+   },
+   "has_summary": false,
+   "n_images": 15,
+   "t1": {
+    "checked": 0,
+    "total": 15
+   },
+   "has_t1_note": true,
+   "sig": "real",
+   "sig_splits": {
+    "dev": "real",
+    "eval": "real"
+   },
+   "slot": null,
+   "base_slot": null,
+   "base_rebased": null,
+   "slot_warning": null
+  }
+ ]
+}

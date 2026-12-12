@@ -1,0 +1,194 @@
+{
+  "args": [
+    "--port",
+    "$PORT"
+  ],
+  "env": {},
+  "plugin_received": [
+    "{\"args\":{},\"op\":\"create_primitive\"}\n",
+    "{\"args\":{\"kind\":\"teapot\",\"location\":[1,2],\"name\":7,\"size\":\"big\"},\"op\":\"create_primitive\"}\n",
+    "{\"args\":{\"extra\":true,\"kind\":\"cube\",\"location\":[1,2,3,4]},\"op\":\"create_primitive\"}\n",
+    "{\"args\":{\"name\":null},\"op\":\"delete_object\"}\n",
+    "{\"args\":{\"path\":5,\"selection_only\":\"yes\"},\"op\":\"export_scene\"}\n",
+    "{\"args\":{},\"op\":\"render_still\"}\n"
+  ],
+  "scenario": "calls_unchecked_arguments",
+  "stderr": [],
+  "steps": [
+    {
+      "request": {
+        "method": "initialize",
+        "params": {
+          "capabilities": {},
+          "clientInfo": {
+            "name": "ca-mcp-fixtures",
+            "version": "0"
+          },
+          "protocolVersion": "2024-11-05"
+        }
+      },
+      "response": {
+        "id": 1,
+        "jsonrpc": "2.0",
+        "result": {
+          "capabilities": {
+            "tools": {}
+          },
+          "protocolVersion": "2024-11-05",
+          "serverInfo": {
+            "name": "coding-assistants-mcp-blender",
+            "version": "0.1.0"
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {},
+          "name": "create_primitive"
+        }
+      },
+      "response": {
+        "id": 2,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "forwarded",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "kind": "teapot",
+            "location": [
+              1,
+              2
+            ],
+            "name": 7,
+            "size": "big"
+          },
+          "name": "create_primitive"
+        }
+      },
+      "response": {
+        "id": 3,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "forwarded",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "extra": true,
+            "kind": "cube",
+            "location": [
+              1,
+              2,
+              3,
+              4
+            ]
+          },
+          "name": "create_primitive"
+        }
+      },
+      "response": {
+        "id": 4,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "forwarded",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "name": null
+          },
+          "name": "delete_object"
+        }
+      },
+      "response": {
+        "id": 5,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "forwarded",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "path": 5,
+            "selection_only": "yes"
+          },
+          "name": "export_scene"
+        }
+      },
+      "response": {
+        "id": 6,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "forwarded",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {},
+          "name": "render_still"
+        }
+      },
+      "response": {
+        "id": 7,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "forwarded",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

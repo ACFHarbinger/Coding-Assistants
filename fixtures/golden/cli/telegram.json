@@ -1,0 +1,120 @@
+{
+  "cases": [
+    {
+      "argv": [
+        "telegram",
+        "--help"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "Telegram remote-control bot (U25). Opt-in; outbound long-poll only\n\nUsage: ca telegram <COMMAND>\n\nCommands:\n  pair    Print a one-time pairing code (valid 10 minutes)\n  status  Show bound Telegram user ids and whether a bot token is set\n  unbind  Remove one bound user, or every bound user if `--user-id` is omitted\n  run     Long-poll Telegram and map commands onto the Hub (opt-in, outbound only)\n  help    Print this message or the help of the given subcommand(s)\n\nOptions:\n  -h, --help  Print help\n"
+    },
+    {
+      "argv": [
+        "telegram",
+        "pair",
+        "--help"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "Print a one-time pairing code (valid 10 minutes)\n\nUsage: ca telegram pair\n\nOptions:\n  -h, --help  Print help\n"
+    },
+    {
+      "argv": [
+        "telegram",
+        "status",
+        "--help"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "Show bound Telegram user ids and whether a bot token is set\n\nUsage: ca telegram status\n\nOptions:\n  -h, --help  Print help\n"
+    },
+    {
+      "argv": [
+        "telegram",
+        "unbind",
+        "--help"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "Remove one bound user, or every bound user if `--user-id` is omitted\n\nUsage: ca telegram unbind [OPTIONS]\n\nOptions:\n      --user-id <USER_ID>  \n  -h, --help               Print help\n"
+    },
+    {
+      "argv": [
+        "telegram",
+        "run",
+        "--help"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "Long-poll Telegram and map commands onto the Hub (opt-in, outbound only)\n\nUsage: ca telegram run\n\nOptions:\n  -h, --help  Print help\n"
+    },
+    {
+      "argv": [
+        "telegram",
+        "status"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "token: missing\nbound: none\n"
+    },
+    {
+      "argv": [
+        "telegram",
+        "pair"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "pairing code <code> (10 minutes). DM the bot: /start <code>\n"
+    },
+    {
+      "argv": [
+        "telegram",
+        "status"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "token: missing\nbound: none\n"
+    },
+    {
+      "argv": [
+        "telegram",
+        "unbind"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "unbound 0\n"
+    },
+    {
+      "argv": [
+        "telegram",
+        "unbind",
+        "--user-id",
+        "42"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "unbound 0\n"
+    },
+    {
+      "argv": [
+        "telegram",
+        "unbind",
+        "--user-id",
+        "abc"
+      ],
+      "exit_code": 2,
+      "stderr": "error: invalid value 'abc' for '--user-id <USER_ID>': invalid digit found in string\n\nFor more information, try '--help'.\n",
+      "stdout": ""
+    },
+    {
+      "argv": [
+        "telegram",
+        "run"
+      ],
+      "exit_code": 1,
+      "stderr": "Error: TELEGRAM_BOT_TOKEN is not set\n",
+      "stdout": ""
+    }
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "cases": [
+    {
+      "family": "workflow",
+      "input": {
+        "args": {
+          "agent": "claude",
+          "delegate_to": null,
+          "objective": "Ship the fixtures",
+          "reason": "owner cancelled the provider call",
+          "task": "<uuid:1>"
+        }
+      },
+      "output": {
+        "handoff_message_id": "<uuid:12>",
+        "summary_path": "<hub>/markdown/handoffs/<ts:22>-claude-shutdown.md"
+      },
+      "step": 47
+    }
+  ],
+  "command": "hub_record_shutdown"
+}

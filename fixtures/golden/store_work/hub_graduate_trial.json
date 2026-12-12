@@ -1,0 +1,40 @@
+{
+  "cases": [
+    {
+      "family": "oversight",
+      "input": {
+        "actor": "human",
+        "agent_id": "grok",
+        "reason": "Passed the trial",
+        "to_role": "implementer"
+      },
+      "output": {
+        "animated_avatar": false,
+        "avatar_attachment_id": null,
+        "card_json": null,
+        "created_at": "<ts:3>",
+        "custom_display_name": false,
+        "display_name": "Grok",
+        "effective_oversight_role": "implementer",
+        "id": "grok",
+        "oversight_role": "implementer",
+        "role": null,
+        "team_member": false,
+        "vtuber_character": null
+      },
+      "step": 22
+    },
+    {
+      "error": "invalid argument: only a trial agent can graduate",
+      "family": "oversight",
+      "input": {
+        "actor": "human",
+        "agent_id": "grok",
+        "reason": "again",
+        "to_role": "reviewer"
+      },
+      "step": 23
+    }
+  ],
+  "command": "hub_graduate_trial"
+}

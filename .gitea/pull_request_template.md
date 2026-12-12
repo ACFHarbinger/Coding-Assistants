@@ -6,8 +6,9 @@
 
 ## Affected Area(s)
 
-- [ ] Frontend (`src/`)
-- [ ] Backend (`src-tauri/`)
+- [ ] Dashboard (`dashboard/`)
+- [ ] Control service and `ca` CLI (`control/`)
+- [ ] TUI (`crates/tui/`)
 - [ ] Android companion app (`android/`)
 - [ ] Tooling / docs / CI
 

@@ -1,0 +1,152 @@
+{
+  "args": [
+    "--port",
+    "$PORT"
+  ],
+  "env": {},
+  "plugin_received": [
+    "{\"args\":{},\"op\":\"get_scene_summary\"}\n",
+    "{\"args\":{},\"op\":\"list_nodes\"}\n",
+    "{\"args\":{\"class_name\":\"Label\"},\"op\":\"add_node\"}\n",
+    "{\"args\":{},\"op\":\"list_project_scenes\"}\n",
+    "{\"args\":{},\"op\":\"save_scene\"}\n"
+  ],
+  "scenario": "results_text",
+  "stderr": [],
+  "steps": [
+    {
+      "request": {
+        "method": "initialize",
+        "params": {
+          "capabilities": {},
+          "clientInfo": {
+            "name": "ca-mcp-fixtures",
+            "version": "0"
+          },
+          "protocolVersion": "2024-11-05"
+        }
+      },
+      "response": {
+        "id": 1,
+        "jsonrpc": "2.0",
+        "result": {
+          "capabilities": {
+            "tools": {}
+          },
+          "protocolVersion": "2024-11-05",
+          "serverInfo": {
+            "name": "coding-assistants-mcp-godot",
+            "version": "0.1.0"
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {},
+          "name": "get_scene_summary"
+        }
+      },
+      "response": {
+        "id": 2,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "{\n  \"node_count\": 12,\n  \"root\": {\n    \"name\": \"Main\",\n    \"type\": \"Node2D\"\n  },\n  \"scene\": \"res://main.tscn\"\n}",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {},
+          "name": "list_nodes"
+        }
+      },
+      "response": {
+        "id": 3,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "[\n  {\n    \"name\": \"Main\",\n    \"path\": \"\",\n    \"type\": \"Node2D\"\n  },\n  {\n    \"name\": \"Player\",\n    \"path\": \"Player\",\n    \"type\": \"CharacterBody2D\"\n  }\n]",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "class_name": "Label"
+          },
+          "name": "add_node"
+        }
+      },
+      "response": {
+        "id": 4,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "{\n  \"path\": \"Label\"\n}",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {},
+          "name": "list_project_scenes"
+        }
+      },
+      "response": {
+        "id": 5,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "[\n  \"res://main.tscn\",\n  \"res://levels/intro.tscn\"\n]",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {},
+          "name": "save_scene"
+        }
+      },
+      "response": {
+        "id": 6,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "saved res://main.tscn",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

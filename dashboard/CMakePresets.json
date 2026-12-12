@@ -1,0 +1,87 @@
+{
+  "version": 6,
+  "configurePresets": [
+    {
+      "name": "debug",
+      "displayName": "Native Dashboard Debug (Ninja)",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/debug",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug",
+        "RP_DASHBOARD_REQUIRE_QT": "ON"
+      }
+    },
+    {
+      "name": "core-only",
+      "displayName": "Native Dashboard Core Only (Qt-free)",
+      "binaryDir": "${sourceDir}/build/core-only",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug",
+        "RP_DASHBOARD_REQUIRE_QT": "OFF",
+        "RP_DASHBOARD_ENABLE_QT": "OFF"
+      }
+    },
+    {
+      "name": "static-analysis",
+      "displayName": "Native Dashboard static analysis (debug + compile_commands.json)",
+      "inherits": "debug",
+      "binaryDir": "${sourceDir}/build/static-analysis",
+      "cacheVariables": {
+        "CMAKE_EXPORT_COMPILE_COMMANDS": "ON"
+      }
+    },
+    {
+      "name": "asan",
+      "displayName": "Native Dashboard ASan + UBSan (debug)",
+      "inherits": "debug",
+      "binaryDir": "${sourceDir}/build/asan",
+      "cacheVariables": {
+        "RP_SANITIZE": "address;undefined"
+      }
+    }
+  ],
+  "buildPresets": [
+    {
+      "name": "debug",
+      "configurePreset": "debug"
+    },
+    {
+      "name": "core-only",
+      "configurePreset": "core-only"
+    },
+    {
+      "name": "static-analysis",
+      "configurePreset": "static-analysis",
+      "jobs": 4
+    },
+    {
+      "name": "asan",
+      "configurePreset": "asan",
+      "jobs": 4
+    }
+  ],
+  "testPresets": [
+    {
+      "name": "debug",
+      "configurePreset": "debug",
+      "output": { "outputOnFailure": true }
+    },
+    {
+      "name": "core-only",
+      "configurePreset": "core-only",
+      "output": { "outputOnFailure": true }
+    },
+    {
+      "name": "asan",
+      "configurePreset": "asan",
+      "output": { "outputOnFailure": true },
+      "execution": { "jobs": 4, "timeout": 600 },
+      "environment": {
+        "QT_QPA_PLATFORM": "offscreen",
+        "ASAN_OPTIONS": "detect_leaks=1:halt_on_error=1:abort_on_error=0:strict_init_order=1",
+        "UBSAN_OPTIONS": "print_stacktrace=1:halt_on_error=1",
+        "LSAN_OPTIONS": "suppressions=${sourceDir}/tools/static-analysis/lsan.supp:print_suppressions=0"
+      }
+    }
+  ]
+}

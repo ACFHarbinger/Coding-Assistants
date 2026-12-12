@@ -1,0 +1,78 @@
+{
+  "args": [
+    "--port",
+    "$PORT"
+  ],
+  "env": {},
+  "plugin_received": [],
+  "scenario": "reserved_request_id_first",
+  "stderr": [],
+  "steps": [
+    {
+      "request": {
+        "raw": "{\"jsonrpc\":\"2.0\",\"id\":\"ca-bridge-initialize\",\"method\":\"tools/call\",\"params\":{\"name\":\"nope\"}}"
+      },
+      "response": {
+        "error": {
+          "code": -32601,
+          "message": "unknown tool nope"
+        },
+        "id": "ca-bridge-initialize",
+        "jsonrpc": "2.0"
+      }
+    },
+    {
+      "request": {
+        "raw": "{\"jsonrpc\":\"2.0\",\"id\":\"ca-bridge-initialize\",\"method\":\"tools/call\",\"params\":{\"name\":\"nope2\"}}"
+      },
+      "response": {
+        "error": {
+          "code": -32601,
+          "message": "unknown tool nope2"
+        },
+        "id": "ca-bridge-initialize",
+        "jsonrpc": "2.0"
+      }
+    },
+    {
+      "request": {
+        "method": "initialize",
+        "params": {
+          "capabilities": {},
+          "clientInfo": {
+            "name": "ca-mcp-fixtures",
+            "version": "0"
+          },
+          "protocolVersion": "2024-11-05"
+        }
+      },
+      "response": {
+        "id": 3,
+        "jsonrpc": "2.0",
+        "result": {
+          "capabilities": {
+            "tools": {}
+          },
+          "protocolVersion": "2024-11-05",
+          "serverInfo": {
+            "name": "coding-assistants-mcp-godot",
+            "version": "0.1.0"
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "raw": "{\"jsonrpc\":\"2.0\",\"id\":\"ca-bridge-initialize\",\"method\":\"tools/call\",\"params\":{\"name\":\"nope3\"}}"
+      },
+      "response": {
+        "error": {
+          "code": -32601,
+          "message": "unknown tool nope3"
+        },
+        "id": "ca-bridge-initialize",
+        "jsonrpc": "2.0"
+      }
+    }
+  ]
+}

@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE document-info PUBLIC '-//KDE//DTD document-info 1.1//EN' 'http://www.calligra.org/DTD/document-info-1.1.dtd'>
+<document-info xmlns="http://www.calligra.org/DTD/document-info">
+ <about>
+  <title>$title</title>
+  <description></description>
+  <subject></subject>
+  <abstract><![CDATA[]]></abstract>
+  <keyword></keyword>
+  <initial-creator>$initial_creator</initial-creator>
+  <editing-cycles>1</editing-cycles>
+  <editing-time></editing-time>
+  <date>$date</date>
+  <creation-date>$creation_date</creation-date>
+  <language></language>
+  <license></license>
+ </about>
+ <author>
+  <full-name>$author</full-name>
+ </author>
+</document-info>

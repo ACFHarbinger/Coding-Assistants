@@ -1,0 +1,569 @@
+{
+  "about": "Tampered copies of chain.json and the Display text of HubStore::verify_audit_chain's result for each (ok = rows verified).",
+  "cases": [
+    {
+      "about": "One content column edited in place; its stored event_hash no longer matches.",
+      "change": {
+        "column": "process_json",
+        "from": "{\"balance\":12.5,\"kind\":\"quota.snapshot\",\"provider\":\"deepseek\"}",
+        "index": 7,
+        "to": "{\"balance\":99.5,\"kind\":\"quota.snapshot\",\"provider\":\"deepseek\"}"
+      },
+      "name": "content_field_changed",
+      "rows": [
+        {
+          "content_hash": "536e506bb90914c243a12b397b9a998f85ae2cbd9ba02dfd03a9e155ca5ca0f4",
+          "event_hash": "0fa8eee1b1d685adb800506550da899938496e6516e0a38951f11f7bdfeabc15",
+          "id": "11734366-0d9b-4341-9971-9aa3c449a57c",
+          "observed_at": "2026-12-10T22:11:44.210958312+00:00",
+          "operation": "created",
+          "path": "src/main.rs",
+          "previous_hash": null,
+          "process_json": "{\"attribution\":\"observer_process; originating_writer_not_available_in_user_space_notify\",\"cmdline\":[\"ca\",\"audit\",\"watch\",\"/srv/golden-workspace\"],\"exe\":\"/usr/local/bin/ca\",\"pid\":4242}",
+          "root_path": "/srv/golden-workspace",
+          "rowid": 1,
+          "status": "pending"
+        },
+        {
+          "content_hash": "37ac98303c80ef845b502feab59e085e3774ba9a566b51c93687840c6729a09e",
+          "event_hash": "3064fca03edd10e9a3deb279b8742305c5f933fae4ae8f33d343c1b814f2ccc6",
+          "id": "f1036142-6f63-4258-bf82-40f2362ef14c",
+          "observed_at": "2026-12-10T22:11:44.211081939+00:00",
+          "operation": "modified",
+          "path": "notes/résumé ✓.md",
+          "previous_hash": "0fa8eee1b1d685adb800506550da899938496e6516e0a38951f11f7bdfeabc15",
+          "process_json": "{\"attribution\":\"observer_process; originating_writer_not_available_in_user_space_notify\",\"cmdline\":[\"ca\",\"audit\",\"watch\",\"/srv/golden-workspace\"],\"exe\":\"/usr/local/bin/ca\",\"pid\":4242}",
+          "root_path": "/srv/golden-workspace",
+          "rowid": 2,
+          "status": "quarantined"
+        },
+        {
+          "content_hash": null,
+          "event_hash": "a8e6f1817fd5c35b9d19a40f6649f83fa4652a1af72d23f4b22e1c4b8153d56f",
+          "id": "b3195e22-5417-4270-81bd-a1b30be92e98",
+          "observed_at": "2026-12-10T22:11:44.211158297+00:00",
+          "operation": "removed",
+          "path": "notes/old.md",
+          "previous_hash": "3064fca03edd10e9a3deb279b8742305c5f933fae4ae8f33d343c1b814f2ccc6",
+          "process_json": "{\"attribution\":\"observer_process; originating_writer_not_available_in_user_space_notify\",\"cmdline\":[\"ca\",\"audit\",\"watch\",\"/srv/golden-workspace\"],\"exe\":\"/usr/local/bin/ca\",\"pid\":4242}",
+          "root_path": "/srv/golden-workspace",
+          "rowid": 3,
+          "status": "pending"
+        },
+        {
+          "content_hash": null,
+          "event_hash": "8ca9b0ec8e159be6a0e3eaea94054bbec5f11654796f08cd3979c8d62959f351",
+          "id": "d23be9d9-c65e-4cf9-95a9-f526ab2b91cf",
+          "observed_at": "2026-12-10T22:11:44.211217186+00:00",
+          "operation": "true",
+          "path": "tui.high_contrast",
+          "previous_hash": "a8e6f1817fd5c35b9d19a40f6649f83fa4652a1af72d23f4b22e1c4b8153d56f",
+          "process_json": "{\"field\":\"tui.high_contrast\",\"scope\":\"global\"}",
+          "root_path": "settings",
+          "rowid": 4,
+          "status": "approved"
+        },
+        {
+          "content_hash": null,
+          "event_hash": "94569aada52c6deacf956aa3e2df0c9517c4b043e0c52ef166b95f47aaf023bf",
+          "id": "3d2f0251-2288-4bec-b31a-904167defed7",
+          "observed_at": "2026-12-10T22:11:44.211878613+00:00",
+          "operation": "set_role:<none>->reviewer",
+          "path": "agent.grok.role",
+          "previous_hash": "8ca9b0ec8e159be6a0e3eaea94054bbec5f11654796f08cd3979c8d62959f351",
+          "process_json": "{\"field\":\"agent.grok.role\",\"scope\":\"grok\"}",
+          "root_path": "settings",
+          "rowid": 5,
+          "status": "approved"
+        },
+        {
+          "content_hash": null,
+          "event_hash": "527c0052a3c25c13942e1e3eec342d7742030b660de6d299e5f3ff2b0ebc2cba",
+          "id": "d36b3b95-7556-4186-9bfa-16c7d6e9830c",
+          "observed_at": "2026-12-10T22:11:44.212658816+00:00",
+          "operation": "purge:0",
+          "path": "transcript",
+          "previous_hash": "94569aada52c6deacf956aa3e2df0c9517c4b043e0c52ef166b95f47aaf023bf",
+          "process_json": "{\"field\":\"transcript\",\"scope\":\"/srv/golden-workspace\"}",
+          "root_path": "settings",
+          "rowid": 6,
+          "status": "approved"
+        },
+        {
+          "content_hash": null,
+          "event_hash": "00508e098878ce9cd9c2a323d9794dc781c210e699e2f1101a43e527093961ad",
+          "id": "3fc0a124-dbe5-47fc-a71f-622b60c324e7",
+          "observed_at": "2026-12-10T22:11:44.213079408+00:00",
+          "operation": "wake.resolved",
+          "path": "/tmp/.tmpKu9T5v/hub",
+          "previous_hash": "527c0052a3c25c13942e1e3eec342d7742030b660de6d299e5f3ff2b0ebc2cba",
+          "process_json": "{\"actor_agent\":\"human\",\"kind\":\"wake.resolved\",\"status\":\"delivered\",\"target_agent\":\"grok\",\"via\":\"telegram\",\"wake_id\":\"2a94101c-3257-4a65-9ebd-b128b108744d\"}",
+          "root_path": "/tmp/.tmpKu9T5v/hub",
+          "rowid": 7,
+          "status": "pending"
+        },
+        {
+          "content_hash": null,
+          "event_hash": "a6f90e4765289b688335bee3d560efb88999ea8a4a676e892f3cd98502e0a14e",
+          "id": "a724f4d4-87c7-4a7f-9fa1-91126e391984",
+          "observed_at": "2026-12-10T22:11:44.213239264+00:00",
+          "operation": "quota.snapshot",
+          "path": "/tmp/.tmpKu9T5v/hub",
+          "previous_hash": "00508e098878ce9cd9c2a323d9794dc781c210e699e2f1101a43e527093961ad",
+          "process_json": "{\"balance\":99.5,\"kind\":\"quota.snapshot\",\"provider\":\"deepseek\"}",
+          "root_path": "/tmp/.tmpKu9T5v/hub",
+          "rowid": 8,
+          "status": "pending"
+        },
+        {
+          "content_hash": null,
+          "event_hash": "4bfb54e8a72f6776781db645e28c9686087e39172202a69d533c0b6ec177e07b",
+          "id": "37833ded-e599-4ba3-bd6f-0ae93bd9bf51",
+          "observed_at": "2026-12-10T22:11:44.213309953+00:00",
+          "operation": "request",
+          "path": "req-0001",
+          "previous_hash": "a6f90e4765289b688335bee3d560efb88999ea8a4a676e892f3cd98502e0a14e",
+          "process_json": "{\"description\":\"Run the\\ttests \\\"quietly\\\"\",\"input_preview\":\"cargo test -q\",\"tool_name\":\"Bash\"}",
+          "root_path": "claude_channel_permission",
+          "rowid": 9,
+          "status": "approved"
+        },
+        {
+          "content_hash": "536e506bb90914c243a12b397b9a998f85ae2cbd9ba02dfd03a9e155ca5ca0f4",
+          "event_hash": "828b2942b92b0f692a5da9e270c99a4061a2d4688f54115350c314592749f268",
+          "id": "8dddf21b-f9d5-4082-bdd6-d5168ed41760",
+          "observed_at": "2026-12-10T22:11:44.213493429+00:00",
+          "operation": "modified",
+          "path": "src/main.rs",
+          "previous_hash": "4bfb54e8a72f6776781db645e28c9686087e39172202a69d533c0b6ec177e07b",
+          "process_json": "{\"kind\":\"sync-rebase-replay\"}",
+          "root_path": "sync",
+          "rowid": 10,
+          "status": "pending"
+        }
+      ],
+      "verify_audit_chain": {
+        "err": "invalid argument: audit event hash mismatch at a724f4d4-87c7-4a7f-9fa1-91126e391984"
+      }
+    },
+    {
+      "about": "Same edit with the edited row's event_hash recomputed; the next row's previous_hash still names the old hash.",
+      "change": {
+        "column": "process_json",
+        "from": "{\"balance\":12.5,\"kind\":\"quota.snapshot\",\"provider\":\"deepseek\"}",
+        "index": 7,
+        "new_event_hash": "803f09be1bb440ff169766c64b15fa114c4795c92b4f3d73b2254f0b9f3340e9",
+        "to": "{\"balance\":99.5,\"kind\":\"quota.snapshot\",\"provider\":\"deepseek\"}"
+      },
+      "name": "content_changed_and_rehashed",
+      "rows": [
+        {
+          "content_hash": "536e506bb90914c243a12b397b9a998f85ae2cbd9ba02dfd03a9e155ca5ca0f4",
+          "event_hash": "0fa8eee1b1d685adb800506550da899938496e6516e0a38951f11f7bdfeabc15",
+          "id": "11734366-0d9b-4341-9971-9aa3c449a57c",
+          "observed_at": "2026-12-10T22:11:44.210958312+00:00",
+          "operation": "created",
+          "path": "src/main.rs",
+          "previous_hash": null,
+          "process_json": "{\"attribution\":\"observer_process; originating_writer_not_available_in_user_space_notify\",\"cmdline\":[\"ca\",\"audit\",\"watch\",\"/srv/golden-workspace\"],\"exe\":\"/usr/local/bin/ca\",\"pid\":4242}",
+          "root_path": "/srv/golden-workspace",
+          "rowid": 1,
+          "status": "pending"
+        },
+        {
+          "content_hash": "37ac98303c80ef845b502feab59e085e3774ba9a566b51c93687840c6729a09e",
+          "event_hash": "3064fca03edd10e9a3deb279b8742305c5f933fae4ae8f33d343c1b814f2ccc6",
+          "id": "f1036142-6f63-4258-bf82-40f2362ef14c",
+          "observed_at": "2026-12-10T22:11:44.211081939+00:00",
+          "operation": "modified",
+          "path": "notes/résumé ✓.md",
+          "previous_hash": "0fa8eee1b1d685adb800506550da899938496e6516e0a38951f11f7bdfeabc15",
+          "process_json": "{\"attribution\":\"observer_process; originating_writer_not_available_in_user_space_notify\",\"cmdline\":[\"ca\",\"audit\",\"watch\",\"/srv/golden-workspace\"],\"exe\":\"/usr/local/bin/ca\",\"pid\":4242}",
+          "root_path": "/srv/golden-workspace",
+          "rowid": 2,
+          "status": "quarantined"
+        },
+        {
+          "content_hash": null,
+          "event_hash": "a8e6f1817fd5c35b9d19a40f6649f83fa4652a1af72d23f4b22e1c4b8153d56f",
+          "id": "b3195e22-5417-4270-81bd-a1b30be92e98",
+          "observed_at": "2026-12-10T22:11:44.211158297+00:00",
+          "operation": "removed",
+          "path": "notes/old.md",
+          "previous_hash": "3064fca03edd10e9a3deb279b8742305c5f933fae4ae8f33d343c1b814f2ccc6",
+          "process_json": "{\"attribution\":\"observer_process; originating_writer_not_available_in_user_space_notify\",\"cmdline\":[\"ca\",\"audit\",\"watch\",\"/srv/golden-workspace\"],\"exe\":\"/usr/local/bin/ca\",\"pid\":4242}",
+          "root_path": "/srv/golden-workspace",
+          "rowid": 3,
+          "status": "pending"
+        },
+        {
+          "content_hash": null,
+          "event_hash": "8ca9b0ec8e159be6a0e3eaea94054bbec5f11654796f08cd3979c8d62959f351",
+          "id": "d23be9d9-c65e-4cf9-95a9-f526ab2b91cf",
+          "observed_at": "2026-12-10T22:11:44.211217186+00:00",
+          "operation": "true",
+          "path": "tui.high_contrast",
+          "previous_hash": "a8e6f1817fd5c35b9d19a40f6649f83fa4652a1af72d23f4b22e1c4b8153d56f",
+          "process_json": "{\"field\":\"tui.high_contrast\",\"scope\":\"global\"}",
+          "root_path": "settings",
+          "rowid": 4,
+          "status": "approved"
+        },
+        {
+          "content_hash": null,
+          "event_hash": "94569aada52c6deacf956aa3e2df0c9517c4b043e0c52ef166b95f47aaf023bf",
+          "id": "3d2f0251-2288-4bec-b31a-904167defed7",
+          "observed_at": "2026-12-10T22:11:44.211878613+00:00",
+          "operation": "set_role:<none>->reviewer",
+          "path": "agent.grok.role",
+          "previous_hash": "8ca9b0ec8e159be6a0e3eaea94054bbec5f11654796f08cd3979c8d62959f351",
+          "process_json": "{\"field\":\"agent.grok.role\",\"scope\":\"grok\"}",
+          "root_path": "settings",
+          "rowid": 5,
+          "status": "approved"
+        },
+        {
+          "content_hash": null,
+          "event_hash": "527c0052a3c25c13942e1e3eec342d7742030b660de6d299e5f3ff2b0ebc2cba",
+          "id": "d36b3b95-7556-4186-9bfa-16c7d6e9830c",
+          "observed_at": "2026-12-10T22:11:44.212658816+00:00",
+          "operation": "purge:0",
+          "path": "transcript",
+          "previous_hash": "94569aada52c6deacf956aa3e2df0c9517c4b043e0c52ef166b95f47aaf023bf",
+          "process_json": "{\"field\":\"transcript\",\"scope\":\"/srv/golden-workspace\"}",
+          "root_path": "settings",
+          "rowid": 6,
+          "status": "approved"
+        },
+        {
+          "content_hash": null,
+          "event_hash": "00508e098878ce9cd9c2a323d9794dc781c210e699e2f1101a43e527093961ad",
+          "id": "3fc0a124-dbe5-47fc-a71f-622b60c324e7",
+          "observed_at": "2026-12-10T22:11:44.213079408+00:00",
+          "operation": "wake.resolved",
+          "path": "/tmp/.tmpKu9T5v/hub",
+          "previous_hash": "527c0052a3c25c13942e1e3eec342d7742030b660de6d299e5f3ff2b0ebc2cba",
+          "process_json": "{\"actor_agent\":\"human\",\"kind\":\"wake.resolved\",\"status\":\"delivered\",\"target_agent\":\"grok\",\"via\":\"telegram\",\"wake_id\":\"2a94101c-3257-4a65-9ebd-b128b108744d\"}",
+          "root_path": "/tmp/.tmpKu9T5v/hub",
+          "rowid": 7,
+          "status": "pending"
+        },
+        {
+          "content_hash": null,
+          "event_hash": "803f09be1bb440ff169766c64b15fa114c4795c92b4f3d73b2254f0b9f3340e9",
+          "id": "a724f4d4-87c7-4a7f-9fa1-91126e391984",
+          "observed_at": "2026-12-10T22:11:44.213239264+00:00",
+          "operation": "quota.snapshot",
+          "path": "/tmp/.tmpKu9T5v/hub",
+          "previous_hash": "00508e098878ce9cd9c2a323d9794dc781c210e699e2f1101a43e527093961ad",
+          "process_json": "{\"balance\":99.5,\"kind\":\"quota.snapshot\",\"provider\":\"deepseek\"}",
+          "root_path": "/tmp/.tmpKu9T5v/hub",
+          "rowid": 8,
+          "status": "pending"
+        },
+        {
+          "content_hash": null,
+          "event_hash": "4bfb54e8a72f6776781db645e28c9686087e39172202a69d533c0b6ec177e07b",
+          "id": "37833ded-e599-4ba3-bd6f-0ae93bd9bf51",
+          "observed_at": "2026-12-10T22:11:44.213309953+00:00",
+          "operation": "request",
+          "path": "req-0001",
+          "previous_hash": "a6f90e4765289b688335bee3d560efb88999ea8a4a676e892f3cd98502e0a14e",
+          "process_json": "{\"description\":\"Run the\\ttests \\\"quietly\\\"\",\"input_preview\":\"cargo test -q\",\"tool_name\":\"Bash\"}",
+          "root_path": "claude_channel_permission",
+          "rowid": 9,
+          "status": "approved"
+        },
+        {
+          "content_hash": "536e506bb90914c243a12b397b9a998f85ae2cbd9ba02dfd03a9e155ca5ca0f4",
+          "event_hash": "828b2942b92b0f692a5da9e270c99a4061a2d4688f54115350c314592749f268",
+          "id": "8dddf21b-f9d5-4082-bdd6-d5168ed41760",
+          "observed_at": "2026-12-10T22:11:44.213493429+00:00",
+          "operation": "modified",
+          "path": "src/main.rs",
+          "previous_hash": "4bfb54e8a72f6776781db645e28c9686087e39172202a69d533c0b6ec177e07b",
+          "process_json": "{\"kind\":\"sync-rebase-replay\"}",
+          "root_path": "sync",
+          "rowid": 10,
+          "status": "pending"
+        }
+      ],
+      "verify_audit_chain": {
+        "err": "invalid argument: audit chain link broken at 37833ded-e599-4ba3-bd6f-0ae93bd9bf51"
+      }
+    },
+    {
+      "about": "Row at index 3 deleted; the following row's previous_hash points at it.",
+      "change": {
+        "deleted_id": "d23be9d9-c65e-4cf9-95a9-f526ab2b91cf",
+        "index": 3
+      },
+      "name": "row_deleted",
+      "rows": [
+        {
+          "content_hash": "536e506bb90914c243a12b397b9a998f85ae2cbd9ba02dfd03a9e155ca5ca0f4",
+          "event_hash": "0fa8eee1b1d685adb800506550da899938496e6516e0a38951f11f7bdfeabc15",
+          "id": "11734366-0d9b-4341-9971-9aa3c449a57c",
+          "observed_at": "2026-12-10T22:11:44.210958312+00:00",
+          "operation": "created",
+          "path": "src/main.rs",
+          "previous_hash": null,
+          "process_json": "{\"attribution\":\"observer_process; originating_writer_not_available_in_user_space_notify\",\"cmdline\":[\"ca\",\"audit\",\"watch\",\"/srv/golden-workspace\"],\"exe\":\"/usr/local/bin/ca\",\"pid\":4242}",
+          "root_path": "/srv/golden-workspace",
+          "rowid": 1,
+          "status": "pending"
+        },
+        {
+          "content_hash": "37ac98303c80ef845b502feab59e085e3774ba9a566b51c93687840c6729a09e",
+          "event_hash": "3064fca03edd10e9a3deb279b8742305c5f933fae4ae8f33d343c1b814f2ccc6",
+          "id": "f1036142-6f63-4258-bf82-40f2362ef14c",
+          "observed_at": "2026-12-10T22:11:44.211081939+00:00",
+          "operation": "modified",
+          "path": "notes/résumé ✓.md",
+          "previous_hash": "0fa8eee1b1d685adb800506550da899938496e6516e0a38951f11f7bdfeabc15",
+          "process_json": "{\"attribution\":\"observer_process; originating_writer_not_available_in_user_space_notify\",\"cmdline\":[\"ca\",\"audit\",\"watch\",\"/srv/golden-workspace\"],\"exe\":\"/usr/local/bin/ca\",\"pid\":4242}",
+          "root_path": "/srv/golden-workspace",
+          "rowid": 2,
+          "status": "quarantined"
+        },
+        {
+          "content_hash": null,
+          "event_hash": "a8e6f1817fd5c35b9d19a40f6649f83fa4652a1af72d23f4b22e1c4b8153d56f",
+          "id": "b3195e22-5417-4270-81bd-a1b30be92e98",
+          "observed_at": "2026-12-10T22:11:44.211158297+00:00",
+          "operation": "removed",
+          "path": "notes/old.md",
+          "previous_hash": "3064fca03edd10e9a3deb279b8742305c5f933fae4ae8f33d343c1b814f2ccc6",
+          "process_json": "{\"attribution\":\"observer_process; originating_writer_not_available_in_user_space_notify\",\"cmdline\":[\"ca\",\"audit\",\"watch\",\"/srv/golden-workspace\"],\"exe\":\"/usr/local/bin/ca\",\"pid\":4242}",
+          "root_path": "/srv/golden-workspace",
+          "rowid": 3,
+          "status": "pending"
+        },
+        {
+          "content_hash": null,
+          "event_hash": "94569aada52c6deacf956aa3e2df0c9517c4b043e0c52ef166b95f47aaf023bf",
+          "id": "3d2f0251-2288-4bec-b31a-904167defed7",
+          "observed_at": "2026-12-10T22:11:44.211878613+00:00",
+          "operation": "set_role:<none>->reviewer",
+          "path": "agent.grok.role",
+          "previous_hash": "8ca9b0ec8e159be6a0e3eaea94054bbec5f11654796f08cd3979c8d62959f351",
+          "process_json": "{\"field\":\"agent.grok.role\",\"scope\":\"grok\"}",
+          "root_path": "settings",
+          "rowid": 5,
+          "status": "approved"
+        },
+        {
+          "content_hash": null,
+          "event_hash": "527c0052a3c25c13942e1e3eec342d7742030b660de6d299e5f3ff2b0ebc2cba",
+          "id": "d36b3b95-7556-4186-9bfa-16c7d6e9830c",
+          "observed_at": "2026-12-10T22:11:44.212658816+00:00",
+          "operation": "purge:0",
+          "path": "transcript",
+          "previous_hash": "94569aada52c6deacf956aa3e2df0c9517c4b043e0c52ef166b95f47aaf023bf",
+          "process_json": "{\"field\":\"transcript\",\"scope\":\"/srv/golden-workspace\"}",
+          "root_path": "settings",
+          "rowid": 6,
+          "status": "approved"
+        },
+        {
+          "content_hash": null,
+          "event_hash": "00508e098878ce9cd9c2a323d9794dc781c210e699e2f1101a43e527093961ad",
+          "id": "3fc0a124-dbe5-47fc-a71f-622b60c324e7",
+          "observed_at": "2026-12-10T22:11:44.213079408+00:00",
+          "operation": "wake.resolved",
+          "path": "/tmp/.tmpKu9T5v/hub",
+          "previous_hash": "527c0052a3c25c13942e1e3eec342d7742030b660de6d299e5f3ff2b0ebc2cba",
+          "process_json": "{\"actor_agent\":\"human\",\"kind\":\"wake.resolved\",\"status\":\"delivered\",\"target_agent\":\"grok\",\"via\":\"telegram\",\"wake_id\":\"2a94101c-3257-4a65-9ebd-b128b108744d\"}",
+          "root_path": "/tmp/.tmpKu9T5v/hub",
+          "rowid": 7,
+          "status": "pending"
+        },
+        {
+          "content_hash": null,
+          "event_hash": "a6f90e4765289b688335bee3d560efb88999ea8a4a676e892f3cd98502e0a14e",
+          "id": "a724f4d4-87c7-4a7f-9fa1-91126e391984",
+          "observed_at": "2026-12-10T22:11:44.213239264+00:00",
+          "operation": "quota.snapshot",
+          "path": "/tmp/.tmpKu9T5v/hub",
+          "previous_hash": "00508e098878ce9cd9c2a323d9794dc781c210e699e2f1101a43e527093961ad",
+          "process_json": "{\"balance\":12.5,\"kind\":\"quota.snapshot\",\"provider\":\"deepseek\"}",
+          "root_path": "/tmp/.tmpKu9T5v/hub",
+          "rowid": 8,
+          "status": "pending"
+        },
+        {
+          "content_hash": null,
+          "event_hash": "4bfb54e8a72f6776781db645e28c9686087e39172202a69d533c0b6ec177e07b",
+          "id": "37833ded-e599-4ba3-bd6f-0ae93bd9bf51",
+          "observed_at": "2026-12-10T22:11:44.213309953+00:00",
+          "operation": "request",
+          "path": "req-0001",
+          "previous_hash": "a6f90e4765289b688335bee3d560efb88999ea8a4a676e892f3cd98502e0a14e",
+          "process_json": "{\"description\":\"Run the\\ttests \\\"quietly\\\"\",\"input_preview\":\"cargo test -q\",\"tool_name\":\"Bash\"}",
+          "root_path": "claude_channel_permission",
+          "rowid": 9,
+          "status": "approved"
+        },
+        {
+          "content_hash": "536e506bb90914c243a12b397b9a998f85ae2cbd9ba02dfd03a9e155ca5ca0f4",
+          "event_hash": "828b2942b92b0f692a5da9e270c99a4061a2d4688f54115350c314592749f268",
+          "id": "8dddf21b-f9d5-4082-bdd6-d5168ed41760",
+          "observed_at": "2026-12-10T22:11:44.213493429+00:00",
+          "operation": "modified",
+          "path": "src/main.rs",
+          "previous_hash": "4bfb54e8a72f6776781db645e28c9686087e39172202a69d533c0b6ec177e07b",
+          "process_json": "{\"kind\":\"sync-rebase-replay\"}",
+          "root_path": "sync",
+          "rowid": 10,
+          "status": "pending"
+        }
+      ],
+      "verify_audit_chain": {
+        "err": "invalid argument: audit chain link broken at 3d2f0251-2288-4bec-b31a-904167defed7"
+      }
+    },
+    {
+      "about": "Every status set to approved; status is not hashed, so the chain still verifies.",
+      "change": {
+        "column": "status",
+        "to": "approved"
+      },
+      "name": "status_only_changed",
+      "rows": [
+        {
+          "content_hash": "536e506bb90914c243a12b397b9a998f85ae2cbd9ba02dfd03a9e155ca5ca0f4",
+          "event_hash": "0fa8eee1b1d685adb800506550da899938496e6516e0a38951f11f7bdfeabc15",
+          "id": "11734366-0d9b-4341-9971-9aa3c449a57c",
+          "observed_at": "2026-12-10T22:11:44.210958312+00:00",
+          "operation": "created",
+          "path": "src/main.rs",
+          "previous_hash": null,
+          "process_json": "{\"attribution\":\"observer_process; originating_writer_not_available_in_user_space_notify\",\"cmdline\":[\"ca\",\"audit\",\"watch\",\"/srv/golden-workspace\"],\"exe\":\"/usr/local/bin/ca\",\"pid\":4242}",
+          "root_path": "/srv/golden-workspace",
+          "rowid": 1,
+          "status": "approved"
+        },
+        {
+          "content_hash": "37ac98303c80ef845b502feab59e085e3774ba9a566b51c93687840c6729a09e",
+          "event_hash": "3064fca03edd10e9a3deb279b8742305c5f933fae4ae8f33d343c1b814f2ccc6",
+          "id": "f1036142-6f63-4258-bf82-40f2362ef14c",
+          "observed_at": "2026-12-10T22:11:44.211081939+00:00",
+          "operation": "modified",
+          "path": "notes/résumé ✓.md",
+          "previous_hash": "0fa8eee1b1d685adb800506550da899938496e6516e0a38951f11f7bdfeabc15",
+          "process_json": "{\"attribution\":\"observer_process; originating_writer_not_available_in_user_space_notify\",\"cmdline\":[\"ca\",\"audit\",\"watch\",\"/srv/golden-workspace\"],\"exe\":\"/usr/local/bin/ca\",\"pid\":4242}",
+          "root_path": "/srv/golden-workspace",
+          "rowid": 2,
+          "status": "approved"
+        },
+        {
+          "content_hash": null,
+          "event_hash": "a8e6f1817fd5c35b9d19a40f6649f83fa4652a1af72d23f4b22e1c4b8153d56f",
+          "id": "b3195e22-5417-4270-81bd-a1b30be92e98",
+          "observed_at": "2026-12-10T22:11:44.211158297+00:00",
+          "operation": "removed",
+          "path": "notes/old.md",
+          "previous_hash": "3064fca03edd10e9a3deb279b8742305c5f933fae4ae8f33d343c1b814f2ccc6",
+          "process_json": "{\"attribution\":\"observer_process; originating_writer_not_available_in_user_space_notify\",\"cmdline\":[\"ca\",\"audit\",\"watch\",\"/srv/golden-workspace\"],\"exe\":\"/usr/local/bin/ca\",\"pid\":4242}",
+          "root_path": "/srv/golden-workspace",
+          "rowid": 3,
+          "status": "approved"
+        },
+        {
+          "content_hash": null,
+          "event_hash": "8ca9b0ec8e159be6a0e3eaea94054bbec5f11654796f08cd3979c8d62959f351",
+          "id": "d23be9d9-c65e-4cf9-95a9-f526ab2b91cf",
+          "observed_at": "2026-12-10T22:11:44.211217186+00:00",
+          "operation": "true",
+          "path": "tui.high_contrast",
+          "previous_hash": "a8e6f1817fd5c35b9d19a40f6649f83fa4652a1af72d23f4b22e1c4b8153d56f",
+          "process_json": "{\"field\":\"tui.high_contrast\",\"scope\":\"global\"}",
+          "root_path": "settings",
+          "rowid": 4,
+          "status": "approved"
+        },
+        {
+          "content_hash": null,
+          "event_hash": "94569aada52c6deacf956aa3e2df0c9517c4b043e0c52ef166b95f47aaf023bf",
+          "id": "3d2f0251-2288-4bec-b31a-904167defed7",
+          "observed_at": "2026-12-10T22:11:44.211878613+00:00",
+          "operation": "set_role:<none>->reviewer",
+          "path": "agent.grok.role",
+          "previous_hash": "8ca9b0ec8e159be6a0e3eaea94054bbec5f11654796f08cd3979c8d62959f351",
+          "process_json": "{\"field\":\"agent.grok.role\",\"scope\":\"grok\"}",
+          "root_path": "settings",
+          "rowid": 5,
+          "status": "approved"
+        },
+        {
+          "content_hash": null,
+          "event_hash": "527c0052a3c25c13942e1e3eec342d7742030b660de6d299e5f3ff2b0ebc2cba",
+          "id": "d36b3b95-7556-4186-9bfa-16c7d6e9830c",
+          "observed_at": "2026-12-10T22:11:44.212658816+00:00",
+          "operation": "purge:0",
+          "path": "transcript",
+          "previous_hash": "94569aada52c6deacf956aa3e2df0c9517c4b043e0c52ef166b95f47aaf023bf",
+          "process_json": "{\"field\":\"transcript\",\"scope\":\"/srv/golden-workspace\"}",
+          "root_path": "settings",
+          "rowid": 6,
+          "status": "approved"
+        },
+        {
+          "content_hash": null,
+          "event_hash": "00508e098878ce9cd9c2a323d9794dc781c210e699e2f1101a43e527093961ad",
+          "id": "3fc0a124-dbe5-47fc-a71f-622b60c324e7",
+          "observed_at": "2026-12-10T22:11:44.213079408+00:00",
+          "operation": "wake.resolved",
+          "path": "/tmp/.tmpKu9T5v/hub",
+          "previous_hash": "527c0052a3c25c13942e1e3eec342d7742030b660de6d299e5f3ff2b0ebc2cba",
+          "process_json": "{\"actor_agent\":\"human\",\"kind\":\"wake.resolved\",\"status\":\"delivered\",\"target_agent\":\"grok\",\"via\":\"telegram\",\"wake_id\":\"2a94101c-3257-4a65-9ebd-b128b108744d\"}",
+          "root_path": "/tmp/.tmpKu9T5v/hub",
+          "rowid": 7,
+          "status": "approved"
+        },
+        {
+          "content_hash": null,
+          "event_hash": "a6f90e4765289b688335bee3d560efb88999ea8a4a676e892f3cd98502e0a14e",
+          "id": "a724f4d4-87c7-4a7f-9fa1-91126e391984",
+          "observed_at": "2026-12-10T22:11:44.213239264+00:00",
+          "operation": "quota.snapshot",
+          "path": "/tmp/.tmpKu9T5v/hub",
+          "previous_hash": "00508e098878ce9cd9c2a323d9794dc781c210e699e2f1101a43e527093961ad",
+          "process_json": "{\"balance\":12.5,\"kind\":\"quota.snapshot\",\"provider\":\"deepseek\"}",
+          "root_path": "/tmp/.tmpKu9T5v/hub",
+          "rowid": 8,
+          "status": "approved"
+        },
+        {
+          "content_hash": null,
+          "event_hash": "4bfb54e8a72f6776781db645e28c9686087e39172202a69d533c0b6ec177e07b",
+          "id": "37833ded-e599-4ba3-bd6f-0ae93bd9bf51",
+          "observed_at": "2026-12-10T22:11:44.213309953+00:00",
+          "operation": "request",
+          "path": "req-0001",
+          "previous_hash": "a6f90e4765289b688335bee3d560efb88999ea8a4a676e892f3cd98502e0a14e",
+          "process_json": "{\"description\":\"Run the\\ttests \\\"quietly\\\"\",\"input_preview\":\"cargo test -q\",\"tool_name\":\"Bash\"}",
+          "root_path": "claude_channel_permission",
+          "rowid": 9,
+          "status": "approved"
+        },
+        {
+          "content_hash": "536e506bb90914c243a12b397b9a998f85ae2cbd9ba02dfd03a9e155ca5ca0f4",
+          "event_hash": "828b2942b92b0f692a5da9e270c99a4061a2d4688f54115350c314592749f268",
+          "id": "8dddf21b-f9d5-4082-bdd6-d5168ed41760",
+          "observed_at": "2026-12-10T22:11:44.213493429+00:00",
+          "operation": "modified",
+          "path": "src/main.rs",
+          "previous_hash": "4bfb54e8a72f6776781db645e28c9686087e39172202a69d533c0b6ec177e07b",
+          "process_json": "{\"kind\":\"sync-rebase-replay\"}",
+          "root_path": "sync",
+          "rowid": 10,
+          "status": "approved"
+        }
+      ],
+      "verify_audit_chain": {
+        "ok": 10
+      }
+    }
+  ]
+}

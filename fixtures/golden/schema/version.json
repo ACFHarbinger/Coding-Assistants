@@ -1,0 +1,75 @@
+{
+  "gate_on_open": [
+    {
+      "after_open": {
+        "hub_schema_version": 3,
+        "meta": "3"
+      },
+      "open_error": null,
+      "open_ok": true,
+      "stored_before_open": null
+    },
+    {
+      "after_open": {
+        "hub_schema_version": 3,
+        "meta": "3"
+      },
+      "open_error": null,
+      "open_ok": true,
+      "stored_before_open": "1"
+    },
+    {
+      "after_open": {
+        "hub_schema_version": 3,
+        "meta": "3"
+      },
+      "open_error": null,
+      "open_ok": true,
+      "stored_before_open": "3"
+    },
+    {
+      "after_open": {
+        "hub_schema_version": 99,
+        "meta": "99"
+      },
+      "open_error": null,
+      "open_ok": true,
+      "stored_before_open": "99"
+    },
+    {
+      "after_open": null,
+      "open_error": "sqlite: UNIQUE constraint failed: meta.key",
+      "open_ok": false,
+      "stored_before_open": "not-a-number"
+    }
+  ],
+  "hub_schema_version": 3,
+  "meta": [
+    {
+      "key": "agent_identities_seeded",
+      "value": "5"
+    },
+    {
+      "key": "embedding_model",
+      "value": "minilm-l6-v2"
+    },
+    {
+      "key": "schema_version",
+      "value": "3"
+    },
+    {
+      "key": "starter_roles_seeded",
+      "value": "1"
+    },
+    {
+      "key": "team_roster_seeded",
+      "value": "2"
+    }
+  ],
+  "note": "Recorded under cfg(test): meta.embedding_model is always the local model name there (production follows the embedding provider setting) and stored vectors come from the hash stand-in embedder, not MiniLM. journal_mode is the live store's (WAL). gate_on_open: open only raises an older or missing schema_version to the current one; a newer value is kept and a non-numeric value makes open fail.",
+  "pragma_application_id": 0,
+  "pragma_foreign_keys_on_raw_connection": 1,
+  "pragma_journal_mode": "wal",
+  "pragma_user_version": 0,
+  "sqlite_version": "3.54.1"
+}

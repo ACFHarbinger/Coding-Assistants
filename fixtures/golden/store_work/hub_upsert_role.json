@@ -1,0 +1,136 @@
+{
+  "cases": [
+    {
+      "family": "roles",
+      "input": {
+        "args": {
+          "canAllocateTasks": false,
+          "canArchiveMessages": true,
+          "canUpdateAgentRoles": false,
+          "dailyUngatedQuota": 10,
+          "displayName": "Reviewer",
+          "id": "reviewer",
+          "maxBroadcastRecipients": 5,
+          "responsibilities": [
+            "reviewer"
+          ]
+        }
+      },
+      "output": {
+        "can_allocate_tasks": false,
+        "can_archive_messages": true,
+        "can_update_agent_roles": false,
+        "created_at": "<ts:6>",
+        "daily_ungated_quota": 10,
+        "display_name": "Reviewer",
+        "id": "reviewer",
+        "is_builtin": false,
+        "max_broadcast_recipients": 5,
+        "responsibilities": [
+          "reviewer"
+        ],
+        "updated_at": "<ts:6>"
+      },
+      "step": 2
+    },
+    {
+      "family": "roles",
+      "input": {
+        "args": {
+          "canAllocateTasks": true,
+          "canArchiveMessages": true,
+          "canUpdateAgentRoles": false,
+          "dailyUngatedQuota": null,
+          "displayName": "Senior Reviewer",
+          "id": "reviewer",
+          "maxBroadcastRecipients": 5,
+          "responsibilities": [
+            "reviewer",
+            "mentor"
+          ]
+        }
+      },
+      "output": {
+        "can_allocate_tasks": true,
+        "can_archive_messages": true,
+        "can_update_agent_roles": false,
+        "created_at": "<ts:6>",
+        "daily_ungated_quota": null,
+        "display_name": "Senior Reviewer",
+        "id": "reviewer",
+        "is_builtin": false,
+        "max_broadcast_recipients": 5,
+        "responsibilities": [
+          "reviewer",
+          "mentor"
+        ],
+        "updated_at": "<ts:7>"
+      },
+      "step": 3
+    },
+    {
+      "family": "roles",
+      "input": {
+        "args": {
+          "canAllocateTasks": false,
+          "canArchiveMessages": false,
+          "canUpdateAgentRoles": false,
+          "dailyUngatedQuota": 0,
+          "displayName": "Capped",
+          "id": "capped",
+          "maxBroadcastRecipients": 10,
+          "responsibilities": []
+        }
+      },
+      "output": {
+        "can_allocate_tasks": false,
+        "can_archive_messages": false,
+        "can_update_agent_roles": false,
+        "created_at": "<ts:8>",
+        "daily_ungated_quota": 0,
+        "display_name": "Capped",
+        "id": "capped",
+        "is_builtin": false,
+        "max_broadcast_recipients": 10,
+        "responsibilities": [],
+        "updated_at": "<ts:8>"
+      },
+      "step": 4
+    },
+    {
+      "error": "invalid argument: the cto role is protected and cannot be created or edited directly",
+      "family": "roles",
+      "input": {
+        "args": {
+          "canAllocateTasks": true,
+          "canArchiveMessages": true,
+          "canUpdateAgentRoles": true,
+          "dailyUngatedQuota": null,
+          "displayName": "CTO",
+          "id": "cto",
+          "maxBroadcastRecipients": null,
+          "responsibilities": []
+        }
+      },
+      "step": 5
+    },
+    {
+      "error": "invalid argument: role id and display_name must not be empty",
+      "family": "roles",
+      "input": {
+        "args": {
+          "canAllocateTasks": false,
+          "canArchiveMessages": false,
+          "canUpdateAgentRoles": false,
+          "dailyUngatedQuota": null,
+          "displayName": "Blank",
+          "id": " ",
+          "maxBroadcastRecipients": null,
+          "responsibilities": []
+        }
+      },
+      "step": 6
+    }
+  ],
+  "command": "hub_upsert_role"
+}

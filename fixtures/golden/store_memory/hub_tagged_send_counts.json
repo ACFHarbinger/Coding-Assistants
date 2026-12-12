@@ -1,0 +1,97 @@
+[
+  {
+    "input": {},
+    "output": {
+      "goals": 0,
+      "tasks": 0,
+      "wakes": 0
+    }
+  },
+  {
+    "input": {},
+    "note": "a send that is both a goal and a wake counts once in tasks; refusals are not counted",
+    "output": {
+      "goals": 2,
+      "tasks": 3,
+      "wakes": 2
+    },
+    "setup": [
+      {
+        "command": "hub_send_tagged_message",
+        "input": {
+          "args": {
+            "body": "goal one",
+            "from": "human",
+            "isTask": true,
+            "isWake": false,
+            "sessionId": null,
+            "subject": null,
+            "task": null,
+            "to": [
+              "claude"
+            ],
+            "workspace": null
+          }
+        },
+        "op": "command"
+      },
+      {
+        "command": "hub_send_tagged_message",
+        "input": {
+          "args": {
+            "body": "wake one",
+            "from": "human",
+            "isTask": false,
+            "isWake": true,
+            "sessionId": null,
+            "subject": null,
+            "task": null,
+            "to": [
+              "grok"
+            ],
+            "workspace": null
+          }
+        },
+        "op": "command"
+      },
+      {
+        "command": "hub_send_tagged_message",
+        "input": {
+          "args": {
+            "body": "goal and wake",
+            "from": "human",
+            "isTask": true,
+            "isWake": true,
+            "sessionId": null,
+            "subject": null,
+            "task": null,
+            "to": [
+              "gemini"
+            ],
+            "workspace": null
+          }
+        },
+        "op": "command"
+      },
+      {
+        "command": "hub_send_tagged_message",
+        "input": {
+          "args": {
+            "body": "refused",
+            "from": "human",
+            "isTask": true,
+            "isWake": false,
+            "sessionId": null,
+            "subject": null,
+            "task": null,
+            "to": [
+              "kimi"
+            ],
+            "workspace": null
+          }
+        },
+        "op": "command"
+      }
+    ]
+  }
+]

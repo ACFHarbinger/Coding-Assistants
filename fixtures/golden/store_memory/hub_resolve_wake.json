@@ -1,0 +1,93 @@
+[
+  {
+    "effects": {
+      "audit": [
+        {
+          "content_hash": null,
+          "event_hash": "<hash:1>",
+          "id": "<uuid:18>",
+          "observed_at": "<ts:19>",
+          "operation": "wake.resolved",
+          "path": "<hub>",
+          "previous_hash": null,
+          "process_json": "{\"actor_agent\":\"human\",\"kind\":\"wake.resolved\",\"status\":\"delivered\",\"target_agent\":\"claude\",\"via\":\"desktop\",\"wake_id\":\"<uuid:17>\"}",
+          "root_path": "<hub>",
+          "status": "pending"
+        }
+      ],
+      "wake_file": null,
+      "wakes": [
+        {
+          "created_at": "<ts:20>",
+          "id": "<uuid:17>",
+          "message_id": null,
+          "reason": "review",
+          "requires_human_gate": true,
+          "status": "delivered",
+          "target_agent": "claude"
+        }
+      ]
+    },
+    "input": {
+      "id": "<uuid:17>",
+      "status": "delivered"
+    },
+    "note": "a pending -> terminal change of a human-gated wake writes one wake.resolved audit row and removes the side-channel file",
+    "output": null,
+    "setup": [
+      {
+        "command": "hub_request_wake",
+        "input": {
+          "humanGate": null,
+          "messageId": null,
+          "reason": "review",
+          "target": "claude"
+        },
+        "op": "command"
+      }
+    ]
+  },
+  {
+    "input": {
+      "id": "<uuid:17>",
+      "status": "delivered"
+    },
+    "output": null
+  },
+  {
+    "input": {
+      "id": "<uuid:17>",
+      "status": "pending"
+    },
+    "output": null
+  },
+  {
+    "effects": {
+      "audit_rows": 1
+    },
+    "input": {
+      "id": "<uuid:17>",
+      "status": "cancelled"
+    },
+    "note": "re-resolving after a reset adds no second audit row",
+    "output": null
+  },
+  {
+    "input": {
+      "id": "<uuid:17>",
+      "status": "snoozed"
+    },
+    "output": {
+      "error": "unknown wake status: snoozed"
+    }
+  },
+  {
+    "input": {
+      "id": "missing",
+      "status": "delivered"
+    },
+    "output": {
+      "error": "not found: missing"
+    }
+  }
+]

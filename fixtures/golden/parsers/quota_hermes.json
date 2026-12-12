@@ -1,0 +1,232 @@
+{
+  "cases": [
+    {
+      "input": null,
+      "name": "accumulate",
+      "output": [
+        {
+          "input": {
+            "records": [
+              {
+                "api_calls": 1,
+                "cache_read_tokens": 0,
+                "cache_write_tokens": 0,
+                "completed": true,
+                "cost_source": "provider_models_api",
+                "cost_status": "estimated",
+                "estimated_cost_usd": 0.0,
+                "failed": false,
+                "input_tokens": 12356,
+                "model": "upstage/solar-pro4:free",
+                "output_tokens": 17,
+                "provider": "nous",
+                "reasoning_tokens": 13,
+                "service_tier": null,
+                "session_id": "20260912_232548_916eae",
+                "total_tokens": 12373
+              }
+            ]
+          },
+          "name": "accumulates_live_report_shape",
+          "output": {
+            "cached_tokens": 0,
+            "completion_tokens": 30,
+            "prompt_tokens": 12356,
+            "sessions": 1,
+            "tool_calls_failed": 0,
+            "tool_calls_rejected": 0,
+            "tool_calls_succeeded": 0
+          }
+        },
+        {
+          "input": {
+            "records": [
+              {
+                "api_calls": 1,
+                "cache_read_tokens": 0,
+                "cache_write_tokens": 0,
+                "completed": false,
+                "cost_source": "provider_models_api",
+                "cost_status": "estimated",
+                "estimated_cost_usd": 0.0,
+                "failed": true,
+                "input_tokens": 12356,
+                "model": "upstage/solar-pro4:free",
+                "output_tokens": 17,
+                "provider": "nous",
+                "reasoning_tokens": 13,
+                "service_tier": null,
+                "session_id": "20260912_232548_916eae",
+                "total_tokens": 12373
+              }
+            ]
+          },
+          "name": "failed_runs_still_count_spent_tokens",
+          "output": {
+            "cached_tokens": 0,
+            "completion_tokens": 30,
+            "prompt_tokens": 12356,
+            "sessions": 1,
+            "tool_calls_failed": 0,
+            "tool_calls_rejected": 0,
+            "tool_calls_succeeded": 0
+          }
+        },
+        {
+          "input": {
+            "records": [
+              {
+                "input_tokens": -5,
+                "output_tokens": "many"
+              }
+            ]
+          },
+          "name": "negative_and_missing_counters_read_as_zero",
+          "output": {
+            "cached_tokens": 0,
+            "completion_tokens": 0,
+            "prompt_tokens": 0,
+            "sessions": 1,
+            "tool_calls_failed": 0,
+            "tool_calls_rejected": 0,
+            "tool_calls_succeeded": 0
+          }
+        },
+        {
+          "input": {
+            "records": [
+              {
+                "cache_read_tokens": 3,
+                "cache_write_tokens": 4
+              }
+            ]
+          },
+          "name": "cache_read_and_write_sum",
+          "output": {
+            "cached_tokens": 7,
+            "completion_tokens": 0,
+            "prompt_tokens": 0,
+            "sessions": 1,
+            "tool_calls_failed": 0,
+            "tool_calls_rejected": 0,
+            "tool_calls_succeeded": 0
+          }
+        }
+      ]
+    },
+    {
+      "input": null,
+      "name": "local_usage_from",
+      "output": [
+        {
+          "input": {
+            "files": [
+              {
+                "content": "{\"api_calls\":1,\"cache_read_tokens\":0,\"cache_write_tokens\":0,\"completed\":true,\"cost_source\":\"provider_models_api\",\"cost_status\":\"estimated\",\"estimated_cost_usd\":0.0,\"failed\":false,\"input_tokens\":12356,\"model\":\"upstage/solar-pro4:free\",\"output_tokens\":17,\"provider\":\"nous\",\"reasoning_tokens\":13,\"service_tier\":null,\"session_id\":\"20260912_232548_916eae\",\"total_tokens\":12373}",
+                "mtime": 1700000100,
+                "path": "a.json"
+              },
+              {
+                "content": "{not json",
+                "mtime": 1700000050,
+                "path": "b.json"
+              },
+              {
+                "content": "{\"input_tokens\":100,\"output_tokens\":5}",
+                "mtime": 1700000000,
+                "path": "c.json"
+              },
+              {
+                "content": "not a report",
+                "mtime": 1600000000,
+                "path": "notes.txt"
+              }
+            ],
+            "path": "."
+          },
+          "name": "reads_a_usage_dir_with_since_floor_on_the_oldest_mtime",
+          "output": {
+            "cached_tokens": 0,
+            "completion_tokens": 35,
+            "prompt_tokens": 12456,
+            "sessions": 2,
+            "since": 1700000000,
+            "tool_calls_failed": 0,
+            "tool_calls_rejected": 0,
+            "tool_calls_succeeded": 0
+          }
+        },
+        {
+          "input": {
+            "files": [],
+            "path": "absent"
+          },
+          "name": "missing_dir_reads_as_no_usage",
+          "output": null
+        },
+        {
+          "input": {
+            "files": [
+              {
+                "content": "",
+                "path": "empty/.keep"
+              }
+            ],
+            "path": "empty"
+          },
+          "name": "dir_without_json_reports_reads_as_no_usage",
+          "output": null
+        }
+      ]
+    },
+    {
+      "input": null,
+      "name": "hermes_quota_from_local",
+      "output": [
+        {
+          "input": {
+            "cached_tokens": 0,
+            "completion_tokens": 30,
+            "prompt_tokens": 12356,
+            "sessions": 1,
+            "tool_calls_failed": 0,
+            "tool_calls_rejected": 0,
+            "tool_calls_succeeded": 0
+          },
+          "name": "with_local_usage",
+          "output": {
+            "agent_id": "hermes",
+            "detail": "Locally recorded Hermes Agent call usage. Plan/budget windows live in the Nous Portal, not in a CLI-readable API.",
+            "fetched_at": "<fetched_at>",
+            "harness_title": "Hermes Agent",
+            "local_usage": {
+              "cached_tokens": 0,
+              "completion_tokens": 30,
+              "prompt_tokens": 12356,
+              "sessions": 1,
+              "tool_calls_failed": 0,
+              "tool_calls_rejected": 0,
+              "tool_calls_succeeded": 0
+            },
+            "provider": "nous",
+            "status": "ok",
+            "windows": []
+          }
+        },
+        {
+          "input": null,
+          "name": "without_local_usage",
+          "output": {
+            "agent_id": "hermes",
+            "detail": "No Hermes Agent calls recorded yet; run a managed `hermes` task once",
+            "fetched_at": "<fetched_at>",
+            "harness_title": "Hermes Agent",
+            "provider": "nous",
+            "status": "unavailable",
+            "windows": []
+          }
+        }
+      ]
+    }
+  ]
+}

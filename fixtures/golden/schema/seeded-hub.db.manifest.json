@@ -1,0 +1,22 @@
+{
+  "len": 2023424,
+  "note": "Concatenate the parts in order to get a Rust-written hub.db (rollback journal mode). Open a copy, never the parts in place.",
+  "parts": [
+    {
+      "len": 1000000,
+      "name": "seeded-hub.db.part-00",
+      "sha256": "05af5f9eb2a6e01bb4b443c43ca58046496e0d5820e6add799889eb6c8499ffb"
+    },
+    {
+      "len": 1000000,
+      "name": "seeded-hub.db.part-01",
+      "sha256": "d5699b751061045c9e7c4b611e595f9be6bc36ea575562325559fb0cc1d794c3"
+    },
+    {
+      "len": 23424,
+      "name": "seeded-hub.db.part-02",
+      "sha256": "93211100f22e22eaefb2d6a2980293c2c219b17ed63286c1a18437bab9093da7"
+    }
+  ],
+  "sha256": "b7139c89dbf7e4c3fc1437fc7f51830dd91c9d42dcdbb641b15b9bacb27088b2"
+}

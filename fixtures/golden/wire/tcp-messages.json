@@ -1,0 +1,248 @@
+{
+  "client_requests": [
+    {
+      "line": "{\"type\":\"Authenticate\",\"token\":\"golden-test-pairing-token\"}",
+      "value": {
+        "token": "golden-test-pairing-token",
+        "type": "Authenticate"
+      },
+      "variant": "Authenticate"
+    },
+    {
+      "line": "{\"type\":\"GetModels\"}",
+      "value": {
+        "type": "GetModels"
+      },
+      "variant": "GetModels"
+    },
+    {
+      "line": "{\"type\":\"StartTask\",\"config\":{\"roles\":[{\"name\":\"Developer\",\"config\":{\"provider\":\"opencode\",\"model\":\"big-pickle\",\"endpoint\":null,\"endpoint_state\":\"connected\",\"prompt_file\":\".agent/prompts/dev.md\",\"rule_file\":null,\"workflow_file\":null,\"skill_file\":null}}],\"work_dir\":\"/workspace/demo\",\"mcp_config\":\"\",\"auto_consolidate_memories\":false,\"auto_consolidation_min_clusters\":2,\"auto_consolidation_cooldown_minutes\":60},\"task\":\"Add a unit test\"}",
+      "value": {
+        "config": {
+          "auto_consolidate_memories": false,
+          "auto_consolidation_cooldown_minutes": 60,
+          "auto_consolidation_min_clusters": 2,
+          "mcp_config": "",
+          "roles": [
+            {
+              "config": {
+                "endpoint": null,
+                "endpoint_state": "connected",
+                "model": "big-pickle",
+                "prompt_file": ".agent/prompts/dev.md",
+                "provider": "opencode",
+                "rule_file": null,
+                "skill_file": null,
+                "workflow_file": null
+              },
+              "name": "Developer"
+            }
+          ],
+          "work_dir": "/workspace/demo"
+        },
+        "task": "Add a unit test",
+        "type": "StartTask"
+      },
+      "variant": "StartTask"
+    },
+    {
+      "line": "{\"type\":\"CancelTask\"}",
+      "value": {
+        "type": "CancelTask"
+      },
+      "variant": "CancelTask"
+    },
+    {
+      "line": "{\"type\":\"SubmitInput\",\"input\":\"yes, continue\"}",
+      "value": {
+        "input": "yes, continue",
+        "type": "SubmitInput"
+      },
+      "variant": "SubmitInput"
+    },
+    {
+      "line": "{\"type\":\"GetStatus\"}",
+      "value": {
+        "type": "GetStatus"
+      },
+      "variant": "GetStatus"
+    },
+    {
+      "line": "{\"type\":\"GetPendingWakes\"}",
+      "value": {
+        "type": "GetPendingWakes"
+      },
+      "variant": "GetPendingWakes"
+    },
+    {
+      "line": "{\"type\":\"ResolveWake\",\"wake_id\":\"11111111-2222-4333-8444-555555555555\",\"approve\":true}",
+      "value": {
+        "approve": true,
+        "type": "ResolveWake",
+        "wake_id": "11111111-2222-4333-8444-555555555555"
+      },
+      "variant": "ResolveWake"
+    },
+    {
+      "line": "{\"type\":\"GetAgentCards\"}",
+      "value": {
+        "type": "GetAgentCards"
+      },
+      "variant": "GetAgentCards"
+    },
+    {
+      "line": "{\"type\":\"GetAgentResources\"}",
+      "value": {
+        "type": "GetAgentResources"
+      },
+      "variant": "GetAgentResources"
+    }
+  ],
+  "decode_defaults": {
+    "input": "{\"type\":\"StartTask\",\"config\":{\"roles\":[{\"name\":\"Developer\",\"config\":{\"provider\":\"opencode\",\"model\":\"big-pickle\",\"endpoint\":null,\"prompt_file\":null,\"rule_file\":null,\"workflow_file\":null}}],\"work_dir\":\"/workspace/demo\",\"mcp_config\":\"\"},\"task\":\"t\"}",
+    "reencoded": "{\"type\":\"StartTask\",\"config\":{\"roles\":[{\"name\":\"Developer\",\"config\":{\"provider\":\"opencode\",\"model\":\"big-pickle\",\"endpoint\":null,\"endpoint_state\":\"connected\",\"prompt_file\":null,\"rule_file\":null,\"workflow_file\":null,\"skill_file\":null}}],\"work_dir\":\"/workspace/demo\",\"mcp_config\":\"\",\"auto_consolidate_memories\":false,\"auto_consolidation_min_clusters\":2,\"auto_consolidation_cooldown_minutes\":60},\"task\":\"t\"}"
+  },
+  "framing": "one JSON object per line, '\\n' terminated, tagged by \"type\" (serde internally tagged enum)",
+  "server_responses": [
+    {
+      "line": "{\"type\":\"ModelsList\",\"models\":{\"opencode\":[\"big-pickle\",\"small-pickle\"]}}",
+      "value": {
+        "models": {
+          "opencode": [
+            "big-pickle",
+            "small-pickle"
+          ]
+        },
+        "type": "ModelsList"
+      },
+      "variant": "ModelsList"
+    },
+    {
+      "line": "{\"type\":\"TaskStarted\"}",
+      "value": {
+        "type": "TaskStarted"
+      },
+      "variant": "TaskStarted"
+    },
+    {
+      "line": "{\"type\":\"TaskEvent\",\"source\":\"Developer\",\"event_type\":\"response\",\"content\":\"Wrote the test.\"}",
+      "value": {
+        "content": "Wrote the test.",
+        "event_type": "response",
+        "source": "Developer",
+        "type": "TaskEvent"
+      },
+      "variant": "TaskEvent"
+    },
+    {
+      "line": "{\"type\":\"TaskComplete\",\"result\":\"done\"}",
+      "value": {
+        "result": "done",
+        "type": "TaskComplete"
+      },
+      "variant": "TaskComplete"
+    },
+    {
+      "line": "{\"type\":\"Status\",\"running\":true,\"message\":\"Connected\"}",
+      "value": {
+        "message": "Connected",
+        "running": true,
+        "type": "Status"
+      },
+      "variant": "Status"
+    },
+    {
+      "line": "{\"type\":\"Error\",\"message\":\"authentication required\"}",
+      "value": {
+        "message": "authentication required",
+        "type": "Error"
+      },
+      "variant": "Error"
+    },
+    {
+      "line": "{\"type\":\"PendingWakesList\",\"wakes\":[{\"id\":\"11111111-2222-4333-8444-555555555555\",\"target_agent\":\"dev\",\"message_id\":null,\"reason\":\"review requested\",\"status\":\"pending\",\"requires_human_gate\":true,\"created_at\":\"2026-01-02T03:04:05.000000006+00:00\"}]}",
+      "value": {
+        "type": "PendingWakesList",
+        "wakes": [
+          {
+            "created_at": "2026-01-02T03:04:05.000000006+00:00",
+            "id": "11111111-2222-4333-8444-555555555555",
+            "message_id": null,
+            "reason": "review requested",
+            "requires_human_gate": true,
+            "status": "pending",
+            "target_agent": "dev"
+          }
+        ]
+      },
+      "variant": "PendingWakesList"
+    },
+    {
+      "line": "{\"type\":\"WakeResolved\",\"wake_id\":\"11111111-2222-4333-8444-555555555555\"}",
+      "value": {
+        "type": "WakeResolved",
+        "wake_id": "11111111-2222-4333-8444-555555555555"
+      },
+      "variant": "WakeResolved"
+    },
+    {
+      "line": "{\"type\":\"AgentCardsList\",\"cards\":[{\"id\":\"dev\",\"display_name\":\"Dev\",\"created_at\":\"2026-01-02T03:04:05.000000006+00:00\",\"card_json\":\"{\\\"name\\\":\\\"dev\\\",\\\"description\\\":\\\"Writes code\\\",\\\"specializations\\\":[\\\"rust\\\"]}\",\"team_member\":true,\"avatar_attachment_id\":null,\"role\":null,\"oversight_role\":null,\"effective_oversight_role\":null,\"custom_display_name\":false,\"animated_avatar\":false,\"vtuber_character\":null}]}",
+      "value": {
+        "cards": [
+          {
+            "animated_avatar": false,
+            "avatar_attachment_id": null,
+            "card_json": "{\"name\":\"dev\",\"description\":\"Writes code\",\"specializations\":[\"rust\"]}",
+            "created_at": "2026-01-02T03:04:05.000000006+00:00",
+            "custom_display_name": false,
+            "display_name": "Dev",
+            "effective_oversight_role": null,
+            "id": "dev",
+            "oversight_role": null,
+            "role": null,
+            "team_member": true,
+            "vtuber_character": null
+          }
+        ],
+        "type": "AgentCardsList"
+      },
+      "variant": "AgentCardsList"
+    },
+    {
+      "line": "{\"type\":\"AgentResourcesList\",\"work_dir\":\"/workspace/demo\",\"prompts\":[\".agent/prompts/dev.md\"],\"rules\":[\".agent/rules/style.md\"],\"workflows\":[],\"skills\":[\".agent/skills/review.md\"]}",
+      "value": {
+        "prompts": [
+          ".agent/prompts/dev.md"
+        ],
+        "rules": [
+          ".agent/rules/style.md"
+        ],
+        "skills": [
+          ".agent/skills/review.md"
+        ],
+        "type": "AgentResourcesList",
+        "work_dir": "/workspace/demo",
+        "workflows": []
+      },
+      "variant": "AgentResourcesList"
+    }
+  ],
+  "undecodable_client_lines": [
+    {
+      "line": "{\"type\":\"Bogus\"}",
+      "serde_error": "unknown variant `Bogus`, expected one of `Authenticate`, `GetModels`, `StartTask`, `CancelTask`, `SubmitInput`, `GetStatus`, `GetPendingWakes`, `ResolveWake`, `GetAgentCards`, `GetAgentResources` at line 1 column 15"
+    },
+    {
+      "line": "{\"type\":\"ResolveWake\",\"wake_id\":\"w\"}",
+      "serde_error": "missing field `approve`"
+    },
+    {
+      "line": "{\"token\":\"no type tag\"}",
+      "serde_error": "missing field `type` at line 1 column 23"
+    },
+    {
+      "line": "not json",
+      "serde_error": "expected ident at line 1 column 2"
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+#pragma once
+
+// Screen registration entry point for the Crawl screen (#230).
+
+#include <memory>
+
+#include "core/screen.h"
+
+class QWidget;
+
+namespace rp::dashboard::crawl {
+
+std::unique_ptr<rp::dashboard::Screen> create_crawl_screen(QWidget* parent = nullptr);
+
+}  // namespace rp::dashboard::crawl

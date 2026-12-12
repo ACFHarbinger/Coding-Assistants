@@ -40,8 +40,25 @@ object ProviderCatalog {
 
     fun displayName(id: String): String = labels[id] ?: id
 
-    fun providerIds(live: Map<String, List<String>>): List<String> {
-        return (live.keys + labels.keys).toSortedSet().toList()
+    fun providerIds(live: Map<String, List<String>>): List<String> = (live.keys + labels.keys).toSortedSet().toList()
+
+    fun providerChoices(
+        live: Map<String, List<String>>,
+        current: String,
+    ): List<String> = (providerIds(live) + current).filter { it.isNotBlank() }.toSortedSet().toList()
+
+    /**
+     * Rows for the model menu. A live catalog wins; a missing or empty
+     * provider still offers the static fallback so the menu is not blank
+     * before GetModels returns.
+     */
+    fun modelsFor(
+        catalog: Map<String, List<String>>,
+        provider: String,
+    ): List<String> {
+        val live = catalog[provider].orEmpty()
+        if (live.isNotEmpty()) return live
+        return fallbackModels[provider].orEmpty()
     }
 
     /**

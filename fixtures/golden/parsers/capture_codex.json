@@ -1,0 +1,473 @@
+{
+  "cases": [
+    {
+      "input": {
+        "files": [
+          {
+            "content": "{\"type\":\"session_meta\",\"payload\":{\"cwd\":\"/tmp/c12-codex-capture\",\"session_id\":\"disk-a\"}}\n{\"type\":\"response_item\",\"payload\":{\"type\":\"message\",\"role\":\"user\",\"content\":[{\"type\":\"input_text\",\"text\":\"hi\"}]}}\n{\"type\":\"response_item\",\"payload\":{\"type\":\"message\",\"role\":\"assistant\",\"content\":[{\"type\":\"reasoning\",\"text\":\"private\"},{\"type\":\"output_text\",\"text\":\"C12 is underway.\"}]}}\n{\"type\":\"response_item\",\"payload\":{\"type\":\"function_call\",\"name\":\"Read\"}}\n",
+            "path": "2026/08/13/rollout-a.jsonl"
+          }
+        ],
+        "polls": [
+          {
+            "disk_session_id": null,
+            "hub_session_id": "hub-a"
+          },
+          {
+            "disk_session_id": null,
+            "hub_session_id": "hub-a"
+          }
+        ],
+        "register": [],
+        "workspace": "/tmp/c12-codex-capture"
+      },
+      "name": "captures_only_assistant_output_text_and_deduplicates_polls",
+      "output": {
+        "polls": [
+          {
+            "ok": {
+              "captured": [
+                {
+                  "acked_at": null,
+                  "body": "C12 is underway.",
+                  "created_at": "<created_at>",
+                  "from_agent": "chat",
+                  "id": "<id>",
+                  "kind": "message",
+                  "status": "pending",
+                  "subject": "channel:session:hub-a:capture:<uuid>",
+                  "task_id": null,
+                  "to_agent": "session:hub-a",
+                  "workspace_path": "/tmp/c12-codex-capture"
+                }
+              ],
+              "scanned": 1,
+              "transcript_found": true
+            }
+          },
+          {
+            "ok": {
+              "captured": [],
+              "scanned": 1,
+              "transcript_found": true
+            }
+          }
+        ],
+        "registration": null,
+        "usage_rows": []
+      }
+    },
+    {
+      "input": {
+        "files": [
+          {
+            "content": "{\"type\":\"session_meta\",\"payload\":{\"cwd\":\"/tmp/c12-codex-capture\",\"session_id\":\"disk-a\"}}\n{\"type\":\"response_item\",\"payload\":{\"type\":\"message\",\"role\":\"assistant\",\"content\":[{\"type\":\"output_text\",\"text\":\"from disk-a\"}]}}\n",
+            "path": "2026/08/13/rollout-a.jsonl"
+          },
+          {
+            "content": "{\"type\":\"session_meta\",\"payload\":{\"cwd\":\"/tmp/c12-other-workspace\",\"session_id\":\"disk-b\"}}\n{\"type\":\"response_item\",\"payload\":{\"type\":\"message\",\"role\":\"assistant\",\"content\":[{\"type\":\"output_text\",\"text\":\"from disk-b\"}]}}\n",
+            "path": "2026/08/13/rollout-b.jsonl"
+          }
+        ],
+        "polls": [
+          {
+            "disk_session_id": "disk-b",
+            "hub_session_id": null
+          },
+          {
+            "disk_session_id": "disk-a",
+            "hub_session_id": null
+          }
+        ],
+        "register": [],
+        "workspace": "/tmp/c12-codex-capture"
+      },
+      "name": "filters_by_workspace_and_explicit_disk_session_id",
+      "output": {
+        "polls": [
+          {
+            "ok": {
+              "captured": [],
+              "scanned": 0,
+              "transcript_found": false
+            }
+          },
+          {
+            "ok": {
+              "captured": [
+                {
+                  "acked_at": null,
+                  "body": "from disk-a",
+                  "created_at": "<created_at>",
+                  "from_agent": "chat",
+                  "id": "<id>",
+                  "kind": "message",
+                  "status": "pending",
+                  "subject": null,
+                  "task_id": null,
+                  "to_agent": "team",
+                  "workspace_path": "/tmp/c12-codex-capture"
+                }
+              ],
+              "scanned": 1,
+              "transcript_found": true
+            }
+          }
+        ],
+        "registration": null,
+        "usage_rows": []
+      }
+    },
+    {
+      "input": {
+        "files": [
+          {
+            "content": "{\"type\":\"session_meta\",\"payload\":{\"cwd\":\"/tmp/c12-codex-capture\",\"session_id\":\"measured\"}}\n{\"type\":\"response_item\",\"payload\":{\"type\":\"message\",\"role\":\"assistant\",\"content\":[{\"type\":\"output_text\",\"text\":\"measured reply\"}]}}\n{\"type\":\"event_msg\",\"payload\":{\"type\":\"token_count\",\"id\":\"evt-measured\",\"info\":{\"total_token_usage\":{\"input_tokens\":12,\"output_tokens\":34,\"cached_input_tokens\":5},\"last_token_usage\":{\"input_tokens\":1,\"output_tokens\":1}}}}\n",
+            "path": "2026/08/13/rollout-measured.jsonl"
+          }
+        ],
+        "polls": [
+          {
+            "disk_session_id": "measured",
+            "hub_session_id": "hub-codex"
+          },
+          {
+            "disk_session_id": "measured",
+            "hub_session_id": "hub-codex"
+          }
+        ],
+        "register": [],
+        "workspace": "/tmp/c12-codex-capture"
+      },
+      "name": "measured_token_count_writes_one_row_and_repoll_writes_nothing",
+      "output": {
+        "polls": [
+          {
+            "ok": {
+              "captured": [
+                {
+                  "acked_at": null,
+                  "body": "measured reply",
+                  "created_at": "<created_at>",
+                  "from_agent": "chat",
+                  "id": "<id>",
+                  "kind": "message",
+                  "status": "pending",
+                  "subject": "channel:session:hub-codex:capture:<uuid>",
+                  "task_id": null,
+                  "to_agent": "session:hub-codex",
+                  "workspace_path": "/tmp/c12-codex-capture"
+                }
+              ],
+              "scanned": 1,
+              "transcript_found": true
+            }
+          },
+          {
+            "ok": {
+              "captured": [],
+              "scanned": 1,
+              "transcript_found": true
+            }
+          }
+        ],
+        "registration": null,
+        "usage_rows": [
+          {
+            "actor_agent": "codex",
+            "agent": "codex",
+            "attribution": "registered",
+            "completion_tokens": 1,
+            "currency": "unknown",
+            "kind": "provider.usage",
+            "prompt_tokens": 1,
+            "provider": "codex",
+            "session_id": "hub-codex",
+            "work_session_id": "hub-codex"
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "files": [
+          {
+            "content": "{\"type\":\"session_meta\",\"payload\":{\"cwd\":\"/tmp/c12-codex-capture\",\"session_id\":\"empty\"}}\n{\"type\":\"response_item\",\"payload\":{\"type\":\"message\",\"role\":\"assistant\",\"content\":[{\"type\":\"output_text\",\"text\":\"no figures\"}]}}\n{\"type\":\"event_msg\",\"payload\":{\"type\":\"token_count\",\"id\":\"evt-empty\"}}\n{\"type\":\"event_msg\",\"payload\":{\"type\":\"token_count\",\"id\":\"evt-blank\",\"info\":{\"total_token_usage\":{}}}}\n",
+            "path": "2026/08/13/rollout-empty.jsonl"
+          }
+        ],
+        "polls": [
+          {
+            "disk_session_id": "empty",
+            "hub_session_id": null
+          }
+        ],
+        "register": [],
+        "workspace": "/tmp/c12-codex-capture"
+      },
+      "name": "missing_token_object_writes_no_usage_row",
+      "output": {
+        "polls": [
+          {
+            "ok": {
+              "captured": [
+                {
+                  "acked_at": null,
+                  "body": "no figures",
+                  "created_at": "<created_at>",
+                  "from_agent": "chat",
+                  "id": "<id>",
+                  "kind": "message",
+                  "status": "pending",
+                  "subject": null,
+                  "task_id": null,
+                  "to_agent": "team",
+                  "workspace_path": "/tmp/c12-codex-capture"
+                }
+              ],
+              "scanned": 1,
+              "transcript_found": true
+            }
+          }
+        ],
+        "registration": null,
+        "usage_rows": []
+      }
+    },
+    {
+      "input": {
+        "files": [
+          {
+            "content": "{\"type\":\"session_meta\",\"payload\":{\"cwd\":\"/tmp/c12-codex-capture\",\"session_id\":\"partial\"}}\n{\"type\":\"event_msg\",\"payload\":{\"type\":\"token_count\",\"id\":\"evt-partial\",\"info\":{\"total_token_usage\":{\"input_tokens\":12}}}}\n",
+            "path": "2026/08/13/rollout-partial.jsonl"
+          }
+        ],
+        "polls": [
+          {
+            "disk_session_id": null,
+            "hub_session_id": null
+          }
+        ],
+        "register": [],
+        "workspace": "/tmp/c12-codex-capture"
+      },
+      "name": "absent_token_key_stays_absent_and_partial_counts_still_record",
+      "output": {
+        "polls": [
+          {
+            "ok": {
+              "captured": [],
+              "scanned": 0,
+              "transcript_found": true
+            }
+          }
+        ],
+        "registration": null,
+        "usage_rows": [
+          {
+            "actor_agent": "codex",
+            "agent": "codex",
+            "attribution": "registered",
+            "currency": "unknown",
+            "kind": "provider.usage",
+            "prompt_tokens": 12,
+            "provider": "codex"
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "files": [
+          {
+            "content": "{\"type\":\"session_meta\",\"payload\":{\"cwd\":\"/tmp/c12-codex-capture\",\"session_id\":\"same\"}}\n{\"type\":\"response_item\",\"payload\":{\"type\":\"message\",\"role\":\"assistant\",\"content\":[{\"type\":\"output_text\",\"text\":\"same reply\"}]}}\n{\"type\":\"event_msg\",\"payload\":{\"type\":\"token_count\",\"id\":\"evt-a\",\"info\":{\"total_token_usage\":{\"input_tokens\":11,\"output_tokens\":1}}}}\n{\"type\":\"response_item\",\"payload\":{\"type\":\"message\",\"role\":\"assistant\",\"content\":[{\"type\":\"output_text\",\"text\":\"same reply\"}]}}\n{\"type\":\"event_msg\",\"payload\":{\"type\":\"token_count\",\"id\":\"evt-b\",\"info\":{\"total_token_usage\":{\"input_tokens\":22,\"output_tokens\":1}}}}\n",
+            "path": "2026/08/13/rollout-same.jsonl"
+          }
+        ],
+        "polls": [
+          {
+            "disk_session_id": null,
+            "hub_session_id": "hub-same"
+          }
+        ],
+        "register": [],
+        "workspace": "/tmp/c12-codex-capture"
+      },
+      "name": "identical_reply_text_with_two_event_ids_records_twice",
+      "output": {
+        "polls": [
+          {
+            "ok": {
+              "captured": [
+                {
+                  "acked_at": null,
+                  "body": "same reply",
+                  "created_at": "<created_at>",
+                  "from_agent": "chat",
+                  "id": "<id>",
+                  "kind": "message",
+                  "status": "pending",
+                  "subject": "channel:session:hub-same:capture:<uuid>",
+                  "task_id": null,
+                  "to_agent": "session:hub-same",
+                  "workspace_path": "/tmp/c12-codex-capture"
+                }
+              ],
+              "scanned": 2,
+              "transcript_found": true
+            }
+          }
+        ],
+        "registration": null,
+        "usage_rows": [
+          {
+            "actor_agent": "codex",
+            "agent": "codex",
+            "attribution": "registered",
+            "completion_tokens": 1,
+            "currency": "unknown",
+            "kind": "provider.usage",
+            "prompt_tokens": 11,
+            "provider": "codex",
+            "session_id": "hub-same",
+            "work_session_id": "hub-same"
+          },
+          {
+            "actor_agent": "codex",
+            "agent": "codex",
+            "attribution": "registered",
+            "currency": "unknown",
+            "kind": "provider.usage",
+            "prompt_tokens": 11,
+            "provider": "codex",
+            "session_id": "hub-same",
+            "work_session_id": "hub-same"
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "files": [
+          {
+            "content": "{\"type\":\"session_meta\",\"payload\":{\"cwd\":\"/tmp/c12-codex-capture\",\"session_id\":\"tool\"}}\n{\"type\":\"response_item\",\"payload\":{\"type\":\"function_call\",\"name\":\"Read\"}}\n{\"type\":\"event_msg\",\"payload\":{\"type\":\"token_count\",\"event_id\":\"tool-evt\",\"info\":{\"total_token_usage\":{\"input_tokens\":3,\"output_tokens\":4}}}}\n",
+            "path": "2026/08/13/rollout-tool.jsonl"
+          }
+        ],
+        "polls": [
+          {
+            "disk_session_id": null,
+            "hub_session_id": null
+          }
+        ],
+        "register": [],
+        "workspace": "/tmp/c12-codex-capture"
+      },
+      "name": "tool_only_line_still_records_measured_usage",
+      "output": {
+        "polls": [
+          {
+            "ok": {
+              "captured": [],
+              "scanned": 0,
+              "transcript_found": true
+            }
+          }
+        ],
+        "registration": null,
+        "usage_rows": [
+          {
+            "actor_agent": "codex",
+            "agent": "codex",
+            "attribution": "registered",
+            "completion_tokens": 4,
+            "currency": "unknown",
+            "kind": "provider.usage",
+            "prompt_tokens": 3,
+            "provider": "codex"
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "files": [
+          {
+            "content": "{\"type\":\"session_meta\",\"payload\":{\"cwd\":\"/tmp/c12-codex-capture\",\"session_id\":\"snapshots\"}}\n{\"payload\":{\"info\":{\"last_token_usage\":{\"input_tokens\":11,\"output_tokens\":11},\"total_token_usage\":{\"input_tokens\":11,\"output_tokens\":11}},\"type\":\"token_count\"},\"timestamp\":\"2026-10-26T10:00:00Z\",\"type\":\"event_msg\"}\n{\"payload\":{\"info\":{\"last_token_usage\":{\"input_tokens\":11,\"output_tokens\":11},\"total_token_usage\":{\"input_tokens\":11,\"output_tokens\":11}},\"type\":\"token_count\"},\"timestamp\":\"2026-10-26T10:00:01Z\",\"type\":\"event_msg\"}\n{\"payload\":{\"info\":{\"last_token_usage\":{\"input_tokens\":11,\"output_tokens\":11},\"total_token_usage\":{\"input_tokens\":22,\"output_tokens\":22}},\"type\":\"token_count\"},\"timestamp\":\"2026-10-26T10:00:02Z\",\"type\":\"event_msg\"}\n{\"payload\":{\"info\":{\"last_token_usage\":{\"input_tokens\":11,\"output_tokens\":11},\"total_token_usage\":{\"input_tokens\":22,\"output_tokens\":22}},\"type\":\"token_count\"},\"timestamp\":\"2026-10-26T10:00:03Z\",\"type\":\"event_msg\"}\n{\"payload\":{\"info\":{\"last_token_usage\":{\"input_tokens\":11,\"output_tokens\":11},\"total_token_usage\":{\"input_tokens\":11,\"output_tokens\":11}},\"type\":\"token_count\"},\"timestamp\":\"2026-10-26T10:00:04Z\",\"type\":\"event_msg\"}\n",
+            "path": "2026/08/13/rollout-snapshots.jsonl"
+          }
+        ],
+        "polls": [
+          {
+            "disk_session_id": "snapshots",
+            "hub_session_id": "hub-snapshots"
+          },
+          {
+            "disk_session_id": "snapshots",
+            "hub_session_id": "hub-snapshots"
+          }
+        ],
+        "register": [],
+        "workspace": "/tmp/c12-codex-capture"
+      },
+      "name": "repeated_snapshots_with_different_timestamps_record_no_additional_spend",
+      "output": {
+        "polls": [
+          {
+            "ok": {
+              "captured": [],
+              "scanned": 0,
+              "transcript_found": true
+            }
+          },
+          {
+            "ok": {
+              "captured": [],
+              "scanned": 0,
+              "transcript_found": true
+            }
+          }
+        ],
+        "registration": null,
+        "usage_rows": [
+          {
+            "actor_agent": "codex",
+            "agent": "codex",
+            "attribution": "registered",
+            "completion_tokens": 11,
+            "currency": "unknown",
+            "kind": "provider.usage",
+            "prompt_tokens": 11,
+            "provider": "codex",
+            "session_id": "hub-snapshots",
+            "work_session_id": "hub-snapshots"
+          },
+          {
+            "actor_agent": "codex",
+            "agent": "codex",
+            "attribution": "registered",
+            "completion_tokens": 11,
+            "currency": "unknown",
+            "kind": "provider.usage",
+            "prompt_tokens": 11,
+            "provider": "codex",
+            "session_id": "hub-snapshots",
+            "work_session_id": "hub-snapshots"
+          },
+          {
+            "actor_agent": "codex",
+            "agent": "codex",
+            "attribution": "registered",
+            "completion_tokens": 11,
+            "currency": "unknown",
+            "kind": "provider.usage",
+            "prompt_tokens": 11,
+            "provider": "codex",
+            "session_id": "hub-snapshots",
+            "work_session_id": "hub-snapshots"
+          }
+        ]
+      }
+    }
+  ]
+}

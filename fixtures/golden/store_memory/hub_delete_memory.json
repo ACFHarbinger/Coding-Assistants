@@ -1,0 +1,21 @@
+[
+  {
+    "effects": {
+      "links_gamma": [],
+      "memory": null
+    },
+    "input": {
+      "id": "<uuid:3>"
+    },
+    "note": "memory_links rows cascade with the memory",
+    "output": null
+  },
+  {
+    "input": {
+      "id": "<uuid:3>"
+    },
+    "output": {
+      "error": "not found: <uuid:3>"
+    }
+  }
+]

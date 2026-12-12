@@ -1,0 +1,111 @@
+{
+  "args": [],
+  "env": {
+    "HF_HUB_OFFLINE": "1"
+  },
+  "plugin_received": [],
+  "scenario": "memory_global",
+  "stderr": [],
+  "steps": [
+    {
+      "request": {
+        "method": "initialize",
+        "params": {
+          "capabilities": {},
+          "clientInfo": {
+            "name": "ca-mcp-fixtures",
+            "version": "0"
+          },
+          "protocolVersion": "2024-11-05"
+        }
+      },
+      "response": {
+        "id": 1,
+        "jsonrpc": "2.0",
+        "result": {
+          "capabilities": {
+            "tools": {}
+          },
+          "protocolVersion": "2024-11-05",
+          "serverInfo": {
+            "name": "coding-assistants-mcp-ableton",
+            "version": "0.1.0"
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "body": "Global note",
+            "tags": [
+              "g"
+            ]
+          },
+          "name": "remember"
+        }
+      },
+      "response": {
+        "id": 2,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "Remembered 855ac720-2576-4b38-b765-d9dc2f2c4c27 (global)",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "query": "Global"
+          },
+          "name": "recall"
+        }
+      },
+      "response": {
+        "id": 3,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "855ac720-2576-4b38-b765-d9dc2f2c4c27 | (untitled) | 0.016\nGlobal note",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "limit": 1,
+            "query": "note"
+          },
+          "name": "recall"
+        }
+      },
+      "response": {
+        "id": 4,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "855ac720-2576-4b38-b765-d9dc2f2c4c27 | (untitled) | 0.016\nGlobal note",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,85 @@
+{
+ "jobs": [
+  {
+   "id": "00000000000000000000000000000001",
+   "status": "waiting_gpu",
+   "name": "_agent_gemini_a_demo_steps32",
+   "request": {
+    "name": "demo_steps32",
+    "agent": "gemini_a",
+    "base": "_agent_claude_c3_d4a_d5a",
+    "shots": "all",
+    "edit": "w['steps']=32",
+    "run": "_agent_gemini_a_demo_steps32",
+    "rebase": false,
+    "extra": false
+   },
+   "created": 1764500000,
+   "started": 1764500000,
+   "ended": null,
+   "result": null,
+   "error": null,
+   "returncode": null,
+   "slot": null,
+   "log_tail": []
+  },
+  {
+   "id": "00000000000000000000000000000002",
+   "status": "scoring",
+   "name": "_agent_codex_demo_dd30_b",
+   "request": {
+    "name": "demo_dd30_b",
+    "agent": "codex",
+    "base": "_agent_claude_c3_d4a_d5a",
+    "shots": "dev3_gym",
+    "edit": "w['detail_daemon']=-0.30",
+    "run": "_agent_codex_demo_dd30_b",
+    "rebase": false,
+    "extra": false
+   },
+   "created": 1764500060,
+   "started": 1764500060,
+   "ended": null,
+   "result": null,
+   "error": null,
+   "returncode": null,
+   "slot": {
+    "index": 2,
+    "url": "http://127.0.0.1:8190",
+    "cuda": "2"
+   },
+   "log_tail": [
+    "[style_lab] phase=score"
+   ]
+  },
+  {
+   "id": "00000000000000000000000000000003",
+   "status": "running",
+   "name": "_agent_claude_demo_cfg35_a",
+   "request": {
+    "name": "demo_cfg35_a",
+    "agent": "claude",
+    "base": "_agent_claude_c3_d4a_d5a",
+    "shots": "all",
+    "edit": "w['cfg']=3.5",
+    "run": "_agent_claude_demo_cfg35_a",
+    "rebase": true,
+    "extra": true
+   },
+   "created": 1764500120,
+   "started": 1764500120,
+   "ended": null,
+   "result": null,
+   "error": null,
+   "returncode": null,
+   "slot": {
+    "index": 0,
+    "url": "http://127.0.0.1:8188",
+    "cuda": "0"
+   },
+   "log_tail": [
+    "[style_lab] phase=render"
+   ]
+  }
+ ]
+}

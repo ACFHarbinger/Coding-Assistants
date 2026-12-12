@@ -1,0 +1,116 @@
+[
+  {
+    "input": {
+      "hours": null
+    },
+    "output": 0
+  },
+  {
+    "input": {
+      "hours": -1
+    },
+    "output": {
+      "error": "invalid argument: max_age_hours must be >= 0"
+    }
+  },
+  {
+    "effects": {
+      "memories": [
+        {
+          "agent_id": "grok",
+          "body": "Scratch note superseded by the release plan.",
+          "created_at": "<ts:9>",
+          "id": "<uuid:8>",
+          "scope": "global",
+          "source_event_id": null,
+          "stale": true,
+          "tags_json": "[\"scratch\"]",
+          "tier": "short_term",
+          "title": "Old scratch note",
+          "tool": null,
+          "updated_at": "<ts:10>",
+          "workspace_path": null
+        },
+        {
+          "agent_id": "claude",
+          "body": "The sync merge test is flaky under parallel load.",
+          "created_at": "<ts:8>",
+          "id": "<uuid:5>",
+          "scope": "workspace",
+          "source_event_id": null,
+          "stale": true,
+          "tags_json": "[\"tests\"]",
+          "tier": "short_term",
+          "title": "Flaky sync test",
+          "tool": null,
+          "updated_at": "<ts:19>",
+          "workspace_path": "/work/beta"
+        },
+        {
+          "agent_id": null,
+          "body": "The hub database lives in the data directory as hub.db.",
+          "created_at": "<ts:7>",
+          "id": "<uuid:3>",
+          "scope": "global",
+          "source_event_id": null,
+          "stale": false,
+          "tags_json": "[\"hub\"]",
+          "tier": "semantic",
+          "title": null,
+          "tool": null,
+          "updated_at": "<ts:7>",
+          "workspace_path": null
+        },
+        {
+          "agent_id": "gemini",
+          "body": "Release notes are drafted from merged pull requests every Friday.",
+          "created_at": "<ts:6>",
+          "id": "<uuid:1>",
+          "scope": "workspace",
+          "source_event_id": null,
+          "stale": false,
+          "tags_json": "[\"release\"]",
+          "tier": "episodic",
+          "title": "Release notes cadence",
+          "tool": null,
+          "updated_at": "<ts:6>",
+          "workspace_path": "/work/alpha"
+        },
+        {
+          "agent_id": "grok",
+          "body": "Checkout payment retries need backoff and an idempotency key.",
+          "created_at": "<ts:5>",
+          "id": "<uuid:7>",
+          "scope": "global",
+          "source_event_id": null,
+          "stale": true,
+          "tags_json": "[\"checkout\",\"retries\"]",
+          "tier": "short_term",
+          "title": "Checkout retry follow-up",
+          "tool": null,
+          "updated_at": "<ts:19>",
+          "workspace_path": null
+        },
+        {
+          "agent_id": "claude",
+          "body": "Retry the checkout payment call three times with exponential backoff before failing.",
+          "created_at": "<ts:4>",
+          "id": "<uuid:6>",
+          "scope": "global",
+          "source_event_id": null,
+          "stale": true,
+          "tags_json": "[\"checkout\",\"payments\"]",
+          "tier": "short_term",
+          "title": "Checkout retry policy",
+          "tool": null,
+          "updated_at": "<ts:19>",
+          "workspace_path": null
+        }
+      ]
+    },
+    "input": {
+      "hours": 0
+    },
+    "output": 3
+  }
+]

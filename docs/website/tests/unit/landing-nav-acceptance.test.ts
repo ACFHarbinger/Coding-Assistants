@@ -17,7 +17,7 @@ test("entry HTML defaults dark and boots stored theme before paint", () => {
 test("landing keeps product CTAs and the Hub graphic", () => {
   assert.match(landing, /to="\/docs"/);
   assert.match(landing, /ArchitectureGraphic/);
-  assert.match(landing, /github\.com\/ACFHarbinger\/Coding-Assistants/);
+  assert.match(landing, /github\.com\/ACFHarbinger\/Agent-Assistants/);
   assert.match(landing, /#6366f1|#a855f7|indigo-500|purple-300/);
   assert.match(landing, /local Messager hub/);
   assert.doesNotMatch(landing, /slack/i);

@@ -1,0 +1,252 @@
+{
+  "args": [
+    "--port",
+    "$PORT"
+  ],
+  "env": {},
+  "plugin_received": [
+    "{\"args\":{},\"op\":\"get_editor_summary\"}\n",
+    "{\"args\":{\"limit\":5},\"op\":\"list_gameobjects\"}\n",
+    "{\"args\":{\"name\":\"Crate\",\"parent\":\"Level\",\"position\":[0,1.5,-2],\"primitive\":\"Cube\"},\"op\":\"create_gameobject\"}\n",
+    "{\"args\":{\"path\":\"Level/Ghost\"},\"op\":\"delete_gameobject\"}\n",
+    "{\"args\":{\"path\":\"Player\",\"position\":[1,2,3],\"rotation\":[0,90,0],\"scale\":[1,1,1]},\"op\":\"set_transform\"}\n",
+    "{\"args\":{\"component\":\"Rigidbody\",\"path\":\"Player\"},\"op\":\"add_component\"}\n",
+    "{\"args\":{\"filter\":\"t:Prefab\",\"folder\":\"Assets/Prefabs\"},\"op\":\"list_assets\"}\n",
+    "{\"args\":{},\"op\":\"save_scene\"}\n"
+  ],
+  "scenario": "calls_ok",
+  "stderr": [],
+  "steps": [
+    {
+      "request": {
+        "method": "initialize",
+        "params": {
+          "capabilities": {},
+          "clientInfo": {
+            "name": "ca-mcp-fixtures",
+            "version": "0"
+          },
+          "protocolVersion": "2024-11-05"
+        }
+      },
+      "response": {
+        "id": 1,
+        "jsonrpc": "2.0",
+        "result": {
+          "capabilities": {
+            "tools": {}
+          },
+          "protocolVersion": "2024-11-05",
+          "serverInfo": {
+            "name": "coding-assistants-mcp-unity",
+            "version": "0.1.0"
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {},
+          "name": "get_editor_summary"
+        }
+      },
+      "response": {
+        "id": 2,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "{\n  \"echo\": {},\n  \"op\": \"get_editor_summary\"\n}",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "limit": 5
+          },
+          "name": "list_gameobjects"
+        }
+      },
+      "response": {
+        "id": 3,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "{\n  \"echo\": {\n    \"limit\": 5\n  },\n  \"op\": \"list_gameobjects\"\n}",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "name": "Crate",
+            "parent": "Level",
+            "position": [
+              0,
+              1.5,
+              -2
+            ],
+            "primitive": "Cube"
+          },
+          "name": "create_gameobject"
+        }
+      },
+      "response": {
+        "id": 4,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "{\n  \"echo\": {\n    \"name\": \"Crate\",\n    \"parent\": \"Level\",\n    \"position\": [\n      0,\n      1.5,\n      -2\n    ],\n    \"primitive\": \"Cube\"\n  },\n  \"op\": \"create_gameobject\"\n}",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "path": "Level/Ghost"
+          },
+          "name": "delete_gameobject"
+        }
+      },
+      "response": {
+        "id": 5,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "{\n  \"echo\": {\n    \"path\": \"Level/Ghost\"\n  },\n  \"op\": \"delete_gameobject\"\n}",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "path": "Player",
+            "position": [
+              1,
+              2,
+              3
+            ],
+            "rotation": [
+              0,
+              90,
+              0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          },
+          "name": "set_transform"
+        }
+      },
+      "response": {
+        "id": 6,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "{\n  \"echo\": {\n    \"path\": \"Player\",\n    \"position\": [\n      1,\n      2,\n      3\n    ],\n    \"rotation\": [\n      0,\n      90,\n      0\n    ],\n    \"scale\": [\n      1,\n      1,\n      1\n    ]\n  },\n  \"op\": \"set_transform\"\n}",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "component": "Rigidbody",
+            "path": "Player"
+          },
+          "name": "add_component"
+        }
+      },
+      "response": {
+        "id": 7,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "{\n  \"echo\": {\n    \"component\": \"Rigidbody\",\n    \"path\": \"Player\"\n  },\n  \"op\": \"add_component\"\n}",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "filter": "t:Prefab",
+            "folder": "Assets/Prefabs"
+          },
+          "name": "list_assets"
+        }
+      },
+      "response": {
+        "id": 8,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "{\n  \"echo\": {\n    \"filter\": \"t:Prefab\",\n    \"folder\": \"Assets/Prefabs\"\n  },\n  \"op\": \"list_assets\"\n}",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {},
+          "name": "save_scene"
+        }
+      },
+      "response": {
+        "id": 9,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "{\n  \"echo\": {},\n  \"op\": \"save_scene\"\n}",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

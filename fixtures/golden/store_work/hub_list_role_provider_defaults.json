@@ -1,0 +1,64 @@
+{
+  "cases": [
+    {
+      "family": "roles",
+      "input": {},
+      "output": [
+        {
+          "provider": "chat",
+          "role_id": "co-lead",
+          "workspace_path": ""
+        },
+        {
+          "provider": "claude",
+          "role_id": "code-agent",
+          "workspace_path": ""
+        },
+        {
+          "provider": "gemini",
+          "role_id": "supporting",
+          "workspace_path": ""
+        },
+        {
+          "provider": "grok",
+          "role_id": "lead-orchestrator",
+          "workspace_path": ""
+        }
+      ],
+      "step": 1
+    },
+    {
+      "family": "roles",
+      "input": {},
+      "output": [
+        {
+          "provider": "chat",
+          "role_id": "co-lead",
+          "workspace_path": ""
+        },
+        {
+          "provider": "claude",
+          "role_id": "code-agent",
+          "workspace_path": ""
+        },
+        {
+          "provider": "gemini",
+          "role_id": "supporting",
+          "workspace_path": ""
+        },
+        {
+          "provider": "grok",
+          "role_id": "lead-orchestrator",
+          "workspace_path": ""
+        },
+        {
+          "provider": "grok",
+          "role_id": "reviewer",
+          "workspace_path": "<tmp>/repo"
+        }
+      ],
+      "step": 16
+    }
+  ],
+  "command": "hub_list_role_provider_defaults"
+}

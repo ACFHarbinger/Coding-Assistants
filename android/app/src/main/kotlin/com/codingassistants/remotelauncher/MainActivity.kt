@@ -21,6 +21,7 @@ import com.codingassistants.remotelauncher.ui.TaskExecutionScreen
 import com.codingassistants.remotelauncher.viewmodel.MainViewModel
 import com.codingassistants.remotelauncher.viewmodel.Screen
 import com.codingassistants.remotelauncher.viewmodel.SnapshotRestoreViewModel
+import com.codingassistants.remotelauncher.viewmodel.backDestination
 
 class MainActivity : ComponentActivity() {
     private val viewModel: MainViewModel by viewModels()
@@ -61,7 +62,7 @@ class MainActivity : ComponentActivity() {
                                 onAddRole = { viewModel.addRole() },
                                 onRemoveRole = { viewModel.removeRole(it) },
                                 onNext = { viewModel.navigateTo(Screen.TaskExecution) },
-                                onBack = { viewModel.navigateTo(Screen.Dashboard) },
+                                onBack = { navigateBack(viewModel, Screen.ModelSelection, state.isConnected) },
                             )
                         is Screen.TaskExecution ->
                             TaskExecutionScreen(
@@ -69,7 +70,7 @@ class MainActivity : ComponentActivity() {
                                 onUpdateTask = { viewModel.updateTask(it) },
                                 onExecuteTask = { viewModel.executeTask() },
                                 onCancelTask = { viewModel.cancelTask() },
-                                onBack = { viewModel.navigateTo(Screen.ModelSelection) },
+                                onBack = { navigateBack(viewModel, Screen.TaskExecution, state.isConnected) },
                                 onDisconnect = { viewModel.disconnect() },
                             )
                         is Screen.SnapshotRestore ->
@@ -77,13 +78,11 @@ class MainActivity : ComponentActivity() {
                                 state = snapshotState,
                                 onRestore = { snapshotViewModel.restore() },
                                 onBack = {
-                                    val back =
-                                        if (state.isConnected) {
-                                            Screen.Dashboard
-                                        } else {
-                                            Screen.Connection
-                                        }
-                                    viewModel.navigateTo(back)
+                                    navigateBack(
+                                        viewModel,
+                                        Screen.SnapshotRestore,
+                                        state.isConnected,
+                                    )
                                 },
                             )
                     }
@@ -91,6 +90,15 @@ class MainActivity : ComponentActivity() {
             }
         }
     }
+}
+
+private fun navigateBack(
+    viewModel: MainViewModel,
+    screen: Screen,
+    isConnected: Boolean,
+) {
+    val destination = backDestination(screen, isConnected) ?: return
+    viewModel.navigateTo(destination)
 }
 
 @Composable

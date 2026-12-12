@@ -1,0 +1,27 @@
+{
+  "cases": [
+    {
+      "family": "workflow",
+      "input": {},
+      "output": [],
+      "step": 48
+    },
+    {
+      "family": "workflow",
+      "input": {},
+      "output": [
+        {
+          "agent_id": "claude",
+          "lines_written": 15,
+          "output_chars": 5100,
+          "provider_calls": 2,
+          "tokens_cached": 200,
+          "tokens_used": 1050,
+          "updated_at": "<ts:24>"
+        }
+      ],
+      "step": 52
+    }
+  ],
+  "command": "hub_list_agent_metrics"
+}

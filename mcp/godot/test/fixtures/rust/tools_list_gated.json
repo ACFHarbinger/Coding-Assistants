@@ -1,0 +1,251 @@
+{
+  "args": [
+    "--port",
+    "$PORT",
+    "--allow-run-script"
+  ],
+  "env": {},
+  "plugin_received": [
+    "{\"args\":{\"code\":\"var result = get_editor_interface().get_edited_scene_root().name\"},\"op\":\"run_gdscript\"}\n"
+  ],
+  "scenario": "tools_list_gated",
+  "stderr": [],
+  "steps": [
+    {
+      "request": {
+        "method": "initialize",
+        "params": {
+          "capabilities": {},
+          "clientInfo": {
+            "name": "ca-mcp-fixtures",
+            "version": "0"
+          },
+          "protocolVersion": "2024-11-05"
+        }
+      },
+      "response": {
+        "id": 1,
+        "jsonrpc": "2.0",
+        "result": {
+          "capabilities": {
+            "tools": {}
+          },
+          "protocolVersion": "2024-11-05",
+          "serverInfo": {
+            "name": "coding-assistants-mcp-godot",
+            "version": "0.1.0"
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/list"
+      },
+      "response": {
+        "id": 2,
+        "jsonrpc": "2.0",
+        "result": {
+          "tools": [
+            {
+              "description": "Currently edited scene: its res:// path, root node name/type, and total node count.",
+              "inputSchema": {
+                "properties": {},
+                "type": "object"
+              },
+              "name": "get_scene_summary"
+            },
+            {
+              "description": "The edited scene tree as [{ name, type, path }], depth-first. `path` is relative to the scene root and is what add_node/delete_node/set_node_property expect.",
+              "inputSchema": {
+                "properties": {
+                  "max_depth": {
+                    "description": "Default 6.",
+                    "minimum": 1,
+                    "type": "integer"
+                  }
+                },
+                "type": "object"
+              },
+              "name": "list_nodes"
+            },
+            {
+              "description": "Instance a built-in node class and add it under `parent` (a node path, or empty for the scene root). The new node's owner is set so it saves with the scene. Returns its path.",
+              "inputSchema": {
+                "properties": {
+                  "class_name": {
+                    "description": "e.g. \"Node2D\", \"Sprite2D\", \"Label\", \"CollisionShape2D\".",
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "parent": {
+                    "description": "Node path relative to the scene root. Empty = root.",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "class_name"
+                ],
+                "type": "object"
+              },
+              "name": "add_node"
+            },
+            {
+              "description": "Remove a node (and its children) from the edited scene by path.",
+              "inputSchema": {
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "path"
+                ],
+                "type": "object"
+              },
+              "name": "delete_node"
+            },
+            {
+              "description": "Set one property on a node by path. `value` is JSON; Vector2/Vector3/Color accept a [number,...] array.",
+              "inputSchema": {
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  },
+                  "property": {
+                    "description": "e.g. \"position\", \"text\", \"visible\".",
+                    "type": "string"
+                  },
+                  "value": {}
+                },
+                "required": [
+                  "path",
+                  "property",
+                  "value"
+                ],
+                "type": "object"
+              },
+              "name": "set_node_property"
+            },
+            {
+              "description": "Save the currently edited scene to its file.",
+              "inputSchema": {
+                "properties": {},
+                "type": "object"
+              },
+              "name": "save_scene"
+            },
+            {
+              "description": "Open a scene file in the editor and make it the edited scene.",
+              "inputSchema": {
+                "properties": {
+                  "path": {
+                    "description": "res:// path to a .tscn/.scn.",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "path"
+                ],
+                "type": "object"
+              },
+              "name": "open_scene"
+            },
+            {
+              "description": "Every .tscn / .scn file in the project, as res:// paths.",
+              "inputSchema": {
+                "properties": {},
+                "type": "object"
+              },
+              "name": "list_project_scenes"
+            },
+            {
+              "description": "Run a GDScript snippet in the editor. The plugin wraps it in a temporary `@tool` script's `_run()` — set a `result` local to return a repr. Returns stdout + result.",
+              "inputSchema": {
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code"
+                ],
+                "type": "object"
+              },
+              "name": "run_gdscript"
+            },
+            {
+              "description": "Save a short-term memory scoped to this creative tool and workspace.",
+              "inputSchema": {
+                "properties": {
+                  "body": {
+                    "description": "Memory text to retain.",
+                    "type": "string"
+                  },
+                  "tags": {
+                    "description": "Optional searchable tags.",
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  }
+                },
+                "required": [
+                  "body"
+                ],
+                "type": "object"
+              },
+              "name": "remember"
+            },
+            {
+              "description": "Search memories previously saved by this creative-tool server.",
+              "inputSchema": {
+                "properties": {
+                  "limit": {
+                    "default": 5,
+                    "maximum": 20,
+                    "minimum": 1,
+                    "type": "integer"
+                  },
+                  "query": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "query"
+                ],
+                "type": "object"
+              },
+              "name": "recall"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "code": "var result = get_editor_interface().get_edited_scene_root().name"
+          },
+          "name": "run_gdscript"
+        }
+      },
+      "response": {
+        "id": 3,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "ran",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

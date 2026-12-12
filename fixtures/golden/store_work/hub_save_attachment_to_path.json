@@ -1,0 +1,27 @@
+{
+  "cases": [
+    {
+      "family": "agents",
+      "input": {
+        "args": {
+          "id": "<uuid:4>",
+          "targetPath": "<tmp>/notes-copy.txt"
+        }
+      },
+      "output": null,
+      "step": 34
+    },
+    {
+      "error": "Attachment not found: missing-attachment",
+      "family": "agents",
+      "input": {
+        "args": {
+          "id": "missing-attachment",
+          "targetPath": "<tmp>/never.txt"
+        }
+      },
+      "step": 35
+    }
+  ],
+  "command": "hub_save_attachment_to_path"
+}

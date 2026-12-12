@@ -1,0 +1,52 @@
+[
+  {
+    "input": {
+      "limit": null,
+      "memoryId": "<uuid:6>"
+    },
+    "output": [
+      {
+        "candidate": {
+          "agent_id": "grok",
+          "body": "Checkout payment retries need backoff and an idempotency key.",
+          "created_at": "<ts:5>",
+          "id": "<uuid:7>",
+          "scope": "global",
+          "source_event_id": null,
+          "stale": false,
+          "tags_json": "[\"checkout\",\"retries\"]",
+          "tier": "short_term",
+          "title": "Checkout retry follow-up",
+          "tool": null,
+          "updated_at": "<ts:5>",
+          "workspace_path": null
+        },
+        "reason": "shared tags: checkout; shared terms: backoff, checkout, payment, retry",
+        "score": 0.3
+      }
+    ]
+  },
+  {
+    "input": {
+      "limit": 5,
+      "memoryId": "<uuid:1>"
+    },
+    "output": []
+  },
+  {
+    "input": {
+      "limit": 0,
+      "memoryId": "<uuid:6>"
+    },
+    "output": []
+  },
+  {
+    "input": {
+      "limit": null,
+      "memoryId": "missing"
+    },
+    "output": {
+      "error": "not found: missing"
+    }
+  }
+]

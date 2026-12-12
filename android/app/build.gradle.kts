@@ -1,3 +1,4 @@
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import java.io.FileInputStream
 import java.util.Properties
 
@@ -9,8 +10,8 @@ plugins {
     id("org.jlleitschuh.gradle.ktlint")
 }
 
-// Single source of truth for the Android version; `just release::bump` keeps
-// these in sync with package.json (see tools/release/justfile).
+// Single source of truth for the Android version; `just release::bump` sets
+// it (see tools/release/justfile).
 val releaseVersionName = "1.0.0"
 val releaseVersionCode = 10000
 
@@ -140,11 +141,14 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
-    kotlinOptions {
-        jvmTarget = "17"
-    }
     buildFeatures {
         compose = true
+    }
+}
+
+kotlin {
+    compilerOptions {
+        jvmTarget.set(JvmTarget.JVM_17)
     }
 }
 
@@ -168,10 +172,10 @@ dependencies {
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.7.0")
 
     // Coroutines
-    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.7.3")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0")
 
     // JSON
-    implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.6.2")
+    implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.11.0")
 
     // Networking (for TCP communication)
     implementation("io.ktor:ktor-network:2.3.7")

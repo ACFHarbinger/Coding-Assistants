@@ -53,6 +53,7 @@ fun DashboardScreen(
     var showDisconnectDialog by remember { mutableStateOf(false) }
     val isLive = state.isConnected && !state.isConnectionLost
 
+    // In-session root (#211): confirm before disconnect. See systemBack().
     BackHandler {
         showDisconnectDialog = true
     }

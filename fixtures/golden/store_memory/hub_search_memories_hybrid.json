@@ -1,0 +1,241 @@
+[
+  {
+    "embedder": "test-hash",
+    "input": {
+      "limit": null,
+      "query": "checkout payment retry",
+      "scope": null,
+      "tier": null,
+      "workspace": null
+    },
+    "output": [
+      {
+        "agent_id": "claude",
+        "body": "Retry the checkout payment call three times with exponential backoff before failing.",
+        "created_at": "<ts:4>",
+        "id": "<uuid:6>",
+        "scope": "global",
+        "score": 0.016393441706895828,
+        "source_event_id": null,
+        "stale": false,
+        "tags_json": "[\"checkout\",\"payments\"]",
+        "tier": "short_term",
+        "title": "Checkout retry policy",
+        "tool": null,
+        "updated_at": "<ts:4>",
+        "workspace_path": null
+      },
+      {
+        "agent_id": "grok",
+        "body": "Checkout payment retries need backoff and an idempotency key.",
+        "created_at": "<ts:5>",
+        "id": "<uuid:7>",
+        "scope": "global",
+        "score": 0.016129031777381897,
+        "source_event_id": null,
+        "stale": false,
+        "tags_json": "[\"checkout\",\"retries\"]",
+        "tier": "short_term",
+        "title": "Checkout retry follow-up",
+        "tool": null,
+        "updated_at": "<ts:5>",
+        "workspace_path": null
+      }
+    ]
+  },
+  {
+    "embedder": "test-hash",
+    "input": {
+      "limit": 5,
+      "query": "release notes",
+      "scope": null,
+      "tier": "episodic",
+      "workspace": null
+    },
+    "output": [
+      {
+        "agent_id": "gemini",
+        "body": "Release notes are drafted from merged pull requests every Friday.",
+        "created_at": "<ts:6>",
+        "id": "<uuid:1>",
+        "scope": "workspace",
+        "score": 0.032786883413791656,
+        "source_event_id": null,
+        "stale": false,
+        "tags_json": "[\"release\"]",
+        "tier": "episodic",
+        "title": "Release notes cadence",
+        "tool": null,
+        "updated_at": "<ts:6>",
+        "workspace_path": "/work/alpha"
+      }
+    ]
+  },
+  {
+    "embedder": "test-hash",
+    "input": {
+      "limit": 1,
+      "query": "hub database",
+      "scope": "global",
+      "tier": null,
+      "workspace": null
+    },
+    "output": [
+      {
+        "agent_id": null,
+        "body": "The hub database lives in the data directory as hub.db.",
+        "created_at": "<ts:7>",
+        "id": "<uuid:3>",
+        "scope": "global",
+        "score": 0.032786883413791656,
+        "source_event_id": null,
+        "stale": false,
+        "tags_json": "[\"hub\"]",
+        "tier": "semantic",
+        "title": null,
+        "tool": null,
+        "updated_at": "<ts:7>",
+        "workspace_path": null
+      }
+    ]
+  },
+  {
+    "embedder": "test-hash",
+    "input": {
+      "limit": null,
+      "query": "flaky test",
+      "scope": null,
+      "tier": null,
+      "workspace": "/work/beta"
+    },
+    "output": [
+      {
+        "agent_id": "claude",
+        "body": "The sync merge test is flaky under parallel load.",
+        "created_at": "<ts:8>",
+        "id": "<uuid:5>",
+        "scope": "workspace",
+        "score": 0.016393441706895828,
+        "source_event_id": null,
+        "stale": false,
+        "tags_json": "[\"tests\"]",
+        "tier": "short_term",
+        "title": "Flaky sync test",
+        "tool": null,
+        "updated_at": "<ts:8>",
+        "workspace_path": "/work/beta"
+      }
+    ]
+  },
+  {
+    "embedder": "test-hash",
+    "input": {
+      "limit": null,
+      "query": "scratch note superseded",
+      "scope": null,
+      "tier": null,
+      "workspace": null
+    },
+    "output": [
+      {
+        "agent_id": "gemini",
+        "body": "Release notes are drafted from merged pull requests every Friday.",
+        "created_at": "<ts:6>",
+        "id": "<uuid:1>",
+        "scope": "workspace",
+        "score": 0.016393441706895828,
+        "source_event_id": null,
+        "stale": false,
+        "tags_json": "[\"release\"]",
+        "tier": "episodic",
+        "title": "Release notes cadence",
+        "tool": null,
+        "updated_at": "<ts:6>",
+        "workspace_path": "/work/alpha"
+      }
+    ]
+  },
+  {
+    "embedder": "test-hash",
+    "input": {
+      "limit": null,
+      "query": "checkout",
+      "scope": null,
+      "tier": null,
+      "workspace": null
+    },
+    "output": [
+      {
+        "agent_id": "grok",
+        "body": "Checkout payment retries need backoff and an idempotency key.",
+        "created_at": "<ts:5>",
+        "id": "<uuid:7>",
+        "scope": "global",
+        "score": 0.032786883413791656,
+        "source_event_id": null,
+        "stale": false,
+        "tags_json": "[\"checkout\",\"retries\"]",
+        "tier": "short_term",
+        "title": "Checkout retry follow-up",
+        "tool": null,
+        "updated_at": "<ts:5>",
+        "workspace_path": null
+      },
+      {
+        "agent_id": "claude",
+        "body": "Retry the checkout payment call three times with exponential backoff before failing.",
+        "created_at": "<ts:4>",
+        "id": "<uuid:6>",
+        "scope": "global",
+        "score": 0.032258063554763794,
+        "source_event_id": null,
+        "stale": false,
+        "tags_json": "[\"checkout\",\"payments\"]",
+        "tier": "short_term",
+        "title": "Checkout retry policy",
+        "tool": null,
+        "updated_at": "<ts:4>",
+        "workspace_path": null
+      }
+    ]
+  },
+  {
+    "embedder": "test-hash",
+    "input": {
+      "limit": null,
+      "query": "   ",
+      "scope": null,
+      "tier": null,
+      "workspace": null
+    },
+    "output": {
+      "error": "invalid argument: hybrid search query must not be empty"
+    }
+  },
+  {
+    "embedder": "test-hash",
+    "input": {
+      "limit": null,
+      "query": "x",
+      "scope": "team",
+      "tier": null,
+      "workspace": null
+    },
+    "output": {
+      "error": "invalid argument: unknown scope: team (expected one of: global, workspace)"
+    }
+  },
+  {
+    "embedder": "test-hash",
+    "input": {
+      "limit": null,
+      "query": "x",
+      "scope": null,
+      "tier": "long",
+      "workspace": null
+    },
+    "output": {
+      "error": "invalid argument: unknown memory tier: long (expected one of: short_term, episodic, semantic)"
+    }
+  }
+]

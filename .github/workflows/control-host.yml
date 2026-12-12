@@ -1,0 +1,77 @@
+name: Control with Rogue Play host
+
+on: workflow_dispatch
+
+permissions:
+  contents: read
+
+jobs:
+  host-control:
+    if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    runs-on: ubuntu-latest
+    environment: rogue-play-host
+    steps:
+      - name: Check host configuration
+        env:
+          HOST_SLUG: ${{ vars.ROGUE_PLAY_HOST_REPOSITORY }}
+          HOST_REVISION: ${{ vars.ROGUE_PLAY_HOST_REVISION }}
+        run: |
+          if [[ -z "$HOST_SLUG" || ! "$HOST_REVISION" =~ ^[[:xdigit:]]{40}$ ]]; then
+            echo "Configure the host repository and its full commit SHA in the rogue-play-host environment."
+            exit 1
+          fi
+      - name: Check out the app
+        uses: actions/checkout@v5
+        with:
+          path: app
+          persist-credentials: false
+      - name: Check out the approved host revision
+        uses: actions/checkout@v5
+        with:
+          repository: ${{ vars.ROGUE_PLAY_HOST_REPOSITORY }}
+          ref: ${{ vars.ROGUE_PLAY_HOST_REVISION }}
+          token: ${{ secrets.ROGUE_PLAY_HOST_READ_TOKEN }}
+          path: host
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - uses: astral-sh/setup-uv@v7
+        with:
+          enable-cache: false
+      - name: Install locked app and test dependencies
+        working-directory: app
+        run: uv sync --frozen --group dev --python 3.12
+      - name: Exercise control against the host checkout
+        working-directory: app/control
+        env:
+          ROGUE_PLAY_HOST_ROOT: ${{ github.workspace }}/host
+          ROGUE_PLAY_BUS_GPU_CLAIMS: '0'
+          PYTHONPATH: .
+        run: |
+          test -d "$ROGUE_PLAY_HOST_ROOT/pipeline"
+          # Host data and assertion values belong in the private checkout.
+          if ! ../.venv/bin/python -m pytest -q test > "$RUNNER_TEMP/host-control.log" 2>&1; then
+            echo "Host-mode control suite failed. Reproduce locally with the same host revision."
+            exit 1
+          fi
+          tail -n 1 "$RUNNER_TEMP/host-control.log" | grep -Eo '[0-9]+ (passed|skipped|xfailed|xpassed)' || true
+      - name: Run the host-owned harness and control tests against this app
+        working-directory: app/control
+        env:
+          ROGUE_PLAY_HOST_ROOT: ${{ github.workspace }}/host
+          ROGUE_PLAY_BUS_GPU_CLAIMS: '0'
+          PYTHONDONTWRITEBYTECODE: '1'
+        run: |
+          # Control and common come from this app, including in child Python processes.
+          # The host provides its canonical tests, harness, and test fixtures.
+          export PYTHONPATH="$PWD:$PWD/..:$ROGUE_PLAY_HOST_ROOT"
+          host_tests="$ROGUE_PLAY_HOST_ROOT/control/test"
+          if ! ../.venv/bin/python -m pytest -q -c pyproject.toml \
+            "$host_tests/test_research_exp.py" \
+            "$host_tests/test_style_lab_score_extra.py" \
+            "$host_tests/test_style_lab_significance.py" > "$RUNNER_TEMP/host-hybrid.log" 2>&1; then
+            echo "Host-owned harness tests failed. Reproduce locally with the same host revision."
+            exit 1
+          fi
+          tail -n 1 "$RUNNER_TEMP/host-hybrid.log" | grep -Eo '[0-9]+ (passed|skipped|xfailed|xpassed)' || true

@@ -6,10 +6,12 @@ use super::recovery_ops::RecoveryModalState;
 use super::session_ops::{CreateSessionState, SessionSwitcherState};
 use super::settings_ops::{SettingsSection, SettingsState};
 use super::views::HubViewMode;
+use crate::control::{Control, EffectiveSettings};
 use crate::model::HubReadModel;
 use crate::options::TuiOptions;
 use crate::theme::{Theme, ThemeName};
 use std::path::PathBuf;
+use std::sync::Arc;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum TabIndex {
@@ -55,6 +57,9 @@ impl TabIndex {
 
 pub struct AppState {
     pub active_tab: TabIndex,
+    /// CA control, where every hub and settings call goes.
+    pub control: Arc<dyn Control>,
+    /// Data directory whose `settings.toml` stamp the conflict banner watches.
     pub home_dir: PathBuf,
     pub workspace_path: Option<PathBuf>,
     pub session_id: Option<String>,
@@ -97,8 +102,9 @@ pub struct AppState {
 impl AppState {
     pub fn new(
         options: &TuiOptions,
+        control: Arc<dyn Control>,
         home_dir: PathBuf,
-        effective: &hub::EffectiveSettings,
+        effective: &EffectiveSettings,
         read_model: HubReadModel,
     ) -> Self {
         let is_workspace_overridden = options.workspace.is_some();
@@ -132,6 +138,7 @@ impl AppState {
 
         Self {
             active_tab: TabIndex::Orchestrate,
+            control,
             home_dir,
             workspace_path,
             session_id,
@@ -204,7 +211,7 @@ impl AppState {
         self.conflict.update_stamp(&self.home_dir);
         self.harnesses.drain_all();
         match HubReadModel::load(
-            &self.home_dir,
+            self.control.as_ref(),
             self.workspace_path.as_deref(),
             self.session_id.as_deref(),
         ) {

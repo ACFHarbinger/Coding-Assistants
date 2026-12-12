@@ -1,0 +1,69 @@
+{
+  "cases": [
+    {
+      "argv": [
+        "inbox",
+        "--help"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "Run a long-lived adapter-facing inbox consumer\n\nUsage: ca inbox <COMMAND>\n\nCommands:\n  watch  Stream an agent's pending messages as JSONL until interrupted\n  help   Print this message or the help of the given subcommand(s)\n\nOptions:\n  -h, --help  Print help\n"
+    },
+    {
+      "argv": [
+        "inbox",
+        "watch",
+        "--help"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "Stream an agent's pending messages as JSONL until interrupted\n\nUsage: ca inbox watch [OPTIONS] --agent <AGENT>\n\nOptions:\n      --agent <AGENT>               \n      --interval-ms <INTERVAL_MS>   Poll interval in milliseconds [default: 500]\n      --accept-gated                Consume wakes marked as requiring human approval. Use only when the adapter itself is the approved recipient boundary\n      --forward <PROGRAM>           Optional long-lived adapter program. JSONL records are forwarded to its stdin in addition to this command's stdout\n      --forward-arg <FORWARD_ARGS>  Argument passed to --forward; may be repeated\n  -h, --help                        Print help\n"
+    },
+    {
+      "argv": [
+        "inbox",
+        "watch"
+      ],
+      "exit_code": 2,
+      "stderr": "error: the following required arguments were not provided:\n  --agent <AGENT>\n\nUsage: ca inbox watch --agent <AGENT>\n\nFor more information, try '--help'.\n",
+      "stdout": ""
+    },
+    {
+      "argv": [
+        "inbox",
+        "watch",
+        "--agent",
+        "codex",
+        "--interval-ms",
+        "x"
+      ],
+      "exit_code": 2,
+      "stderr": "error: invalid value 'x' for '--interval-ms <INTERVAL_MS>': invalid digit found in string\n\nFor more information, try '--help'.\n",
+      "stdout": ""
+    },
+    {
+      "argv": [
+        "inbox",
+        "watch",
+        "--agent",
+        "codex",
+        "--interval-ms",
+        "50"
+      ],
+      "exit_code": null,
+      "note": "long-running; the first two stdout lines (ready + one message) are recorded, then the process is killed",
+      "stdout_first_lines": "{\"accept_gated\":false,\"agent\":\"codex\",\"interval_ms\":50,\"type\":\"ready\"}\n{\"agent\":\"codex\",\"message\":{\"acked_at\":\"<ts:1>\",\"body\":\"Inbox record.\",\"created_at\":\"<ts:2>\",\"from_agent\":\"claude\",\"id\":\"<uuid:1>\",\"kind\":\"message\",\"status\":\"acked\",\"subject\":null,\"task_id\":null,\"to_agent\":\"codex\",\"workspace_path\":null},\"type\":\"message\"}\n"
+    },
+    {
+      "argv": [
+        "msg",
+        "list",
+        "--to",
+        "codex"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "[\n  {\n    \"id\": \"<uuid:1>\",\n    \"from_agent\": \"claude\",\n    \"to_agent\": \"codex\",\n    \"workspace_path\": null,\n    \"task_id\": null,\n    \"kind\": \"message\",\n    \"status\": \"acked\",\n    \"subject\": null,\n    \"body\": \"Inbox record.\",\n    \"created_at\": \"<ts:2>\",\n    \"acked_at\": \"<ts:1>\"\n  }\n]\n"
+    }
+  ]
+}

@@ -1,0 +1,275 @@
+{
+ "name": "machines",
+ "range": "all",
+ "source": "fixtures/machines.json (synthetic counts; tables copied from control/src fsm users)",
+ "empty": false,
+ "note": "synthetic fixture: numbers are made up for layout only; state tables mirror fsm.py, research_runs.py and tasks.py; event = target state",
+ "machines": [
+  {
+   "id": "research_run",
+   "label": "research run",
+   "module": "src.dashboard.research.runs",
+   "states": [
+    "queued",
+    "cancelled",
+    "done",
+    "failed",
+    "running",
+    "scoring",
+    "waiting_gpu"
+   ],
+   "initial": "queued",
+   "terminal": [
+    "cancelled",
+    "done",
+    "failed"
+   ],
+   "transitions": [
+    {
+     "from": "queued",
+     "event": "cancelled",
+     "to": "cancelled"
+    },
+    {
+     "from": "queued",
+     "event": "failed",
+     "to": "failed"
+    },
+    {
+     "from": "queued",
+     "event": "waiting_gpu",
+     "to": "waiting_gpu"
+    },
+    {
+     "from": "running",
+     "event": "cancelled",
+     "to": "cancelled"
+    },
+    {
+     "from": "running",
+     "event": "done",
+     "to": "done"
+    },
+    {
+     "from": "running",
+     "event": "failed",
+     "to": "failed"
+    },
+    {
+     "from": "running",
+     "event": "scoring",
+     "to": "scoring"
+    },
+    {
+     "from": "scoring",
+     "event": "cancelled",
+     "to": "cancelled"
+    },
+    {
+     "from": "scoring",
+     "event": "done",
+     "to": "done"
+    },
+    {
+     "from": "scoring",
+     "event": "failed",
+     "to": "failed"
+    },
+    {
+     "from": "scoring",
+     "event": "running",
+     "to": "running"
+    },
+    {
+     "from": "waiting_gpu",
+     "event": "cancelled",
+     "to": "cancelled"
+    },
+    {
+     "from": "waiting_gpu",
+     "event": "failed",
+     "to": "failed"
+    },
+    {
+     "from": "waiting_gpu",
+     "event": "running",
+     "to": "running"
+    }
+   ],
+   "counts": {
+    "queued": 1,
+    "cancelled": 4,
+    "done": 38,
+    "failed": 6,
+    "running": 1,
+    "scoring": 0,
+    "waiting_gpu": 2
+   },
+   "counts_source": "research_run transition log"
+  },
+  {
+   "id": "workbench_run",
+   "label": "workbench run",
+   "module": "src.core.fsm",
+   "states": [
+    "queued",
+    "cancelled",
+    "done",
+    "failed",
+    "running",
+    "stopping",
+    "waiting_gpu"
+   ],
+   "initial": "queued",
+   "terminal": [
+    "cancelled",
+    "done",
+    "failed"
+   ],
+   "transitions": [
+    {
+     "from": "queued",
+     "event": "cancelled",
+     "to": "cancelled"
+    },
+    {
+     "from": "queued",
+     "event": "failed",
+     "to": "failed"
+    },
+    {
+     "from": "queued",
+     "event": "running",
+     "to": "running"
+    },
+    {
+     "from": "queued",
+     "event": "waiting_gpu",
+     "to": "waiting_gpu"
+    },
+    {
+     "from": "running",
+     "event": "cancelled",
+     "to": "cancelled"
+    },
+    {
+     "from": "running",
+     "event": "done",
+     "to": "done"
+    },
+    {
+     "from": "running",
+     "event": "failed",
+     "to": "failed"
+    },
+    {
+     "from": "running",
+     "event": "stopping",
+     "to": "stopping"
+    },
+    {
+     "from": "stopping",
+     "event": "cancelled",
+     "to": "cancelled"
+    },
+    {
+     "from": "stopping",
+     "event": "done",
+     "to": "done"
+    },
+    {
+     "from": "stopping",
+     "event": "failed",
+     "to": "failed"
+    },
+    {
+     "from": "waiting_gpu",
+     "event": "cancelled",
+     "to": "cancelled"
+    },
+    {
+     "from": "waiting_gpu",
+     "event": "failed",
+     "to": "failed"
+    },
+    {
+     "from": "waiting_gpu",
+     "event": "running",
+     "to": "running"
+    }
+   ],
+   "counts": {
+    "queued": 0,
+    "cancelled": 2,
+    "done": 17,
+    "failed": 3,
+    "running": 1,
+    "stopping": 0,
+    "waiting_gpu": 1
+   },
+   "counts_source": "workbench_run transition log"
+  },
+  {
+   "id": "task_board",
+   "label": "task board",
+   "module": "src.dashboard.overseer.tasks",
+   "states": [
+    "pending",
+    "done",
+    "in_progress",
+    "rejected"
+   ],
+   "initial": "pending",
+   "terminal": [],
+   "transitions": [
+    {
+     "from": "done",
+     "event": "pending",
+     "to": "pending"
+    },
+    {
+     "from": "in_progress",
+     "event": "done",
+     "to": "done"
+    },
+    {
+     "from": "in_progress",
+     "event": "pending",
+     "to": "pending"
+    },
+    {
+     "from": "in_progress",
+     "event": "rejected",
+     "to": "rejected"
+    },
+    {
+     "from": "pending",
+     "event": "done",
+     "to": "done"
+    },
+    {
+     "from": "pending",
+     "event": "in_progress",
+     "to": "in_progress"
+    },
+    {
+     "from": "pending",
+     "event": "rejected",
+     "to": "rejected"
+    },
+    {
+     "from": "rejected",
+     "event": "pending",
+     "to": "pending"
+    }
+   ],
+   "counts": {
+    "pending": 21,
+    "done": 90,
+    "in_progress": 12,
+    "rejected": 19
+   },
+   "counts_source": "<data>/dashboard/tasks.json"
+  }
+ ]
+}

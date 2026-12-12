@@ -1,0 +1,42 @@
+[
+  {
+    "input": {
+      "agent": "claude",
+      "scope": "channel:general"
+    },
+    "output": {
+      "agent_id": "claude",
+      "last_read_at": "<ts:19>",
+      "scope": "channel:general"
+    }
+  },
+  {
+    "input": {
+      "agent": "claude",
+      "scope": "channel:general"
+    },
+    "output": {
+      "agent_id": "claude",
+      "last_read_at": "<ts:20>",
+      "scope": "channel:general"
+    }
+  },
+  {
+    "input": {
+      "agent": "",
+      "scope": "channel:general"
+    },
+    "output": {
+      "error": "invalid argument: mark_read requires a non-empty agent_id and scope"
+    }
+  },
+  {
+    "input": {
+      "agent": "claude",
+      "scope": "  "
+    },
+    "output": {
+      "error": "invalid argument: mark_read requires a non-empty agent_id and scope"
+    }
+  }
+]

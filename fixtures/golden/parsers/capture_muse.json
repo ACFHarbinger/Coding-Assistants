@@ -1,0 +1,217 @@
+{
+  "cases": [
+    {
+      "input": {
+        "files": [
+          {
+            "content": "{\"payload_type\":\"runtime.session.metadata\",\"payload\":{\"kind\":\"metadata\",\"record\":{\"workspace_root\":\"/tmp/c14-muse-capture\"}}}\n{\"payload_type\":\"runtime.user_intent.accepted\",\"payload\":{\"refill_blocks\":[{\"kind\":\"text\",\"text\":\"do the thing\"}]}}\n{\"payload_type\":\"runtime.session\",\"payload\":{\"kind\":\"run\",\"event\":{\"kind\":\"assistant_message_committed\",\"text\":\"working on C14.11\"}}}\n{\"payload_type\":\"runtime.session\",\"payload\":{\"kind\":\"run\",\"event\":{\"kind\":\"started\",\"prompt\":\"do the thing\"}}}\n{\"payload_type\":\"runtime.session\",\"payload\":{\"kind\":\"run\",\"event\":{\"kind\":\"assistant_message_committed\",\"text\":\"   \"}}}\n{\"payload_type\":\"runtime.session\",\"payload\":{\"kind\":\"run\"}}\n",
+            "path": "2026/09/08/123e4567-e89b-42d3-a456-426614174000/session.jsonl"
+          }
+        ],
+        "polls": [
+          {
+            "disk_session_id": "123e4567-e89b-42d3-a456-426614174000",
+            "hub_session_id": "hub-1"
+          },
+          {
+            "disk_session_id": "123e4567-e89b-42d3-a456-426614174000",
+            "hub_session_id": "hub-1"
+          }
+        ],
+        "register": [
+          {
+            "disk_session_id": "123e4567-e89b-42d3-a456-426614174000",
+            "harness": "muse",
+            "managed": false,
+            "workspace": "/tmp/c14-muse-capture"
+          }
+        ],
+        "workspace": "/tmp/c14-muse-capture"
+      },
+      "name": "captures_committed_assistant_text_and_skips_plumbing",
+      "output": {
+        "polls": [
+          {
+            "ok": {
+              "captured": [
+                {
+                  "acked_at": null,
+                  "body": "working on C14.11",
+                  "created_at": "<created_at>",
+                  "from_agent": "muse",
+                  "id": "<id>",
+                  "kind": "message",
+                  "status": "pending",
+                  "subject": "channel:session:hub-1:capture:<uuid>",
+                  "task_id": null,
+                  "to_agent": "session:hub-1",
+                  "workspace_path": "/tmp/c14-muse-capture"
+                }
+              ],
+              "scanned": 1,
+              "transcript_found": true
+            }
+          },
+          {
+            "ok": {
+              "captured": [],
+              "scanned": 1,
+              "transcript_found": true
+            }
+          }
+        ],
+        "registration": {
+          "disk_session_id": "123e4567-e89b-42d3-a456-426614174000",
+          "mode": "observed",
+          "state": "ready"
+        },
+        "usage_rows": []
+      }
+    },
+    {
+      "input": {
+        "files": [
+          {
+            "content": "{\"payload_type\":\"runtime.session.metadata\",\"payload\":{\"kind\":\"metadata\",\"record\":{\"workspace_root\":\"/tmp/c14-muse-capture\"}}}\n{\"payload_type\":\"runtime.user_intent.accepted\",\"payload\":{\"refill_blocks\":[{\"kind\":\"text\",\"text\":\"do the thing\"}]}}\n{\"payload_type\":\"runtime.session\",\"payload\":{\"kind\":\"run\",\"event\":{\"kind\":\"assistant_message_committed\",\"text\":\"working on C14.11\"}}}\n{\"payload_type\":\"runtime.session\",\"payload\":{\"kind\":\"run\",\"event\":{\"kind\":\"started\",\"prompt\":\"do the thing\"}}}\n{\"payload_type\":\"runtime.session\",\"payload\":{\"kind\":\"run\",\"event\":{\"kind\":\"assistant_message_committed\",\"text\":\"   \"}}}\n{\"payload_type\":\"runtime.session\",\"payload\":{\"kind\":\"run\"}}\n",
+            "path": "123e4567-e89b-42d3-a456-426614174000/session.jsonl"
+          }
+        ],
+        "polls": [
+          {
+            "disk_session_id": "managed-123e4567-e89b-42d3-a456-426614174000",
+            "hub_session_id": null
+          }
+        ],
+        "register": [
+          {
+            "disk_session_id": "managed-123e4567-e89b-42d3-a456-426614174000",
+            "harness": "muse",
+            "managed": true,
+            "workspace": "/tmp/c14-muse-capture"
+          }
+        ],
+        "workspace": "/tmp/c14-muse-capture"
+      },
+      "name": "managed_hub_id_resolves_to_the_stripped_uuid_log",
+      "output": {
+        "polls": [
+          {
+            "ok": {
+              "captured": [
+                {
+                  "acked_at": null,
+                  "body": "working on C14.11",
+                  "created_at": "<created_at>",
+                  "from_agent": "muse",
+                  "id": "<id>",
+                  "kind": "message",
+                  "status": "pending",
+                  "subject": null,
+                  "task_id": null,
+                  "to_agent": "team",
+                  "workspace_path": "/tmp/c14-muse-capture"
+                }
+              ],
+              "scanned": 1,
+              "transcript_found": true
+            }
+          }
+        ],
+        "registration": {
+          "disk_session_id": "managed-123e4567-e89b-42d3-a456-426614174000",
+          "mode": "managed",
+          "state": "ready"
+        },
+        "usage_rows": []
+      }
+    },
+    {
+      "input": {
+        "files": [
+          {
+            "content": "{\"payload_type\":\"runtime.session.metadata\",\"payload\":{\"kind\":\"metadata\",\"record\":{\"workspace_root\":\"/tmp/c14-muse-capture\"}}}\n{\"payload_type\":\"runtime.user_intent.accepted\",\"payload\":{\"refill_blocks\":[{\"kind\":\"text\",\"text\":\"do the thing\"}]}}\n{\"payload_type\":\"runtime.session\",\"payload\":{\"kind\":\"run\",\"event\":{\"kind\":\"assistant_message_committed\",\"text\":\"working on C14.11\"}}}\n{\"payload_type\":\"runtime.session\",\"payload\":{\"kind\":\"run\",\"event\":{\"kind\":\"started\",\"prompt\":\"do the thing\"}}}\n{\"payload_type\":\"runtime.session\",\"payload\":{\"kind\":\"run\",\"event\":{\"kind\":\"assistant_message_committed\",\"text\":\"   \"}}}\n{\"payload_type\":\"runtime.session\",\"payload\":{\"kind\":\"run\"}}\n",
+            "path": "2026/09/08/123e4567-e89b-42d3-a456-426614174000/session.jsonl"
+          }
+        ],
+        "polls": [
+          {
+            "disk_session_id": "123e4567-e89b-42d3-a456-426614174000",
+            "hub_session_id": null
+          }
+        ],
+        "register": [],
+        "workspace": "/tmp/c14-muse-capture"
+      },
+      "name": "unregistered_workspace_self_registers_the_log_directory",
+      "output": {
+        "polls": [
+          {
+            "ok": {
+              "captured": [
+                {
+                  "acked_at": null,
+                  "body": "working on C14.11",
+                  "created_at": "<created_at>",
+                  "from_agent": "muse",
+                  "id": "<id>",
+                  "kind": "message",
+                  "status": "pending",
+                  "subject": null,
+                  "task_id": null,
+                  "to_agent": "team",
+                  "workspace_path": "/tmp/c14-muse-capture"
+                }
+              ],
+              "scanned": 1,
+              "transcript_found": true
+            }
+          }
+        ],
+        "registration": {
+          "disk_session_id": "123e4567-e89b-42d3-a456-426614174000",
+          "mode": "observed",
+          "state": "ready"
+        },
+        "usage_rows": []
+      }
+    },
+    {
+      "input": {
+        "files": [],
+        "polls": [
+          {
+            "disk_session_id": "123e4567-e89b-42d3-a456-426614174000",
+            "hub_session_id": null
+          },
+          {
+            "disk_session_id": null,
+            "hub_session_id": null
+          }
+        ],
+        "register": [],
+        "workspace": "/tmp/does-not-exist-c14"
+      },
+      "name": "missing_transcript_is_a_noop",
+      "output": {
+        "polls": [
+          {
+            "ok": {
+              "captured": [],
+              "scanned": 0,
+              "transcript_found": false
+            }
+          },
+          {
+            "ok": {
+              "captured": [],
+              "scanned": 0,
+              "transcript_found": false
+            }
+          }
+        ],
+        "registration": null,
+        "usage_rows": []
+      }
+    }
+  ]
+}

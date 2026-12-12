@@ -1,0 +1,110 @@
+[
+  {
+    "input": {
+      "markAcked": false,
+      "to": "claude"
+    },
+    "output": [
+      {
+        "acked_at": null,
+        "body": "Handing off the checkout retry work.",
+        "created_at": "<ts:12>",
+        "from_agent": "grok",
+        "id": "<uuid:10>",
+        "kind": "handoff",
+        "status": "pending",
+        "subject": null,
+        "task_id": "task-7",
+        "to_agent": "claude",
+        "workspace_path": "/work/alpha"
+      },
+      {
+        "acked_at": null,
+        "body": "Standup moved to 10:00.",
+        "created_at": "<ts:14>",
+        "from_agent": "human",
+        "id": "<uuid:12>",
+        "kind": "message",
+        "status": "pending",
+        "subject": "channel:general:standup",
+        "task_id": null,
+        "to_agent": "claude",
+        "workspace_path": null
+      },
+      {
+        "acked_at": null,
+        "body": "Please review [Memory #<uuid:6>] before standup.",
+        "created_at": "<ts:11>",
+        "from_agent": "human",
+        "id": "<uuid:9>",
+        "kind": "message",
+        "status": "pending",
+        "subject": "channel:general",
+        "task_id": null,
+        "to_agent": "claude",
+        "workspace_path": null
+      }
+    ]
+  },
+  {
+    "input": {
+      "markAcked": null,
+      "to": "claude"
+    },
+    "output": [
+      {
+        "acked_at": "<ts:19>",
+        "body": "Handing off the checkout retry work.",
+        "created_at": "<ts:12>",
+        "from_agent": "grok",
+        "id": "<uuid:10>",
+        "kind": "handoff",
+        "status": "acked",
+        "subject": null,
+        "task_id": "task-7",
+        "to_agent": "claude",
+        "workspace_path": "/work/alpha"
+      },
+      {
+        "acked_at": "<ts:19>",
+        "body": "Standup moved to 10:00.",
+        "created_at": "<ts:14>",
+        "from_agent": "human",
+        "id": "<uuid:12>",
+        "kind": "message",
+        "status": "acked",
+        "subject": "channel:general:standup",
+        "task_id": null,
+        "to_agent": "claude",
+        "workspace_path": null
+      },
+      {
+        "acked_at": "<ts:19>",
+        "body": "Please review [Memory #<uuid:6>] before standup.",
+        "created_at": "<ts:11>",
+        "from_agent": "human",
+        "id": "<uuid:9>",
+        "kind": "message",
+        "status": "acked",
+        "subject": "channel:general",
+        "task_id": null,
+        "to_agent": "claude",
+        "workspace_path": null
+      }
+    ]
+  },
+  {
+    "input": {
+      "markAcked": null,
+      "to": "claude"
+    },
+    "output": []
+  },
+  {
+    "input": {
+      "markAcked": true,
+      "to": "nobody"
+    },
+    "output": []
+  }
+]

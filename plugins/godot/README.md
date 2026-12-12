@@ -1,11 +1,15 @@
-# Coding-Assistants Godot bridge
+# Agent-Assistants Godot bridge
+
+> Since lane X2 the MCP half is the Python server [`mcp/godot`](../../mcp/godot/),
+> started as `mcp/bin/coding-assistants-mcp godot [flags]` (the Rust binary's command
+> line). The Rust `crates/mcp/godot` was deleted in X2 (last at `fd1d01ee`).
 
 Two halves (mirrors `plugins/blender/`, `plugins/krita/`):
 
 - **`addons/coding_assistants_bridge/`** — a Godot 4 editor plugin
   (`EditorPlugin`, GDScript). Opens a localhost line-JSON TCP server
   (port **9767**).
-- **`crates/mcp/godot`** (`coding-assistants-mcp godot`) — the MCP server
+- **`mcp/godot`** (`coding-assistants-mcp godot`) — the MCP server
   an agent's config points at. Connects to the plugin per tool call.
 
 ```
@@ -19,7 +23,7 @@ the editor's main thread, polled from `_process` — no thread marshalling.
 
 1. Copy `addons/coding_assistants_bridge/` into your project's
    `res://addons/` folder.
-2. Project → Project Settings → **Plugins** → enable **Coding-Assistants
+2. Project → Project Settings → **Plugins** → enable **Agent-Assistants
    Bridge**.
 3. The Output panel shows `Godot bridge listening on 127.0.0.1:9767`.
 
@@ -31,11 +35,11 @@ and pass a matching `--port`.
 
 `coding-assistants-mcp godot [--port N] [--allow-run-script]`
 
-`hub::mcp` renders this into each client's config. Claude `.mcp.json`:
+Settings → Creative Tools writes this into the workspace's client configs. Claude `.mcp.json`:
 
 ```json
 { "mcpServers": { "coding-assistants-mcp-godot": {
-    "command": "/path/to/coding-assistants-mcp",
+    "command": "/path/to/Agent-Assistants/mcp/bin/coding-assistants-mcp",
     "args": ["godot", "--port", "9767"]
 } } }
 ```
@@ -56,6 +60,10 @@ editor). **Off by default.**
 | `open_scene` | open a `res://` scene, make it active |
 | `list_project_scenes` | all `.tscn` / `.scn` in the project |
 | `run_gdscript` | *(gated)* wrap a snippet in a `@tool` `_run()`; returns `str(result)` |
+
+The same MCP server also lists eight project tools (spritesheets, GIMP, project
+inspection, headless checks). They run in the server, not in the plugin; see
+[`mcp/godot`](../../mcp/godot/README.md).
 
 ## Smoke check
 

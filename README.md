@@ -1,16 +1,14 @@
-# Coding Assistants
+# Agent Assistants
 
-[![Tauri](https://img.shields.io/badge/Tauri-2-24C8D8?logo=tauri&logoColor=white)](https://v2.tauri.app)
-[![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)](https://react.dev)
-[![Vite](https://img.shields.io/badge/Vite-7-646CFF?logo=vite&logoColor=white)](https://vite.dev)
-[![Rust](https://img.shields.io/badge/Rust-2021-DEA584?logo=rust&logoColor=black)](https://www.rust-lang.org)
-[![TypeScript](https://img.shields.io/badge/TypeScript-5.8-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org)
-[![Tokio](https://img.shields.io/badge/Tokio-async-463B3B?logo=rust&logoColor=white)](https://tokio.rs)
+[![Qt](https://img.shields.io/badge/Qt-6-41CD52?logo=qt&logoColor=white)](https://www.qt.io)
+[![C++](https://img.shields.io/badge/C%2B%2B-17-00599C?logo=cplusplus&logoColor=white)](https://isocpp.org)
+[![Python](https://img.shields.io/badge/Python-3.12%2B-3776AB?logo=python&logoColor=white)](https://www.python.org)
+[![Rust](https://img.shields.io/badge/Rust-TUI-DEA584?logo=rust&logoColor=black)](https://www.rust-lang.org)
 [![Kotlin](https://img.shields.io/badge/Kotlin-Android-7F52FF?logo=kotlin&logoColor=white)](https://kotlinlang.org)
 [![Jetpack Compose](https://img.shields.io/badge/Jetpack_Compose-Material3-4285F4?logo=jetpackcompose&logoColor=white)](https://developer.android.com/compose)
 [![License](https://img.shields.io/badge/License-AGPL--3.0-blue)](LICENSE)
 
-A multi-agent orchestration desktop application that coordinates multiple LLM-powered agents to collaboratively solve software engineering tasks. Configure agent roles (Planner, Developer, Reviewer, etc.), assign different LLM providers to each, and watch them work together with inter-agent communication, user interaction, and real-time streaming output.
+A multi-agent orchestration desktop application (a Qt dashboard over a Python control service) that coordinates multiple LLM-powered agents to collaboratively solve software engineering tasks. Configure agent roles (Planner, Developer, Reviewer, etc.), assign different LLM providers to each, and watch them work together with inter-agent communication, user interaction, and real-time streaming output.
 
 ---
 
@@ -21,10 +19,11 @@ A multi-agent orchestration desktop application that coordinates multiple LLM-po
 - **Real-Time Streaming** -- Agent thoughts and responses stream to the UI line-by-line as they are generated.
 - **Inter-Agent Communication** -- Agents can request input from other agents via `[[ASK_AGENT:RoleName]]` markers, with user authorization.
 - **User-in-the-Loop** -- Agents can pause and ask the user questions via `[[ASK_USER]]` markers, displayed as modal dialogs.
+- **Write-Bridge** -- In-process roles can overwrite, append, or edit workspace files with `[[WRITE]]`, `[[APPEND]]`, and `[[EDIT]]`. The runtime applies the change and returns a file observation. It does not execute the file.
 - **Workspace-Aware** -- Select a project directory and agents operate within it, reading/writing files and loading custom prompts, rules, and workflows from `.agent/`.
 - **Remote Control** -- Start a TCP server on port 5555 and control the desktop app from an Android companion app over your local network.
 - **MCP Integration** -- Configure Model Context Protocol servers (sequential-thinking, filesystem, memory) for enhanced agent capabilities.
-- **Glass-Morphism UI** -- Dark theme with frosted glass effects, gradient buttons, and colored agent badges.
+- **Native dashboard** -- A Qt 6 Widgets app with an Agents screen group, plus a Ratatui terminal client.
 
 ## Screenshots
 
@@ -34,9 +33,9 @@ A multi-agent orchestration desktop application that coordinates multiple LLM-po
 
 ### Prerequisites
 
-- [Node.js](https://nodejs.org) (LTS recommended)
-- [Rust](https://rustup.rs) (stable toolchain)
-- [Tauri CLI prerequisites](https://v2.tauri.app/start/prerequisites/) for your platform
+- Python 3.12+ and [uv](https://docs.astral.sh/uv/) (`uv sync` installs the worker packages)
+- CMake 3.22+, Ninja and Qt 6 (`sudo apt install cmake ninja-build qt6-base-dev`)
+- [Rust](https://rustup.rs) (stable), only for the TUI
 - At least one LLM provider:
   - [Ollama](https://ollama.com) for local models
   - API keys for cloud providers (OpenAI, Anthropic, Google, etc.)
@@ -44,15 +43,21 @@ A multi-agent orchestration desktop application that coordinates multiple LLM-po
 ### Install & Run
 
 ```bash
-# Clone the repository
-git clone https://github.com/your-username/Coding-Assistants.git
-cd Coding-Assistants
+git clone https://github.com/your-username/Agent-Assistants.git
+cd Agent-Assistants
+uv sync
 
-# Install frontend dependencies
-npm install
+# The dashboard; its Server screen starts CA control on 127.0.0.1:8878
+just start            # or: cd dashboard && cmake --preset debug && cmake --build --preset debug && build/debug/ca_dashboard
 
-# Run in development mode (launches both frontend and Tauri backend)
-npm run tauri dev
+# Control alone
+cd control && PYTHONPATH=. python3 -m src.main serve --port 8878
+
+# The ca CLI, from control/
+PYTHONPATH=. python3 -m src.agents.cli --help   # `just install-ca` puts a `ca` launcher on ~/.local/bin
+
+# The terminal client
+cargo run -p tui --bin ca-tui
 ```
 
 ### Configure API Keys
@@ -64,39 +69,22 @@ cp env/vars.env env/.env
 # Edit env/.env with your API keys
 ```
 
-### Build for Production
-
-```bash
-npm run tauri build
-```
-
-The bundled application will be output to `src-tauri/target/release/bundle/`.
-
 ## Architecture Overview
 
 ```
-┌─────────────────────────────────────────────────┐
-│                  React Frontend                  │
-│  ┌───────────┐ ┌──────────┐ ┌────────────────┐  │
-│  │ Role Mgmt │ │ Task Exec│ │ Event Viewer   │  │
-│  └─────┬─────┘ └────┬─────┘ └───────┬────────┘  │
-│        │            │               │            │
-│        └────────────┼───────────────┘            │
-│                     │ invoke / listen             │
-├─────────────────────┼───────────────────────────-┤
-│                     │ Tauri IPC                   │
-├─────────────────────┼────────────────────────────┤
-│                  Rust Backend                     │
-│  ┌──────────┐ ┌─────┴─────┐ ┌──────────────┐    │
-│  │ AgentSys │ │ LLMClient │ │  TCP Server   │    │
-│  └──────────┘ └───────────┘ └──────────────-┘    │
-│        │            │               │            │
-│        ▼            ▼               ▼            │
-│   File Tools    LLM APIs     Android App         │
-└─────────────────────────────────────────────────-┘
+  Qt 6 dashboard (dashboard/)     ca-tui (crates/tui)     ca CLI     Android app
+            │  HTTP + JSON, /ca/events long-poll  │           │      TCP 5555
+            └──────────────────┬──────────────────┘           │          │
+                       CA control (control/, Python stdlib) ◄─┘──────────┘
+                 routes · store (hub.db) · harnesses · LLM clients · listeners
+                               │
+                 workers (.venv): memory vectors, keyring, sync
 ```
 
-See [ARCHITECTURE.md](docs/ARCHITECTURE.md) for a detailed breakdown.
+The Tauri desktop app, the React UI and the Rust hub, `ca` and ported MCP crates
+were replaced by this stack and deleted in lanes R2 and X2 (last at commit `fd1d01ee`); see
+[docs/planning/dashboard-migration.md](docs/planning/dashboard-migration.md) and
+[ADR 0004](docs/adr/0004-cpp-python-port.md). See [ARCHITECTURE.md](docs/ARCHITECTURE.md) for the older breakdown.
 
 ## Supported LLM Providers
 
@@ -112,7 +100,7 @@ See [ARCHITECTURE.md](docs/ARCHITECTURE.md) for a detailed breakdown.
 
 ## Android Companion App
 
-The `android/` directory contains a Kotlin/Jetpack Compose app for remote controlling the desktop application over TCP/IP. See the [Android README](android/README.md) for setup instructions.
+The `android/` directory contains a Kotlin/Jetpack Compose app that drives CA control's port-5555 listener over TCP/IP. See the [Android README](android/README.md) for setup instructions.
 
 ## Documentation
 
@@ -131,7 +119,7 @@ The `android/` directory contains a Kotlin/Jetpack Compose app for remote contro
 
 ## Recommended IDE Setup
 
-- [VS Code](https://code.visualstudio.com/) + [Tauri Extension](https://marketplace.visualstudio.com/items?itemName=tauri-apps.tauri-vscode) + [rust-analyzer](https://marketplace.visualstudio.com/items?itemName=rust-lang.rust-analyzer)
+- [VS Code](https://code.visualstudio.com/) + [Python](https://marketplace.visualstudio.com/items?itemName=ms-python.python) + [CMake Tools](https://marketplace.visualstudio.com/items?itemName=ms-vscode.cmake-tools) + [rust-analyzer](https://marketplace.visualstudio.com/items?itemName=rust-lang.rust-analyzer)
 
 ## License
 

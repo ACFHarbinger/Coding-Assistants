@@ -1,0 +1,25 @@
+{
+  "cases": [
+    {
+      "family": "agents",
+      "input": {
+        "agent": "gemini",
+        "card": {
+          "description": "Reviews pull requests",
+          "input_schema": {
+            "type": "object"
+          },
+          "name": "Gemini",
+          "output_format": "markdown",
+          "specializations": [
+            "review",
+            "docs"
+          ]
+        }
+      },
+      "output": null,
+      "step": 4
+    }
+  ],
+  "command": "hub_upsert_agent_card"
+}

@@ -1,0 +1,476 @@
+{
+  "args": [
+    "--opentoonz",
+    "$ROOT/bin/opentoonz"
+  ],
+  "env": {},
+  "plugin_received": [],
+  "scenario": "scene_info_parsing",
+  "stderr": [],
+  "steps": [
+    {
+      "request": {
+        "method": "initialize",
+        "params": {
+          "capabilities": {},
+          "clientInfo": {
+            "name": "ca-mcp-fixtures",
+            "version": "0"
+          },
+          "protocolVersion": "2024-11-05"
+        }
+      },
+      "response": {
+        "id": 1,
+        "jsonrpc": "2.0",
+        "result": {
+          "capabilities": {
+            "tools": {}
+          },
+          "protocolVersion": "2024-11-05",
+          "serverInfo": {
+            "name": "coding-assistants-mcp-opentoonz",
+            "version": "0.1.0"
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "path": "$ROOT/scenes/empty.tnz"
+          },
+          "name": "scene_info"
+        }
+      },
+      "response": {
+        "id": 2,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "{\n  \"camera_height\": null,\n  \"camera_width\": null,\n  \"frame_count\": null,\n  \"level_count\": 0,\n  \"levels\": [],\n  \"note\": \"parsed from the .tnz XML directly; OpenToonz has no scripting API to query a live scene\",\n  \"path\": \"$ROOT/scenes/empty.tnz\"\n}",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "path": "$ROOT/scenes/bare.tnz"
+          },
+          "name": "scene_info"
+        }
+      },
+      "response": {
+        "id": 3,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "{\n  \"camera_height\": null,\n  \"camera_width\": null,\n  \"frame_count\": null,\n  \"level_count\": 0,\n  \"levels\": [],\n  \"note\": \"parsed from the .tnz XML directly; OpenToonz has no scripting API to query a live scene\",\n  \"path\": \"$ROOT/scenes/bare.tnz\"\n}",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "path": "$ROOT/scenes/frame_fallback.tnz"
+          },
+          "name": "scene_info"
+        }
+      },
+      "response": {
+        "id": 4,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "{\n  \"camera_height\": null,\n  \"camera_width\": null,\n  \"frame_count\": 12,\n  \"level_count\": 0,\n  \"levels\": [],\n  \"note\": \"parsed from the .tnz XML directly; OpenToonz has no scripting API to query a live scene\",\n  \"path\": \"$ROOT/scenes/frame_fallback.tnz\"\n}",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "path": "$ROOT/scenes/frame_both.tnz"
+          },
+          "name": "scene_info"
+        }
+      },
+      "response": {
+        "id": 5,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "{\n  \"camera_height\": null,\n  \"camera_width\": null,\n  \"frame_count\": 3,\n  \"level_count\": 0,\n  \"levels\": [],\n  \"note\": \"parsed from the .tnz XML directly; OpenToonz has no scripting API to query a live scene\",\n  \"path\": \"$ROOT/scenes/frame_both.tnz\"\n}",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "path": "$ROOT/scenes/frame_bad_first.tnz"
+          },
+          "name": "scene_info"
+        }
+      },
+      "response": {
+        "id": 6,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "{\n  \"camera_height\": null,\n  \"camera_width\": null,\n  \"frame_count\": null,\n  \"level_count\": 0,\n  \"levels\": [],\n  \"note\": \"parsed from the .tnz XML directly; OpenToonz has no scripting API to query a live scene\",\n  \"path\": \"$ROOT/scenes/frame_bad_first.tnz\"\n}",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "path": "$ROOT/scenes/frame_empty_first.tnz"
+          },
+          "name": "scene_info"
+        }
+      },
+      "response": {
+        "id": 7,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "{\n  \"camera_height\": null,\n  \"camera_width\": null,\n  \"frame_count\": null,\n  \"level_count\": 0,\n  \"levels\": [],\n  \"note\": \"parsed from the .tnz XML directly; OpenToonz has no scripting API to query a live scene\",\n  \"path\": \"$ROOT/scenes/frame_empty_first.tnz\"\n}",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "path": "$ROOT/scenes/frame_bad_fallback.tnz"
+          },
+          "name": "scene_info"
+        }
+      },
+      "response": {
+        "id": 8,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "{\n  \"camera_height\": null,\n  \"camera_width\": null,\n  \"frame_count\": null,\n  \"level_count\": 0,\n  \"levels\": [],\n  \"note\": \"parsed from the .tnz XML directly; OpenToonz has no scripting API to query a live scene\",\n  \"path\": \"$ROOT/scenes/frame_bad_fallback.tnz\"\n}",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "path": "$ROOT/scenes/scene_prefix.tnz"
+          },
+          "name": "scene_info"
+        }
+      },
+      "response": {
+        "id": 9,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "{\n  \"camera_height\": null,\n  \"camera_width\": null,\n  \"frame_count\": 9,\n  \"level_count\": 0,\n  \"levels\": [],\n  \"note\": \"parsed from the .tnz XML directly; OpenToonz has no scripting API to query a live scene\",\n  \"path\": \"$ROOT/scenes/scene_prefix.tnz\"\n}",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "path": "$ROOT/scenes/scenes_prefix.tnz"
+          },
+          "name": "scene_info"
+        }
+      },
+      "response": {
+        "id": 10,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "{\n  \"camera_height\": null,\n  \"camera_width\": null,\n  \"frame_count\": 9,\n  \"level_count\": 0,\n  \"levels\": [],\n  \"note\": \"parsed from the .tnz XML directly; OpenToonz has no scripting API to query a live scene\",\n  \"path\": \"$ROOT/scenes/scenes_prefix.tnz\"\n}",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "path": "$ROOT/scenes/camera_res.tnz"
+          },
+          "name": "scene_info"
+        }
+      },
+      "response": {
+        "id": 11,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "{\n  \"camera_height\": \"360\",\n  \"camera_width\": \"640\",\n  \"frame_count\": null,\n  \"level_count\": 0,\n  \"levels\": [],\n  \"note\": \"parsed from the .tnz XML directly; OpenToonz has no scripting API to query a live scene\",\n  \"path\": \"$ROOT/scenes/camera_res.tnz\"\n}",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "path": "$ROOT/scenes/camera_partial.tnz"
+          },
+          "name": "scene_info"
+        }
+      },
+      "response": {
+        "id": 12,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "{\n  \"camera_height\": \"360\",\n  \"camera_width\": \"800\",\n  \"frame_count\": null,\n  \"level_count\": 0,\n  \"levels\": [],\n  \"note\": \"parsed from the .tnz XML directly; OpenToonz has no scripting API to query a live scene\",\n  \"path\": \"$ROOT/scenes/camera_partial.tnz\"\n}",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "path": "$ROOT/scenes/camera_empty_attr.tnz"
+          },
+          "name": "scene_info"
+        }
+      },
+      "response": {
+        "id": 13,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "{\n  \"camera_height\": \"\",\n  \"camera_width\": \"\",\n  \"frame_count\": null,\n  \"level_count\": 0,\n  \"levels\": [],\n  \"note\": \"parsed from the .tnz XML directly; OpenToonz has no scripting API to query a live scene\",\n  \"path\": \"$ROOT/scenes/camera_empty_attr.tnz\"\n}",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "path": "$ROOT/scenes/camera_gt_in_value.tnz"
+          },
+          "name": "scene_info"
+        }
+      },
+      "response": {
+        "id": 14,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "{\n  \"camera_height\": \"2\",\n  \"camera_width\": \"1\",\n  \"frame_count\": null,\n  \"level_count\": 0,\n  \"levels\": [],\n  \"note\": \"parsed from the .tnz XML directly; OpenToonz has no scripting API to query a live scene\",\n  \"path\": \"$ROOT/scenes/camera_gt_in_value.tnz\"\n}",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "path": "$ROOT/scenes/camera_unclosed_quote.tnz"
+          },
+          "name": "scene_info"
+        }
+      },
+      "response": {
+        "id": 15,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "{\n  \"camera_height\": null,\n  \"camera_width\": null,\n  \"frame_count\": null,\n  \"level_count\": 0,\n  \"levels\": [],\n  \"note\": \"parsed from the .tnz XML directly; OpenToonz has no scripting API to query a live scene\",\n  \"path\": \"$ROOT/scenes/camera_unclosed_quote.tnz\"\n}",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "path": "$ROOT/scenes/camera_unclosed_tag.tnz"
+          },
+          "name": "scene_info"
+        }
+      },
+      "response": {
+        "id": 16,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "{\n  \"camera_height\": null,\n  \"camera_width\": null,\n  \"frame_count\": null,\n  \"level_count\": 0,\n  \"levels\": [],\n  \"note\": \"parsed from the .tnz XML directly; OpenToonz has no scripting API to query a live scene\",\n  \"path\": \"$ROOT/scenes/camera_unclosed_tag.tnz\"\n}",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "path": "$ROOT/scenes/camera_prefix.tnz"
+          },
+          "name": "scene_info"
+        }
+      },
+      "response": {
+        "id": 17,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "{\n  \"camera_height\": \"6\",\n  \"camera_width\": \"5\",\n  \"frame_count\": null,\n  \"level_count\": 0,\n  \"levels\": [],\n  \"note\": \"parsed from the .tnz XML directly; OpenToonz has no scripting API to query a live scene\",\n  \"path\": \"$ROOT/scenes/camera_prefix.tnz\"\n}",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "path": "$ROOT/scenes/camera_suffix_name.tnz"
+          },
+          "name": "scene_info"
+        }
+      },
+      "response": {
+        "id": 18,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "{\n  \"camera_height\": \"6\",\n  \"camera_width\": \"5\",\n  \"frame_count\": null,\n  \"level_count\": 0,\n  \"levels\": [],\n  \"note\": \"parsed from the .tnz XML directly; OpenToonz has no scripting API to query a live scene\",\n  \"path\": \"$ROOT/scenes/camera_suffix_name.tnz\"\n}",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "path": "$ROOT/scenes/camera_single_quotes.tnz"
+          },
+          "name": "scene_info"
+        }
+      },
+      "response": {
+        "id": 19,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "{\n  \"camera_height\": null,\n  \"camera_width\": null,\n  \"frame_count\": null,\n  \"level_count\": 0,\n  \"levels\": [],\n  \"note\": \"parsed from the .tnz XML directly; OpenToonz has no scripting API to query a live scene\",\n  \"path\": \"$ROOT/scenes/camera_single_quotes.tnz\"\n}",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "path": "$ROOT/scenes/camera_spaced_equals.tnz"
+          },
+          "name": "scene_info"
+        }
+      },
+      "response": {
+        "id": 20,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "{\n  \"camera_height\": null,\n  \"camera_width\": null,\n  \"frame_count\": null,\n  \"level_count\": 0,\n  \"levels\": [],\n  \"note\": \"parsed from the .tnz XML directly; OpenToonz has no scripting API to query a live scene\",\n  \"path\": \"$ROOT/scenes/camera_spaced_equals.tnz\"\n}",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

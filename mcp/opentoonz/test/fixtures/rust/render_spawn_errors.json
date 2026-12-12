@@ -1,0 +1,89 @@
+{
+  "args": [
+    "--opentoonz",
+    "$ROOT/bin/missing",
+    "--allow-render"
+  ],
+  "env": {},
+  "plugin_received": [],
+  "scenario": "render_spawn_errors",
+  "stderr": [],
+  "steps": [
+    {
+      "request": {
+        "method": "initialize",
+        "params": {
+          "capabilities": {},
+          "clientInfo": {
+            "name": "ca-mcp-fixtures",
+            "version": "0"
+          },
+          "protocolVersion": "2024-11-05"
+        }
+      },
+      "response": {
+        "id": 1,
+        "jsonrpc": "2.0",
+        "result": {
+          "capabilities": {
+            "tools": {}
+          },
+          "protocolVersion": "2024-11-05",
+          "serverInfo": {
+            "name": "coding-assistants-mcp-opentoonz",
+            "version": "0.1.0"
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "args": [
+              "echo"
+            ]
+          },
+          "name": "render"
+        }
+      },
+      "response": {
+        "id": 2,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "could not run $ROOT/bin/missing: No such file or directory (os error 2)",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "path": "$ROOT/scenes/sample.tnz"
+          },
+          "name": "scene_info"
+        }
+      },
+      "response": {
+        "id": 3,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "{\n  \"camera_height\": \"1080\",\n  \"camera_width\": \"1920\",\n  \"frame_count\": 48,\n  \"level_count\": 2,\n  \"levels\": [\n    {\n      \"name\": \"bg\",\n      \"path\": \"+drawings/bg.tlv\",\n      \"type\": \"raster\"\n    },\n    {\n      \"name\": \"char\",\n      \"path\": \"+drawings/char.pli\",\n      \"type\": \"vector\"\n    }\n  ],\n  \"note\": \"parsed from the .tnz XML directly; OpenToonz has no scripting API to query a live scene\",\n  \"path\": \"$ROOT/scenes/sample.tnz\"\n}",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

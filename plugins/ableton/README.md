@@ -1,4 +1,8 @@
-# Coding-Assistants Ableton Live bridge
+# Agent-Assistants Ableton Live bridge
+
+> Since lane R2 the MCP half is the Python server [`mcp/ableton`](../../mcp/ableton/),
+> started as `mcp/bin/coding-assistants-mcp ableton [flags]` (the Rust binary's command
+> line). The Rust `crates/mcp/ableton` was deleted in R2 (last at `fd1d01ee`).
 
 **Viability:** Ableton Live has **no Python console**. Automation is the
 Live Object Model (LOM), reached through a **MIDI Remote Script** (Live's
@@ -6,10 +10,16 @@ embedded CPython) or Max for Live. This plugin is a Remote Script that
 opens a localhost line-JSON TCP server — the same socket-bridge model as
 Blender/Krita, not a file-parse surface.
 
-**Not compiler-verified against Ableton.** Live is not installed on this
+**Not run against a live Ableton instance.** Live is not installed on this
 machine or CI. The script targets Live 11/12 (`_Framework.ControlSurface`,
-Python 3). `python3 -m py_compile plugins/ableton/__init__.py` is the
-offline check.
+with an `ableton.v2` fallback; Python 3). What is verified offline:
+`python3 plugins/ableton/smoke.py` compiles the script and drives every op
+against stand-in objects that expose **only** documented Live Object Model
+attributes (the first port read a `Song.name` that Live does not have —
+`get_song_summary` would have failed on every real set), and
+`uv run --offline --directory mcp/ableton pytest` checks the MCP server
+against the transcripts recorded from the Rust binary. Owner acceptance against real Live is still owed
+(`docs/moon/ACCEPTANCE_OWED.md` §2.5).
 
 ```
 agent ──stdio MCP──► coding-assistants-mcp ableton ──TCP line-JSON──► Remote Script ──► Live LOM
@@ -42,13 +52,13 @@ script and pass a matching `--port` if you need a different one.
 
 ## Register the MCP server
 
-`coding-assistants-mcp ableton [--port N] [--allow-run-lom]`
+`mcp/bin/coding-assistants-mcp ableton [--port N] [--allow-run-lom]`
 
-`hub::mcp` renders this into each client's config. A Claude `.mcp.json`:
+Settings → Creative Tools writes it into the workspace's client configs. A Claude `.mcp.json`:
 
 ```json
 { "mcpServers": { "coding-assistants-mcp-ableton": {
-    "command": "/path/to/coding-assistants-mcp",
+    "command": "/path/to/Agent-Assistants/mcp/bin/coding-assistants-mcp",
     "args": ["ableton", "--port", "9770"]
 } } }
 ```
@@ -60,7 +70,7 @@ script and pass a matching `--port` if you need a different one.
 
 | Tool | Effect |
 |---|---|
-| `get_song_summary` | name, file path, tempo, time sig, playing, track/scene counts |
+| `get_song_summary` | set name (from `file_path`, "Untitled" when unsaved), file path, tempo, time sig, playing, track/scene counts |
 | `list_tracks` | session tracks: `{ index, name, kind, mute, solo, arm }` |
 | `list_scenes` | `{ index, name, clip_count }` |
 | `fire_clip` | launch clip slot `(track_index, scene_index)` |

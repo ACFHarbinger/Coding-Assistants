@@ -1,0 +1,2545 @@
+{
+  "args": [
+    "--port",
+    "$PORT"
+  ],
+  "env": {},
+  "plugin_received": [
+    "{\"args\":{},\"op\":\"get_document_summary\"}\n",
+    "{\"args\":{},\"op\":\"get_document_summary\"}\n",
+    "{\"args\":{},\"op\":\"get_document_summary\"}\n",
+    "{\"args\":{},\"op\":\"get_document_summary\"}\n",
+    "{\"args\":{},\"op\":\"get_document_summary\"}\n",
+    "{\"args\":{},\"op\":\"get_document_summary\"}\n",
+    "{\"args\":{},\"op\":\"get_document_summary\"}\n",
+    "{\"args\":{},\"op\":\"get_document_summary\"}\n",
+    "{\"args\":{},\"op\":\"get_document_summary\"}\n",
+    "{\"args\":{},\"op\":\"get_document_summary\"}\n",
+    "{\"args\":{},\"op\":\"get_document_summary\"}\n",
+    "{\"args\":{},\"op\":\"get_document_summary\"}\n",
+    "{\"args\":{},\"op\":\"get_document_summary\"}\n",
+    "{\"args\":{},\"op\":\"get_document_summary\"}\n",
+    "{\"args\":{},\"op\":\"get_document_summary\"}\n",
+    "{\"args\":{},\"op\":\"get_document_summary\"}\n",
+    "{\"args\":{},\"op\":\"get_document_summary\"}\n",
+    "{\"args\":{},\"op\":\"get_document_summary\"}\n",
+    "{\"args\":{},\"op\":\"get_document_summary\"}\n",
+    "{\"args\":{},\"op\":\"get_document_summary\"}\n",
+    "{\"args\":{},\"op\":\"get_document_summary\"}\n",
+    "{\"args\":{},\"op\":\"get_document_summary\"}\n",
+    "{\"args\":{},\"op\":\"get_document_summary\"}\n",
+    "{\"args\":{},\"op\":\"get_document_summary\"}\n",
+    "{\"args\":{},\"op\":\"get_document_summary\"}\n",
+    "{\"args\":{},\"op\":\"get_document_summary\"}\n",
+    "{\"args\":{},\"op\":\"get_document_summary\"}\n",
+    "{\"args\":{},\"op\":\"get_document_summary\"}\n",
+    "{\"args\":{},\"op\":\"get_document_summary\"}\n",
+    "{\"args\":{},\"op\":\"get_document_summary\"}\n",
+    "{\"args\":{},\"op\":\"get_document_summary\"}\n",
+    "{\"args\":{},\"op\":\"get_document_summary\"}\n",
+    "{\"args\":{},\"op\":\"get_document_summary\"}\n",
+    "{\"args\":{},\"op\":\"get_document_summary\"}\n",
+    "{\"args\":{},\"op\":\"get_document_summary\"}\n",
+    "{\"args\":{},\"op\":\"get_document_summary\"}\n",
+    "{\"args\":{},\"op\":\"get_document_summary\"}\n",
+    "{\"args\":{},\"op\":\"get_document_summary\"}\n",
+    "{\"args\":{},\"op\":\"get_document_summary\"}\n",
+    "{\"args\":{},\"op\":\"get_document_summary\"}\n",
+    "{\"args\":{},\"op\":\"get_document_summary\"}\n",
+    "{\"args\":{},\"op\":\"get_document_summary\"}\n",
+    "{\"args\":{},\"op\":\"get_document_summary\"}\n",
+    "{\"args\":{},\"op\":\"get_document_summary\"}\n",
+    "{\"args\":{},\"op\":\"get_document_summary\"}\n",
+    "{\"args\":{},\"op\":\"get_document_summary\"}\n",
+    "{\"args\":{},\"op\":\"get_document_summary\"}\n",
+    "{\"args\":{},\"op\":\"get_document_summary\"}\n",
+    "{\"args\":{},\"op\":\"get_document_summary\"}\n",
+    "{\"args\":{},\"op\":\"get_document_summary\"}\n",
+    "{\"args\":{},\"op\":\"get_document_summary\"}\n",
+    "{\"args\":{},\"op\":\"get_document_summary\"}\n",
+    "{\"args\":{},\"op\":\"get_document_summary\"}\n",
+    "{\"args\":{},\"op\":\"get_document_summary\"}\n",
+    "{\"args\":{},\"op\":\"get_document_summary\"}\n",
+    "{\"args\":{},\"op\":\"get_document_summary\"}\n",
+    "{\"args\":{},\"op\":\"get_document_summary\"}\n",
+    "{\"args\":{},\"op\":\"get_document_summary\"}\n",
+    "{\"args\":{},\"op\":\"get_document_summary\"}\n",
+    "{\"args\":{},\"op\":\"get_document_summary\"}\n",
+    "{\"args\":{},\"op\":\"get_document_summary\"}\n",
+    "{\"args\":{},\"op\":\"get_document_summary\"}\n",
+    "{\"args\":{},\"op\":\"get_document_summary\"}\n",
+    "{\"args\":{},\"op\":\"get_document_summary\"}\n",
+    "{\"args\":{},\"op\":\"get_document_summary\"}\n",
+    "{\"args\":{},\"op\":\"get_document_summary\"}\n",
+    "{\"args\":{},\"op\":\"get_document_summary\"}\n",
+    "{\"args\":{},\"op\":\"get_document_summary\"}\n",
+    "{\"args\":{},\"op\":\"get_document_summary\"}\n",
+    "{\"args\":{},\"op\":\"get_document_summary\"}\n",
+    "{\"args\":{},\"op\":\"get_document_summary\"}\n",
+    "{\"args\":{},\"op\":\"get_document_summary\"}\n",
+    "{\"args\":{},\"op\":\"get_document_summary\"}\n",
+    "{\"args\":{},\"op\":\"get_document_summary\"}\n",
+    "{\"args\":{},\"op\":\"get_document_summary\"}\n",
+    "{\"args\":{},\"op\":\"get_document_summary\"}\n",
+    "{\"args\":{},\"op\":\"get_document_summary\"}\n",
+    "{\"args\":{},\"op\":\"get_document_summary\"}\n",
+    "{\"args\":{},\"op\":\"get_document_summary\"}\n",
+    "{\"args\":{},\"op\":\"get_document_summary\"}\n",
+    "{\"args\":{},\"op\":\"get_document_summary\"}\n",
+    "{\"args\":{},\"op\":\"get_document_summary\"}\n",
+    "{\"args\":{},\"op\":\"get_document_summary\"}\n",
+    "{\"args\":{},\"op\":\"get_document_summary\"}\n",
+    "{\"args\":{},\"op\":\"get_document_summary\"}\n",
+    "{\"args\":{},\"op\":\"get_document_summary\"}\n",
+    "{\"args\":{},\"op\":\"get_document_summary\"}\n",
+    "{\"args\":{},\"op\":\"get_document_summary\"}\n",
+    "{\"args\":{},\"op\":\"get_document_summary\"}\n",
+    "{\"args\":{},\"op\":\"get_document_summary\"}\n",
+    "{\"args\":{},\"op\":\"get_document_summary\"}\n",
+    "{\"args\":{},\"op\":\"get_document_summary\"}\n",
+    "{\"args\":{},\"op\":\"get_document_summary\"}\n",
+    "{\"args\":{},\"op\":\"get_document_summary\"}\n",
+    "{\"args\":{},\"op\":\"get_document_summary\"}\n",
+    "{\"args\":{},\"op\":\"get_document_summary\"}\n",
+    "{\"args\":{},\"op\":\"get_document_summary\"}\n",
+    "{\"args\":{},\"op\":\"get_document_summary\"}\n",
+    "{\"args\":{},\"op\":\"get_document_summary\"}\n",
+    "{\"args\":{},\"op\":\"get_document_summary\"}\n",
+    "{\"args\":{},\"op\":\"get_document_summary\"}\n",
+    "{\"args\":{},\"op\":\"get_document_summary\"}\n",
+    "{\"args\":{},\"op\":\"get_document_summary\"}\n",
+    "{\"args\":{},\"op\":\"get_document_summary\"}\n",
+    "{\"args\":{},\"op\":\"get_document_summary\"}\n",
+    "{\"args\":{},\"op\":\"get_document_summary\"}\n",
+    "{\"args\":{},\"op\":\"get_document_summary\"}\n",
+    "{\"args\":{},\"op\":\"get_document_summary\"}\n",
+    "{\"args\":{},\"op\":\"get_document_summary\"}\n",
+    "{\"args\":{},\"op\":\"get_document_summary\"}\n"
+  ],
+  "scenario": "plugin_replies_malformed",
+  "stderr": [],
+  "steps": [
+    {
+      "request": {
+        "method": "initialize",
+        "params": {
+          "capabilities": {},
+          "clientInfo": {
+            "name": "ca-mcp-fixtures",
+            "version": "0"
+          },
+          "protocolVersion": "2024-11-05"
+        }
+      },
+      "response": {
+        "id": 1,
+        "jsonrpc": "2.0",
+        "result": {
+          "capabilities": {
+            "tools": {}
+          },
+          "protocolVersion": "2024-11-05",
+          "serverInfo": {
+            "name": "coding-assistants-mcp-krita",
+            "version": "0.1.0"
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {},
+          "name": "get_document_summary"
+        }
+      },
+      "response": {
+        "id": 2,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "plugin sent invalid JSON: trailing comma at line 1 column 24",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {},
+          "name": "get_document_summary"
+        }
+      },
+      "response": {
+        "id": 3,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "plugin sent invalid JSON: expected `,` or `]` at line 1 column 24",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {},
+          "name": "get_document_summary"
+        }
+      },
+      "response": {
+        "id": 4,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "plugin sent invalid JSON: expected `,` or `}` at line 1 column 24",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {},
+          "name": "get_document_summary"
+        }
+      },
+      "response": {
+        "id": 5,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "plugin sent invalid JSON: expected value at line 1 column 22",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {},
+          "name": "get_document_summary"
+        }
+      },
+      "response": {
+        "id": 6,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "plugin sent invalid JSON: expected value at line 1 column 22",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {},
+          "name": "get_document_summary"
+        }
+      },
+      "response": {
+        "id": 7,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "plugin sent invalid JSON: expected value at line 1 column 24",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {},
+          "name": "get_document_summary"
+        }
+      },
+      "response": {
+        "id": 8,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "plugin sent invalid JSON: trailing comma at line 1 column 28",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {},
+          "name": "get_document_summary"
+        }
+      },
+      "response": {
+        "id": 9,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "plugin sent invalid JSON: expected `:` at line 1 column 26",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {},
+          "name": "get_document_summary"
+        }
+      },
+      "response": {
+        "id": 10,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "plugin sent invalid JSON: expected `,` or `}` at line 1 column 28",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {},
+          "name": "get_document_summary"
+        }
+      },
+      "response": {
+        "id": 11,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "plugin sent invalid JSON: key must be a string at line 1 column 22",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {},
+          "name": "get_document_summary"
+        }
+      },
+      "response": {
+        "id": 12,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "plugin sent invalid JSON: key must be a string at line 1 column 28",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {},
+          "name": "get_document_summary"
+        }
+      },
+      "response": {
+        "id": 13,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "plugin sent invalid JSON: expected value at line 1 column 26",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {},
+          "name": "get_document_summary"
+        }
+      },
+      "response": {
+        "id": 14,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "plugin sent invalid JSON: expected `:` at line 1 column 25",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {},
+          "name": "get_document_summary"
+        }
+      },
+      "response": {
+        "id": 15,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "plugin sent invalid JSON: EOF while parsing an object at line 1 column 22",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {},
+          "name": "get_document_summary"
+        }
+      },
+      "response": {
+        "id": 16,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "plugin sent invalid JSON: key must be a string at line 1 column 22",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {},
+          "name": "get_document_summary"
+        }
+      },
+      "response": {
+        "id": 17,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "plugin sent invalid JSON: invalid number at line 1 column 22",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {},
+          "name": "get_document_summary"
+        }
+      },
+      "response": {
+        "id": 18,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "plugin sent invalid JSON: invalid number at line 1 column 22",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {},
+          "name": "get_document_summary"
+        }
+      },
+      "response": {
+        "id": 19,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "plugin sent invalid JSON: invalid number at line 1 column 22",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {},
+          "name": "get_document_summary"
+        }
+      },
+      "response": {
+        "id": 20,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "plugin sent invalid JSON: invalid number at line 1 column 23",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {},
+          "name": "get_document_summary"
+        }
+      },
+      "response": {
+        "id": 21,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "plugin sent invalid JSON: invalid number at line 1 column 23",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {},
+          "name": "get_document_summary"
+        }
+      },
+      "response": {
+        "id": 22,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "plugin sent invalid JSON: invalid number at line 1 column 23",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {},
+          "name": "get_document_summary"
+        }
+      },
+      "response": {
+        "id": 23,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "plugin sent invalid JSON: invalid number at line 1 column 24",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {},
+          "name": "get_document_summary"
+        }
+      },
+      "response": {
+        "id": 24,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "plugin sent invalid JSON: invalid number at line 1 column 23",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {},
+          "name": "get_document_summary"
+        }
+      },
+      "response": {
+        "id": 25,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "plugin sent invalid JSON: expected value at line 1 column 21",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {},
+          "name": "get_document_summary"
+        }
+      },
+      "response": {
+        "id": 26,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "plugin sent invalid JSON: expected value at line 1 column 21",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {},
+          "name": "get_document_summary"
+        }
+      },
+      "response": {
+        "id": 27,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "plugin sent invalid JSON: expected ident at line 1 column 24",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {},
+          "name": "get_document_summary"
+        }
+      },
+      "response": {
+        "id": 28,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "plugin sent invalid JSON: expected ident at line 1 column 24",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {},
+          "name": "get_document_summary"
+        }
+      },
+      "response": {
+        "id": 29,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "plugin sent invalid JSON: expected ident at line 1 column 24",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {},
+          "name": "get_document_summary"
+        }
+      },
+      "response": {
+        "id": 30,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "plugin sent invalid JSON: expected ident at line 1 column 24",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {},
+          "name": "get_document_summary"
+        }
+      },
+      "response": {
+        "id": 31,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "plugin sent invalid JSON: expected ident at line 1 column 22",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {},
+          "name": "get_document_summary"
+        }
+      },
+      "response": {
+        "id": 32,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "plugin sent invalid JSON: control character (\\u0000-\\u001F) found while parsing a string at line 1 column 22",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {},
+          "name": "get_document_summary"
+        }
+      },
+      "response": {
+        "id": 33,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "plugin sent invalid JSON: invalid escape at line 1 column 23",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {},
+          "name": "get_document_summary"
+        }
+      },
+      "response": {
+        "id": 34,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "plugin sent invalid JSON: invalid escape at line 1 column 27",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {},
+          "name": "get_document_summary"
+        }
+      },
+      "response": {
+        "id": 35,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "plugin sent invalid JSON: invalid escape at line 1 column 27",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {},
+          "name": "get_document_summary"
+        }
+      },
+      "response": {
+        "id": 36,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "plugin sent invalid JSON: lone leading surrogate in hex escape at line 1 column 27",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {},
+          "name": "get_document_summary"
+        }
+      },
+      "response": {
+        "id": 37,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "plugin sent invalid JSON: lone leading surrogate in hex escape at line 1 column 33",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {},
+          "name": "get_document_summary"
+        }
+      },
+      "response": {
+        "id": 38,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "plugin sent invalid JSON: unexpected end of hex escape at line 1 column 28",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {},
+          "name": "get_document_summary"
+        }
+      },
+      "response": {
+        "id": 39,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "plugin sent invalid JSON: unexpected end of hex escape at line 1 column 29",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {},
+          "name": "get_document_summary"
+        }
+      },
+      "response": {
+        "id": 40,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "plugin sent invalid JSON: unexpected end of hex escape at line 1 column 29",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {},
+          "name": "get_document_summary"
+        }
+      },
+      "response": {
+        "id": 41,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "plugin sent invalid JSON: unexpected end of hex escape at line 1 column 28",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {},
+          "name": "get_document_summary"
+        }
+      },
+      "response": {
+        "id": 42,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "plugin sent invalid JSON: invalid escape at line 1 column 23",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {},
+          "name": "get_document_summary"
+        }
+      },
+      "response": {
+        "id": 43,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "plugin sent invalid JSON: EOF while parsing a string at line 1 column 25",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {},
+          "name": "get_document_summary"
+        }
+      },
+      "response": {
+        "id": 44,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "plugin sent invalid JSON: invalid escape at line 1 column 25",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {},
+          "name": "get_document_summary"
+        }
+      },
+      "response": {
+        "id": 45,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "plugin sent invalid JSON: trailing comma at line 1 column 29",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {},
+          "name": "get_document_summary"
+        }
+      },
+      "response": {
+        "id": 46,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "plugin sent invalid JSON: number out of range at line 1 column 25",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {},
+          "name": "get_document_summary"
+        }
+      },
+      "response": {
+        "id": 47,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "0.0",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {},
+          "name": "get_document_summary"
+        }
+      },
+      "response": {
+        "id": 48,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "0.0",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {},
+          "name": "get_document_summary"
+        }
+      },
+      "response": {
+        "id": 49,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "plugin sent invalid JSON: number out of range at line 1 column 32",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {},
+          "name": "get_document_summary"
+        }
+      },
+      "response": {
+        "id": 50,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "plugin sent invalid JSON: number out of range at line 1 column 33",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {},
+          "name": "get_document_summary"
+        }
+      },
+      "response": {
+        "id": 51,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "0.0",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {},
+          "name": "get_document_summary"
+        }
+      },
+      "response": {
+        "id": 52,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "1.2345678901234568e+29",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {},
+          "name": "get_document_summary"
+        }
+      },
+      "response": {
+        "id": 53,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "1.7976931348623157e+308",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {},
+          "name": "get_document_summary"
+        }
+      },
+      "response": {
+        "id": 54,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "plugin sent invalid JSON: number out of range at line 1 column 42",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {},
+          "name": "get_document_summary"
+        }
+      },
+      "response": {
+        "id": 55,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "5e-324",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {},
+          "name": "get_document_summary"
+        }
+      },
+      "response": {
+        "id": 56,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "0.0",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {},
+          "name": "get_document_summary"
+        }
+      },
+      "response": {
+        "id": 57,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "56177372662379.44",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {},
+          "name": "get_document_summary"
+        }
+      },
+      "response": {
+        "id": 58,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "8.2030920993190385e+40",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {},
+          "name": "get_document_summary"
+        }
+      },
+      "response": {
+        "id": 59,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "4.4084803500158924e-14",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {},
+          "name": "get_document_summary"
+        }
+      },
+      "response": {
+        "id": 60,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "9.360946086567085e+20",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {},
+          "name": "get_document_summary"
+        }
+      },
+      "response": {
+        "id": 61,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "1.8446744073709552e+19",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {},
+          "name": "get_document_summary"
+        }
+      },
+      "response": {
+        "id": 62,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "1.8446744073709553e+18",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {},
+          "name": "get_document_summary"
+        }
+      },
+      "response": {
+        "id": 63,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "1.844674407370955e+16",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {},
+          "name": "get_document_summary"
+        }
+      },
+      "response": {
+        "id": 64,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "0.1111111111111111",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {},
+          "name": "get_document_summary"
+        }
+      },
+      "response": {
+        "id": 65,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "1e+20",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {},
+          "name": "get_document_summary"
+        }
+      },
+      "response": {
+        "id": 66,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "-9223372036854775808",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {},
+          "name": "get_document_summary"
+        }
+      },
+      "response": {
+        "id": 67,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "-9.223372036854776e+18",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {},
+          "name": "get_document_summary"
+        }
+      },
+      "response": {
+        "id": 68,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "-1.8446744073709552e+19",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {},
+          "name": "get_document_summary"
+        }
+      },
+      "response": {
+        "id": 69,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "plugin sent invalid JSON: number out of range at line 1 column 25",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {},
+          "name": "get_document_summary"
+        }
+      },
+      "response": {
+        "id": 70,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "-0.0",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {},
+          "name": "get_document_summary"
+        }
+      },
+      "response": {
+        "id": 71,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "1e-316",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {},
+          "name": "get_document_summary"
+        }
+      },
+      "response": {
+        "id": 72,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "0.0",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {},
+          "name": "get_document_summary"
+        }
+      },
+      "response": {
+        "id": 73,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "plugin sent invalid JSON: number out of range at line 1 column 32",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {},
+          "name": "get_document_summary"
+        }
+      },
+      "response": {
+        "id": 74,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "plugin sent invalid JSON: number out of range at line 1 column 32",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {},
+          "name": "get_document_summary"
+        }
+      },
+      "response": {
+        "id": 75,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "0.0",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {},
+          "name": "get_document_summary"
+        }
+      },
+      "response": {
+        "id": 76,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "0.0",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {},
+          "name": "get_document_summary"
+        }
+      },
+      "response": {
+        "id": 77,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "-0.0",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {},
+          "name": "get_document_summary"
+        }
+      },
+      "response": {
+        "id": 78,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "plugin sent invalid JSON: trailing comma at line 1 column 4",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {},
+          "name": "get_document_summary"
+        }
+      },
+      "response": {
+        "id": 79,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "plugin sent invalid JSON: expected `,` or `]` at line 1 column 4",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {},
+          "name": "get_document_summary"
+        }
+      },
+      "response": {
+        "id": 80,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "plugin sent invalid JSON: trailing characters at line 1 column 4",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {},
+          "name": "get_document_summary"
+        }
+      },
+      "response": {
+        "id": 81,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "plugin sent invalid JSON: expected value at line 1 column 2",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {},
+          "name": "get_document_summary"
+        }
+      },
+      "response": {
+        "id": 82,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "plugin sent invalid JSON: EOF while parsing a list at line 1 column 1",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {},
+          "name": "get_document_summary"
+        }
+      },
+      "response": {
+        "id": 83,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "plugin sent invalid JSON: EOF while parsing a value at line 1 column 3",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {},
+          "name": "get_document_summary"
+        }
+      },
+      "response": {
+        "id": 84,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "plugin sent invalid JSON: trailing comma at line 1 column 8",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {},
+          "name": "get_document_summary"
+        }
+      },
+      "response": {
+        "id": 85,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "plugin sent invalid JSON: expected `:` at line 1 column 6",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {},
+          "name": "get_document_summary"
+        }
+      },
+      "response": {
+        "id": 86,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "plugin sent invalid JSON: expected `,` or `}` at line 1 column 8",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {},
+          "name": "get_document_summary"
+        }
+      },
+      "response": {
+        "id": 87,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "plugin sent invalid JSON: key must be a string at line 1 column 2",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {},
+          "name": "get_document_summary"
+        }
+      },
+      "response": {
+        "id": 88,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "plugin sent invalid JSON: key must be a string at line 1 column 8",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {},
+          "name": "get_document_summary"
+        }
+      },
+      "response": {
+        "id": 89,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "plugin sent invalid JSON: EOF while parsing a value at line 1 column 5",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {},
+          "name": "get_document_summary"
+        }
+      },
+      "response": {
+        "id": 90,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "plugin sent invalid JSON: EOF while parsing an object at line 1 column 4",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {},
+          "name": "get_document_summary"
+        }
+      },
+      "response": {
+        "id": 91,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "plugin sent invalid JSON: EOF while parsing an object at line 1 column 1",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {},
+          "name": "get_document_summary"
+        }
+      },
+      "response": {
+        "id": 92,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "plugin sent invalid JSON: key must be a string at line 1 column 2",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {},
+          "name": "get_document_summary"
+        }
+      },
+      "response": {
+        "id": 93,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "plugin sent invalid JSON: invalid number at line 1 column 2",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {},
+          "name": "get_document_summary"
+        }
+      },
+      "response": {
+        "id": 94,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "plugin sent invalid JSON: EOF while parsing a value at line 1 column 1",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {},
+          "name": "get_document_summary"
+        }
+      },
+      "response": {
+        "id": 95,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "plugin sent invalid JSON: invalid number at line 1 column 2",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {},
+          "name": "get_document_summary"
+        }
+      },
+      "response": {
+        "id": 96,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "plugin sent invalid JSON: EOF while parsing a value at line 1 column 2",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {},
+          "name": "get_document_summary"
+        }
+      },
+      "response": {
+        "id": 97,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "plugin sent invalid JSON: invalid number at line 1 column 3",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {},
+          "name": "get_document_summary"
+        }
+      },
+      "response": {
+        "id": 98,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "plugin sent invalid JSON: EOF while parsing a value at line 1 column 2",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {},
+          "name": "get_document_summary"
+        }
+      },
+      "response": {
+        "id": 99,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "plugin sent invalid JSON: EOF while parsing a value at line 1 column 3",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {},
+          "name": "get_document_summary"
+        }
+      },
+      "response": {
+        "id": 100,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "plugin sent invalid JSON: invalid number at line 1 column 3",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {},
+          "name": "get_document_summary"
+        }
+      },
+      "response": {
+        "id": 101,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "plugin sent invalid JSON: expected value at line 1 column 1",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {},
+          "name": "get_document_summary"
+        }
+      },
+      "response": {
+        "id": 102,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "plugin sent invalid JSON: expected value at line 1 column 1",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {},
+          "name": "get_document_summary"
+        }
+      },
+      "response": {
+        "id": 103,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "plugin sent invalid JSON: EOF while parsing a value at line 1 column 3",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {},
+          "name": "get_document_summary"
+        }
+      },
+      "response": {
+        "id": 104,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "plugin sent invalid JSON: expected ident at line 1 column 4",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {},
+          "name": "get_document_summary"
+        }
+      },
+      "response": {
+        "id": 105,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "plugin sent invalid JSON: EOF while parsing a value at line 1 column 3",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {},
+          "name": "get_document_summary"
+        }
+      },
+      "response": {
+        "id": 106,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "plugin sent invalid JSON: expected ident at line 1 column 4",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {},
+          "name": "get_document_summary"
+        }
+      },
+      "response": {
+        "id": 107,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "plugin sent invalid JSON: EOF while parsing a value at line 1 column 1",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {},
+          "name": "get_document_summary"
+        }
+      },
+      "response": {
+        "id": 108,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "plugin sent invalid JSON: trailing characters at line 1 column 13",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {},
+          "name": "get_document_summary"
+        }
+      },
+      "response": {
+        "id": 109,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "plugin sent invalid JSON: trailing characters at line 1 column 12",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {},
+          "name": "get_document_summary"
+        }
+      },
+      "response": {
+        "id": 110,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "plugin sent invalid JSON: trailing characters at line 1 column 12",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {},
+          "name": "get_document_summary"
+        }
+      },
+      "response": {
+        "id": 111,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "plugin sent invalid JSON: trailing characters at line 1 column 4",
+              "type": "text"
+            }
+          ],
+          "isError": true
+        }
+      }
+    }
+  ]
+}

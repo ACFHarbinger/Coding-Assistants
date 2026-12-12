@@ -1,0 +1,57 @@
+{
+  "cases": [
+    {
+      "family": "workflow",
+      "input": {
+        "agent": "claude",
+        "lines_written": 10,
+        "output_chars": 5000,
+        "tokens_cached": 200,
+        "tokens_used": 1000
+      },
+      "output": {
+        "agent_id": "claude",
+        "lines_written": 10,
+        "output_chars": 5000,
+        "provider_calls": 1,
+        "tokens_cached": 200,
+        "tokens_used": 1000,
+        "updated_at": "<ts:23>"
+      },
+      "step": 49
+    },
+    {
+      "family": "workflow",
+      "input": {
+        "agent": "claude",
+        "lines_written": 5,
+        "output_chars": 100,
+        "tokens_cached": 0,
+        "tokens_used": 50
+      },
+      "output": {
+        "agent_id": "claude",
+        "lines_written": 15,
+        "output_chars": 5100,
+        "provider_calls": 2,
+        "tokens_cached": 200,
+        "tokens_used": 1050,
+        "updated_at": "<ts:24>"
+      },
+      "step": 50
+    },
+    {
+      "error": "invalid argument: metric increments must be non-negative",
+      "family": "workflow",
+      "input": {
+        "agent": "grok",
+        "lines_written": -1,
+        "output_chars": 0,
+        "tokens_cached": 0,
+        "tokens_used": 0
+      },
+      "step": 51
+    }
+  ],
+  "command": "hub_record_agent_metrics"
+}

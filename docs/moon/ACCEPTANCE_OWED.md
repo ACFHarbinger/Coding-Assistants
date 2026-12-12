@@ -1,8 +1,13 @@
 # Owner Live-Verification Checklist (`ACCEPTANCE_OWED.md`)
 
+> **Lane R2.** The Tauri app and the Rust `hub`, `cli`, `claude` and `mcp` crates named
+> below were deleted in lane R2 (last at commit `fd1d01ee`); their behaviour is in
+> `control/` and `dashboard/`. Commands such as `npm run tauri dev` or `cargo test -p hub`
+> no longer run here; see [DEVELOPMENT.md](../DEVELOPMENT.md).
+
 > **Authoritative Consolidated Checklist** for all features landed in `main` that require owner live verification before closing their respective GitHub issues.  
-> **Reference:** Issue [#337](https://github.com/ACFHarbinger/Coding-Assistants/issues/337).  
-> **Updated:** 2026-09-20.
+> **Reference:** Issue [#337](https://github.com/ACFHarbinger/Agent-Assistants/issues/337).  
+> **Updated:** 2026-10-26.
 
 ---
 
@@ -10,33 +15,45 @@
 
 | Workstream / Item | Description | Target Surface | Issue to Close | Status |
 | --- | --- | --- | --- | --- |
-| **#213** | Desktop UI scroll stall & layout shift fix | Desktop GUI | [#213](https://github.com/ACFHarbinger/Coding-Assistants/issues/213) | 🔲 Owed |
-| **#215** | Workspace bootstrap guardrails & .agent discovery | Desktop GUI | [#215](https://github.com/ACFHarbinger/Coding-Assistants/issues/215) | 🔲 Owed |
-| **#309** | Kimi Code CLI provider-native managed harness | CLI / Desktop | [#309](https://github.com/ACFHarbinger/Coding-Assistants/issues/309) | 🔲 Owed |
-| **#317 (U24)** | Saved workspaces linked to Work Session Chat | Desktop GUI | [#317](https://github.com/ACFHarbinger/Coding-Assistants/issues/317) | 🔲 Owed |
-| **#319 (U25)** | Telegram remote-control bot client | CLI / Telegram | [#319](https://github.com/ACFHarbinger/Coding-Assistants/issues/319) | 🔲 Owed |
-| **#321** | Ableton Live MCP bridge & creative tool catalog | CLI / Live LOM | [#321](https://github.com/ACFHarbinger/Coding-Assistants/issues/321) | 🔲 Owed |
-| **#322** | Hermes Agent CLI managed harness & usage capture | CLI / Desktop | [#322](https://github.com/ACFHarbinger/Coding-Assistants/issues/322) | 🔲 Owed |
-| **#324 (D4)** | Tool & workspace activity views | Desktop GUI | [#324](https://github.com/ACFHarbinger/Coding-Assistants/issues/324) | 🔲 Owed |
-| **#325 (P1)** | Internal event bus decoupled from AppHandle | Desktop / TCP | [#325](https://github.com/ACFHarbinger/Coding-Assistants/issues/325) | 🔲 Owed |
-| **#307 (U17)** | Animated V-Tuber avatar presence (Open-LLM-VTuber) | Desktop GUI | [#307](https://github.com/ACFHarbinger/Coding-Assistants/issues/307) | 🔲 Owed |
-| **#327 (P4)** | Direct HTTP providers using async-openai | Desktop / IPC | [#327](https://github.com/ACFHarbinger/Coding-Assistants/issues/327) | 🔲 Owed |
-| **#328 (P10)** | Runtime budget pause, summary & shutdown | Desktop / Hub | [#328](https://github.com/ACFHarbinger/Coding-Assistants/issues/328) | 🔲 Owed |
-| **P5 (#333)** | OS-level tool execution with approval & sandbox | CLI / Desktop | [#333](https://github.com/ACFHarbinger/Coding-Assistants/issues/333) | 🔲 Owed |
-| **P6 (#332)** | LAN TCP authentication & Android pairing | Desktop / TCP | [#332](https://github.com/ACFHarbinger/Coding-Assistants/issues/332) | 🔲 Owed |
-| **P11a (#334)** | Remote workflow delegation over TCP | Hub / TCP | [#334](https://github.com/ACFHarbinger/Coding-Assistants/issues/334) | 🔲 Owed |
-| **S3 (#93)** | Google Drive app-data sync adapter | CLI / Hub | [#93](https://github.com/ACFHarbinger/Coding-Assistants/issues/93) | 🔲 Owed |
-| **S4 (#94)** | Cloud Sync UI, CLI parity & Hub mutation lock | Desktop / CLI | [#94](https://github.com/ACFHarbinger/Coding-Assistants/issues/94) | 🔲 Owed |
-| **T6–T8** | TUI harness panes, multi-instance coherence & Konsole | Ratatui TUI | [#140](https://github.com/ACFHarbinger/Coding-Assistants/issues/140), [#141](https://github.com/ACFHarbinger/Coding-Assistants/issues/141), [#142](https://github.com/ACFHarbinger/Coding-Assistants/issues/142) | 🔲 Owed |
-| **P13 (#318)** | OpenRouter model-routing gateway | Desktop / Hub | [#318](https://github.com/ACFHarbinger/Coding-Assistants/issues/318) | 🔲 Owed |
-| **P15 (#320)** | xAI Grok Bot direct assistant provider | Desktop / Hub | [#320](https://github.com/ACFHarbinger/Coding-Assistants/issues/320) | 🔲 Owed |
+| **#213** | Desktop UI scroll stall & layout shift fix | Desktop GUI | [#213](https://github.com/ACFHarbinger/Agent-Assistants/issues/213) | 🔲 Owed |
+| **#215** | Workspace bootstrap guardrails & .agent discovery | Desktop GUI | [#215](https://github.com/ACFHarbinger/Agent-Assistants/issues/215) | 🔲 Owed |
+| **#309** | Kimi Code CLI provider-native managed harness | CLI / Desktop | [#309](https://github.com/ACFHarbinger/Agent-Assistants/issues/309) | 🔲 Owed |
+| **#317 (U24)** | Saved workspaces linked to Work Session Chat | Desktop GUI | [#317](https://github.com/ACFHarbinger/Agent-Assistants/issues/317) | 🔲 Owed |
+| **#319 (U25)** | Telegram remote-control bot client | CLI / Telegram | [#319](https://github.com/ACFHarbinger/Agent-Assistants/issues/319) | 🔲 Owed |
+| **#321** | Ableton Live MCP bridge & creative tool catalog | CLI / Live LOM | [#321](https://github.com/ACFHarbinger/Agent-Assistants/issues/321) | 🔲 Owed |
+| **#322** | Hermes Agent CLI managed harness & usage capture | CLI / Desktop | [#322](https://github.com/ACFHarbinger/Agent-Assistants/issues/322) | 🔲 Owed |
+| **#324 (D4)** | Tool & workspace activity views | Desktop GUI | [#324](https://github.com/ACFHarbinger/Agent-Assistants/issues/324) | 🔲 Owed |
+| **#325 (P1)** | Internal event bus decoupled from AppHandle | Desktop / TCP | [#325](https://github.com/ACFHarbinger/Agent-Assistants/issues/325) | 🔲 Owed |
+| **#307 (U17)** | Animated V-Tuber avatar presence (Open-LLM-VTuber) | Desktop GUI | [#307](https://github.com/ACFHarbinger/Agent-Assistants/issues/307) | 🔲 Owed |
+| **#327 (P4)** | Direct HTTP providers using async-openai | Desktop / IPC | [#327](https://github.com/ACFHarbinger/Agent-Assistants/issues/327) | 🔲 Owed |
+| **#328 (P10)** | Runtime budget pause, summary & shutdown | Desktop / Hub | [#328](https://github.com/ACFHarbinger/Agent-Assistants/issues/328) | 🔲 Owed |
+| **P5 (#333)** | OS-level tool execution with approval & sandbox | CLI / Desktop | [#333](https://github.com/ACFHarbinger/Agent-Assistants/issues/333) | 🔲 Owed |
+| **P6 (#332)** | LAN TCP authentication & Android pairing | Desktop / TCP | [#332](https://github.com/ACFHarbinger/Agent-Assistants/issues/332) | 🔲 Owed |
+| **P11a (#334)** | Remote workflow delegation over TCP | Hub / TCP | [#334](https://github.com/ACFHarbinger/Agent-Assistants/issues/334) | 🔲 Owed |
+| **S3 (#93)** | Google Drive app-data sync adapter | CLI / Hub | [#93](https://github.com/ACFHarbinger/Agent-Assistants/issues/93) | 🔲 Owed |
+| **S4 (#94)** | Cloud Sync UI, CLI parity & Hub mutation lock | Desktop / CLI | [#94](https://github.com/ACFHarbinger/Agent-Assistants/issues/94) | 🔲 Owed |
+| **T6–T8** | TUI harness panes, multi-instance coherence & Konsole | Ratatui TUI | [#140](https://github.com/ACFHarbinger/Agent-Assistants/issues/140), [#141](https://github.com/ACFHarbinger/Agent-Assistants/issues/141), [#142](https://github.com/ACFHarbinger/Agent-Assistants/issues/142) | 🔲 Owed |
+| **P13 (#318)** | OpenRouter model-routing gateway | Desktop / Hub | [#318](https://github.com/ACFHarbinger/Agent-Assistants/issues/318) | 🔲 Owed |
+| **P15 (#320)** | xAI Grok Bot direct assistant provider | Desktop / Hub | [#320](https://github.com/ACFHarbinger/Agent-Assistants/issues/320) | 🔲 Owed |
 
 ---
+
+## Terminal-grid browser and CLIP STUDIO PAINT follow-up
+
+- **Native browser pane:** verify DeepSeek sign-in, resize/drag/maximize, hiding
+  when changing tabs, closing while navigation is pending, and restart/layout
+  restoration on the supported desktop platforms. Unit tests do not attest
+  native child-webview behavior on Windows.
+- **CLIP STUDIO PAINT:** verify the rooted file bridge on Windows, including
+  delayed outputs, junctions/symlinks, and hard links. The bridge still reports
+  its session as unattested and sends no pointer or keyboard input. Windows
+  handle code passed a targeted compiler probe; a full cross-build on this Linux
+  host remains blocked by the missing MinGW C compiler.
 
 ## 1. Desktop UI & Workspace Management
 
 ### 1.1 Desktop UI Scroll & Layout Shifts (#213)
-- **Issue to Close:** [#213](https://github.com/ACFHarbinger/Coding-Assistants/issues/213)
+- **Issue to Close:** [#213](https://github.com/ACFHarbinger/Agent-Assistants/issues/213)
 - **Prerequisites:** Desktop app launched on Kubuntu/Linux (`npm run tauri dev`).
 - **Verification Steps:**
   1. Launch the Tauri desktop app on a display with standard or fractional scaling.
@@ -53,7 +70,7 @@
 ---
 
 ### 1.2 Workspace Bootstrap Wizard Guardrails (#215)
-- **Issue to Close:** [#215](https://github.com/ACFHarbinger/Coding-Assistants/issues/215)
+- **Issue to Close:** [#215](https://github.com/ACFHarbinger/Agent-Assistants/issues/215)
 - **Prerequisites:** Desktop app running (`npm run tauri dev`).
 - **Verification Steps:**
   1. In the **Orchestrate** panel, locate the **Workspace Root** section.
@@ -74,7 +91,7 @@
 ---
 
 ### 1.3 Saved Workspaces Linked to Work Session Chat (U24 / #317)
-- **Issue to Close:** [#317](https://github.com/ACFHarbinger/Coding-Assistants/issues/317)
+- **Issue to Close:** [#317](https://github.com/ACFHarbinger/Agent-Assistants/issues/317)
 - **Prerequisites:** Desktop app running (`npm run tauri dev`).
 - **Verification Steps:**
   1. In **Orchestrate** -> **Workspace Root**, enter an existing workspace path (e.g. repo root) and click **Switch Workspace**.
@@ -92,7 +109,7 @@
 ---
 
 ### 1.4 Animated V-Tuber Avatar Presence (U17 / #307)
-- **Issue to Close:** [#307](https://github.com/ACFHarbinger/Coding-Assistants/issues/307)
+- **Issue to Close:** [#307](https://github.com/ACFHarbinger/Agent-Assistants/issues/307)
 - **Prerequisites:** Desktop app running. Optional: local [Open-LLM-VTuber](https://github.com/Open-LLM-VTuber/Open-LLM-VTuber) instance on `http://127.0.0.1:8000`.
 - **Verification Steps:**
   1. Navigate to **Settings** -> **Agents & harnesses** (or Team Profiles section).
@@ -113,7 +130,7 @@
 ## 2. Workspace & Tool Monitoring
 
 ### 2.1 Tool and Workspace Activity Views (D4 / #324)
-- **Issue to Close:** [#324](https://github.com/ACFHarbinger/Coding-Assistants/issues/324)
+- **Issue to Close:** [#324](https://github.com/ACFHarbinger/Agent-Assistants/issues/324)
 - **Prerequisites:** Desktop app running. Have active tasks, work sessions, or tool runs recorded.
 - **Verification Steps:**
   1. Navigate to **Shared Hub** -> **Dashboard** tab.
@@ -133,7 +150,7 @@
 ---
 
 ### 2.2 Runtime Budget Pause, Summary & Shutdown (P10 / #328)
-- **Issue to Close:** [#328](https://github.com/ACFHarbinger/Coding-Assistants/issues/328)
+- **Issue to Close:** [#328](https://github.com/ACFHarbinger/Agent-Assistants/issues/328)
 - **Prerequisites:** Hub database initialized (`~/.coding-assistants/hub.db`).
 - **Verification Steps:**
   1. Set a small call budget for an agent (e.g. `gemini` with limit 2 calls) via `ca budget set gemini 2`.
@@ -153,7 +170,7 @@
 ---
 
 ### 2.3 Provider-Native Harness: Moonshot Kimi Code (C14.14 / #309)
-- **Issue to Close:** [#309](https://github.com/ACFHarbinger/Coding-Assistants/issues/309)
+- **Issue to Close:** [#309](https://github.com/ACFHarbinger/Agent-Assistants/issues/309)
 - **Prerequisites:** Moonshot Kimi CLI installed (`~/.kimi-code/bin/kimi` or on `PATH`), authenticated with valid credentials in `~/.kimi-code/config.toml`.
 - **Verification Steps:**
   1. Check CLI detection: run `ca preflight` or inspect the **Harness Readiness** strip in the desktop app.
@@ -172,7 +189,7 @@
 ---
 
 ### 2.4 Provider-Native Harness: Hermes Agent CLI (C14.16 / #322)
-- **Issue to Close:** [#322](https://github.com/ACFHarbinger/Coding-Assistants/issues/322)
+- **Issue to Close:** [#322](https://github.com/ACFHarbinger/Agent-Assistants/issues/322)
 - **Prerequisites:** Nous Research Hermes CLI installed (`hermes` on `PATH`), authenticated via `hermes setup` or `~/.hermes/auth.json`.
 - **Verification Steps:**
   1. Check Hermes status: run `hermes status`.
@@ -190,23 +207,32 @@
 ---
 
 ### 2.5 Creative Tools: Ableton Live MCP Bridge (#321)
-- **Issue to Close:** [#321](https://github.com/ACFHarbinger/Coding-Assistants/issues/321)
+- **Issue to Close:** [#321](https://github.com/ACFHarbinger/Agent-Assistants/issues/321)
 - **Prerequisites:** Python 3. Optional: Ableton Live 11/12 installed.
 - **Verification Steps:**
-  1. Run the offline dummy-LOM smoke test:
+  1. Run the offline smoke test (drives every op against stand-in objects that
+     expose **only** documented Live Object Model attributes; this is what
+     caught the `Song.name` bug — Live's `Song` has no `name`, so the first
+     port's `get_song_summary` would have failed on every real set):
      ```bash
      python3 plugins/ableton/smoke.py
+     cargo test -p mcp-ableton   # tool list == Remote Script _OPS table
      ```
   2. Start the MCP server in standalone mode:
      ```bash
      cargo run -p mcp-bundle -- ableton --port 9770
      ```
-  3. In desktop **Settings** -> **Creative Tools**, verify that Ableton Live is listed in the 8-tool catalog on port 9770.
+  3. In desktop **Settings** -> **Creative Tools**, verify that Ableton Live is listed in the creative-tool catalog on port 9770. CLIP STUDIO PAINT is a separate stdio entry and does not use that port.
   4. (If Ableton Live is available) Copy `plugins/ableton/` to:
      `~/Music/Ableton/User Library/Remote Scripts/CodingAssistants/`
      Select **CodingAssistants** under Preferences -> Link/Tempo/MIDI -> Control Surface.
 - **Expected Result:**
-  - `smoke.py` prints `SMOKE OK` verifying line-JSON protocol over TCP.
+  - `smoke.py` prints `SMOKE OK` (ops against the LOM-shaped stand-ins, and the
+    `song` accessor works on both `_Framework` and `ableton.v2` bases).
+  - In Live: `printf '{"op":"get_song_summary","args":{}}\n' | nc 127.0.0.1 9770`
+    returns `{"ok": true, "result": {"name": "<set file stem>", ...}}`. **This
+    step is the one nothing offline can replace** — the bridge has still never
+    been run against a real Live instance (2026-10-20 audit, Claude).
   - `coding-assistants-mcp ableton` starts cleanly and speaks standard stdio MCP.
   - When `--allow-run-lom` is omitted, arbitrary code execution tool `run_lom` is disabled.
 
@@ -215,7 +241,7 @@
 ## 3. Direct Model Providers & Gateways
 
 ### 3.1 Direct HTTP Providers using async-openai (P4 / #327)
-- **Issue to Close:** [#327](https://github.com/ACFHarbinger/Coding-Assistants/issues/327)
+- **Issue to Close:** [#327](https://github.com/ACFHarbinger/Agent-Assistants/issues/327)
 - **Prerequisites:** Valid `OPENAI_API_KEY` set in environment or stored in vault.
 - **Verification Steps:**
   1. In **Orchestrate** -> **Team Configuration**, configure an agent role with `provider: openai` and `model: gpt-4o-mini`.
@@ -232,7 +258,7 @@
 ---
 
 ### 3.2 OpenRouter Model-Routing Gateway (P13 / #318)
-- **Issue to Close:** [#318](https://github.com/ACFHarbinger/Coding-Assistants/issues/318)
+- **Issue to Close:** [#318](https://github.com/ACFHarbinger/Agent-Assistants/issues/318)
 - **Prerequisites:** Valid `OPENROUTER_API_KEY` set in environment or vault (`tool.openrouter.api_key`).
 - **Verification Steps:**
   1. In **Orchestrate** -> **Team Configuration**, select an agent with `provider: openrouter`.
@@ -248,7 +274,7 @@
 ---
 
 ### 3.3 xAI Grok Bot Direct Assistant Provider (P15 / #320)
-- **Issue to Close:** [#320](https://github.com/ACFHarbinger/Coding-Assistants/issues/320)
+- **Issue to Close:** [#320](https://github.com/ACFHarbinger/Agent-Assistants/issues/320)
 - **Prerequisites:** Valid `GROK_BOT_API_KEY` (or `XAI_API_KEY`) set in environment or vault.
 - **Verification Steps:**
   1. In **Orchestrate** -> **Team Configuration**, select an agent with `provider: grok-bot`.
@@ -264,7 +290,7 @@
 ## 4. Platform Execution, Remote & Networking
 
 ### 4.1 OS-Level Tool Execution with Approval & Sandbox (P5 / #333)
-- **Issue to Close:** [#333](https://github.com/ACFHarbinger/Coding-Assistants/issues/333)
+- **Issue to Close:** [#333](https://github.com/ACFHarbinger/Agent-Assistants/issues/333)
 - **Prerequisites:** Terminal CLI and desktop app.
 - **Verification Steps:**
   1. Test safe read tool under default Standard sandbox:
@@ -302,7 +328,7 @@
 ---
 
 ### 4.2 LAN TCP Authentication & Android Pairing (P6 / #332)
-- **Issue to Close:** [#332](https://github.com/ACFHarbinger/Coding-Assistants/issues/332)
+- **Issue to Close:** [#332](https://github.com/ACFHarbinger/Agent-Assistants/issues/332)
 - **Prerequisites:** Desktop app running with TCP server active on port 5555. Android companion device on the same LAN (or `nc` for manual TCP).
 - **Verification Steps:**
   1. Verify token configuration in vault or environment: `tool.tcp.auth_token` or `CA_TCP_AUTH_TOKEN`.
@@ -329,7 +355,7 @@
 ---
 
 ### 4.3 Remote Workflow Delegation over TCP (P11a / #334)
-- **Issue to Close:** [#334](https://github.com/ACFHarbinger/Coding-Assistants/issues/334)
+- **Issue to Close:** [#334](https://github.com/ACFHarbinger/Agent-Assistants/issues/334)
 - **Prerequisites:** Two running instances on LAN (or two ports on localhost) with valid pairing tokens.
 - **Verification Steps:**
   1. On Instance A (Server), start TCP server on port 5555 with auth token configured.
@@ -346,7 +372,7 @@
 ---
 
 ### 4.4 Telegram Remote-Control Bot Client (U25 / #319)
-- **Issue to Close:** [#319](https://github.com/ACFHarbinger/Coding-Assistants/issues/319)
+- **Issue to Close:** [#319](https://github.com/ACFHarbinger/Agent-Assistants/issues/319)
 - **Prerequisites:** Telegram Bot token created via [@BotFather](https://t.me/BotFather), set in `TELEGRAM_BOT_TOKEN` or vault (`tool.telegram.bot_token`).
 - **Verification Steps:**
   1. Verify bot token status:
@@ -382,8 +408,53 @@
 
 ---
 
+### 4.4a Discord Remote-Control Bot Client (U25 / #319)
+- **Issue to Close:** [#319](https://github.com/ACFHarbinger/Agent-Assistants/issues/319)
+- **Prerequisites:** Discord bot created in the Developer Portal with the
+  **Message Content** intent enabled, invited to the guild with `View
+  Channel` + `Send Messages` + `Read Message History` on the chosen channel;
+  token set in `DISCORD_BOT_TOKEN` or vault (`tool.discord.bot_token`).
+- **Verification Steps:**
+  1. Verify bot token status:
+     ```bash
+     ca discord status
+     ```
+  2. Generate a pairing code bound to the channel snowflake:
+     ```bash
+     ca discord pair --channel <channel-id>
+     ```
+  3. In that Discord channel, post (plain message, not a slash command):
+     `/start <pairing-code>`
+  4. Run the polling daemon:
+     ```bash
+     ca discord run
+     ```
+  5. From Discord, post:
+     `/wakes`
+     `/send Hello team from Discord`
+  6. Trigger a wake gate request in desktop app: observe notification pushed
+     to the bound Discord channel.
+  7. Reply in Discord with `/approve <gate-id>` or `/reject <gate-id>`.
+  8. Check status and unbind:
+     ```bash
+     ca discord status
+     ca discord unbind --user-id <user-id>
+     ```
+- **Expected Result:**
+  - Pairing succeeds only with a valid, unexpired code within 10 minutes.
+  - Outbound REST polling (`GET /channels/{id}/messages?after=...`) receives
+    commands with no gateway connection and no open inbound ports.
+  - Bot authors (including the bot's own replies) are skipped; non-paired
+    senders are ignored silently.
+  - `/approve` and `/reject` resolve wake gates in `HubStore` as `human`
+    with `via = "discord"`; the runner survives restarts without replaying
+    handled commands (per-channel snowflake cursors in
+    `discord_binding.json`).
+
+---
+
 ### 4.5 Decoupled Internal Event Bus (P1 / #325)
-- **Issue to Close:** [#325](https://github.com/ACFHarbinger/Coding-Assistants/issues/325)
+- **Issue to Close:** [#325](https://github.com/ACFHarbinger/Agent-Assistants/issues/325)
 - **Prerequisites:** Desktop app running with TCP server active.
 - **Verification Steps:**
   1. Connect a TCP listener (Android app or `nc` with auth) on port 5555.
@@ -400,7 +471,7 @@
 ## 5. Cloud Synchronization & Storage
 
 ### 5.1 Google Drive Sync Adapter & Replica Layout (S3 / #93)
-- **Issue to Close:** [#93](https://github.com/ACFHarbinger/Coding-Assistants/issues/93)
+- **Issue to Close:** [#93](https://github.com/ACFHarbinger/Agent-Assistants/issues/93)
 - **Prerequisites:** Google Drive refresh token configured in `tool.sync.google_refresh_token` or `GOOGLE_DRIVE_REFRESH_TOKEN`.
 - **Verification Steps:**
   1. Inspect Drive client initialization: verify API scope is `drive.appdata` (hidden App Data folder).
@@ -417,7 +488,7 @@
 ---
 
 ### 5.2 Cloud Sync UI, CLI Parity & Hub Mutation Lock (S4 / #94)
-- **Issue to Close:** [#94](https://github.com/ACFHarbinger/Coding-Assistants/issues/94)
+- **Issue to Close:** [#94](https://github.com/ACFHarbinger/Agent-Assistants/issues/94)
 - **Prerequisites:** Desktop app and terminal CLI.
 - **Verification Steps:**
   1. In desktop **Settings**, navigate to the **Synchronization** tab.
@@ -449,7 +520,7 @@
 ## 6. Terminal User Interface (Ratatui TUI)
 
 ### 6.1 TUI Owned & Observed Harness Panes (T6 / #140)
-- **Issue to Close:** [#140](https://github.com/ACFHarbinger/Coding-Assistants/issues/140)
+- **Issue to Close:** [#140](https://github.com/ACFHarbinger/Agent-Assistants/issues/140)
 - **Prerequisites:** Run `ca tui` in a terminal window (KDE Konsole).
 - **Verification Steps:**
   1. Press `5` or type `:panes` in command palette to open **Harness Panes** tab.
@@ -470,7 +541,7 @@
 ---
 
 ### 6.2 Local Multi-Instance Coherence (T7 / #141)
-- **Issue to Close:** [#141](https://github.com/ACFHarbinger/Coding-Assistants/issues/141)
+- **Issue to Close:** [#141](https://github.com/ACFHarbinger/Agent-Assistants/issues/141)
 - **Prerequisites:** Two terminal instances running `ca tui` simultaneously against the same home directory.
 - **Verification Steps:**
   1. Open Terminal 1: run `ca tui`.
@@ -489,7 +560,7 @@
 ---
 
 ### 6.3 Kubuntu/Konsole Resilience & Safety Validation (T8 / #142)
-- **Issue to Close:** [#142](https://github.com/ACFHarbinger/Coding-Assistants/issues/142)
+- **Issue to Close:** [#142](https://github.com/ACFHarbinger/Agent-Assistants/issues/142)
 - **Prerequisites:** Kubuntu (KDE Plasma + Konsole). See also [the Konsole acceptance checklist](checklists/tui_konsole_acceptance.md).
 - **Verification Steps:**
   1. Launch `ca tui` in KDE Konsole.

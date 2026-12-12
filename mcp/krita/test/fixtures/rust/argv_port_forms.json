@@ -1,0 +1,250 @@
+{
+  "args": [
+    "--port",
+    "70000",
+    "--port",
+    "-1",
+    "--port",
+    "0x10",
+    "--port",
+    "$PORT"
+  ],
+  "env": {},
+  "plugin_received": [
+    "{\"args\":{},\"op\":\"list_layers\"}\n"
+  ],
+  "scenario": "argv_port_forms",
+  "stderr": [
+    "--port needs a u16; using 9766",
+    "--port needs a u16; using 9766",
+    "--port needs a u16; using 9766"
+  ],
+  "steps": [
+    {
+      "request": {
+        "method": "initialize",
+        "params": {
+          "capabilities": {},
+          "clientInfo": {
+            "name": "ca-mcp-fixtures",
+            "version": "0"
+          },
+          "protocolVersion": "2024-11-05"
+        }
+      },
+      "response": {
+        "id": 1,
+        "jsonrpc": "2.0",
+        "result": {
+          "capabilities": {
+            "tools": {}
+          },
+          "protocolVersion": "2024-11-05",
+          "serverInfo": {
+            "name": "coding-assistants-mcp-krita",
+            "version": "0.1.0"
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/list"
+      },
+      "response": {
+        "id": 2,
+        "jsonrpc": "2.0",
+        "result": {
+          "tools": [
+            {
+              "description": "Active document overview: name, width, height (px), color model/depth, resolution, layer count.",
+              "inputSchema": {
+                "properties": {},
+                "type": "object"
+              },
+              "name": "get_document_summary"
+            },
+            {
+              "description": "Top-level layers of the active document as { name, type, visible, opacity }.",
+              "inputSchema": {
+                "properties": {},
+                "type": "object"
+              },
+              "name": "list_layers"
+            },
+            {
+              "description": "Create a new document and make it active. Returns its name.",
+              "inputSchema": {
+                "properties": {
+                  "color_model": {
+                    "description": "Default RGBA.",
+                    "enum": [
+                      "RGBA",
+                      "GRAYA",
+                      "CMYKA"
+                    ],
+                    "type": "string"
+                  },
+                  "height": {
+                    "minimum": 1,
+                    "type": "integer"
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "resolution": {
+                    "description": "DPI. Default 300.",
+                    "type": "number"
+                  },
+                  "width": {
+                    "minimum": 1,
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "width",
+                  "height"
+                ],
+                "type": "object"
+              },
+              "name": "create_document"
+            },
+            {
+              "description": "Add a paint layer to the active document above the active node. Returns its name.",
+              "inputSchema": {
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              },
+              "name": "create_paint_layer"
+            },
+            {
+              "description": "Show or hide a layer by name, then refresh the projection.",
+              "inputSchema": {
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "visible": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "name",
+                  "visible"
+                ],
+                "type": "object"
+              },
+              "name": "set_layer_visible"
+            },
+            {
+              "description": "Set a layer's opacity (0-100) by name.",
+              "inputSchema": {
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "opacity": {
+                    "maximum": 100,
+                    "minimum": 0,
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "name",
+                  "opacity"
+                ],
+                "type": "object"
+              },
+              "name": "set_layer_opacity"
+            },
+            {
+              "description": "Flatten-export the active document to an image file. Format is inferred from the path extension (.png/.jpg/.webp/.tiff/.kra).",
+              "inputSchema": {
+                "properties": {
+                  "path": {
+                    "description": "Absolute output path.",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "path"
+                ],
+                "type": "object"
+              },
+              "name": "export_document"
+            },
+            {
+              "description": "Save a short-term memory scoped to this creative tool and workspace.",
+              "inputSchema": {
+                "properties": {
+                  "body": {
+                    "description": "Memory text to retain.",
+                    "type": "string"
+                  },
+                  "tags": {
+                    "description": "Optional searchable tags.",
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  }
+                },
+                "required": [
+                  "body"
+                ],
+                "type": "object"
+              },
+              "name": "remember"
+            },
+            {
+              "description": "Search memories previously saved by this creative-tool server.",
+              "inputSchema": {
+                "properties": {
+                  "limit": {
+                    "default": 5,
+                    "maximum": 20,
+                    "minimum": 1,
+                    "type": "integer"
+                  },
+                  "query": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "query"
+                ],
+                "type": "object"
+              },
+              "name": "recall"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {},
+          "name": "list_layers"
+        }
+      },
+      "response": {
+        "id": 3,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "[]",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

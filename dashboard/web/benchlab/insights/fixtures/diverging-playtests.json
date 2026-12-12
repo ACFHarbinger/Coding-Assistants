@@ -1,0 +1,156 @@
+{
+ "name": "diverging",
+ "range": "all",
+ "source": "synthetic fixture (hand-made pattern, not real data)",
+ "empty": false,
+ "note": "synthetic playtests outcomes; 'previous' is a fixture-only extension",
+ "up_label": "wins",
+ "down_label": "losses",
+ "series": [
+  {
+   "label": "build-41",
+   "up": 7,
+   "down": 8
+  },
+  {
+   "label": "build-42",
+   "up": 13,
+   "down": 8
+  },
+  {
+   "label": "build-43",
+   "up": 7,
+   "down": 7
+  },
+  {
+   "label": "build-44",
+   "up": 6,
+   "down": 3
+  },
+  {
+   "label": "build-45",
+   "up": 20,
+   "down": 11
+  },
+  {
+   "label": "build-46",
+   "up": 19,
+   "down": 10
+  },
+  {
+   "label": "build-47",
+   "up": 18,
+   "down": 11
+  },
+  {
+   "label": "build-48",
+   "up": 20,
+   "down": 6
+  },
+  {
+   "label": "build-49",
+   "up": 22,
+   "down": 8
+  },
+  {
+   "label": "build-50",
+   "up": 18,
+   "down": 5
+  },
+  {
+   "label": "build-51",
+   "up": 19,
+   "down": 7
+  },
+  {
+   "label": "build-52",
+   "up": 16,
+   "down": 9
+  },
+  {
+   "label": "build-53",
+   "up": 15,
+   "down": 3
+  },
+  {
+   "label": "build-54",
+   "up": 16,
+   "down": 4
+  }
+ ],
+ "previous": {
+  "range": "previous period (synthetic)",
+  "series": [
+   {
+    "label": "build-41",
+    "up": 12,
+    "down": 6
+   },
+   {
+    "label": "build-42",
+    "up": 11,
+    "down": 6
+   },
+   {
+    "label": "build-43",
+    "up": 5,
+    "down": 7
+   },
+   {
+    "label": "build-44",
+    "up": 11,
+    "down": 8
+   },
+   {
+    "label": "build-45",
+    "up": 17,
+    "down": 8
+   },
+   {
+    "label": "build-46",
+    "up": 18,
+    "down": 13
+   },
+   {
+    "label": "build-47",
+    "up": 17,
+    "down": 12
+   },
+   {
+    "label": "build-48",
+    "up": 23,
+    "down": 11
+   },
+   {
+    "label": "build-49",
+    "up": 23,
+    "down": 9
+   },
+   {
+    "label": "build-50",
+    "up": 22,
+    "down": 5
+   },
+   {
+    "label": "build-51",
+    "up": 25,
+    "down": 5
+   },
+   {
+    "label": "build-52",
+    "up": 19,
+    "down": 7
+   },
+   {
+    "label": "build-53",
+    "up": 15,
+    "down": 3
+   },
+   {
+    "label": "build-54",
+    "up": 15,
+    "down": 6
+   }
+  ]
+ }
+}

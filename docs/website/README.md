@@ -1,7 +1,7 @@
-# Coding-Assistants Documentation Website
+# Agent-Assistants Documentation Website
 
 This isolated React 19 + TypeScript + Vite application publishes the
-Coding-Assistants product site and documentation reader. Markdown under
+Agent-Assistants product site and documentation reader. Markdown under
 `../` remains canonical; the build-time content script emits local artifacts
 for the website.
 
@@ -12,8 +12,8 @@ npm install
 npm run dev
 ```
 
-From the repository root, use `npm run docs:dev` instead. The root also
-proxies `docs:build`, `docs:test`, `docs:lint`, `docs:e2e`, and `docs:api`.
+Run these from `docs/website`. The root `package.json` that proxied them as
+`npm run docs:*` was deleted with the Tauri app in lane R2.
 
 `npm run build` generates documentation content artifacts, type-checks the
 website, and produces the static GitHub Pages-compatible build in `dist/`.

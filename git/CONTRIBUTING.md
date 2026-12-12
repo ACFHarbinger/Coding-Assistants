@@ -1,9 +1,8 @@
 # Contributing
 
-[![License](https://img.shields.io/badge/License-AGPL--3.0-blue)](LICENSE)
-[![Tauri](https://img.shields.io/badge/Tauri-2-24C8D8?logo=tauri&logoColor=white)](https://v2.tauri.app)
+[![License](https://img.shields.io/badge/License-AGPL--3.0-blue)](../LICENSE)
 
-Guidelines for contributing to Coding Assistants.
+Guidelines for contributing to Agent Assistants.
 
 ---
 
@@ -12,10 +11,10 @@ Guidelines for contributing to Coding Assistants.
 1. Fork the repository
 2. Clone your fork:
    ```bash
-   git clone https://github.com/your-username/Coding-Assistants.git
-   cd Coding-Assistants
+   git clone https://github.com/your-username/Agent-Assistants.git
+   cd Agent-Assistants
    ```
-3. Set up the development environment (see [DEVELOPMENT.md](DEVELOPMENT.md))
+3. Set up the development environment (see [DEVELOPMENT.md](../docs/DEVELOPMENT.md))
 4. Create a feature branch:
    ```bash
    git checkout -b feature/your-feature-name
@@ -29,7 +28,7 @@ Guidelines for contributing to Coding Assistants.
 
 1. **Check existing issues** -- Someone may already be working on it
 2. **Open an issue first** for significant changes to discuss the approach
-3. **Read the architecture docs** ([ARCHITECTURE.md](ARCHITECTURE.md)) to understand the system
+3. **Read the architecture docs** ([ARCHITECTURE.md](../docs/ARCHITECTURE.md)) to understand the system
 
 ### Making Changes
 
@@ -44,20 +43,14 @@ Guidelines for contributing to Coding Assistants.
 ### Testing Your Changes
 
 ```bash
-# Frontend type check
-npx tsc --noEmit
-
-# Rust compile check
-cd src-tauri && cargo check
-
-# Rust linting
-cd src-tauri && cargo clippy
-
-# Full app smoke test
-npm run tauri dev
+just test::control        # control suite (also on Python 3.12)
+just test::dashboard      # dashboard build + offscreen ctest
+just test::tui            # crates/tui
+just lint                 # rustfmt + clippy for crates/tui, source length
+just start                # dashboard smoke test
 ```
 
-See [TESTING.md](TESTING.md) for the full testing strategy.
+See [TESTING.md](../docs/TESTING.md) for the full testing strategy.
 
 ---
 
@@ -122,41 +115,32 @@ refactor: extract ModelSelect into separate component
 
 ### PR Checklist
 
-- [ ] Code compiles without errors (`cargo check`, `npx tsc --noEmit`)
-- [ ] Rust linting passes (`cargo clippy`)
-- [ ] New Tauri commands are registered in the invoke handler
-- [ ] IPC types are consistent between TypeScript and Rust
+- [ ] The control suite passes on Python 3.12 and 3.14, and the dashboard builds with ctest green
+- [ ] New routes follow the route contract (`control/src/agents/routes/__init__.py`) and their roles are right
+- [ ] Dashboard screens and the TUI match the route bodies they call
 - [ ] No secrets or API keys are committed
 - [ ] Documentation is updated for user-facing changes
-- [ ] Security checklist reviewed (see [SECURITY.md](SECURITY.md))
+- [ ] Security checklist reviewed (see [SECURITY.md](../docs/SECURITY.md))
 
 ---
 
 ## Code Standards
 
-### Rust (`src-tauri/src/`)
+### Python (`control/`, `mcp/`)
 
-- **Formatting**: Use `rustfmt` defaults
-- **Linting**: Pass `cargo clippy` without warnings
-- **Error handling**: Use `Result<T, String>` for Tauri commands
-- **Async**: Use `async fn` with Tokio for I/O operations
-- **Serialization**: Derive `Serialize` + `Deserialize` for IPC types
-- **Naming**: snake_case for functions and variables, PascalCase for types
+- **Standard library only** under `control/src`, except worker processes in
+  `control/src/agents/workers/<name>/`
+- `from __future__ import annotations`, type hints, short docstrings
+- **Errors**: raise `JobError(message, status)`; read outside JSON with `src/agents/serde_json.py`
 
-### TypeScript (`src/`)
+### C++ (`dashboard/`)
 
-- **Strict mode**: Enabled -- no implicit `any`, no unused variables
-- **Target**: ES2020
-- **Module**: ESNext
-- **JSX**: `react-jsx` transform (no React import needed)
-- **Types**: Use interfaces for IPC payloads, match Rust struct field names exactly
+- Rogue Play's dashboard style and the `rp::dashboard` namespace
+- Logic in Qt-free `*_core` files, covered by ctest
 
-### CSS (`src/index.css`)
+### Rust (`crates/tui`)
 
-- Use CSS custom properties for theme colors
-- Follow the glass-morphism design pattern
-- Keep specificity low -- prefer class selectors
-- Use the existing spacing and sizing conventions
+- **Formatting**: `rustfmt` defaults; **linting**: `cargo clippy -p tui` without warnings
 
 ---
 
@@ -164,21 +148,11 @@ refactor: extract ModelSelect into separate component
 
 ### Adding New Features
 
-1. **UI-only changes**: Modify `src/App.tsx` and `src/index.css`
-2. **New Tauri command**: Add to `src-tauri/src/lib.rs`, register in handler, call from frontend
-3. **New module**: Create a new `.rs` file in `src-tauri/src/`, expose via `lib.rs`
-4. **New LLM provider**: Extend `llm_client.rs`, update frontend dropdown
-
-### IPC Contract
-
-Every change to the IPC boundary must keep both sides in sync:
-
-```
-Frontend invoke() <----> Backend #[tauri::command]
-  TypeScript types <----> Rust serde structs
-```
-
-If you change a Rust command signature, update the corresponding `invoke()` call immediately.
+1. **A route**: a family is one module under `control/src/agents/routes/`
+   exporting `ROUTES`; bodies use the Rust parameter names in snake_case, and
+   agent ids go in the body or query, never the path
+2. **A screen**: `dashboard/src/screens/ca_<name>/`, registered with `add_screen`
+3. **A new LLM provider**: `control/src/agents/llm/`
 
 ### Security Considerations
 
@@ -187,9 +161,9 @@ Before submitting:
 - No shell invocations (`sh -c`, `bash -c`, `cmd /c`)
 - File paths validated and sandboxed to workspace
 - User input not interpolated into command arguments
-- New permissions documented in capabilities
+- Routes that run a process, touch a path or change settings, credentials, roles, oversight or the audit are `OVERSEER`
 
-See the full checklist in [SECURITY.md](SECURITY.md).
+See the full checklist in [SECURITY.md](../docs/SECURITY.md).
 
 ---
 
@@ -199,10 +173,10 @@ See the full checklist in [SECURITY.md](SECURITY.md).
 
 Include:
 - Operating system and version
-- Node.js, Rust, and Tauri CLI versions
+- Python, Qt and (for the TUI) Rust versions
 - Steps to reproduce
 - Expected vs actual behavior
-- Terminal output and browser console errors
+- Control server output
 
 ### Feature Requests
 
@@ -217,4 +191,4 @@ Use the `enhancement` label for feature requests.
 
 ## License
 
-By contributing, you agree that your contributions will be licensed under the [GNU Affero General Public License v3.0](LICENSE).
+By contributing, you agree that your contributions will be licensed under the [GNU Affero General Public License v3.0](../LICENSE).

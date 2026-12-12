@@ -1,0 +1,26 @@
+{
+  "297766048abc59972c4d2f5b07ac63d2a574a77896f6f6a21dff61a8ee263001": {
+    "file": "snapshot_obj_markdown__export.md.cas1",
+    "relative_path": "markdown/export.md"
+  },
+  "450e9aaabd3d296545f26d2981479d78ee0654884725fc074dbcbd3903501189": {
+    "file": "snapshot_obj_notes__today.txt.cas1",
+    "relative_path": "notes/today.txt"
+  },
+  "5aaec946d8c9a0a46ca3fa07e35228b8db4c0eb53ef05ab835e0626e8030b07c": {
+    "file": "snapshot_obj_manifest.cas1",
+    "kind": "manifest"
+  },
+  "9a40ef48b97afe1ff3e079e05b18a77a563f591f9f09b9a7dc9349528a2ac7e0": {
+    "file": "snapshot_obj_hub.db.cas1",
+    "relative_path": "hub.db"
+  },
+  "ad5f1fe25c9c9ffcc9c3db8ab056fd0638aa0c632b5cc33c42ecb5c5ea47de0b": {
+    "file": "snapshot_obj_attachments__readme.txt.cas1",
+    "relative_path": "attachments/readme.txt"
+  },
+  "b43bd01b2fcdbbfbdd95dfb9d521890feb000bed03d764915e8f9936a349d67e": {
+    "file": "snapshot_obj_journals__claude.md.cas1",
+    "relative_path": "journals/claude.md"
+  }
+}

@@ -1,4 +1,8 @@
-# Coding-Assistants Aseprite bridge
+# Agent-Assistants Aseprite bridge
+
+> Since lane R2 the MCP half is the Python server [`mcp/aseprite`](../../mcp/aseprite/),
+> started as `mcp/bin/coding-assistants-mcp aseprite [flags]` (the Rust binary's command
+> line). The Rust `crates/mcp/aseprite` was deleted in R2 (last at `fd1d01ee`).
 
 Aseprite is the odd one out — **no live session, no socket**. Its only
 automation surface is batch-mode Lua. So this bridge shells out to
@@ -14,7 +18,7 @@ agent ──stdio MCP──► coding-assistants-mcp aseprite ──spawns──
   `--script-param` scalars from `app.params`, does one op, prints one
   `{"ok":..., "result"|"error":...}` line (hand-rolled JSON — Aseprite
   bundles no JSON lib).
-- **`crates/mcp/aseprite`** (`coding-assistants-mcp aseprite`) — the MCP
+- **`mcp/aseprite`** (`mcp/bin/coding-assistants-mcp aseprite`) — the MCP
   server.
 
 ## Setup
@@ -22,19 +26,18 @@ agent ──stdio MCP──► coding-assistants-mcp aseprite ──spawns──
 No plugin install. Just have Aseprite available:
 
 ```
-coding-assistants-mcp aseprite [--aseprite <path>] [--script <dispatch.lua>] [--allow-apply-script]
+mcp/bin/coding-assistants-mcp aseprite [--aseprite <path>] [--script <dispatch.lua>] [--allow-apply-script]
 ```
 
-`--aseprite` defaults to `aseprite` on PATH. `--script` defaults to a
-`dispatch.lua` next to the binary, then `plugins/aseprite/dispatch.lua`
-relative to the working directory — so ship `dispatch.lua` alongside the
-binary when packaging.
+`--aseprite` defaults to `aseprite` on PATH. `--script` defaults to this
+checkout's `plugins/aseprite/dispatch.lua`, then that path relative to the
+working directory.
 
-`hub::mcp` renders the server into each client's config. Claude `.mcp.json`:
+Settings → Creative Tools writes it into the workspace's client configs. Claude `.mcp.json`:
 
 ```json
 { "mcpServers": { "coding-assistants-mcp-aseprite": {
-    "command": "/path/to/coding-assistants-mcp",
+    "command": "/path/to/Agent-Assistants/mcp/bin/coding-assistants-mcp",
     "args": ["aseprite", "--script", "/path/to/dispatch.lua"]
 } } }
 ```

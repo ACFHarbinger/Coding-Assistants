@@ -1,0 +1,429 @@
+{
+  "args": [
+    "--opentoonz",
+    "$ROOT/bin/opentoonz",
+    "--allow-render"
+  ],
+  "env": {},
+  "plugin_received": [],
+  "scenario": "render_ok",
+  "stderr": [],
+  "steps": [
+    {
+      "request": {
+        "method": "initialize",
+        "params": {
+          "capabilities": {},
+          "clientInfo": {
+            "name": "ca-mcp-fixtures",
+            "version": "0"
+          },
+          "protocolVersion": "2024-11-05"
+        }
+      },
+      "response": {
+        "id": 1,
+        "jsonrpc": "2.0",
+        "result": {
+          "capabilities": {
+            "tools": {}
+          },
+          "protocolVersion": "2024-11-05",
+          "serverInfo": {
+            "name": "coding-assistants-mcp-opentoonz",
+            "version": "0.1.0"
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "args": [
+              "echo",
+              "-render",
+              "$ROOT/scenes/sample.tnz",
+              "-output",
+              "$ROOT/out.png"
+            ]
+          },
+          "name": "render"
+        }
+      },
+      "response": {
+        "id": 2,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "{\n  \"exit_code\": 0,\n  \"exit_ok\": true,\n  \"stderr\": \"\",\n  \"stdout\": \"{\\\"argv\\\": [\\\"echo\\\", \\\"-render\\\", \\\"$ROOT/scenes/sample.tnz\\\", \\\"-output\\\", \\\"$ROOT/out.png\\\"], \\\"cwd\\\": \\\"$ROOT\\\", \\\"env\\\": {\\\"CA_HOME\\\": \\\"$ROOT/home/ca\\\", \\\"HOME\\\": \\\"$ROOT/home\\\"}, \\\"stdin_bytes\\\": 0}\"\n}",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "args": []
+          },
+          "name": "render"
+        }
+      },
+      "response": {
+        "id": 3,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "{\n  \"exit_code\": 0,\n  \"exit_ok\": true,\n  \"stderr\": \"\",\n  \"stdout\": \"{\\\"argv\\\": [], \\\"cwd\\\": \\\"$ROOT\\\", \\\"env\\\": {\\\"CA_HOME\\\": \\\"$ROOT/home/ca\\\", \\\"HOME\\\": \\\"$ROOT/home\\\"}, \\\"stdin_bytes\\\": 0}\"\n}",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "args": []
+          },
+          "name": "render"
+        }
+      },
+      "response": {
+        "id": 4,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "{\n  \"exit_code\": 0,\n  \"exit_ok\": true,\n  \"stderr\": \"\",\n  \"stdout\": \"{\\\"argv\\\": [], \\\"cwd\\\": \\\"$ROOT\\\", \\\"env\\\": {\\\"CA_HOME\\\": \\\"$ROOT/home/ca\\\", \\\"HOME\\\": \\\"$ROOT/home\\\"}, \\\"stdin_bytes\\\": 0}\"\n}",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {},
+          "name": "render"
+        }
+      },
+      "response": {
+        "id": 5,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "{\n  \"exit_code\": 0,\n  \"exit_ok\": true,\n  \"stderr\": \"\",\n  \"stdout\": \"{\\\"argv\\\": [], \\\"cwd\\\": \\\"$ROOT\\\", \\\"env\\\": {\\\"CA_HOME\\\": \\\"$ROOT/home/ca\\\", \\\"HOME\\\": \\\"$ROOT/home\\\"}, \\\"stdin_bytes\\\": 0}\"\n}",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": null,
+          "name": "render"
+        }
+      },
+      "response": {
+        "id": 6,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "{\n  \"exit_code\": 0,\n  \"exit_ok\": true,\n  \"stderr\": \"\",\n  \"stdout\": \"{\\\"argv\\\": [], \\\"cwd\\\": \\\"$ROOT\\\", \\\"env\\\": {\\\"CA_HOME\\\": \\\"$ROOT/home/ca\\\", \\\"HOME\\\": \\\"$ROOT/home\\\"}, \\\"stdin_bytes\\\": 0}\"\n}",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "name": "render"
+        }
+      },
+      "response": {
+        "id": 7,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "{\n  \"exit_code\": 0,\n  \"exit_ok\": true,\n  \"stderr\": \"\",\n  \"stdout\": \"{\\\"argv\\\": [], \\\"cwd\\\": \\\"$ROOT\\\", \\\"env\\\": {\\\"CA_HOME\\\": \\\"$ROOT/home/ca\\\", \\\"HOME\\\": \\\"$ROOT/home\\\"}, \\\"stdin_bytes\\\": 0}\"\n}",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "args": "echo"
+          },
+          "name": "render"
+        }
+      },
+      "response": {
+        "id": 8,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "{\n  \"exit_code\": 0,\n  \"exit_ok\": true,\n  \"stderr\": \"\",\n  \"stdout\": \"{\\\"argv\\\": [], \\\"cwd\\\": \\\"$ROOT\\\", \\\"env\\\": {\\\"CA_HOME\\\": \\\"$ROOT/home/ca\\\", \\\"HOME\\\": \\\"$ROOT/home\\\"}, \\\"stdin_bytes\\\": 0}\"\n}",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "args": {
+              "0": "echo"
+            }
+          },
+          "name": "render"
+        }
+      },
+      "response": {
+        "id": 9,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "{\n  \"exit_code\": 0,\n  \"exit_ok\": true,\n  \"stderr\": \"\",\n  \"stdout\": \"{\\\"argv\\\": [], \\\"cwd\\\": \\\"$ROOT\\\", \\\"env\\\": {\\\"CA_HOME\\\": \\\"$ROOT/home/ca\\\", \\\"HOME\\\": \\\"$ROOT/home\\\"}, \\\"stdin_bytes\\\": 0}\"\n}",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "args": null
+          },
+          "name": "render"
+        }
+      },
+      "response": {
+        "id": 10,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "{\n  \"exit_code\": 0,\n  \"exit_ok\": true,\n  \"stderr\": \"\",\n  \"stdout\": \"{\\\"argv\\\": [], \\\"cwd\\\": \\\"$ROOT\\\", \\\"env\\\": {\\\"CA_HOME\\\": \\\"$ROOT/home/ca\\\", \\\"HOME\\\": \\\"$ROOT/home\\\"}, \\\"stdin_bytes\\\": 0}\"\n}",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "args": [
+              "echo",
+              1,
+              "a",
+              null,
+              true,
+              [
+                "x"
+              ],
+              {
+                "k": "v"
+              },
+              2.5,
+              "b"
+            ]
+          },
+          "name": "render"
+        }
+      },
+      "response": {
+        "id": 11,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "{\n  \"exit_code\": 0,\n  \"exit_ok\": true,\n  \"stderr\": \"\",\n  \"stdout\": \"{\\\"argv\\\": [\\\"echo\\\", \\\"a\\\", \\\"b\\\"], \\\"cwd\\\": \\\"$ROOT\\\", \\\"env\\\": {\\\"CA_HOME\\\": \\\"$ROOT/home/ca\\\", \\\"HOME\\\": \\\"$ROOT/home\\\"}, \\\"stdin_bytes\\\": 0}\"\n}",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "args": [
+              "echo",
+              "",
+              " ",
+              "a b",
+              "--flag=x y",
+              "-",
+              "--",
+              "é場😀",
+              "'q'",
+              "\"d\"",
+              "$HOME",
+              "*"
+            ]
+          },
+          "name": "render"
+        }
+      },
+      "response": {
+        "id": 12,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "{\n  \"exit_code\": 0,\n  \"exit_ok\": true,\n  \"stderr\": \"\",\n  \"stdout\": \"{\\\"argv\\\": [\\\"echo\\\", \\\"\\\", \\\" \\\", \\\"a b\\\", \\\"--flag=x y\\\", \\\"-\\\", \\\"--\\\", \\\"\\\\u00e9\\\\u5834\\\\ud83d\\\\ude00\\\", \\\"'q'\\\", \\\"\\\\\\\"d\\\\\\\"\\\", \\\"$HOME\\\", \\\"*\\\"], \\\"cwd\\\": \\\"$ROOT\\\", \\\"env\\\": {\\\"CA_HOME\\\": \\\"$ROOT/home/ca\\\", \\\"HOME\\\": \\\"$ROOT/home\\\"}, \\\"stdin_bytes\\\": 0}\"\n}",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "args": [
+              "echo"
+            ],
+            "extra": 1,
+            "path": "ignored"
+          },
+          "name": "render"
+        }
+      },
+      "response": {
+        "id": 13,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "{\n  \"exit_code\": 0,\n  \"exit_ok\": true,\n  \"stderr\": \"\",\n  \"stdout\": \"{\\\"argv\\\": [\\\"echo\\\"], \\\"cwd\\\": \\\"$ROOT\\\", \\\"env\\\": {\\\"CA_HOME\\\": \\\"$ROOT/home/ca\\\", \\\"HOME\\\": \\\"$ROOT/home\\\"}, \\\"stdin_bytes\\\": 0}\"\n}",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": [
+            1,
+            2
+          ],
+          "name": "render"
+        }
+      },
+      "response": {
+        "id": 14,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "{\n  \"exit_code\": 0,\n  \"exit_ok\": true,\n  \"stderr\": \"\",\n  \"stdout\": \"{\\\"argv\\\": [], \\\"cwd\\\": \\\"$ROOT\\\", \\\"env\\\": {\\\"CA_HOME\\\": \\\"$ROOT/home/ca\\\", \\\"HOME\\\": \\\"$ROOT/home\\\"}, \\\"stdin_bytes\\\": 0}\"\n}",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": "echo",
+          "name": "render"
+        }
+      },
+      "response": {
+        "id": 15,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "{\n  \"exit_code\": 0,\n  \"exit_ok\": true,\n  \"stderr\": \"\",\n  \"stdout\": \"{\\\"argv\\\": [], \\\"cwd\\\": \\\"$ROOT\\\", \\\"env\\\": {\\\"CA_HOME\\\": \\\"$ROOT/home/ca\\\", \\\"HOME\\\": \\\"$ROOT/home\\\"}, \\\"stdin_bytes\\\": 0}\"\n}",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "raw": "{\"jsonrpc\":\"2.0\",\"id\":$ID,\"method\":\"tools/call\",\"params\":{\"name\":\"render\",\"arguments\":{\"args\":[\"echo\"],\"args\":[\"both\"]}}}",
+        "reply": true
+      },
+      "response": {
+        "id": 16,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "{\n  \"exit_code\": 0,\n  \"exit_ok\": true,\n  \"stderr\": \"to stderr\",\n  \"stdout\": \"to stdout\"\n}",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "raw": "{\"jsonrpc\":\"2.0\",\"id\":$ID,\"method\":\"tools/call\",\"params\":{\"name\":\"render\",\"arguments\":{\"args\":[\"echo\",\"\\ud83d\\ude00\"]}}}",
+        "reply": true
+      },
+      "response": {
+        "id": 17,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "{\n  \"exit_code\": 0,\n  \"exit_ok\": true,\n  \"stderr\": \"\",\n  \"stdout\": \"{\\\"argv\\\": [\\\"echo\\\", \\\"\\\\ud83d\\\\ude00\\\"], \\\"cwd\\\": \\\"$ROOT\\\", \\\"env\\\": {\\\"CA_HOME\\\": \\\"$ROOT/home/ca\\\", \\\"HOME\\\": \\\"$ROOT/home\\\"}, \\\"stdin_bytes\\\": 0}\"\n}",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

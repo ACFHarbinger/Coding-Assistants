@@ -1,0 +1,55 @@
+[
+  {
+    "input": {},
+    "output": [
+      {
+        "created_at": "<ts:17>",
+        "id": "<uuid:15>",
+        "member_ids": [
+          "claude",
+          "grok"
+        ],
+        "name": "Release sync",
+        "workspace_id": null
+      }
+    ]
+  },
+  {
+    "input": {},
+    "note": "newest first",
+    "output": [
+      {
+        "created_at": "<ts:19>",
+        "id": "<uuid:17>",
+        "member_ids": [
+          "gemini"
+        ],
+        "name": "Scoped",
+        "workspace_id": "<uuid:16>"
+      },
+      {
+        "created_at": "<ts:17>",
+        "id": "<uuid:15>",
+        "member_ids": [
+          "claude",
+          "grok"
+        ],
+        "name": "Release sync",
+        "workspace_id": null
+      }
+    ],
+    "setup": [
+      {
+        "command": "hub_create_work_session",
+        "input": {
+          "memberIds": [
+            "gemini"
+          ],
+          "name": "Scoped",
+          "workspaceId": "<uuid:16>"
+        },
+        "op": "command"
+      }
+    ]
+  }
+]

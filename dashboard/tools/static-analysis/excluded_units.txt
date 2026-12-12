@@ -1,0 +1,3 @@
+# Translation units run_static_analysis.py does not analyse, one dashboard-relative
+# path per line. Each needs a reason. The runner prints this list on every run.
+# Remove a line as soon as the reason is fixed.

@@ -1,0 +1,76 @@
+<tnz framecount="$total_frames" version="71.1">
+  <generator>
+    "$server_name"
+  </generator>
+  <properties>
+    <cameras>
+      <camera>
+        <cameraSize>
+          $cam_size_w $cam_size_h
+        </cameraSize>
+        <cameraRes>
+          $cam_w $cam_h
+        </cameraRes>
+        <cameraXPrevalence>
+          1
+        </cameraXPrevalence>
+        <interestRect>
+          0 0 -1 -1
+        </interestRect>
+      </camera>
+    </cameras>
+    <outputs>
+      <output name="main">
+        <range>
+          0 -1
+        </range>
+        <step>
+          1
+        </step>
+        <shrink>
+          1
+        </shrink>
+        <fps>
+          $fps
+        </fps>
+        <path>
+          "+outputs/.png"
+        </path>
+        <bpp>
+          32
+        </bpp>
+      </output>
+    </outputs>
+    <bgColor>
+      255 255 255 0
+    </bgColor>
+  </properties>
+  <levelSet>
+    <levels>
+      <level id='1'>
+        $level_name
+        <info dpiType="image"/>
+        <path>
+          "$level_rel_path"
+        </path>
+      </level>
+    </levels>
+    <folder name="Cast" type="default">
+      <levels>
+        <level id='1'/>
+      </levels>
+    </folder>
+  </levelSet>
+  <xsheet>
+    <columns>
+      <levelColumn id='2'>
+        <status>
+          0
+        </status>
+        <cells>
+$cells_xml
+        </cells>
+      </levelColumn>
+    </columns>
+  </xsheet>
+</tnz>

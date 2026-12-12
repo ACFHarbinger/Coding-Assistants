@@ -1,0 +1,65 @@
+{
+  "args": [
+    "--opentoonz",
+    "bin/opentoonz",
+    "--allow-render"
+  ],
+  "env": {},
+  "plugin_received": [],
+  "scenario": "render_relative_binary",
+  "stderr": [],
+  "steps": [
+    {
+      "request": {
+        "method": "initialize",
+        "params": {
+          "capabilities": {},
+          "clientInfo": {
+            "name": "ca-mcp-fixtures",
+            "version": "0"
+          },
+          "protocolVersion": "2024-11-05"
+        }
+      },
+      "response": {
+        "id": 1,
+        "jsonrpc": "2.0",
+        "result": {
+          "capabilities": {
+            "tools": {}
+          },
+          "protocolVersion": "2024-11-05",
+          "serverInfo": {
+            "name": "coding-assistants-mcp-opentoonz",
+            "version": "0.1.0"
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "args": [
+              "echo"
+            ]
+          },
+          "name": "render"
+        }
+      },
+      "response": {
+        "id": 2,
+        "jsonrpc": "2.0",
+        "result": {
+          "content": [
+            {
+              "text": "{\n  \"exit_code\": 0,\n  \"exit_ok\": true,\n  \"stderr\": \"\",\n  \"stdout\": \"{\\\"argv\\\": [\\\"echo\\\"], \\\"cwd\\\": \\\"$ROOT\\\", \\\"env\\\": {\\\"CA_HOME\\\": \\\"$ROOT/home/ca\\\", \\\"HOME\\\": \\\"$ROOT/home\\\"}, \\\"stdin_bytes\\\": 0}\"\n}",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

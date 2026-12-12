@@ -1,0 +1,19 @@
+{
+  "rust_crate": "sqlite-vec =0.1.8-alpha.1 (registered with sqlite3_auto_extension)",
+  "sqlite_vec_version": "v0.1.8-alpha.1",
+  "virtual_tables": [
+    {
+      "extension": "sqlite-vec",
+      "module": "vec0",
+      "name": "memory_vectors",
+      "shadow_tables": [
+        "memory_vectors_auxiliary",
+        "memory_vectors_chunks",
+        "memory_vectors_info",
+        "memory_vectors_rowids",
+        "memory_vectors_vector_chunks00"
+      ],
+      "sql": "CREATE VIRTUAL TABLE memory_vectors USING vec0(\n                    embedding float[384] distance_metric=cosine,\n                    +memory_id TEXT\n                )"
+    }
+  ]
+}

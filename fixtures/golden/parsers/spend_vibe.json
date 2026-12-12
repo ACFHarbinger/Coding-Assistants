@@ -1,0 +1,538 @@
+{
+  "cases": [
+    {
+      "input": {
+        "key_sessions": [
+          "sess-sample",
+          "capture-ignored"
+        ],
+        "steps": [
+          {
+            "capture_session_id": "capture-ignored",
+            "dir": "a",
+            "hub_session_id": "hub-1",
+            "meta_json": "{\"session_id\":\"sess-sample\",\"stats\":{\"context_tokens\":5007,\"last_turn_completion_tokens\":40,\"last_turn_prompt_tokens\":4967,\"session_cached_tokens\":2048,\"session_completion_tokens\":40,\"session_prompt_tokens\":4967,\"steps\":2,\"tool_calls_agreed\":0,\"tool_calls_failed\":0,\"tool_calls_hook_denied\":0,\"tool_calls_rejected\":0,\"tool_calls_succeeded\":0}}"
+          },
+          {
+            "capture_session_id": "capture-ignored",
+            "dir": "a",
+            "hub_session_id": "hub-1",
+            "meta_json": null
+          }
+        ]
+      },
+      "name": "documented_sample_records_session_totals_and_repoll_writes_nothing",
+      "output": {
+        "latest_absolute_keys": {
+          "capture-ignored": null,
+          "sess-sample": "sess-sample:abs:1:4967:40:2048"
+        },
+        "steps": [
+          {
+            "rows_added": [
+              {
+                "actor_agent": "mistral",
+                "agent": "mistral",
+                "attribution": "registered",
+                "cache_tokens": 2048,
+                "completion_tokens": 40,
+                "currency": "unknown",
+                "kind": "provider.usage",
+                "prompt_tokens": 4967,
+                "provider": "mistral",
+                "session_id": "hub-1",
+                "work_session_id": "hub-1"
+              }
+            ]
+          },
+          {
+            "rows_added": []
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "key_sessions": [
+          "sess-delta"
+        ],
+        "steps": [
+          {
+            "capture_session_id": null,
+            "dir": "a",
+            "hub_session_id": "hub-delta",
+            "meta_json": "{\"session_id\":\"sess-delta\",\"stats\":{\"context_tokens\":5007,\"last_turn_completion_tokens\":40,\"last_turn_prompt_tokens\":4967,\"session_cached_tokens\":2048,\"session_completion_tokens\":40,\"session_prompt_tokens\":4967,\"steps\":2,\"tool_calls_agreed\":0,\"tool_calls_failed\":0,\"tool_calls_hook_denied\":0,\"tool_calls_rejected\":0,\"tool_calls_succeeded\":0}}"
+          },
+          {
+            "capture_session_id": null,
+            "dir": "a",
+            "hub_session_id": "hub-delta",
+            "meta_json": "{\"session_id\":\"sess-delta\",\"stats\":{\"context_tokens\":9000,\"last_turn_completion_tokens\":15,\"last_turn_prompt_tokens\":200,\"session_cached_tokens\":2048,\"session_completion_tokens\":90,\"session_prompt_tokens\":5100,\"steps\":4}}"
+          }
+        ]
+      },
+      "name": "later_snapshot_records_only_the_increase",
+      "output": {
+        "latest_absolute_keys": {
+          "sess-delta": "sess-delta:abs:2:5100:90:2048"
+        },
+        "steps": [
+          {
+            "rows_added": [
+              {
+                "actor_agent": "mistral",
+                "agent": "mistral",
+                "attribution": "registered",
+                "cache_tokens": 2048,
+                "completion_tokens": 40,
+                "currency": "unknown",
+                "kind": "provider.usage",
+                "prompt_tokens": 4967,
+                "provider": "mistral",
+                "session_id": "hub-delta",
+                "work_session_id": "hub-delta"
+              }
+            ]
+          },
+          {
+            "rows_added": [
+              {
+                "actor_agent": "mistral",
+                "agent": "mistral",
+                "attribution": "registered",
+                "completion_tokens": 50,
+                "currency": "unknown",
+                "kind": "provider.usage",
+                "prompt_tokens": 133,
+                "provider": "mistral",
+                "session_id": "hub-delta",
+                "work_session_id": "hub-delta"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "key_sessions": [
+          "sess-reset"
+        ],
+        "steps": [
+          {
+            "capture_session_id": null,
+            "dir": "a",
+            "hub_session_id": null,
+            "meta_json": "{\"session_id\":\"sess-reset\",\"stats\":{\"session_cached_tokens\":2048,\"session_completion_tokens\":40,\"session_prompt_tokens\":4967}}"
+          },
+          {
+            "capture_session_id": null,
+            "dir": "a",
+            "hub_session_id": null,
+            "meta_json": "{\"session_id\":\"sess-reset\",\"stats\":{\"session_cached_tokens\":2048,\"session_completion_tokens\":40,\"session_prompt_tokens\":1000}}"
+          }
+        ]
+      },
+      "name": "dropped_prompt_counter_records_the_new_value",
+      "output": {
+        "latest_absolute_keys": {
+          "sess-reset": "sess-reset:abs:2:1000:40:2048"
+        },
+        "steps": [
+          {
+            "rows_added": [
+              {
+                "actor_agent": "mistral",
+                "agent": "mistral",
+                "attribution": "registered",
+                "cache_tokens": 2048,
+                "completion_tokens": 40,
+                "currency": "unknown",
+                "kind": "provider.usage",
+                "prompt_tokens": 4967,
+                "provider": "mistral"
+              }
+            ]
+          },
+          {
+            "rows_added": [
+              {
+                "actor_agent": "mistral",
+                "agent": "mistral",
+                "attribution": "registered",
+                "currency": "unknown",
+                "kind": "provider.usage",
+                "prompt_tokens": 1000,
+                "provider": "mistral"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "key_sessions": [
+          "sess-partial"
+        ],
+        "steps": [
+          {
+            "capture_session_id": "sess-partial",
+            "dir": "a",
+            "hub_session_id": null,
+            "meta_json": "{\"session_id\":\"sess-partial\"}"
+          },
+          {
+            "capture_session_id": "sess-partial",
+            "dir": "a",
+            "hub_session_id": null,
+            "meta_json": "{\"session_id\":\"sess-partial\",\"stats\":{\"context_tokens\":99,\"last_turn_prompt_tokens\":4,\"session_completion_tokens\":12,\"steps\":1}}"
+          }
+        ]
+      },
+      "name": "missing_prompt_stays_absent_and_no_stats_writes_nothing",
+      "output": {
+        "latest_absolute_keys": {
+          "sess-partial": "sess-partial:abs:1:na:12:na"
+        },
+        "steps": [
+          {
+            "rows_added": []
+          },
+          {
+            "rows_added": [
+              {
+                "actor_agent": "mistral",
+                "agent": "mistral",
+                "attribution": "registered",
+                "completion_tokens": 12,
+                "currency": "unknown",
+                "kind": "provider.usage",
+                "provider": "mistral"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "key_sessions": [
+          "sess-a",
+          "capture-a",
+          "capture-b"
+        ],
+        "steps": [
+          {
+            "capture_session_id": "capture-a",
+            "dir": "first",
+            "hub_session_id": "hub-a",
+            "meta_json": "{\"session_id\":\"sess-a\",\"stats\":{\"session_completion_tokens\":1,\"session_prompt_tokens\":10}}"
+          },
+          {
+            "capture_session_id": "capture-b",
+            "dir": "second",
+            "hub_session_id": "hub-b",
+            "meta_json": "{\"stats\":{\"session_completion_tokens\":4,\"session_prompt_tokens\":100}}"
+          },
+          {
+            "capture_session_id": "capture-a",
+            "dir": "first",
+            "hub_session_id": "hub-a",
+            "meta_json": null
+          }
+        ]
+      },
+      "name": "second_session_is_not_updated_by_the_first",
+      "output": {
+        "latest_absolute_keys": {
+          "capture-a": null,
+          "capture-b": "capture-b:abs:1:100:4:na",
+          "sess-a": "sess-a:abs:1:10:1:na"
+        },
+        "steps": [
+          {
+            "rows_added": [
+              {
+                "actor_agent": "mistral",
+                "agent": "mistral",
+                "attribution": "registered",
+                "completion_tokens": 1,
+                "currency": "unknown",
+                "kind": "provider.usage",
+                "prompt_tokens": 10,
+                "provider": "mistral",
+                "session_id": "hub-a",
+                "work_session_id": "hub-a"
+              }
+            ]
+          },
+          {
+            "rows_added": [
+              {
+                "actor_agent": "mistral",
+                "agent": "mistral",
+                "attribution": "registered",
+                "completion_tokens": 4,
+                "currency": "unknown",
+                "kind": "provider.usage",
+                "prompt_tokens": 100,
+                "provider": "mistral",
+                "session_id": "hub-b",
+                "work_session_id": "hub-b"
+              }
+            ]
+          },
+          {
+            "rows_added": []
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "key_sessions": [
+          "sess-zero"
+        ],
+        "steps": [
+          {
+            "capture_session_id": null,
+            "dir": "a",
+            "hub_session_id": null,
+            "meta_json": "{\"session_id\":\"sess-zero\",\"stats\":{\"session_cached_tokens\":4294967296,\"session_completion_tokens\":-3,\"session_prompt_tokens\":0}}"
+          },
+          {
+            "capture_session_id": null,
+            "dir": "a",
+            "hub_session_id": null,
+            "meta_json": "{\"session_id\":\"sess-zero\",\"stats\":{\"session_cached_tokens\":2,\"session_completion_tokens\":1.5,\"session_prompt_tokens\":\"12\"}}"
+          }
+        ]
+      },
+      "name": "explicit_zero_records_and_invalid_numbers_stay_absent",
+      "output": {
+        "latest_absolute_keys": {
+          "sess-zero": "sess-zero:abs:2:0:na:2"
+        },
+        "steps": [
+          {
+            "rows_added": [
+              {
+                "actor_agent": "mistral",
+                "agent": "mistral",
+                "attribution": "registered",
+                "currency": "unknown",
+                "kind": "provider.usage",
+                "prompt_tokens": 0,
+                "provider": "mistral"
+              }
+            ]
+          },
+          {
+            "rows_added": [
+              {
+                "actor_agent": "mistral",
+                "agent": "mistral",
+                "attribution": "registered",
+                "cache_tokens": 2,
+                "currency": "unknown",
+                "kind": "provider.usage",
+                "provider": "mistral"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "key_sessions": [
+          "review-reset"
+        ],
+        "steps": [
+          {
+            "capture_session_id": null,
+            "dir": "a",
+            "hub_session_id": null,
+            "meta_json": "{\"session_id\":\"review-reset\",\"stats\":{\"session_prompt_tokens\":10}}"
+          },
+          {
+            "capture_session_id": null,
+            "dir": "a",
+            "hub_session_id": null,
+            "meta_json": "{\"session_id\":\"review-reset\",\"stats\":{\"session_prompt_tokens\":20}}"
+          },
+          {
+            "capture_session_id": null,
+            "dir": "a",
+            "hub_session_id": null,
+            "meta_json": "{\"session_id\":\"review-reset\",\"stats\":{\"session_prompt_tokens\":10}}"
+          },
+          {
+            "capture_session_id": null,
+            "dir": "a",
+            "hub_session_id": null,
+            "meta_json": "{\"session_id\":\"review-reset\",\"stats\":{\"session_prompt_tokens\":20}}"
+          }
+        ]
+      },
+      "name": "review_counter_reset_can_revisit_a_previously_recorded_absolute",
+      "output": {
+        "latest_absolute_keys": {
+          "review-reset": "review-reset:abs:4:20:na:na"
+        },
+        "steps": [
+          {
+            "rows_added": [
+              {
+                "actor_agent": "mistral",
+                "agent": "mistral",
+                "attribution": "registered",
+                "currency": "unknown",
+                "kind": "provider.usage",
+                "prompt_tokens": 10,
+                "provider": "mistral"
+              }
+            ]
+          },
+          {
+            "rows_added": [
+              {
+                "actor_agent": "mistral",
+                "agent": "mistral",
+                "attribution": "registered",
+                "currency": "unknown",
+                "kind": "provider.usage",
+                "prompt_tokens": 10,
+                "provider": "mistral"
+              }
+            ]
+          },
+          {
+            "rows_added": [
+              {
+                "actor_agent": "mistral",
+                "agent": "mistral",
+                "attribution": "registered",
+                "currency": "unknown",
+                "kind": "provider.usage",
+                "prompt_tokens": 10,
+                "provider": "mistral"
+              }
+            ]
+          },
+          {
+            "rows_added": [
+              {
+                "actor_agent": "mistral",
+                "agent": "mistral",
+                "attribution": "registered",
+                "currency": "unknown",
+                "kind": "provider.usage",
+                "prompt_tokens": 10,
+                "provider": "mistral"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "key_sessions": [
+          "review-partial"
+        ],
+        "steps": [
+          {
+            "capture_session_id": null,
+            "dir": "a",
+            "hub_session_id": null,
+            "meta_json": "{\"session_id\":\"review-partial\",\"stats\":{\"session_completion_tokens\":1,\"session_prompt_tokens\":10}}"
+          },
+          {
+            "capture_session_id": null,
+            "dir": "a",
+            "hub_session_id": null,
+            "meta_json": "{\"session_id\":\"review-partial\",\"stats\":{\"session_completion_tokens\":2}}"
+          },
+          {
+            "capture_session_id": null,
+            "dir": "a",
+            "hub_session_id": null,
+            "meta_json": "{\"session_id\":\"review-partial\",\"stats\":{\"session_completion_tokens\":3,\"session_prompt_tokens\":10}}"
+          }
+        ]
+      },
+      "name": "review_partial_snapshots_retain_last_known_buckets",
+      "output": {
+        "latest_absolute_keys": {
+          "review-partial": "review-partial:abs:3:10:3:na"
+        },
+        "steps": [
+          {
+            "rows_added": [
+              {
+                "actor_agent": "mistral",
+                "agent": "mistral",
+                "attribution": "registered",
+                "completion_tokens": 1,
+                "currency": "unknown",
+                "kind": "provider.usage",
+                "prompt_tokens": 10,
+                "provider": "mistral"
+              }
+            ]
+          },
+          {
+            "rows_added": [
+              {
+                "actor_agent": "mistral",
+                "agent": "mistral",
+                "attribution": "registered",
+                "completion_tokens": 1,
+                "currency": "unknown",
+                "kind": "provider.usage",
+                "provider": "mistral"
+              }
+            ]
+          },
+          {
+            "rows_added": [
+              {
+                "actor_agent": "mistral",
+                "agent": "mistral",
+                "attribution": "registered",
+                "completion_tokens": 1,
+                "currency": "unknown",
+                "kind": "provider.usage",
+                "provider": "mistral"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "key_sessions": [],
+        "steps": [
+          {
+            "capture_session_id": null,
+            "dir": "a",
+            "hub_session_id": null,
+            "meta_json": "{\"stats\":{\"session_prompt_tokens\":5}}"
+          }
+        ]
+      },
+      "name": "no_session_id_anywhere_writes_nothing",
+      "output": {
+        "latest_absolute_keys": {},
+        "steps": [
+          {
+            "rows_added": []
+          }
+        ]
+      }
+    }
+  ]
+}

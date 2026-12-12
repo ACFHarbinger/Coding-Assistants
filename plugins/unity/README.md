@@ -1,4 +1,8 @@
-# Coding-Assistants Unity bridge
+# Agent-Assistants Unity bridge
+
+> Since lane R2 the MCP half is the Python server [`mcp/unity`](../../mcp/unity/),
+> started as `mcp/bin/coding-assistants-mcp unity [flags]` (the Rust binary's command
+> line). The Rust `crates/mcp/unity` was deleted in R2 (last at `fd1d01ee`).
 
 **Tier 3 — high risk.** No Python in Unity, so the plugin half is a C#
 editor script. Target: **Unity 2021.3+**.
@@ -26,13 +30,13 @@ reloads (script recompiles, entering play mode).
 
 ## Register the MCP server
 
-`coding-assistants-mcp unity [--port N] [--allow-menu-exec]`
+`mcp/bin/coding-assistants-mcp unity [--port N] [--allow-menu-exec]`
 
 Claude `.mcp.json`:
 
 ```json
 { "mcpServers": { "coding-assistants-mcp-unity": {
-    "command": "/path/to/coding-assistants-mcp",
+    "command": "/path/to/Agent-Assistants/mcp/bin/coding-assistants-mcp",
     "args": ["unity", "--port", "9769"]
 } } }
 ```

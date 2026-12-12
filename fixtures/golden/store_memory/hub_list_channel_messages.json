@@ -1,0 +1,147 @@
+[
+  {
+    "input": {
+      "channel": "general",
+      "limit": null
+    },
+    "output": [
+      {
+        "acked_at": null,
+        "body": "Build is green on main.",
+        "created_at": "<ts:13>",
+        "from_agent": "grok",
+        "id": "<uuid:11>",
+        "kind": "message",
+        "status": "pending",
+        "subject": "channel:general",
+        "task_id": null,
+        "to_agent": "human",
+        "workspace_path": null
+      },
+      {
+        "acked_at": null,
+        "body": "Standup moved to 10:00.",
+        "created_at": "<ts:16>",
+        "from_agent": "human",
+        "id": "<uuid:14>",
+        "kind": "message",
+        "status": "pending",
+        "subject": "channel:general:standup",
+        "task_id": null,
+        "to_agent": "grok",
+        "workspace_path": null
+      },
+      {
+        "acked_at": null,
+        "body": "Standup moved to 10:00.",
+        "created_at": "<ts:15>",
+        "from_agent": "human",
+        "id": "<uuid:13>",
+        "kind": "message",
+        "status": "pending",
+        "subject": "channel:general:standup",
+        "task_id": null,
+        "to_agent": "gemini",
+        "workspace_path": null
+      },
+      {
+        "acked_at": null,
+        "body": "Standup moved to 10:00.",
+        "created_at": "<ts:14>",
+        "from_agent": "human",
+        "id": "<uuid:12>",
+        "kind": "message",
+        "status": "pending",
+        "subject": "channel:general:standup",
+        "task_id": null,
+        "to_agent": "claude",
+        "workspace_path": null
+      },
+      {
+        "acked_at": null,
+        "body": "Please review [Memory #<uuid:6>] before standup.",
+        "created_at": "<ts:11>",
+        "from_agent": "human",
+        "id": "<uuid:9>",
+        "kind": "message",
+        "status": "pending",
+        "subject": "channel:general",
+        "task_id": null,
+        "to_agent": "claude",
+        "workspace_path": null
+      }
+    ]
+  },
+  {
+    "input": {
+      "channel": " channel:general ",
+      "limit": 2
+    },
+    "output": [
+      {
+        "acked_at": null,
+        "body": "Build is green on main.",
+        "created_at": "<ts:13>",
+        "from_agent": "grok",
+        "id": "<uuid:11>",
+        "kind": "message",
+        "status": "pending",
+        "subject": "channel:general",
+        "task_id": null,
+        "to_agent": "human",
+        "workspace_path": null
+      },
+      {
+        "acked_at": null,
+        "body": "Standup moved to 10:00.",
+        "created_at": "<ts:16>",
+        "from_agent": "human",
+        "id": "<uuid:14>",
+        "kind": "message",
+        "status": "pending",
+        "subject": "channel:general:standup",
+        "task_id": null,
+        "to_agent": "grok",
+        "workspace_path": null
+      }
+    ]
+  },
+  {
+    "input": {
+      "channel": "general",
+      "limit": 0
+    },
+    "note": "limit is clamped to 1..=200",
+    "output": [
+      {
+        "acked_at": null,
+        "body": "Build is green on main.",
+        "created_at": "<ts:13>",
+        "from_agent": "grok",
+        "id": "<uuid:11>",
+        "kind": "message",
+        "status": "pending",
+        "subject": "channel:general",
+        "task_id": null,
+        "to_agent": "human",
+        "workspace_path": null
+      }
+    ]
+  },
+  {
+    "input": {
+      "channel": "gen",
+      "limit": null
+    },
+    "output": []
+  },
+  {
+    "input": {
+      "channel": "  ",
+      "limit": null
+    },
+    "output": {
+      "error": "invalid argument: channel must not be empty"
+    }
+  }
+]

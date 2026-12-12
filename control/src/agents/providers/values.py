@@ -1,0 +1,334 @@
+"""serde_json ``Value`` reads and Rust number rules, so the parsers give Rust's answers.
+
+* ``as_i64`` / ``as_u64`` / ``as_f64`` / ``as_str`` / ``get``: ``Value::as_*`` and ``Value::get``
+  (``get`` on a non-object is ``None``; ``bool`` is never a number).
+* ``loads`` / ``loads_bytes``: re-exported from ``src.agents.serde_json``.
+* ``file_stem`` / ``extension``: ``Path::file_stem`` / ``Path::extension`` (pathlib's ``stem`` and
+  ``suffix`` differ from Rust and between Python 3.12 and 3.14).
+* ``rust_round``, ``f64_as_int``, ``clamp_f64``, ``sat_add``: ``f64::round`` (half away from
+  zero), ``as i32/i64/u64`` (truncating, saturating, NaN to 0), ``f64::clamp``, saturating add.
+* ``rust_lines``: ``str::lines``, re-exported from ``src.agents.store.text``.
+* ``parse_u32`` / ``parse_u64`` / ``parse_i32`` / ``parse_f64``: ``str::parse`` for those types.
+* ``f64_display``: ``f64``'s ``Display``, re-exported from ``src.agents.store.jsontext``.
+* ``fnv1a64``, ``epoch_secs_to_iso``, ``rfc3339_secs``, ``io_error_text``, ``status_text``.
+"""
+
+from __future__ import annotations
+
+import math
+import re
+
+from src.agents.serde_json import (  # noqa: F401  (re-exported; the loader lives there)
+    MAX_DEPTH,
+    check_depth,
+    has_surrogate,
+    loads,
+    loads_bytes,
+    serde_number,
+)
+from src.agents.store.clock import Rfc3339Error, parse_rfc3339, rfc3339
+from src.agents.store.jsontext import f64_display  # noqa: F401  (re-exported)
+from src.agents.store.text import eq_ignore_ascii_case as eq_ascii  # noqa: F401  (re-exported)
+from src.agents.store.text import rust_lines, trim  # noqa: F401  (rust_lines re-exported)
+
+I32 = (-(2**31), 2**31 - 1)
+I64 = (-(2**63), 2**63 - 1)
+U32_MAX = 2**32 - 1
+U64_MAX = 2**64 - 1
+
+# ---------------------------------------------------------------------------- Value reads
+
+
+def is_int(value: object) -> bool:
+    return isinstance(value, int) and not isinstance(value, bool)
+
+
+def is_number(value: object) -> bool:
+    return is_int(value) or isinstance(value, float)
+
+
+def as_i64(value: object) -> int | None:
+    if is_int(value) and I64[0] <= value <= I64[1]:  # type: ignore[operator]
+        return value  # type: ignore[return-value]
+    return None
+
+
+def as_u64(value: object) -> int | None:
+    if is_int(value) and 0 <= value <= U64_MAX:  # type: ignore[operator]
+        return value  # type: ignore[return-value]
+    return None
+
+
+def as_f64(value: object) -> float | None:
+    if is_int(value):
+        return float(value)  # type: ignore[arg-type]
+    if isinstance(value, float):
+        return value
+    return None
+
+
+def as_str(value: object) -> str | None:
+    return value if isinstance(value, str) else None
+
+
+def as_bool(value: object) -> bool | None:
+    return value if isinstance(value, bool) else None
+
+
+def get(value: object, key: str) -> object:
+    """``Value::get(key)``: ``None`` when ``value`` is not an object or has no ``key``."""
+    return value.get(key) if isinstance(value, dict) else None
+
+
+MISSING = object()
+
+
+def pick(value: object, *keys: str) -> object:
+    """``get(a).or_else(|| get(b))…``: the first key that is present, even when its value is
+    JSON null (``None``); ``MISSING`` when none is."""
+    if isinstance(value, dict):
+        for key in keys:
+            if key in value:
+                return value[key]
+    return MISSING
+
+
+def pick_value(value: object, *keys: str) -> object:
+    """``pick`` with ``MISSING`` read as ``None``, for callers that treat both alike."""
+    found = pick(value, *keys)
+    return None if found is MISSING else found
+
+
+def sorted_items(value: dict) -> list[tuple[str, object]]:
+    """A serde_json ``Map`` iterates in key order (no ``preserve_order``)."""
+    return [(key, value[key]) for key in sorted(value)]
+
+
+def trimmed_str(value: object, key: str) -> str | None:
+    """``get(key).as_str().map(trim).filter(non-empty)``."""
+    text = as_str(get(value, key))
+    if text is None:
+        return None
+    text = trim(text)
+    return text or None
+
+
+
+
+def _split_file_at_dot(path: object) -> tuple[str | None, str | None] | None:
+    """std's ``rsplit_file_at_dot`` on ``Path::file_name`` (``None`` for ``..``, ``/`` or "")."""
+    from pathlib import PurePath
+
+    name = PurePath(path).name  # type: ignore[arg-type]
+    if not name or name == "..":
+        return None
+    before, dot, after = name.rpartition(".")
+    if not dot:
+        return None, name
+    if not before:
+        return name, None
+    return before, after
+
+
+def file_stem(path: object) -> str | None:
+    """``Path::file_stem``: the name before its last dot, unless that would be empty
+    (``"..x"`` gives ``"."``, ``"sess."`` gives ``"sess"``, ``".x"`` gives ``".x"``)."""
+    parts = _split_file_at_dot(path)
+    if parts is None:
+        return None
+    before, after = parts
+    return before if before is not None else after
+
+
+def extension(path: object) -> str | None:
+    """``Path::extension``: the text after the last dot, when something comes before it."""
+    parts = _split_file_at_dot(path)
+    if parts is None:
+        return None
+    before, after = parts
+    return after if before is not None else None
+
+
+def to_text(value: object) -> str:
+    """``Value::to_string()``: compact, keys sorted."""
+    from src.agents.store.jsontext import to_compact
+
+    return to_compact(value)
+
+
+# ---------------------------------------------------------------------------- numbers
+
+
+def rust_round(x: float) -> float:
+    """``f64::round``: half away from zero."""
+    if not math.isfinite(x):
+        return x
+    whole = math.floor(abs(x))
+    if abs(x) - whole >= 0.5:
+        whole += 1
+    return float(math.copysign(whole, x))
+
+
+def f64_as_int(x: float, bounds: tuple[int, int]) -> int:
+    """``x as iN/uN``: truncate toward zero, saturate at the bounds, NaN to 0."""
+    if math.isnan(x):
+        return 0
+    if x == math.inf:
+        return bounds[1]
+    if x == -math.inf:
+        return bounds[0]
+    return max(bounds[0], min(bounds[1], int(x)))
+
+
+def as_i32(x: float) -> int:
+    return f64_as_int(x, I32)
+
+
+def to_i64(x: float) -> int:
+    return f64_as_int(x, I64)
+
+
+def to_u64(x: float) -> int:
+    return f64_as_int(x, (0, U64_MAX))
+
+
+def clamp_f64(x: float, low: float, high: float) -> float:
+    """``f64::clamp``: NaN stays NaN."""
+    if math.isnan(x):
+        return x
+    return max(low, min(high, x))
+
+
+def clamp_int(x: int, low: int, high: int) -> int:
+    return max(low, min(high, x))
+
+
+def sat_add(a: int, b: int, high: int = U64_MAX) -> int:
+    return min(a + b, high)
+
+
+def u32_of(value: object) -> int | None:
+    """``value.as_u64().and_then(|n| u32::try_from(n).ok())``."""
+    number = as_u64(value)
+    return number if number is not None and number <= U32_MAX else None
+
+
+_UNSIGNED = re.compile(r"\+?[0-9]+")
+_SIGNED = re.compile(r"[+-]?[0-9]+")
+_FLOAT = re.compile(
+    r"[+-]?(?:inf|infinity|nan|(?:[0-9]+\.?[0-9]*|\.[0-9]+)(?:[eE][+-]?[0-9]+)?)", re.IGNORECASE
+)
+
+
+def parse_u32(text: str) -> int | None:
+    if not _UNSIGNED.fullmatch(text):
+        return None
+    value = int(text)
+    return value if value <= U32_MAX else None
+
+
+def parse_u64(text: str) -> int | None:
+    if not _UNSIGNED.fullmatch(text):
+        return None
+    value = int(text)
+    return value if value <= U64_MAX else None
+
+
+def parse_i32(text: str) -> int | None:
+    if not _SIGNED.fullmatch(text):
+        return None
+    value = int(text)
+    return value if I32[0] <= value <= I32[1] else None
+
+
+def parse_i64(text: str) -> int | None:
+    if not _SIGNED.fullmatch(text):
+        return None
+    value = int(text)
+    return value if I64[0] <= value <= I64[1] else None
+
+
+def parse_f64(text: str) -> float | None:
+    """``str::parse::<f64>``: no whitespace or underscores; ``inf`` and ``NaN`` are accepted."""
+    if not _FLOAT.fullmatch(text):
+        return None
+    return float(text)
+
+
+def fmt_2(x: float) -> str:
+    """``format!("{x:.2}")``."""
+    return f"{x:.2f}"
+
+
+# ---------------------------------------------------------------------------- text
+
+
+def fnv1a64(data: bytes) -> int:
+    value = 0xCBF29CE484222325
+    for byte in data:
+        value ^= byte
+        value = (value * 0x100000001B3) & 0xFFFFFFFFFFFFFFFF
+    return value
+
+
+def stable_line_id(raw: str) -> str:
+    """``line:<fnv1a64 hex>`` of a raw line, as the spend parsers key unidentified lines."""
+    return f"line:{fnv1a64(raw.encode('utf-8')):016x}"
+
+
+# ---------------------------------------------------------------------------- time
+
+
+def epoch_secs_to_iso(secs: int) -> str | None:
+    """``Utc.timestamp_opt(secs, 0).single().map(|dt| dt.to_rfc3339())``."""
+    try:
+        return rfc3339(secs * 1_000_000_000)
+    except (OverflowError, OSError, ValueError):
+        return None
+
+
+def rfc3339_secs(text: str) -> int | None:
+    """``DateTime::parse_from_rfc3339(text).ok().map(|dt| dt.timestamp())``."""
+    try:
+        return parse_rfc3339(text) // 1_000_000_000
+    except Rfc3339Error:
+        return None
+
+
+# ---------------------------------------------------------------------------- errors
+
+
+def io_error_text(exc: OSError) -> str:
+    """``std::io::Error``'s ``Display``: ``<strerror> (os error <n>)``."""
+    if exc.errno is not None and exc.strerror:
+        return f"{exc.strerror} (os error {exc.errno})"
+    return str(exc)
+
+
+# The `http` crate's canonical reasons, for `StatusCode`'s Display (`401 Unauthorized`).
+_REASONS = {
+    100: "Continue", 101: "Switching Protocols", 102: "Processing",
+    200: "OK", 201: "Created", 202: "Accepted", 203: "Non Authoritative Information",
+    204: "No Content", 205: "Reset Content", 206: "Partial Content", 207: "Multi-Status",
+    208: "Already Reported", 226: "IM Used",
+    300: "Multiple Choices", 301: "Moved Permanently", 302: "Found", 303: "See Other",
+    304: "Not Modified", 305: "Use Proxy", 307: "Temporary Redirect", 308: "Permanent Redirect",
+    400: "Bad Request", 401: "Unauthorized", 402: "Payment Required", 403: "Forbidden",
+    404: "Not Found", 405: "Method Not Allowed", 406: "Not Acceptable",
+    407: "Proxy Authentication Required", 408: "Request Timeout", 409: "Conflict", 410: "Gone",
+    411: "Length Required", 412: "Precondition Failed", 413: "Payload Too Large",
+    414: "URI Too Long", 415: "Unsupported Media Type", 416: "Range Not Satisfiable",
+    417: "Expectation Failed", 418: "I'm a teapot", 421: "Misdirected Request",
+    422: "Unprocessable Entity", 423: "Locked", 424: "Failed Dependency", 426: "Upgrade Required",
+    428: "Precondition Required", 429: "Too Many Requests",
+    431: "Request Header Fields Too Large", 451: "Unavailable For Legal Reasons",
+    500: "Internal Server Error", 501: "Not Implemented", 502: "Bad Gateway",
+    503: "Service Unavailable", 504: "Gateway Timeout", 505: "HTTP Version Not Supported",
+    506: "Variant Also Negotiates", 507: "Insufficient Storage", 508: "Loop Detected",
+    510: "Not Extended", 511: "Network Authentication Required",
+}
+
+
+def status_text(code: int) -> str:
+    """``reqwest::StatusCode``'s ``Display``."""
+    return f"{code} {_REASONS.get(code, '<unknown status code>')}"

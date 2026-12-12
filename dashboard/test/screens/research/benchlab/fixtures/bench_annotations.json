@@ -1,0 +1,95 @@
+{
+ "schema": "rp-bench-annotations@1",
+ "run": "_agent_claude_bench_child",
+ "updated_at": "2026-12-01T12:00:00Z",
+ "labels": [
+  "anatomy",
+  "hands",
+  "face",
+  "eyes",
+  "hair",
+  "outfit",
+  "lineart",
+  "colour",
+  "lighting",
+  "background",
+  "artifact",
+  "style-drift",
+  "composition",
+  "other"
+ ],
+ "items": [
+  {
+   "id": "a1",
+   "image": {
+    "kind": "gen",
+    "file": "dev1_cap_s101.png"
+   },
+   "shape": "bbox",
+   "points": [
+    [
+     0.1,
+     0.2
+    ],
+    [
+     0.4,
+     0.5
+    ]
+   ],
+   "label": "hands",
+   "defect": "extra finger",
+   "severity": 3,
+   "note": "",
+   "author": "overseer",
+   "created_at": "2026-12-01T12:00:00Z"
+  },
+  {
+   "id": "a2",
+   "image": {
+    "kind": "og",
+    "shot": "dev2_bucket"
+   },
+   "shape": "point",
+   "points": [
+    [
+     0.5,
+     0.5
+    ]
+   ],
+   "label": "eyes",
+   "defect": "",
+   "severity": 2,
+   "note": "",
+   "author": "overseer",
+   "created_at": "2026-12-01T12:00:00Z"
+  },
+  {
+   "id": "a3",
+   "image": {
+    "kind": "gen",
+    "file": "dev1_cap_s101.png"
+   },
+   "shape": "polyline",
+   "points": [
+    [
+     0.1,
+     0.9
+    ],
+    [
+     0.5,
+     0.7
+    ],
+    [
+     0.9,
+     0.9
+    ]
+   ],
+   "label": "lineart",
+   "defect": "",
+   "severity": 2,
+   "note": "wobbly \"contour\"",
+   "author": "overseer",
+   "created_at": "2026-12-01T12:00:00Z"
+  }
+ ]
+}

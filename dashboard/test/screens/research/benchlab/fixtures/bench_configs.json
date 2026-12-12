@@ -1,0 +1,39 @@
+{
+ "configs": [
+  {
+   "name": "cfg_a",
+   "shots": [
+    "dev1_cap",
+    "dev2_bucket"
+   ],
+   "defaults": {
+    "ckpt": "m.safetensors",
+    "loras": [],
+    "width": 512,
+    "height": 512,
+    "steps": 4,
+    "cfg": 5.0,
+    "sampler": "euler",
+    "scheduler": "normal",
+    "seeds": [
+     101,
+     202
+    ]
+   }
+  }
+ ],
+ "suites": [
+  "c5_smoke_v1",
+  "dev8_c2",
+  "t2_stage2_v1"
+ ],
+ "splits": [
+  "dev",
+  "eval"
+ ],
+ "tiers": [
+  "t1",
+  "t2",
+  "all"
+ ]
+}

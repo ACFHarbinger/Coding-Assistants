@@ -1,6 +1,6 @@
 # GitLab CI/CD Pipeline
 # Native-syntax translation of the GitHub Actions workflows under .github/workflows/:
-# ci.yml, benchmark.yml, security.yml, docs.yml. agent_sync.yml is GitHub-Projects-
+# ci.yml, security.yml, docs.yml. agent_sync.yml is GitHub-Projects-
 # specific (see the note under the "sync" stage below) and has no GitLab job here.
 
 stages:
@@ -8,27 +8,54 @@ stages:
   - test
   - security
   - docs
-  - benchmark
 # ==========================================
 # STAGE: TEST (ci.yml)
 # ==========================================
-lint-test-frontend:
+.test-control:
   stage: test
-  image: node:22
   script:
-    - npm ci
-    - npm run lint --if-present
-    - npm run build
+    - pip install uv
+    - uv sync --python 3.12
+    - cd control
+    - PYTHONPATH=. python -m unittest discover -s test -v
+    - cd .. && python -m unittest discover -s common/test -t . -v
 
-lint-test-rust:
+test-control-3.12:
+  extends: .test-control
+  image: python:3.12
+
+test-control-3.14:
+  extends: .test-control
+  image: python:3.14
+
+test-mcp:
+  stage: test
+  image: python:3.12
+  script:
+    - pip install uv
+    - (cd mcp/claude && python -m unittest discover -s test -v)
+    - for name in bridge ableton aseprite blender clipstudio godot krita opentoonz unity unreal inkscape media colab comfyui; do uv run --directory "mcp/${name}" pytest; done
+
+test-dashboard:
+  stage: test
+  image: ubuntu:24.04
+  script:
+    - apt-get update
+    - apt-get install -y cmake ninja-build g++ git python3 qt6-base-dev libvterm-dev
+    - cd dashboard
+    - cmake --preset debug
+    - cmake --build --preset debug
+    - QT_QPA_PLATFORM=offscreen ctest --preset debug
+    - python3 tools/check_upstream_drift.py --root .
+
+lint-test-tui:
   stage: test
   image: rust:latest
   script:
     - rustup component add rustfmt clippy
-    - cd src-tauri
-    - cargo fmt -- --check
-    - cargo clippy --all-targets -- -D warnings
-    - cargo test
+    - cargo fmt -p tui -- --check
+    - cargo clippy -p tui --all-targets -- -D warnings
+    - cargo test -p tui
 
 lint-test-android:
   stage: test
@@ -48,17 +75,7 @@ security-cargo-audit:
     - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
   script:
     - cargo install cargo-audit --locked
-    - cd src-tauri
     - cargo audit
-
-security-npm-audit:
-  stage: security
-  image: node:22
-  rules:
-    - if: '$CI_PIPELINE_SOURCE == "schedule"'
-    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
-  script:
-    - npm audit --audit-level=high
 
 security-pip-audit:
   stage: security
@@ -93,21 +110,6 @@ pages:
       - public
 
 # ==========================================
-# STAGE: BENCHMARK (benchmark.yml)
-# ==========================================
-benchmark:
-  stage: benchmark
-  image: rust:latest
-  rules:
-    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
-      changes:
-        - "src-tauri/benches/**/*"
-    - if: '$CI_PIPELINE_SOURCE == "web"'
-  script:
-    - cd src-tauri
-    - cargo bench
-
-# ==========================================
 # STAGE: SYNC (agent_sync.yml) -- not portable
 # ==========================================
 # agent_sync.yml orchestrates git/scripts/sync_backlog.py, which talks to
@@ -131,6 +133,6 @@ agent-backlog-sync:
     script:
         - uv run --project git python -c "import json,pathlib; json.loads(pathlib.Path('git/config/project_labels.json').read_text())"
         - uv run --project git python -c "import yaml,pathlib; yaml.safe_load(pathlib.Path('git/config/automation_rules.yaml').read_text())"
-        - uv run --project git python -m git.scripts.sync_backlog --repo-owner ACFHarbinger --repo-name Coding-Assistants --project-id "$PROJECT_ID"
+        - uv run --project git python -m git.scripts.sync_backlog --repo-owner ACFHarbinger --repo-name Agent-Assistants --project-id "$PROJECT_ID"
     variables:
         GITHUB_TOKEN: $PROJECT_AUTOMATION_TOKEN

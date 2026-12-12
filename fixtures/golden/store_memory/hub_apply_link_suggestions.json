@@ -1,0 +1,177 @@
+[
+  {
+    "effects": [],
+    "input": {
+      "limit": null,
+      "memoryId": "<uuid:6>",
+      "mode": "off"
+    },
+    "output": []
+  },
+  {
+    "effects": [],
+    "input": {
+      "limit": null,
+      "memoryId": "<uuid:6>",
+      "mode": "suggest"
+    },
+    "output": [
+      {
+        "candidate": {
+          "agent_id": "grok",
+          "body": "Checkout payment retries need backoff and an idempotency key.",
+          "created_at": "<ts:5>",
+          "id": "<uuid:7>",
+          "scope": "global",
+          "source_event_id": null,
+          "stale": false,
+          "tags_json": "[\"checkout\",\"retries\"]",
+          "tier": "short_term",
+          "title": "Checkout retry follow-up",
+          "tool": null,
+          "updated_at": "<ts:5>",
+          "workspace_path": null
+        },
+        "reason": "shared tags: checkout; shared terms: backoff, checkout, payment, retry",
+        "score": 0.3
+      }
+    ]
+  },
+  {
+    "effects": [],
+    "input": {
+      "limit": null,
+      "memoryId": "<uuid:6>",
+      "mode": "auto"
+    },
+    "note": "auto links only candidates scoring >= 0.35; beta scores 0.3, so nothing is linked",
+    "output": [
+      {
+        "candidate": {
+          "agent_id": "grok",
+          "body": "Checkout payment retries need backoff and an idempotency key.",
+          "created_at": "<ts:5>",
+          "id": "<uuid:7>",
+          "scope": "global",
+          "source_event_id": null,
+          "stale": false,
+          "tags_json": "[\"checkout\",\"retries\"]",
+          "tier": "short_term",
+          "title": "Checkout retry follow-up",
+          "tool": null,
+          "updated_at": "<ts:5>",
+          "workspace_path": null
+        },
+        "reason": "shared tags: checkout; shared terms: backoff, checkout, payment, retry",
+        "score": 0.3
+      }
+    ]
+  },
+  {
+    "effects": [
+      {
+        "created_at": "<ts:20>",
+        "created_by": "system:auto-link",
+        "from_memory_id": "<uuid:6>",
+        "id": "<uuid:18>",
+        "relation": null,
+        "to_memory_id": "<uuid:17>"
+      }
+    ],
+    "input": {
+      "limit": null,
+      "memoryId": "<uuid:6>",
+      "mode": "auto"
+    },
+    "note": "candidates at or above 0.35 get a link with created_by system:auto-link; all candidates are returned. Fixtures keep at most one shared tag per pair: the shared-tag list comes from a HashSet and its order is not stable",
+    "output": [
+      {
+        "candidate": {
+          "agent_id": "gemini",
+          "body": "Retry the checkout payment call three times with exponential backoff.",
+          "created_at": "<ts:19>",
+          "id": "<uuid:17>",
+          "scope": "global",
+          "source_event_id": null,
+          "stale": false,
+          "tags_json": "[\"checkout\",\"retry-policy\"]",
+          "tier": "short_term",
+          "title": "Checkout retry policy",
+          "tool": null,
+          "updated_at": "<ts:19>",
+          "workspace_path": null
+        },
+        "reason": "shared tags: checkout; shared terms: backoff, call, checkout, exponential, payment",
+        "score": 0.5272727272727273
+      },
+      {
+        "candidate": {
+          "agent_id": "grok",
+          "body": "Checkout payment retries need backoff and an idempotency key.",
+          "created_at": "<ts:5>",
+          "id": "<uuid:7>",
+          "scope": "global",
+          "source_event_id": null,
+          "stale": false,
+          "tags_json": "[\"checkout\",\"retries\"]",
+          "tier": "short_term",
+          "title": "Checkout retry follow-up",
+          "tool": null,
+          "updated_at": "<ts:5>",
+          "workspace_path": null
+        },
+        "reason": "shared tags: checkout; shared terms: backoff, checkout, payment, retry",
+        "score": 0.3
+      }
+    ],
+    "setup": [
+      {
+        "command": "hub_write_memory",
+        "input": {
+          "args": {
+            "agent": "gemini",
+            "body": "Retry the checkout payment call three times with exponential backoff.",
+            "scope": "global",
+            "tags": [
+              "checkout",
+              "retry-policy"
+            ],
+            "tier": "short_term",
+            "title": "Checkout retry policy",
+            "workspace": null
+          }
+        },
+        "op": "command"
+      }
+    ]
+  },
+  {
+    "input": {
+      "limit": null,
+      "memoryId": "<uuid:6>",
+      "mode": "always"
+    },
+    "output": {
+      "error": "unknown link_suggestion_mode: always"
+    }
+  },
+  {
+    "input": {
+      "limit": null,
+      "memoryId": "missing",
+      "mode": "suggest"
+    },
+    "output": {
+      "error": "not found: missing"
+    }
+  },
+  {
+    "input": {
+      "limit": null,
+      "memoryId": "missing",
+      "mode": "off"
+    },
+    "note": "off returns before the memory is looked up",
+    "output": []
+  }
+]

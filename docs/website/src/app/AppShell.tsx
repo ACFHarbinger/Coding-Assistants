@@ -49,7 +49,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             <Link to="/" className="group flex items-center space-x-2.5">
               <BrandMark className="h-9 w-9" />
               <span className="text-lg font-bold tracking-tight group-hover:text-indigo-400">
-                Coding-Assistants
+                Agent-Assistants
               </span>
             </Link>
             <span className="hidden rounded-full border border-indigo-500/30 bg-indigo-500/10 px-2.5 py-0.5 text-xs font-medium text-indigo-300 md:inline-block">
@@ -95,7 +95,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             </button>
             <ThemeToggle />
             <a
-              href="https://github.com/ACFHarbinger/Coding-Assistants"
+              href="https://github.com/ACFHarbinger/Agent-Assistants"
               target="_blank"
               rel="noopener noreferrer"
               className="hidden rounded-lg border border-[var(--glass-border)] p-2 text-[var(--text-secondary)] hover:text-[var(--text-primary)] sm:flex"
@@ -151,8 +151,8 @@ export function AppShell({ children }: { children: ReactNode }) {
       <footer className="border-t border-[var(--glass-border)] py-8 text-center text-xs text-[var(--text-muted)]">
         <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-4 px-4 sm:flex-row">
           <p>
-            © 2026 Coding-Assistants. Licensed under{" "}
-            <a className="underline hover:text-indigo-400" href="https://github.com/ACFHarbinger/Coding-Assistants/blob/main/LICENSE">
+            © 2026 Agent-Assistants. Licensed under{" "}
+            <a className="underline hover:text-indigo-400" href="https://github.com/ACFHarbinger/Agent-Assistants/blob/main/LICENSE">
               AGPL-3.0
             </a>
             .
@@ -160,7 +160,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           <div className="flex items-center space-x-4">
             <Link to="/docs" className="hover:text-indigo-400">Documentation</Link>
             <Link to="/docs/moon/roadmaps/documentation" className="hover:text-indigo-400">Roadmap</Link>
-            <a href="https://github.com/ACFHarbinger/Coding-Assistants" target="_blank" rel="noopener noreferrer" className="hover:text-indigo-400">
+            <a href="https://github.com/ACFHarbinger/Agent-Assistants" target="_blank" rel="noopener noreferrer" className="hover:text-indigo-400">
               GitHub
             </a>
           </div>

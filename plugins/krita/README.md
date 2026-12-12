@@ -1,10 +1,14 @@
-# Coding-Assistants Krita bridge
+# Agent-Assistants Krita bridge
+
+> Since lane X2 the MCP half is the Python server [`mcp/krita`](../../mcp/krita/),
+> started as `mcp/bin/coding-assistants-mcp krita [flags]` (the Rust binary's command
+> line). The Rust `crates/mcp/krita` was deleted in X2 (last at `fd1d01ee`).
 
 Two halves (mirrors `plugins/blender/`):
 
 - **`coding_assistants_bridge.py`** + **`.desktop`** — a PyKrita plugin.
   Opens a localhost line-JSON TCP server (default port **9766**).
-- **`crates/mcp/krita`** (`coding-assistants-mcp krita`) — the MCP server
+- **`mcp/krita`** (`coding-assistants-mcp krita`) — the MCP server
   an agent's config points at. Connects to the plugin per tool call.
 
 ```
@@ -23,7 +27,7 @@ pykrita/coding_assistants_bridge.desktop
 ```
 
 Then Settings → Configure Krita → **Python Plugin Manager** → tick
-**Coding-Assistants Bridge**, and restart Krita. The console
+**Agent-Assistants Bridge**, and restart Krita. The console
 (`--pykrita-log` or the Scripter output) shows
 `Krita bridge listening on 127.0.0.1:9766`.
 
@@ -34,11 +38,11 @@ plugin and pass a matching `--port` if you need a different one.
 
 `coding-assistants-mcp krita [--port N] [--allow-run-python]`
 
-`hub::mcp` renders this into each client's config. A Claude `.mcp.json`:
+Settings → Creative Tools writes this into the workspace's client configs. A Claude `.mcp.json`:
 
 ```json
 { "mcpServers": { "coding-assistants-mcp-krita": {
-    "command": "/path/to/coding-assistants-mcp",
+    "command": "/path/to/Agent-Assistants/mcp/bin/coding-assistants-mcp",
     "args": ["krita", "--port", "9766"]
 } } }
 ```

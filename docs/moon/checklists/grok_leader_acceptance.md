@@ -1,6 +1,11 @@
 # Grok Leader-Mode Live-Session Delivery Acceptance Checklist (C14.6 / #154)
 
-> **Reference:** Roadmap C14.6 ([`docs/moon/roadmaps/communication.md`](../roadmaps/communication.md)), GitHub Issue [#154](https://github.com/ACFHarbinger/Coding-Assistants/issues/154).  
+> **Lane R2.** The Tauri app and the Rust `hub`, `cli`, `claude` and `mcp` crates named
+> below were deleted in lane R2 (last at commit `fd1d01ee`); their behaviour is in
+> `control/` and `dashboard/`. Commands such as `npm run tauri dev` or `cargo test -p hub`
+> no longer run here; see [DEVELOPMENT.md](../../DEVELOPMENT.md).
+
+> **Reference:** Roadmap C14.6 ([`docs/moon/roadmaps/communication.md`](../roadmaps/communication.md)), GitHub Issue [#154](https://github.com/ACFHarbinger/Agent-Assistants/issues/154).  
 > **Target Environment:** Linux Kubuntu / Desktop GUI + Grok CLI.
 
 ---
@@ -32,13 +37,13 @@ Verify that all unit tests pass cleanly:
   ```bash
   grok
   ```
-- [ ] **Safe Refusal Verification**: In Coding-Assistants, navigate to **Chat & Memory** and send a task-tagged message to Grok:
+- [ ] **Safe Refusal Verification**: In Agent-Assistants, navigate to **Chat & Memory** and send a task-tagged message to Grok:
   ```text
   @grok list the files in this directory
   ```
 - [ ] **Expected Refusal Behavior**:
   - The live standalone Grok TUI is **completely undisturbed** (no foreign characters, no broken prompt, no uninvited input).
-  - In Coding-Assistants, the task status is marked `unavailable` / `queued`.
+  - In Agent-Assistants, the task status is marked `unavailable` / `queued`.
   - The detail message clearly informs the user:
     `"no leader socket at ~/.grok/leader.sock — start Grok with --leader (or [cli] use_leader = true) to enable Hub delivery. Task stays queued."`
 
@@ -60,7 +65,7 @@ Verify that all unit tests pass cleanly:
      ```
   3. Observe the live Grok leader terminal: the task is received over ACP (`session/load` + `session/prompt`), displayed in the TUI, and answered.
 - [ ] **Transcript Capture**:
-  - Verify Grok's generated response appears in the Coding-Assistants Chat & Memory transcript with correct attribution.
+  - Verify Grok's generated response appears in the Agent-Assistants Chat & Memory transcript with correct attribution.
 
 ### C. Quiet Message Gating
 - [ ] **Untagged Chat Test**: Send a plain, untagged chat message without `@grok` into the session.

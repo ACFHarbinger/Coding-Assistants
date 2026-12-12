@@ -1,35 +1,56 @@
-//! Integration tests for TUI T5: Settings mutations, profiles, and recovery (#139).
+//! Integration tests for TUI T5: Settings mutations, profiles, and recovery
+//! (#139), against a scripted CA control. Control owns `settings.toml` and
+//! writes the settings audit rows, so these tests check what the TUI asks for.
 
-use hub::{HubStore, LoadStatus, SettingsStore};
-use std::fs;
+mod support;
+
+use serde_json::{json, Value};
 use std::path::PathBuf;
+use std::sync::{Arc, Mutex};
+use support::{golden_cases, FakeControl};
 use tempfile::tempdir;
 use tui::app::settings_ops::{format_field_status, SettingsScope, SettingsSection};
 use tui::app::state::{AppState, TabIndex};
-use tui::{HubReadModel, TuiOptions};
+use tui::control::{FieldStatus, LoadStatus};
 
-fn setup_test_env() -> (tempfile::TempDir, PathBuf, HubStore, AppState) {
+fn setup_test_env() -> (tempfile::TempDir, PathBuf, FakeControl, AppState) {
     let dir = tempdir().unwrap();
     let home_path = dir.path().to_path_buf();
-    let store = HubStore::open(&home_path).unwrap();
+    let fake = FakeControl::with_empty_hub();
+    let app = support::new_app(&fake, home_path.clone());
+    (dir, home_path, fake, app)
+}
 
-    let settings_store = SettingsStore::open(&home_path);
-    let effective = settings_store.effective(None);
-
-    let read_model = HubReadModel::load(&home_path, None, None).unwrap();
-    let app = AppState::new(
-        &TuiOptions::default(),
-        home_path.clone(),
-        &effective,
-        read_model,
-    );
-
-    (dir, home_path, store, app)
+/// Serve `effective` from GET and apply PATCH `/ca/settings/tui` (a proposed
+/// route control does not serve yet) and `/ca/settings` to it.
+fn script_settings(fake: &FakeControl) -> Arc<Mutex<Value>> {
+    let state = Arc::new(Mutex::new(support::effective_missing_file()));
+    let read = state.clone();
+    fake.on_fn("GET", "/ca/settings/effective", move |_| {
+        (200, read.lock().unwrap().clone())
+    });
+    let tui = state.clone();
+    fake.on_fn("PATCH", "/ca/settings/tui", move |req| {
+        let mut eff = tui.lock().unwrap();
+        for (k, v) in req.body.as_object().unwrap() {
+            eff["tui"][k] = v.clone();
+        }
+        (200, eff.clone())
+    });
+    let retention = state.clone();
+    fake.on_fn("PATCH", "/ca/settings", move |req| {
+        let mut eff = retention.lock().unwrap();
+        eff["backup_retention"] = req.body["patch"]["backup_retention"].clone();
+        (200, eff.clone())
+    });
+    state
 }
 
 #[test]
 fn test_settings_navigation_and_typed_mutations() {
-    let (_dir, home_path, store, mut app) = setup_test_env();
+    let (_dir, _home_path, fake, mut app) = setup_test_env();
+    let settings = script_settings(&fake);
+    let control = app.control.clone();
 
     // 1. Navigate to Settings
     app.active_tab = TabIndex::Settings;
@@ -58,59 +79,86 @@ fn test_settings_navigation_and_typed_mutations() {
 
     // 4. Inheritance formatting
     assert_eq!(
-        format_field_status(hub::FieldStatus::Inherited),
+        format_field_status(FieldStatus::Inherited),
         "[Inherited: Global]"
     );
     assert_eq!(
-        format_field_status(hub::FieldStatus::Override),
+        format_field_status(FieldStatus::Override),
         "[Overridden: Workspace]"
     );
 
-    // 5. Typed mutations with audit trail
-    let new_bell = app.settings.toggle_bell(&home_path, &store).unwrap();
-    let eff = SettingsStore::open(&home_path).effective(None);
+    // 5. Typed mutations (control writes the audit rows; the `[tui]` toggles use
+    // the proposed `PATCH /ca/settings/tui`, backup retention `PATCH /ca/settings`)
+    let new_bell = app.settings.toggle_bell(control.as_ref()).unwrap();
+    let eff = control.effective_settings(None).unwrap();
     assert_eq!(eff.tui.bell_notification, new_bell);
+    assert!(!new_bell, "the default (true) was flipped");
 
-    let new_unicode = app.settings.toggle_unicode(&home_path, &store).unwrap();
-    let eff = SettingsStore::open(&home_path).effective(None);
+    let new_unicode = app.settings.toggle_unicode(control.as_ref()).unwrap();
+    let eff = control.effective_settings(None).unwrap();
     assert_eq!(eff.tui.unicode_fallback, new_unicode);
 
-    let new_chord = app.settings.cycle_prefix(&home_path, &store).unwrap();
-    let eff = SettingsStore::open(&home_path).effective(None);
+    let new_chord = app.settings.cycle_prefix(control.as_ref()).unwrap();
+    let eff = control.effective_settings(None).unwrap();
     assert_eq!(eff.tui.prefix_chord, new_chord);
+    assert_eq!(new_chord, "ctrl+a");
 
     app.settings
-        .set_backup_retention(&home_path, &store, 7)
+        .set_backup_retention(control.as_ref(), 7)
         .unwrap();
-    let eff = SettingsStore::open(&home_path).effective(None);
+    let eff = control.effective_settings(None).unwrap();
     assert_eq!(eff.backup_retention, 7);
+    assert_eq!(settings.lock().unwrap()["backup_retention"], json!(7));
 
-    // Verify audit events
-    let audits = store.list_audit_events(false).unwrap();
-    assert!(audits.iter().any(|e| e.path == "tui.bell_notification"));
-    assert!(audits.iter().any(|e| e.path == "tui.unicode_fallback"));
-    assert!(audits.iter().any(|e| e.path == "tui.prefix_chord"));
-    assert!(audits.iter().any(|e| e.path == "storage.backup_retention"));
+    // Verify what was asked of control (one field per call, as the audit expects)
+    let writes: Vec<(String, String, Value)> = fake
+        .writes()
+        .into_iter()
+        .map(|r| (r.method, r.path, r.body))
+        .collect();
+    assert_eq!(
+        writes,
+        vec![
+            (
+                "PATCH".into(),
+                "/ca/settings/tui".into(),
+                json!({"bell_notification": false})
+            ),
+            (
+                "PATCH".into(),
+                "/ca/settings/tui".into(),
+                json!({"unicode_fallback": true})
+            ),
+            (
+                "PATCH".into(),
+                "/ca/settings/tui".into(),
+                json!({"prefix_chord": "ctrl+a"})
+            ),
+            (
+                "PATCH".into(),
+                "/ca/settings".into(),
+                json!({"workspace": null, "patch": {"backup_retention": 7}})
+            ),
+        ]
+    );
+}
+
+/// `GET /ca/settings/profiles` with one env-var profile, in the route's key order.
+fn app_profiles_json() -> Value {
+    json!([{
+        "name": "gemini-pro", "provider": "gemini", "model": "gemini-2.5-pro",
+        "base_url": null, "secret_source": "env_var",
+        "secret_badge": "Env Var $GEMINI_API_KEY",
+    }])
 }
 
 #[test]
 fn test_provider_profiles_select_only_and_source_badges() {
-    let (_dir, home_path, store, mut app) = setup_test_env();
+    let (_dir, _home_path, fake, mut app) = setup_test_env();
+    let control = app.control.clone();
 
-    // Configure a global profile in settings
-    let mut settings_store = SettingsStore::open(&home_path);
-    settings_store
-        .upsert_profile(hub::ProviderProfile {
-            name: "gemini-pro".into(),
-            provider: "gemini".into(),
-            model: Some("gemini-2.5-pro".into()),
-            base_url: None,
-            secret: hub::SecretReference::EnvVar {
-                name: "GEMINI_API_KEY".into(),
-            },
-        })
-        .unwrap();
-    settings_store.save().unwrap();
+    // A global profile as control lists it.
+    fake.on("GET", "/ca/settings/profiles", app_profiles_json());
 
     app.refresh();
     assert_eq!(app.read_model.profiles.len(), 1);
@@ -119,12 +167,37 @@ fn test_provider_profiles_select_only_and_source_badges() {
     assert_eq!(prof.provider, "gemini");
     assert_eq!(prof.secret_badge, "Env Var $GEMINI_API_KEY");
 
-    // Select profile for workspace (select-only)
+    // Select profile for workspace (select-only). A harness row as
+    // `PUT /ca/settings/workspace-default-profile` answers it.
+    let mut updated = support::effective_missing_file();
+    updated["workspace"] = json!("/repo/project");
+    updated["profiles"] = app_profiles_json();
+    updated["harnesses"] = json!([{
+        "harness": "gemini", "executable": "gemini", "workdir": null,
+        "capture_polling": true, "inject_permission": true,
+        "default_profile": "gemini-pro", "default_profile_status": "override",
+        "default_profile_badge": "Env Var $GEMINI_API_KEY",
+        "selected_model": "gemini-2.5-pro", "selected_model_status": "inherited",
+        "selected_effort": null, "selected_effort_status": "inherited",
+        "selected_kimi_mode": null, "selected_kimi_mode_status": "inherited",
+    }]);
+    fake.on(
+        "PUT",
+        "/ca/settings/workspace-default-profile",
+        updated.clone(),
+    );
+    fake.on("GET", "/ca/settings/effective", updated);
     app.settings
-        .select_workspace_profile(&home_path, &store, "/repo/project", "gemini", "gemini-pro")
+        .select_workspace_profile(control.as_ref(), "/repo/project", "gemini", "gemini-pro")
         .unwrap();
+    assert_eq!(
+        fake.last("PUT", "/ca/settings/workspace-default-profile")
+            .unwrap()
+            .body,
+        json!({"workspace": "/repo/project", "harness": "gemini", "profile": "gemini-pro"})
+    );
 
-    let updated_eff = SettingsStore::open(&home_path).effective(Some("/repo/project"));
+    let updated_eff = control.effective_settings(Some("/repo/project")).unwrap();
     let harness_override = updated_eff
         .harnesses
         .iter()
@@ -133,35 +206,45 @@ fn test_provider_profiles_select_only_and_source_badges() {
     assert_eq!(harness_override.default_profile, Some("gemini-pro".into()));
     assert_eq!(
         harness_override.default_profile_status,
-        hub::FieldStatus::Override
+        FieldStatus::Override
     );
-
-    // Verify audit event
-    let audits = store.list_audit_events(false).unwrap();
-    assert!(audits
-        .iter()
-        .any(|e| e.path == "workspace.profile.gemini" && e.status == "approved"));
 }
 
 #[test]
 fn test_malformed_settings_resilience_and_backup_recovery() {
     let dir = tempdir().unwrap();
     let home_path = dir.path().to_path_buf();
+    let fake = FakeControl::with_empty_hub();
 
-    // 1. Create a valid settings file and save twice so a backup is generated
-    let mut initial_store = SettingsStore::open(&home_path);
-    initial_store.set_tui_bell_notification(true).unwrap();
-    initial_store.save().unwrap();
-    initial_store.set_backup_retention(9).unwrap();
-    initial_store.save().unwrap();
-    assert!(!initial_store.list_backups().unwrap().is_empty());
-
-    // 2. Corrupt settings.toml
-    let settings_file = home_path.join("settings.toml");
-    fs::write(&settings_file, "this is not valid toml = [[[!!").unwrap();
+    // 1-2. Control reports an unusable settings.toml (golden load error) and two backups.
+    let broken = golden_cases("keyring_settings/load-errors.json")[1]["load"].clone();
+    let status = Arc::new(Mutex::new(broken.clone()));
+    let read = status.clone();
+    fake.on_fn("GET", "/ca/settings/load-status", move |_| {
+        (200, read.lock().unwrap().clone())
+    });
+    fake.on(
+        "GET",
+        "/ca/settings/backups",
+        json!([
+            "settings-20261211T000002000Z.toml",
+            "settings-20261211T000001000Z.toml"
+        ]),
+    );
+    let fixed = status.clone();
+    fake.on_fn("POST", "/ca/settings/backups/restore", move |req| {
+        *fixed.lock().unwrap() = json!({"status": "loaded"});
+        (200, req.body["name"].clone())
+    });
+    let reset = status.clone();
+    fake.on_fn("POST", "/ca/settings/quarantine", move |_| {
+        *reset.lock().unwrap() = json!({"status": "loaded"});
+        (200, json!("settings.toml.invalid.20261211T000003Z"))
+    });
+    let control = fake.control();
 
     // 3. Load HubReadModel and AppState: must not panic, starts safely on defaults
-    let read_model = HubReadModel::load(&home_path, None, None).unwrap();
+    let read_model = tui::HubReadModel::load(control.as_ref(), None, None).unwrap();
     match &read_model.settings_load.status {
         LoadStatus::Invalid { reason } => {
             assert!(!reason.is_empty());
@@ -172,10 +255,11 @@ fn test_malformed_settings_resilience_and_backup_recovery() {
         _ => panic!("Expected load status to be Invalid or Unreadable"),
     }
 
-    let effective = SettingsStore::open(&home_path).effective(None);
+    let effective = control.effective_settings(None).unwrap();
     let mut app = AppState::new(
-        &TuiOptions::default(),
-        home_path.clone(),
+        &tui::TuiOptions::default(),
+        control.clone(),
+        home_path,
         &effective,
         read_model,
     );
@@ -187,25 +271,49 @@ fn test_malformed_settings_resilience_and_backup_recovery() {
     // 4. Restore selected backup
     let restored = app
         .recovery
-        .restore_selected(&home_path, &app.read_model.backups)
+        .restore_selected(control.as_ref(), &app.read_model.backups)
         .unwrap();
-    assert!(restored.exists());
+    assert_eq!(restored, "settings-20261211T000002000Z.toml");
     assert!(!app.recovery.is_open);
+    assert_eq!(
+        fake.last("POST", "/ca/settings/backups/restore")
+            .unwrap()
+            .body,
+        json!({"name": "settings-20261211T000002000Z.toml"})
+    );
 
     // Settings are restored and valid again
-    let refreshed = SettingsStore::open(&home_path);
-    assert!(matches!(refreshed.load().status, LoadStatus::Loaded));
-    assert!(refreshed.effective(None).tui.bell_notification);
+    assert_eq!(control.settings_load_status().unwrap(), LoadStatus::Loaded);
 
     // 5. Test quarantine and reset
-    fs::write(&settings_file, "garbage toml %%%").unwrap();
-    let corrupt_model = HubReadModel::load(&home_path, None, None).unwrap();
+    *status.lock().unwrap() = broken;
+    let corrupt_model = tui::HubReadModel::load(control.as_ref(), None, None).unwrap();
     app.recovery
         .check_load_status(&corrupt_model.settings_load.status);
     assert!(app.recovery.is_open);
 
-    let quarantined = app.recovery.quarantine_and_reset(&home_path).unwrap();
-    assert!(quarantined.exists());
-    let reloaded = SettingsStore::open(&home_path);
-    assert!(matches!(reloaded.load().status, LoadStatus::Loaded));
+    let quarantined = app.recovery.quarantine_and_reset(control.as_ref()).unwrap();
+    assert!(quarantined.starts_with("settings.toml.invalid"));
+    assert!(fake.last("POST", "/ca/settings/quarantine").is_some());
+    assert_eq!(control.settings_load_status().unwrap(), LoadStatus::Loaded);
+}
+
+#[test]
+fn test_settings_writes_say_when_control_lacks_the_route() {
+    let (_dir, _home_path, fake, mut app) = setup_test_env();
+    let control = app.control.clone();
+    let err = app.settings.toggle_bell(control.as_ref()).unwrap_err();
+    assert_eq!(
+        err.to_string(),
+        "not available from control yet: settings_update_tui"
+    );
+    let err = app
+        .recovery
+        .quarantine_and_reset(control.as_ref())
+        .unwrap_err();
+    assert_eq!(
+        err.to_string(),
+        "not available from control yet: settings_quarantine"
+    );
+    assert!(fake.last("PATCH", "/ca/settings/tui").is_some());
 }

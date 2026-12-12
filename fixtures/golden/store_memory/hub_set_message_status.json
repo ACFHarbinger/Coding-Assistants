@@ -1,0 +1,97 @@
+[
+  {
+    "input": {
+      "id": "<uuid:9>",
+      "status": "acked"
+    },
+    "output": {
+      "acked_at": "<ts:19>",
+      "body": "Please review [Memory #<uuid:6>] before standup.",
+      "created_at": "<ts:11>",
+      "from_agent": "human",
+      "id": "<uuid:9>",
+      "kind": "message",
+      "status": "acked",
+      "subject": "channel:general",
+      "task_id": null,
+      "to_agent": "claude",
+      "workspace_path": null
+    }
+  },
+  {
+    "input": {
+      "id": "<uuid:9>",
+      "status": "pending"
+    },
+    "note": "acked_at is kept when the status goes back to pending",
+    "output": {
+      "acked_at": "<ts:19>",
+      "body": "Please review [Memory #<uuid:6>] before standup.",
+      "created_at": "<ts:11>",
+      "from_agent": "human",
+      "id": "<uuid:9>",
+      "kind": "message",
+      "status": "pending",
+      "subject": "channel:general",
+      "task_id": null,
+      "to_agent": "claude",
+      "workspace_path": null
+    }
+  },
+  {
+    "input": {
+      "id": "<uuid:11>",
+      "status": "done"
+    },
+    "output": {
+      "acked_at": "<ts:20>",
+      "body": "Build is green on main.",
+      "created_at": "<ts:13>",
+      "from_agent": "grok",
+      "id": "<uuid:11>",
+      "kind": "message",
+      "status": "done",
+      "subject": "channel:general",
+      "task_id": null,
+      "to_agent": "human",
+      "workspace_path": null
+    }
+  },
+  {
+    "input": {
+      "id": "<uuid:11>",
+      "status": "cancelled"
+    },
+    "output": {
+      "acked_at": "<ts:20>",
+      "body": "Build is green on main.",
+      "created_at": "<ts:13>",
+      "from_agent": "grok",
+      "id": "<uuid:11>",
+      "kind": "message",
+      "status": "cancelled",
+      "subject": "channel:general",
+      "task_id": null,
+      "to_agent": "human",
+      "workspace_path": null
+    }
+  },
+  {
+    "input": {
+      "id": "<uuid:11>",
+      "status": "read"
+    },
+    "output": {
+      "error": "invalid argument: unknown status: read"
+    }
+  },
+  {
+    "input": {
+      "id": "missing",
+      "status": "done"
+    },
+    "output": {
+      "error": "not found: missing"
+    }
+  }
+]

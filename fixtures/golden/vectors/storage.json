@@ -1,0 +1,78 @@
+{
+  "bytes_per_vector": 1536,
+  "columns": {
+    "embedding": "float[384], distance_metric=cosine",
+    "memory_id": "auxiliary column (+memory_id TEXT): stored, not indexed, no foreign key"
+  },
+  "element_type": "float32",
+  "endianness": "little",
+  "example_distance": {
+    "between": [
+      "row-a",
+      "row-b"
+    ],
+    "one_minus_dot": 1.026817,
+    "vec_distance_cosine": 1.026816
+  },
+  "example_row": {
+    "embedding_hex": "a4f3333d2c65713db456453d87d19e3d0117db3c77211abddeb92abbd68675bd2f9423bbfad1b43cc9b6443db55f643d3e851fbd930bdabccc18fc3b53f0d6bc0c2915bd12e51abd42b6973dcac54abd69b46fbd0b4b82bd8ada043d444bb43ce28991bd76d007bd07278ebd01f44cbdf3d5983d1b9ae3bd63a049bc339b1a3dfaa1e5bcdb256e3c934301bd0e09a5bd31036f3d4abe293b4fe4203dcc1ad33c1e304c3de730e6ba787d3abd4bb4ef3c69eed0bdc4ed553deff9a1bdd18528bc0ec6163c8931563c0dcc25bdfbace3bc84414c3cd2cb893d0a858b3d8417f8bbb1ddc7bb3f942dbde818543df45f80bc91b01c3c42ea283d2018b03cdbdf2a3c9ceddf3cc33d993cebdcdcbc94788fbd376dd6bd2fe1f8ba2703913c58686bbd644b6cbc24a7f63980d9183b925fcebc39ef493d7bbc50bd1e6e813dcb64743cc1cfddbc6a7f39bd91f248bd6093193d20861d3dc8a7cd3a7be3fd3ce82ca53c06c24bbcaa43fbbcb568e4bc08258dbdfb6652bdf7f5af3cc0a33d3ca860a43af5a29a3c7f2c35bdb13e38bddd0b60bb57d8563cbceba33c2c03f83def4bbd3cce5ab4bc09b206bd24c74ebbd20af738110fcb3d115d873c95e699bb132b6ebc6a3073bbe7a8c53d5137ea3c54e2ae3c47f992bd488bc5bcf49b34bdb5d8dbbdba408b3d1a99053e4e3ba3bdd6a9de3bd091c2bc17163dbd2479f5bc69729989d7b3953d605db4bc916db0bd124e92bd996782bd66d693bdfb53c2bb3866bfbc785fe8bcad8e433de21aa5bd7f18cdbab0d3623c007ceabceb5f09bd3204e9bd695816bce91c31bc9f61043d2f00713d62e4083dc428dd3de2a918bd4a1df3bc39d7533df798b8bc2f8f8ebd9bb2afbcc935bfbc4882453d65f312bd381940bdfcf722bd0ff2e23d7e4d6abc879df2bd15c36e3d9d2e80bdd1e0f0bc1d16773de52d20bbc22a833cd3eada3c526acc3c05fb84bd2ffc2ebc6a93e63c69ad293cb4f22dba965aa23cf245f9bcb0ebcd3bd90d533db1b642bd3ffa83bd2b97c33dbfcc9a3d7eaae6bc81580fbd1a85d03d13cda23c76bf16bdb35d403bfe1a4dbdf38d1a3e8e587cbd7fe2afbdd9f5e93b7f035abcadd39f3d94908f3c548e2c3da29c123d252408be0737123da264a6bcf3a64c3c15cb1bbd0356493dfc3c80bc1eaaf83d449ca5bd440340bd1548283d64fe96bc1627893db9148e3b7437ba3c6f865fbc83a539bd2be720bd0e67cebba1ed583d342b17bd5fc0913d98da41098783d73d306045bd31868e3d788c863d7f863ebd65bc523da9f04bbce16d033d771abdbda42e4d3d27b506bd57f7633caa1b64ba58dca0bbd4e1d43d35a3a8394b50583db75041bcceb2bd3c69e3573c426f57bd32d1053d86daa1399d4d833d34211f3d19d9703d16f1a93de8219abc9472b9bc23c5cdbd552f1dbdd3e070bdc919ef3aa7e52ebdc4f5cc3c9115833de19d1abdfd19e0bbdcdb26bbc0e4c7bd36669a3ca38667bae9388e3ce291913d3e54073da138e33b1d9765bd5acb523dbdf02fbd92723c3df8fc0fbc2ff6013d20544a3db5d1f13c4ced4ebd557d5ebdb3531d39679ae2bccd140e3dcdc2acbcb632623cd3aaf53cf9f4643c3dbf8bbbf54f76bc9b6cb3bd8e4c8cbde65d2fbd461e9f3d687791bdb0b9f1bbf615af3c211b5e3c1ce3a1bdec75b33baf1eaa3d6bc6e93d41efec3af84cb33d72692abd75a27e3c34d125bc5501f0bb51e4303caebe87bdb930233d7206efbd63af833d2e09253d551786bd76c99f3c19e3a53d39bc5b3db4479d3d38f15cbce6f897b206d635bda8d6163cdc23b4bde0dd2e3d97c8953dc4f9893c262d25bddfa8973cf7e2ac3dc66219bdd936f83c0418ee3cc26e823d0a5ded3ca94971bc6a71913c0bfe09bd7bda8d3cd5640a3de811353e04cc8fbc5f0577bd2bf06abccb68c3bc337d36bd0372edbce8a8b7bdea9ae6ba8235d6bc3aa4c23b785154bd2492af3dac9ba7bdc6e0083ce929243dc31d2b3daa2ad63db2cc3bbb1a21a13cab65be3b86525a3cd7ba383d863fb2bcb08b64bc2eb28cbdfcbf40bb2d94febc38cad8bd00a58d3d9db72dbdfd8f3fbddf6615bdd47b383dedc7793dbf7686bd0dccb2bbad8e98bcf55381bda8b11ebda4050e3d0184633da9a8553deecf653de406d13d",
+    "first_4_floats": [
+      0.043933525681495667,
+      0.058934375643730164,
+      0.04817838966846466,
+      0.0775480791926384
+    ],
+    "memory_id": "row-a",
+    "rowid": 3,
+    "text": "The quick brown fox jumps over the lazy dog."
+  },
+  "kind": "sqlite-vec vec0 virtual table (not a plain BLOB column)",
+  "meta_embedding_model": "minilm-l6-v2",
+  "query_path": "WHERE embedding MATCH ?blob AND k = (SELECT COUNT(*) FROM memory_vectors) ORDER BY distance; similarity = clamp(1 - distance, -1, 1); rows with similarity <= 0.05 dropped",
+  "row_count_after_upserts": 2,
+  "row_ids_in_order": [
+    [
+      2,
+      "row-b"
+    ],
+    [
+      3,
+      "row-a"
+    ]
+  ],
+  "schema": [
+    {
+      "name": "memory_vectors",
+      "sql": "CREATE VIRTUAL TABLE memory_vectors USING vec0(\n                    embedding float[384] distance_metric=cosine,\n                    +memory_id TEXT\n                )",
+      "type": "table"
+    },
+    {
+      "name": "memory_vectors_auxiliary",
+      "sql": "CREATE TABLE \"memory_vectors_auxiliary\"( rowid integer PRIMARY KEY , value00)",
+      "type": "table"
+    },
+    {
+      "name": "memory_vectors_chunks",
+      "sql": "CREATE TABLE \"memory_vectors_chunks\"(chunk_id INTEGER PRIMARY KEY AUTOINCREMENT,size INTEGER NOT NULL,validity BLOB NOT NULL,rowids BLOB NOT NULL)",
+      "type": "table"
+    },
+    {
+      "name": "memory_vectors_info",
+      "sql": "CREATE TABLE \"memory_vectors_info\" (key text primary key, value any)",
+      "type": "table"
+    },
+    {
+      "name": "memory_vectors_rowids",
+      "sql": "CREATE TABLE \"memory_vectors_rowids\"(rowid INTEGER PRIMARY KEY AUTOINCREMENT,id,chunk_id INTEGER,chunk_offset INTEGER)",
+      "type": "table"
+    },
+    {
+      "name": "memory_vectors_vector_chunks00",
+      "sql": "CREATE TABLE \"memory_vectors_vector_chunks00\"(rowid PRIMARY KEY,vectors BLOB NOT NULL)",
+      "type": "table"
+    }
+  ],
+  "sqlite_vec_version": "v0.1.8-alpha.1",
+  "table": "memory_vectors",
+  "write_path": "DELETE FROM memory_vectors WHERE memory_id = ?1; INSERT INTO memory_vectors (embedding, memory_id) VALUES (?1 /* f32 LE blob */, ?2)"
+}

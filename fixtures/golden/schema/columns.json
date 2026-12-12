@@ -1,0 +1,6995 @@
+{
+  "agent_budgets": {
+    "foreign_key_list": [],
+    "index_list": [
+      {
+        "name": "sqlite_autoindex_agent_budgets_1",
+        "origin": "pk",
+        "partial": 0,
+        "seq": 0,
+        "unique": 1
+      }
+    ],
+    "index_xinfo": {
+      "sqlite_autoindex_agent_budgets_1": [
+        {
+          "cid": 0,
+          "coll": "BINARY",
+          "desc": 0,
+          "key": 1,
+          "name": "agent_id",
+          "seqno": 0
+        },
+        {
+          "cid": -1,
+          "coll": "BINARY",
+          "desc": 0,
+          "key": 0,
+          "name": null,
+          "seqno": 1
+        }
+      ]
+    },
+    "table_info": [
+      {
+        "cid": 0,
+        "dflt_value": null,
+        "name": "agent_id",
+        "notnull": 1,
+        "pk": 1,
+        "type": "TEXT"
+      },
+      {
+        "cid": 1,
+        "dflt_value": null,
+        "name": "limit_units",
+        "notnull": 1,
+        "pk": 0,
+        "type": "REAL"
+      },
+      {
+        "cid": 2,
+        "dflt_value": "0",
+        "name": "spent_units",
+        "notnull": 1,
+        "pk": 0,
+        "type": "REAL"
+      },
+      {
+        "cid": 3,
+        "dflt_value": "0",
+        "name": "paused",
+        "notnull": 1,
+        "pk": 0,
+        "type": "INTEGER"
+      },
+      {
+        "cid": 4,
+        "dflt_value": null,
+        "name": "updated_at",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      }
+    ],
+    "table_xinfo": [
+      {
+        "cid": 0,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "agent_id",
+        "notnull": 1,
+        "pk": 1,
+        "type": "TEXT"
+      },
+      {
+        "cid": 1,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "limit_units",
+        "notnull": 1,
+        "pk": 0,
+        "type": "REAL"
+      },
+      {
+        "cid": 2,
+        "dflt_value": "0",
+        "hidden": 0,
+        "name": "spent_units",
+        "notnull": 1,
+        "pk": 0,
+        "type": "REAL"
+      },
+      {
+        "cid": 3,
+        "dflt_value": "0",
+        "hidden": 0,
+        "name": "paused",
+        "notnull": 1,
+        "pk": 0,
+        "type": "INTEGER"
+      },
+      {
+        "cid": 4,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "updated_at",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      }
+    ]
+  },
+  "agent_metrics": {
+    "foreign_key_list": [],
+    "index_list": [
+      {
+        "name": "sqlite_autoindex_agent_metrics_1",
+        "origin": "pk",
+        "partial": 0,
+        "seq": 0,
+        "unique": 1
+      }
+    ],
+    "index_xinfo": {
+      "sqlite_autoindex_agent_metrics_1": [
+        {
+          "cid": 0,
+          "coll": "BINARY",
+          "desc": 0,
+          "key": 1,
+          "name": "agent_id",
+          "seqno": 0
+        },
+        {
+          "cid": -1,
+          "coll": "BINARY",
+          "desc": 0,
+          "key": 0,
+          "name": null,
+          "seqno": 1
+        }
+      ]
+    },
+    "table_info": [
+      {
+        "cid": 0,
+        "dflt_value": null,
+        "name": "agent_id",
+        "notnull": 1,
+        "pk": 1,
+        "type": "TEXT"
+      },
+      {
+        "cid": 1,
+        "dflt_value": "0",
+        "name": "lines_written",
+        "notnull": 1,
+        "pk": 0,
+        "type": "INTEGER"
+      },
+      {
+        "cid": 2,
+        "dflt_value": "0",
+        "name": "tokens_used",
+        "notnull": 1,
+        "pk": 0,
+        "type": "INTEGER"
+      },
+      {
+        "cid": 3,
+        "dflt_value": "0",
+        "name": "tokens_cached",
+        "notnull": 1,
+        "pk": 0,
+        "type": "INTEGER"
+      },
+      {
+        "cid": 4,
+        "dflt_value": "0",
+        "name": "provider_calls",
+        "notnull": 1,
+        "pk": 0,
+        "type": "INTEGER"
+      },
+      {
+        "cid": 5,
+        "dflt_value": "0",
+        "name": "output_chars",
+        "notnull": 1,
+        "pk": 0,
+        "type": "INTEGER"
+      },
+      {
+        "cid": 6,
+        "dflt_value": null,
+        "name": "updated_at",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      }
+    ],
+    "table_xinfo": [
+      {
+        "cid": 0,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "agent_id",
+        "notnull": 1,
+        "pk": 1,
+        "type": "TEXT"
+      },
+      {
+        "cid": 1,
+        "dflt_value": "0",
+        "hidden": 0,
+        "name": "lines_written",
+        "notnull": 1,
+        "pk": 0,
+        "type": "INTEGER"
+      },
+      {
+        "cid": 2,
+        "dflt_value": "0",
+        "hidden": 0,
+        "name": "tokens_used",
+        "notnull": 1,
+        "pk": 0,
+        "type": "INTEGER"
+      },
+      {
+        "cid": 3,
+        "dflt_value": "0",
+        "hidden": 0,
+        "name": "tokens_cached",
+        "notnull": 1,
+        "pk": 0,
+        "type": "INTEGER"
+      },
+      {
+        "cid": 4,
+        "dflt_value": "0",
+        "hidden": 0,
+        "name": "provider_calls",
+        "notnull": 1,
+        "pk": 0,
+        "type": "INTEGER"
+      },
+      {
+        "cid": 5,
+        "dflt_value": "0",
+        "hidden": 0,
+        "name": "output_chars",
+        "notnull": 1,
+        "pk": 0,
+        "type": "INTEGER"
+      },
+      {
+        "cid": 6,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "updated_at",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      }
+    ]
+  },
+  "agent_role_assignments": {
+    "foreign_key_list": [
+      {
+        "from": "role_id",
+        "id": 0,
+        "match": "NONE",
+        "on_delete": "CASCADE",
+        "on_update": "NO ACTION",
+        "seq": 0,
+        "table": "roles",
+        "to": "id"
+      }
+    ],
+    "index_list": [
+      {
+        "name": "idx_agent_role_assignments_role",
+        "origin": "c",
+        "partial": 0,
+        "seq": 0,
+        "unique": 0
+      },
+      {
+        "name": "sqlite_autoindex_agent_role_assignments_1",
+        "origin": "pk",
+        "partial": 0,
+        "seq": 1,
+        "unique": 1
+      }
+    ],
+    "index_xinfo": {
+      "idx_agent_role_assignments_role": [
+        {
+          "cid": 1,
+          "coll": "BINARY",
+          "desc": 0,
+          "key": 1,
+          "name": "role_id",
+          "seqno": 0
+        },
+        {
+          "cid": -1,
+          "coll": "BINARY",
+          "desc": 0,
+          "key": 0,
+          "name": null,
+          "seqno": 1
+        }
+      ],
+      "sqlite_autoindex_agent_role_assignments_1": [
+        {
+          "cid": 0,
+          "coll": "BINARY",
+          "desc": 0,
+          "key": 1,
+          "name": "agent_id",
+          "seqno": 0
+        },
+        {
+          "cid": 1,
+          "coll": "BINARY",
+          "desc": 0,
+          "key": 1,
+          "name": "role_id",
+          "seqno": 1
+        },
+        {
+          "cid": -1,
+          "coll": "BINARY",
+          "desc": 0,
+          "key": 0,
+          "name": null,
+          "seqno": 2
+        }
+      ]
+    },
+    "table_info": [
+      {
+        "cid": 0,
+        "dflt_value": null,
+        "name": "agent_id",
+        "notnull": 1,
+        "pk": 1,
+        "type": "TEXT"
+      },
+      {
+        "cid": 1,
+        "dflt_value": null,
+        "name": "role_id",
+        "notnull": 1,
+        "pk": 2,
+        "type": "TEXT"
+      },
+      {
+        "cid": 2,
+        "dflt_value": null,
+        "name": "assigned_at",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      }
+    ],
+    "table_xinfo": [
+      {
+        "cid": 0,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "agent_id",
+        "notnull": 1,
+        "pk": 1,
+        "type": "TEXT"
+      },
+      {
+        "cid": 1,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "role_id",
+        "notnull": 1,
+        "pk": 2,
+        "type": "TEXT"
+      },
+      {
+        "cid": 2,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "assigned_at",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      }
+    ]
+  },
+  "agents": {
+    "foreign_key_list": [],
+    "index_list": [
+      {
+        "name": "sqlite_autoindex_agents_1",
+        "origin": "pk",
+        "partial": 0,
+        "seq": 0,
+        "unique": 1
+      }
+    ],
+    "index_xinfo": {
+      "sqlite_autoindex_agents_1": [
+        {
+          "cid": 0,
+          "coll": "BINARY",
+          "desc": 0,
+          "key": 1,
+          "name": "id",
+          "seqno": 0
+        },
+        {
+          "cid": -1,
+          "coll": "BINARY",
+          "desc": 0,
+          "key": 0,
+          "name": null,
+          "seqno": 1
+        }
+      ]
+    },
+    "table_info": [
+      {
+        "cid": 0,
+        "dflt_value": null,
+        "name": "id",
+        "notnull": 1,
+        "pk": 1,
+        "type": "TEXT"
+      },
+      {
+        "cid": 1,
+        "dflt_value": null,
+        "name": "display_name",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 2,
+        "dflt_value": null,
+        "name": "created_at",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 3,
+        "dflt_value": null,
+        "name": "card_json",
+        "notnull": 0,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 4,
+        "dflt_value": "0",
+        "name": "team_member",
+        "notnull": 1,
+        "pk": 0,
+        "type": "INTEGER"
+      },
+      {
+        "cid": 5,
+        "dflt_value": null,
+        "name": "role",
+        "notnull": 0,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 6,
+        "dflt_value": "0",
+        "name": "custom_display_name",
+        "notnull": 1,
+        "pk": 0,
+        "type": "INTEGER"
+      },
+      {
+        "cid": 7,
+        "dflt_value": "0",
+        "name": "animated_avatar",
+        "notnull": 1,
+        "pk": 0,
+        "type": "INTEGER"
+      },
+      {
+        "cid": 8,
+        "dflt_value": null,
+        "name": "vtuber_character",
+        "notnull": 0,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 9,
+        "dflt_value": null,
+        "name": "avatar_attachment_id",
+        "notnull": 0,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 10,
+        "dflt_value": null,
+        "name": "oversight_role",
+        "notnull": 0,
+        "pk": 0,
+        "type": "TEXT"
+      }
+    ],
+    "table_xinfo": [
+      {
+        "cid": 0,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "id",
+        "notnull": 1,
+        "pk": 1,
+        "type": "TEXT"
+      },
+      {
+        "cid": 1,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "display_name",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 2,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "created_at",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 3,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "card_json",
+        "notnull": 0,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 4,
+        "dflt_value": "0",
+        "hidden": 0,
+        "name": "team_member",
+        "notnull": 1,
+        "pk": 0,
+        "type": "INTEGER"
+      },
+      {
+        "cid": 5,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "role",
+        "notnull": 0,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 6,
+        "dflt_value": "0",
+        "hidden": 0,
+        "name": "custom_display_name",
+        "notnull": 1,
+        "pk": 0,
+        "type": "INTEGER"
+      },
+      {
+        "cid": 7,
+        "dflt_value": "0",
+        "hidden": 0,
+        "name": "animated_avatar",
+        "notnull": 1,
+        "pk": 0,
+        "type": "INTEGER"
+      },
+      {
+        "cid": 8,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "vtuber_character",
+        "notnull": 0,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 9,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "avatar_attachment_id",
+        "notnull": 0,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 10,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "oversight_role",
+        "notnull": 0,
+        "pk": 0,
+        "type": "TEXT"
+      }
+    ]
+  },
+  "attachments": {
+    "foreign_key_list": [],
+    "index_list": [
+      {
+        "name": "sqlite_autoindex_attachments_1",
+        "origin": "pk",
+        "partial": 0,
+        "seq": 0,
+        "unique": 1
+      }
+    ],
+    "index_xinfo": {
+      "sqlite_autoindex_attachments_1": [
+        {
+          "cid": 0,
+          "coll": "BINARY",
+          "desc": 0,
+          "key": 1,
+          "name": "id",
+          "seqno": 0
+        },
+        {
+          "cid": -1,
+          "coll": "BINARY",
+          "desc": 0,
+          "key": 0,
+          "name": null,
+          "seqno": 1
+        }
+      ]
+    },
+    "table_info": [
+      {
+        "cid": 0,
+        "dflt_value": null,
+        "name": "id",
+        "notnull": 1,
+        "pk": 1,
+        "type": "TEXT"
+      },
+      {
+        "cid": 1,
+        "dflt_value": null,
+        "name": "filename",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 2,
+        "dflt_value": null,
+        "name": "mime",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 3,
+        "dflt_value": null,
+        "name": "byte_size",
+        "notnull": 1,
+        "pk": 0,
+        "type": "INTEGER"
+      },
+      {
+        "cid": 4,
+        "dflt_value": null,
+        "name": "relative_path",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 5,
+        "dflt_value": null,
+        "name": "created_at",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      }
+    ],
+    "table_xinfo": [
+      {
+        "cid": 0,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "id",
+        "notnull": 1,
+        "pk": 1,
+        "type": "TEXT"
+      },
+      {
+        "cid": 1,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "filename",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 2,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "mime",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 3,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "byte_size",
+        "notnull": 1,
+        "pk": 0,
+        "type": "INTEGER"
+      },
+      {
+        "cid": 4,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "relative_path",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 5,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "created_at",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      }
+    ]
+  },
+  "audit_events": {
+    "foreign_key_list": [],
+    "index_list": [
+      {
+        "name": "idx_audit_status_time",
+        "origin": "c",
+        "partial": 0,
+        "seq": 0,
+        "unique": 0
+      },
+      {
+        "name": "sqlite_autoindex_audit_events_1",
+        "origin": "pk",
+        "partial": 0,
+        "seq": 2,
+        "unique": 1
+      },
+      {
+        "name": "sqlite_autoindex_audit_events_2",
+        "origin": "u",
+        "partial": 0,
+        "seq": 1,
+        "unique": 1
+      }
+    ],
+    "index_xinfo": {
+      "idx_audit_status_time": [
+        {
+          "cid": 9,
+          "coll": "BINARY",
+          "desc": 0,
+          "key": 1,
+          "name": "status",
+          "seqno": 0
+        },
+        {
+          "cid": 4,
+          "coll": "BINARY",
+          "desc": 0,
+          "key": 1,
+          "name": "observed_at",
+          "seqno": 1
+        },
+        {
+          "cid": -1,
+          "coll": "BINARY",
+          "desc": 0,
+          "key": 0,
+          "name": null,
+          "seqno": 2
+        }
+      ],
+      "sqlite_autoindex_audit_events_1": [
+        {
+          "cid": 0,
+          "coll": "BINARY",
+          "desc": 0,
+          "key": 1,
+          "name": "id",
+          "seqno": 0
+        },
+        {
+          "cid": -1,
+          "coll": "BINARY",
+          "desc": 0,
+          "key": 0,
+          "name": null,
+          "seqno": 1
+        }
+      ],
+      "sqlite_autoindex_audit_events_2": [
+        {
+          "cid": 8,
+          "coll": "BINARY",
+          "desc": 0,
+          "key": 1,
+          "name": "event_hash",
+          "seqno": 0
+        },
+        {
+          "cid": -1,
+          "coll": "BINARY",
+          "desc": 0,
+          "key": 0,
+          "name": null,
+          "seqno": 1
+        }
+      ]
+    },
+    "table_info": [
+      {
+        "cid": 0,
+        "dflt_value": null,
+        "name": "id",
+        "notnull": 1,
+        "pk": 1,
+        "type": "TEXT"
+      },
+      {
+        "cid": 1,
+        "dflt_value": null,
+        "name": "root_path",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 2,
+        "dflt_value": null,
+        "name": "path",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 3,
+        "dflt_value": null,
+        "name": "operation",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 4,
+        "dflt_value": null,
+        "name": "observed_at",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 5,
+        "dflt_value": null,
+        "name": "process_json",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 6,
+        "dflt_value": null,
+        "name": "content_hash",
+        "notnull": 0,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 7,
+        "dflt_value": null,
+        "name": "previous_hash",
+        "notnull": 0,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 8,
+        "dflt_value": null,
+        "name": "event_hash",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 9,
+        "dflt_value": "'pending'",
+        "name": "status",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      }
+    ],
+    "table_xinfo": [
+      {
+        "cid": 0,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "id",
+        "notnull": 1,
+        "pk": 1,
+        "type": "TEXT"
+      },
+      {
+        "cid": 1,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "root_path",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 2,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "path",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 3,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "operation",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 4,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "observed_at",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 5,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "process_json",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 6,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "content_hash",
+        "notnull": 0,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 7,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "previous_hash",
+        "notnull": 0,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 8,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "event_hash",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 9,
+        "dflt_value": "'pending'",
+        "hidden": 0,
+        "name": "status",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      }
+    ]
+  },
+  "board_github_cache": {
+    "foreign_key_list": [],
+    "index_list": [],
+    "index_xinfo": {},
+    "table_info": [
+      {
+        "cid": 0,
+        "dflt_value": null,
+        "name": "id",
+        "notnull": 0,
+        "pk": 1,
+        "type": "INTEGER"
+      },
+      {
+        "cid": 1,
+        "dflt_value": null,
+        "name": "fetched_at",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 2,
+        "dflt_value": null,
+        "name": "payload_json",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      }
+    ],
+    "table_xinfo": [
+      {
+        "cid": 0,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "id",
+        "notnull": 0,
+        "pk": 1,
+        "type": "INTEGER"
+      },
+      {
+        "cid": 1,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "fetched_at",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 2,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "payload_json",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      }
+    ]
+  },
+  "board_internal_tasks": {
+    "foreign_key_list": [],
+    "index_list": [
+      {
+        "name": "sqlite_autoindex_board_internal_tasks_1",
+        "origin": "pk",
+        "partial": 0,
+        "seq": 0,
+        "unique": 1
+      }
+    ],
+    "index_xinfo": {
+      "sqlite_autoindex_board_internal_tasks_1": [
+        {
+          "cid": 0,
+          "coll": "BINARY",
+          "desc": 0,
+          "key": 1,
+          "name": "id",
+          "seqno": 0
+        },
+        {
+          "cid": -1,
+          "coll": "BINARY",
+          "desc": 0,
+          "key": 0,
+          "name": null,
+          "seqno": 1
+        }
+      ]
+    },
+    "table_info": [
+      {
+        "cid": 0,
+        "dflt_value": null,
+        "name": "id",
+        "notnull": 1,
+        "pk": 1,
+        "type": "TEXT"
+      },
+      {
+        "cid": 1,
+        "dflt_value": null,
+        "name": "title",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 2,
+        "dflt_value": null,
+        "name": "status",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 3,
+        "dflt_value": "'[]'",
+        "name": "assignees_json",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 4,
+        "dflt_value": "'[]'",
+        "name": "labels_json",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 5,
+        "dflt_value": null,
+        "name": "deadline",
+        "notnull": 0,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 6,
+        "dflt_value": null,
+        "name": "created_at",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 7,
+        "dflt_value": null,
+        "name": "updated_at",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      }
+    ],
+    "table_xinfo": [
+      {
+        "cid": 0,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "id",
+        "notnull": 1,
+        "pk": 1,
+        "type": "TEXT"
+      },
+      {
+        "cid": 1,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "title",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 2,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "status",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 3,
+        "dflt_value": "'[]'",
+        "hidden": 0,
+        "name": "assignees_json",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 4,
+        "dflt_value": "'[]'",
+        "hidden": 0,
+        "name": "labels_json",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 5,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "deadline",
+        "notnull": 0,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 6,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "created_at",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 7,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "updated_at",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      }
+    ]
+  },
+  "board_overlays": {
+    "foreign_key_list": [],
+    "index_list": [],
+    "index_xinfo": {},
+    "table_info": [
+      {
+        "cid": 0,
+        "dflt_value": null,
+        "name": "issue_number",
+        "notnull": 1,
+        "pk": 1,
+        "type": "INTEGER"
+      },
+      {
+        "cid": 1,
+        "dflt_value": "'[]'",
+        "name": "assignees_json",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 2,
+        "dflt_value": null,
+        "name": "deadline",
+        "notnull": 0,
+        "pk": 0,
+        "type": "TEXT"
+      }
+    ],
+    "table_xinfo": [
+      {
+        "cid": 0,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "issue_number",
+        "notnull": 1,
+        "pk": 1,
+        "type": "INTEGER"
+      },
+      {
+        "cid": 1,
+        "dflt_value": "'[]'",
+        "hidden": 0,
+        "name": "assignees_json",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 2,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "deadline",
+        "notnull": 0,
+        "pk": 0,
+        "type": "TEXT"
+      }
+    ]
+  },
+  "branch_issue_links": {
+    "foreign_key_list": [],
+    "index_list": [
+      {
+        "name": "sqlite_autoindex_branch_issue_links_1",
+        "origin": "pk",
+        "partial": 0,
+        "seq": 0,
+        "unique": 1
+      }
+    ],
+    "index_xinfo": {
+      "sqlite_autoindex_branch_issue_links_1": [
+        {
+          "cid": 0,
+          "coll": "BINARY",
+          "desc": 0,
+          "key": 1,
+          "name": "workspace",
+          "seqno": 0
+        },
+        {
+          "cid": 1,
+          "coll": "BINARY",
+          "desc": 0,
+          "key": 1,
+          "name": "branch",
+          "seqno": 1
+        },
+        {
+          "cid": -1,
+          "coll": "BINARY",
+          "desc": 0,
+          "key": 0,
+          "name": null,
+          "seqno": 2
+        }
+      ]
+    },
+    "table_info": [
+      {
+        "cid": 0,
+        "dflt_value": null,
+        "name": "workspace",
+        "notnull": 1,
+        "pk": 1,
+        "type": "TEXT"
+      },
+      {
+        "cid": 1,
+        "dflt_value": null,
+        "name": "branch",
+        "notnull": 1,
+        "pk": 2,
+        "type": "TEXT"
+      },
+      {
+        "cid": 2,
+        "dflt_value": null,
+        "name": "issue_number",
+        "notnull": 1,
+        "pk": 0,
+        "type": "INTEGER"
+      },
+      {
+        "cid": 3,
+        "dflt_value": null,
+        "name": "updated_at",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      }
+    ],
+    "table_xinfo": [
+      {
+        "cid": 0,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "workspace",
+        "notnull": 1,
+        "pk": 1,
+        "type": "TEXT"
+      },
+      {
+        "cid": 1,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "branch",
+        "notnull": 1,
+        "pk": 2,
+        "type": "TEXT"
+      },
+      {
+        "cid": 2,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "issue_number",
+        "notnull": 1,
+        "pk": 0,
+        "type": "INTEGER"
+      },
+      {
+        "cid": 3,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "updated_at",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      }
+    ]
+  },
+  "bus_entries": {
+    "foreign_key_list": [],
+    "index_list": [
+      {
+        "name": "idx_bus_entries_agent_created",
+        "origin": "c",
+        "partial": 0,
+        "seq": 1,
+        "unique": 0
+      },
+      {
+        "name": "idx_bus_entries_created",
+        "origin": "c",
+        "partial": 0,
+        "seq": 2,
+        "unique": 0
+      },
+      {
+        "name": "idx_bus_entries_topic_created",
+        "origin": "c",
+        "partial": 0,
+        "seq": 0,
+        "unique": 0
+      },
+      {
+        "name": "sqlite_autoindex_bus_entries_1",
+        "origin": "pk",
+        "partial": 0,
+        "seq": 3,
+        "unique": 1
+      }
+    ],
+    "index_xinfo": {
+      "idx_bus_entries_agent_created": [
+        {
+          "cid": 1,
+          "coll": "BINARY",
+          "desc": 0,
+          "key": 1,
+          "name": "agent",
+          "seqno": 0
+        },
+        {
+          "cid": 4,
+          "coll": "BINARY",
+          "desc": 0,
+          "key": 1,
+          "name": "created_at",
+          "seqno": 1
+        },
+        {
+          "cid": -1,
+          "coll": "BINARY",
+          "desc": 0,
+          "key": 0,
+          "name": null,
+          "seqno": 2
+        }
+      ],
+      "idx_bus_entries_created": [
+        {
+          "cid": 4,
+          "coll": "BINARY",
+          "desc": 0,
+          "key": 1,
+          "name": "created_at",
+          "seqno": 0
+        },
+        {
+          "cid": -1,
+          "coll": "BINARY",
+          "desc": 0,
+          "key": 0,
+          "name": null,
+          "seqno": 1
+        }
+      ],
+      "idx_bus_entries_topic_created": [
+        {
+          "cid": 2,
+          "coll": "BINARY",
+          "desc": 0,
+          "key": 1,
+          "name": "topic",
+          "seqno": 0
+        },
+        {
+          "cid": 4,
+          "coll": "BINARY",
+          "desc": 0,
+          "key": 1,
+          "name": "created_at",
+          "seqno": 1
+        },
+        {
+          "cid": -1,
+          "coll": "BINARY",
+          "desc": 0,
+          "key": 0,
+          "name": null,
+          "seqno": 2
+        }
+      ],
+      "sqlite_autoindex_bus_entries_1": [
+        {
+          "cid": 0,
+          "coll": "BINARY",
+          "desc": 0,
+          "key": 1,
+          "name": "id",
+          "seqno": 0
+        },
+        {
+          "cid": -1,
+          "coll": "BINARY",
+          "desc": 0,
+          "key": 0,
+          "name": null,
+          "seqno": 1
+        }
+      ]
+    },
+    "table_info": [
+      {
+        "cid": 0,
+        "dflt_value": null,
+        "name": "id",
+        "notnull": 1,
+        "pk": 1,
+        "type": "TEXT"
+      },
+      {
+        "cid": 1,
+        "dflt_value": null,
+        "name": "agent",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 2,
+        "dflt_value": "'log'",
+        "name": "topic",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 3,
+        "dflt_value": null,
+        "name": "body",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 4,
+        "dflt_value": null,
+        "name": "created_at",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 5,
+        "dflt_value": null,
+        "name": "issue_ref",
+        "notnull": 0,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 6,
+        "dflt_value": null,
+        "name": "task_id",
+        "notnull": 0,
+        "pk": 0,
+        "type": "TEXT"
+      }
+    ],
+    "table_xinfo": [
+      {
+        "cid": 0,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "id",
+        "notnull": 1,
+        "pk": 1,
+        "type": "TEXT"
+      },
+      {
+        "cid": 1,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "agent",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 2,
+        "dflt_value": "'log'",
+        "hidden": 0,
+        "name": "topic",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 3,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "body",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 4,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "created_at",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 5,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "issue_ref",
+        "notnull": 0,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 6,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "task_id",
+        "notnull": 0,
+        "pk": 0,
+        "type": "TEXT"
+      }
+    ]
+  },
+  "chat_channels": {
+    "foreign_key_list": [],
+    "index_list": [
+      {
+        "name": "sqlite_autoindex_chat_channels_1",
+        "origin": "pk",
+        "partial": 0,
+        "seq": 0,
+        "unique": 1
+      }
+    ],
+    "index_xinfo": {
+      "sqlite_autoindex_chat_channels_1": [
+        {
+          "cid": 0,
+          "coll": "BINARY",
+          "desc": 0,
+          "key": 1,
+          "name": "id",
+          "seqno": 0
+        },
+        {
+          "cid": -1,
+          "coll": "BINARY",
+          "desc": 0,
+          "key": 0,
+          "name": null,
+          "seqno": 1
+        }
+      ]
+    },
+    "table_info": [
+      {
+        "cid": 0,
+        "dflt_value": null,
+        "name": "id",
+        "notnull": 1,
+        "pk": 1,
+        "type": "TEXT"
+      },
+      {
+        "cid": 1,
+        "dflt_value": null,
+        "name": "name",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 2,
+        "dflt_value": null,
+        "name": "topic",
+        "notnull": 0,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 3,
+        "dflt_value": "0",
+        "name": "builtin",
+        "notnull": 1,
+        "pk": 0,
+        "type": "INTEGER"
+      },
+      {
+        "cid": 4,
+        "dflt_value": null,
+        "name": "created_at",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 5,
+        "dflt_value": null,
+        "name": "deleted_at",
+        "notnull": 0,
+        "pk": 0,
+        "type": "TEXT"
+      }
+    ],
+    "table_xinfo": [
+      {
+        "cid": 0,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "id",
+        "notnull": 1,
+        "pk": 1,
+        "type": "TEXT"
+      },
+      {
+        "cid": 1,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "name",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 2,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "topic",
+        "notnull": 0,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 3,
+        "dflt_value": "0",
+        "hidden": 0,
+        "name": "builtin",
+        "notnull": 1,
+        "pk": 0,
+        "type": "INTEGER"
+      },
+      {
+        "cid": 4,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "created_at",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 5,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "deleted_at",
+        "notnull": 0,
+        "pk": 0,
+        "type": "TEXT"
+      }
+    ]
+  },
+  "gate_quota_usage": {
+    "foreign_key_list": [],
+    "index_list": [
+      {
+        "name": "sqlite_autoindex_gate_quota_usage_1",
+        "origin": "pk",
+        "partial": 0,
+        "seq": 0,
+        "unique": 1
+      }
+    ],
+    "index_xinfo": {
+      "sqlite_autoindex_gate_quota_usage_1": [
+        {
+          "cid": 0,
+          "coll": "BINARY",
+          "desc": 0,
+          "key": 1,
+          "name": "agent_id",
+          "seqno": 0
+        },
+        {
+          "cid": 1,
+          "coll": "BINARY",
+          "desc": 0,
+          "key": 1,
+          "name": "usage_date",
+          "seqno": 1
+        },
+        {
+          "cid": -1,
+          "coll": "BINARY",
+          "desc": 0,
+          "key": 0,
+          "name": null,
+          "seqno": 2
+        }
+      ]
+    },
+    "table_info": [
+      {
+        "cid": 0,
+        "dflt_value": null,
+        "name": "agent_id",
+        "notnull": 1,
+        "pk": 1,
+        "type": "TEXT"
+      },
+      {
+        "cid": 1,
+        "dflt_value": null,
+        "name": "usage_date",
+        "notnull": 1,
+        "pk": 2,
+        "type": "TEXT"
+      },
+      {
+        "cid": 2,
+        "dflt_value": "0",
+        "name": "ungated_sends_used",
+        "notnull": 1,
+        "pk": 0,
+        "type": "INTEGER"
+      }
+    ],
+    "table_xinfo": [
+      {
+        "cid": 0,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "agent_id",
+        "notnull": 1,
+        "pk": 1,
+        "type": "TEXT"
+      },
+      {
+        "cid": 1,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "usage_date",
+        "notnull": 1,
+        "pk": 2,
+        "type": "TEXT"
+      },
+      {
+        "cid": 2,
+        "dflt_value": "0",
+        "hidden": 0,
+        "name": "ungated_sends_used",
+        "notnull": 1,
+        "pk": 0,
+        "type": "INTEGER"
+      }
+    ]
+  },
+  "guardrail_rules": {
+    "foreign_key_list": [],
+    "index_list": [
+      {
+        "name": "idx_guardrail_rules_scope",
+        "origin": "c",
+        "partial": 0,
+        "seq": 0,
+        "unique": 0
+      },
+      {
+        "name": "sqlite_autoindex_guardrail_rules_1",
+        "origin": "pk",
+        "partial": 0,
+        "seq": 1,
+        "unique": 1
+      }
+    ],
+    "index_xinfo": {
+      "idx_guardrail_rules_scope": [
+        {
+          "cid": 3,
+          "coll": "BINARY",
+          "desc": 0,
+          "key": 1,
+          "name": "stage",
+          "seqno": 0
+        },
+        {
+          "cid": 2,
+          "coll": "BINARY",
+          "desc": 0,
+          "key": 1,
+          "name": "workspace_path",
+          "seqno": 1
+        },
+        {
+          "cid": 7,
+          "coll": "BINARY",
+          "desc": 0,
+          "key": 1,
+          "name": "created_at",
+          "seqno": 2
+        },
+        {
+          "cid": -1,
+          "coll": "BINARY",
+          "desc": 0,
+          "key": 0,
+          "name": null,
+          "seqno": 3
+        }
+      ],
+      "sqlite_autoindex_guardrail_rules_1": [
+        {
+          "cid": 0,
+          "coll": "BINARY",
+          "desc": 0,
+          "key": 1,
+          "name": "id",
+          "seqno": 0
+        },
+        {
+          "cid": -1,
+          "coll": "BINARY",
+          "desc": 0,
+          "key": 0,
+          "name": null,
+          "seqno": 1
+        }
+      ]
+    },
+    "table_info": [
+      {
+        "cid": 0,
+        "dflt_value": null,
+        "name": "id",
+        "notnull": 1,
+        "pk": 1,
+        "type": "TEXT"
+      },
+      {
+        "cid": 1,
+        "dflt_value": null,
+        "name": "name",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 2,
+        "dflt_value": null,
+        "name": "workspace_path",
+        "notnull": 0,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 3,
+        "dflt_value": null,
+        "name": "stage",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 4,
+        "dflt_value": "'blocking'",
+        "name": "mode",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 5,
+        "dflt_value": null,
+        "name": "spec_json",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 6,
+        "dflt_value": "1",
+        "name": "enabled",
+        "notnull": 1,
+        "pk": 0,
+        "type": "INTEGER"
+      },
+      {
+        "cid": 7,
+        "dflt_value": null,
+        "name": "created_at",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      }
+    ],
+    "table_xinfo": [
+      {
+        "cid": 0,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "id",
+        "notnull": 1,
+        "pk": 1,
+        "type": "TEXT"
+      },
+      {
+        "cid": 1,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "name",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 2,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "workspace_path",
+        "notnull": 0,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 3,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "stage",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 4,
+        "dflt_value": "'blocking'",
+        "hidden": 0,
+        "name": "mode",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 5,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "spec_json",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 6,
+        "dflt_value": "1",
+        "hidden": 0,
+        "name": "enabled",
+        "notnull": 1,
+        "pk": 0,
+        "type": "INTEGER"
+      },
+      {
+        "cid": 7,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "created_at",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      }
+    ]
+  },
+  "harness_captures": {
+    "foreign_key_list": [],
+    "index_list": [
+      {
+        "name": "idx_harness_captures_session",
+        "origin": "c",
+        "partial": 0,
+        "seq": 0,
+        "unique": 0
+      },
+      {
+        "name": "sqlite_autoindex_harness_captures_1",
+        "origin": "pk",
+        "partial": 0,
+        "seq": 2,
+        "unique": 1
+      },
+      {
+        "name": "sqlite_autoindex_harness_captures_2",
+        "origin": "u",
+        "partial": 0,
+        "seq": 1,
+        "unique": 1
+      }
+    ],
+    "index_xinfo": {
+      "idx_harness_captures_session": [
+        {
+          "cid": 3,
+          "coll": "BINARY",
+          "desc": 0,
+          "key": 1,
+          "name": "session_id",
+          "seqno": 0
+        },
+        {
+          "cid": 7,
+          "coll": "BINARY",
+          "desc": 0,
+          "key": 1,
+          "name": "created_at",
+          "seqno": 1
+        },
+        {
+          "cid": -1,
+          "coll": "BINARY",
+          "desc": 0,
+          "key": 0,
+          "name": null,
+          "seqno": 2
+        }
+      ],
+      "sqlite_autoindex_harness_captures_1": [
+        {
+          "cid": 0,
+          "coll": "BINARY",
+          "desc": 0,
+          "key": 1,
+          "name": "id",
+          "seqno": 0
+        },
+        {
+          "cid": -1,
+          "coll": "BINARY",
+          "desc": 0,
+          "key": 0,
+          "name": null,
+          "seqno": 1
+        }
+      ],
+      "sqlite_autoindex_harness_captures_2": [
+        {
+          "cid": 1,
+          "coll": "BINARY",
+          "desc": 0,
+          "key": 1,
+          "name": "harness",
+          "seqno": 0
+        },
+        {
+          "cid": 2,
+          "coll": "BINARY",
+          "desc": 0,
+          "key": 1,
+          "name": "agent_id",
+          "seqno": 1
+        },
+        {
+          "cid": 3,
+          "coll": "BINARY",
+          "desc": 0,
+          "key": 1,
+          "name": "session_id",
+          "seqno": 2
+        },
+        {
+          "cid": 4,
+          "coll": "BINARY",
+          "desc": 0,
+          "key": 1,
+          "name": "content_hash",
+          "seqno": 3
+        },
+        {
+          "cid": -1,
+          "coll": "BINARY",
+          "desc": 0,
+          "key": 0,
+          "name": null,
+          "seqno": 4
+        }
+      ]
+    },
+    "table_info": [
+      {
+        "cid": 0,
+        "dflt_value": null,
+        "name": "id",
+        "notnull": 1,
+        "pk": 1,
+        "type": "TEXT"
+      },
+      {
+        "cid": 1,
+        "dflt_value": null,
+        "name": "harness",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 2,
+        "dflt_value": null,
+        "name": "agent_id",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 3,
+        "dflt_value": null,
+        "name": "session_id",
+        "notnull": 0,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 4,
+        "dflt_value": null,
+        "name": "content_hash",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 5,
+        "dflt_value": null,
+        "name": "message_id",
+        "notnull": 0,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 6,
+        "dflt_value": null,
+        "name": "body",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 7,
+        "dflt_value": null,
+        "name": "created_at",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      }
+    ],
+    "table_xinfo": [
+      {
+        "cid": 0,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "id",
+        "notnull": 1,
+        "pk": 1,
+        "type": "TEXT"
+      },
+      {
+        "cid": 1,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "harness",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 2,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "agent_id",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 3,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "session_id",
+        "notnull": 0,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 4,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "content_hash",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 5,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "message_id",
+        "notnull": 0,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 6,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "body",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 7,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "created_at",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      }
+    ]
+  },
+  "harness_session_registrations": {
+    "foreign_key_list": [],
+    "index_list": [
+      {
+        "name": "sqlite_autoindex_harness_session_registrations_1",
+        "origin": "pk",
+        "partial": 0,
+        "seq": 0,
+        "unique": 1
+      }
+    ],
+    "index_xinfo": {
+      "sqlite_autoindex_harness_session_registrations_1": [
+        {
+          "cid": 0,
+          "coll": "BINARY",
+          "desc": 0,
+          "key": 1,
+          "name": "harness",
+          "seqno": 0
+        },
+        {
+          "cid": 1,
+          "coll": "BINARY",
+          "desc": 0,
+          "key": 1,
+          "name": "workspace",
+          "seqno": 1
+        },
+        {
+          "cid": -1,
+          "coll": "BINARY",
+          "desc": 0,
+          "key": 0,
+          "name": null,
+          "seqno": 2
+        }
+      ]
+    },
+    "table_info": [
+      {
+        "cid": 0,
+        "dflt_value": null,
+        "name": "harness",
+        "notnull": 1,
+        "pk": 1,
+        "type": "TEXT"
+      },
+      {
+        "cid": 1,
+        "dflt_value": null,
+        "name": "workspace",
+        "notnull": 1,
+        "pk": 2,
+        "type": "TEXT"
+      },
+      {
+        "cid": 2,
+        "dflt_value": null,
+        "name": "disk_session_id",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 3,
+        "dflt_value": null,
+        "name": "leader_socket",
+        "notnull": 0,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 4,
+        "dflt_value": null,
+        "name": "registered_at",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 5,
+        "dflt_value": "'observed'",
+        "name": "mode",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 6,
+        "dflt_value": "'ready'",
+        "name": "state",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 7,
+        "dflt_value": null,
+        "name": "managed_pid",
+        "notnull": 0,
+        "pk": 0,
+        "type": "INTEGER"
+      },
+      {
+        "cid": 8,
+        "dflt_value": null,
+        "name": "writer_owner",
+        "notnull": 0,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 9,
+        "dflt_value": null,
+        "name": "writer_acquired_at",
+        "notnull": 0,
+        "pk": 0,
+        "type": "TEXT"
+      }
+    ],
+    "table_xinfo": [
+      {
+        "cid": 0,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "harness",
+        "notnull": 1,
+        "pk": 1,
+        "type": "TEXT"
+      },
+      {
+        "cid": 1,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "workspace",
+        "notnull": 1,
+        "pk": 2,
+        "type": "TEXT"
+      },
+      {
+        "cid": 2,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "disk_session_id",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 3,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "leader_socket",
+        "notnull": 0,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 4,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "registered_at",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 5,
+        "dflt_value": "'observed'",
+        "hidden": 0,
+        "name": "mode",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 6,
+        "dflt_value": "'ready'",
+        "hidden": 0,
+        "name": "state",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 7,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "managed_pid",
+        "notnull": 0,
+        "pk": 0,
+        "type": "INTEGER"
+      },
+      {
+        "cid": 8,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "writer_owner",
+        "notnull": 0,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 9,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "writer_acquired_at",
+        "notnull": 0,
+        "pk": 0,
+        "type": "TEXT"
+      }
+    ]
+  },
+  "harness_spend_keys": {
+    "foreign_key_list": [],
+    "index_list": [
+      {
+        "name": "sqlite_autoindex_harness_spend_keys_1",
+        "origin": "pk",
+        "partial": 0,
+        "seq": 0,
+        "unique": 1
+      }
+    ],
+    "index_xinfo": {
+      "sqlite_autoindex_harness_spend_keys_1": [
+        {
+          "cid": 0,
+          "coll": "BINARY",
+          "desc": 0,
+          "key": 1,
+          "name": "usage_key",
+          "seqno": 0
+        },
+        {
+          "cid": -1,
+          "coll": "BINARY",
+          "desc": 0,
+          "key": 0,
+          "name": null,
+          "seqno": 1
+        }
+      ]
+    },
+    "table_info": [
+      {
+        "cid": 0,
+        "dflt_value": null,
+        "name": "usage_key",
+        "notnull": 1,
+        "pk": 1,
+        "type": "TEXT"
+      },
+      {
+        "cid": 1,
+        "dflt_value": null,
+        "name": "created_at",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      }
+    ],
+    "table_xinfo": [
+      {
+        "cid": 0,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "usage_key",
+        "notnull": 1,
+        "pk": 1,
+        "type": "TEXT"
+      },
+      {
+        "cid": 1,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "created_at",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      }
+    ]
+  },
+  "linked_account": {
+    "foreign_key_list": [],
+    "index_list": [
+      {
+        "name": "sqlite_autoindex_linked_account_1",
+        "origin": "pk",
+        "partial": 0,
+        "seq": 0,
+        "unique": 1
+      }
+    ],
+    "index_xinfo": {
+      "sqlite_autoindex_linked_account_1": [
+        {
+          "cid": 0,
+          "coll": "BINARY",
+          "desc": 0,
+          "key": 1,
+          "name": "owner",
+          "seqno": 0
+        },
+        {
+          "cid": 1,
+          "coll": "BINARY",
+          "desc": 0,
+          "key": 1,
+          "name": "provider",
+          "seqno": 1
+        },
+        {
+          "cid": -1,
+          "coll": "BINARY",
+          "desc": 0,
+          "key": 0,
+          "name": null,
+          "seqno": 2
+        }
+      ]
+    },
+    "table_info": [
+      {
+        "cid": 0,
+        "dflt_value": null,
+        "name": "owner",
+        "notnull": 1,
+        "pk": 1,
+        "type": "TEXT"
+      },
+      {
+        "cid": 1,
+        "dflt_value": null,
+        "name": "provider",
+        "notnull": 1,
+        "pk": 2,
+        "type": "TEXT"
+      },
+      {
+        "cid": 2,
+        "dflt_value": null,
+        "name": "external_label",
+        "notnull": 0,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 3,
+        "dflt_value": null,
+        "name": "connection_kind",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 4,
+        "dflt_value": null,
+        "name": "linked_at",
+        "notnull": 1,
+        "pk": 0,
+        "type": "INTEGER"
+      },
+      {
+        "cid": 5,
+        "dflt_value": null,
+        "name": "token_ref",
+        "notnull": 0,
+        "pk": 0,
+        "type": "TEXT"
+      }
+    ],
+    "table_xinfo": [
+      {
+        "cid": 0,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "owner",
+        "notnull": 1,
+        "pk": 1,
+        "type": "TEXT"
+      },
+      {
+        "cid": 1,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "provider",
+        "notnull": 1,
+        "pk": 2,
+        "type": "TEXT"
+      },
+      {
+        "cid": 2,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "external_label",
+        "notnull": 0,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 3,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "connection_kind",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 4,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "linked_at",
+        "notnull": 1,
+        "pk": 0,
+        "type": "INTEGER"
+      },
+      {
+        "cid": 5,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "token_ref",
+        "notnull": 0,
+        "pk": 0,
+        "type": "TEXT"
+      }
+    ]
+  },
+  "memories": {
+    "foreign_key_list": [],
+    "index_list": [
+      {
+        "name": "idx_memories_scope_tier",
+        "origin": "c",
+        "partial": 0,
+        "seq": 1,
+        "unique": 0
+      },
+      {
+        "name": "idx_memories_workspace",
+        "origin": "c",
+        "partial": 0,
+        "seq": 0,
+        "unique": 0
+      },
+      {
+        "name": "sqlite_autoindex_memories_1",
+        "origin": "pk",
+        "partial": 0,
+        "seq": 2,
+        "unique": 1
+      }
+    ],
+    "index_xinfo": {
+      "idx_memories_scope_tier": [
+        {
+          "cid": 1,
+          "coll": "BINARY",
+          "desc": 0,
+          "key": 1,
+          "name": "scope",
+          "seqno": 0
+        },
+        {
+          "cid": 3,
+          "coll": "BINARY",
+          "desc": 0,
+          "key": 1,
+          "name": "tier",
+          "seqno": 1
+        },
+        {
+          "cid": 10,
+          "coll": "BINARY",
+          "desc": 0,
+          "key": 1,
+          "name": "stale",
+          "seqno": 2
+        },
+        {
+          "cid": -1,
+          "coll": "BINARY",
+          "desc": 0,
+          "key": 0,
+          "name": null,
+          "seqno": 3
+        }
+      ],
+      "idx_memories_workspace": [
+        {
+          "cid": 2,
+          "coll": "BINARY",
+          "desc": 0,
+          "key": 1,
+          "name": "workspace_path",
+          "seqno": 0
+        },
+        {
+          "cid": -1,
+          "coll": "BINARY",
+          "desc": 0,
+          "key": 0,
+          "name": null,
+          "seqno": 1
+        }
+      ],
+      "sqlite_autoindex_memories_1": [
+        {
+          "cid": 0,
+          "coll": "BINARY",
+          "desc": 0,
+          "key": 1,
+          "name": "id",
+          "seqno": 0
+        },
+        {
+          "cid": -1,
+          "coll": "BINARY",
+          "desc": 0,
+          "key": 0,
+          "name": null,
+          "seqno": 1
+        }
+      ]
+    },
+    "table_info": [
+      {
+        "cid": 0,
+        "dflt_value": null,
+        "name": "id",
+        "notnull": 1,
+        "pk": 1,
+        "type": "TEXT"
+      },
+      {
+        "cid": 1,
+        "dflt_value": null,
+        "name": "scope",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 2,
+        "dflt_value": null,
+        "name": "workspace_path",
+        "notnull": 0,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 3,
+        "dflt_value": null,
+        "name": "tier",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 4,
+        "dflt_value": null,
+        "name": "agent_id",
+        "notnull": 0,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 5,
+        "dflt_value": null,
+        "name": "title",
+        "notnull": 0,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 6,
+        "dflt_value": null,
+        "name": "body",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 7,
+        "dflt_value": "'[]'",
+        "name": "tags_json",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 8,
+        "dflt_value": null,
+        "name": "created_at",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 9,
+        "dflt_value": null,
+        "name": "updated_at",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 10,
+        "dflt_value": "0",
+        "name": "stale",
+        "notnull": 1,
+        "pk": 0,
+        "type": "INTEGER"
+      },
+      {
+        "cid": 11,
+        "dflt_value": null,
+        "name": "source_event_id",
+        "notnull": 0,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 12,
+        "dflt_value": null,
+        "name": "tool",
+        "notnull": 0,
+        "pk": 0,
+        "type": "TEXT"
+      }
+    ],
+    "table_xinfo": [
+      {
+        "cid": 0,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "id",
+        "notnull": 1,
+        "pk": 1,
+        "type": "TEXT"
+      },
+      {
+        "cid": 1,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "scope",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 2,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "workspace_path",
+        "notnull": 0,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 3,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "tier",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 4,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "agent_id",
+        "notnull": 0,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 5,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "title",
+        "notnull": 0,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 6,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "body",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 7,
+        "dflt_value": "'[]'",
+        "hidden": 0,
+        "name": "tags_json",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 8,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "created_at",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 9,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "updated_at",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 10,
+        "dflt_value": "0",
+        "hidden": 0,
+        "name": "stale",
+        "notnull": 1,
+        "pk": 0,
+        "type": "INTEGER"
+      },
+      {
+        "cid": 11,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "source_event_id",
+        "notnull": 0,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 12,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "tool",
+        "notnull": 0,
+        "pk": 0,
+        "type": "TEXT"
+      }
+    ]
+  },
+  "memory_links": {
+    "foreign_key_list": [
+      {
+        "from": "to_memory_id",
+        "id": 0,
+        "match": "NONE",
+        "on_delete": "CASCADE",
+        "on_update": "NO ACTION",
+        "seq": 0,
+        "table": "memories",
+        "to": "id"
+      },
+      {
+        "from": "from_memory_id",
+        "id": 1,
+        "match": "NONE",
+        "on_delete": "CASCADE",
+        "on_update": "NO ACTION",
+        "seq": 0,
+        "table": "memories",
+        "to": "id"
+      }
+    ],
+    "index_list": [
+      {
+        "name": "idx_memory_links_from",
+        "origin": "c",
+        "partial": 0,
+        "seq": 1,
+        "unique": 0
+      },
+      {
+        "name": "idx_memory_links_to",
+        "origin": "c",
+        "partial": 0,
+        "seq": 0,
+        "unique": 0
+      },
+      {
+        "name": "sqlite_autoindex_memory_links_1",
+        "origin": "pk",
+        "partial": 0,
+        "seq": 2,
+        "unique": 1
+      }
+    ],
+    "index_xinfo": {
+      "idx_memory_links_from": [
+        {
+          "cid": 1,
+          "coll": "BINARY",
+          "desc": 0,
+          "key": 1,
+          "name": "from_memory_id",
+          "seqno": 0
+        },
+        {
+          "cid": -1,
+          "coll": "BINARY",
+          "desc": 0,
+          "key": 0,
+          "name": null,
+          "seqno": 1
+        }
+      ],
+      "idx_memory_links_to": [
+        {
+          "cid": 2,
+          "coll": "BINARY",
+          "desc": 0,
+          "key": 1,
+          "name": "to_memory_id",
+          "seqno": 0
+        },
+        {
+          "cid": -1,
+          "coll": "BINARY",
+          "desc": 0,
+          "key": 0,
+          "name": null,
+          "seqno": 1
+        }
+      ],
+      "sqlite_autoindex_memory_links_1": [
+        {
+          "cid": 0,
+          "coll": "BINARY",
+          "desc": 0,
+          "key": 1,
+          "name": "id",
+          "seqno": 0
+        },
+        {
+          "cid": -1,
+          "coll": "BINARY",
+          "desc": 0,
+          "key": 0,
+          "name": null,
+          "seqno": 1
+        }
+      ]
+    },
+    "table_info": [
+      {
+        "cid": 0,
+        "dflt_value": null,
+        "name": "id",
+        "notnull": 1,
+        "pk": 1,
+        "type": "TEXT"
+      },
+      {
+        "cid": 1,
+        "dflt_value": null,
+        "name": "from_memory_id",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 2,
+        "dflt_value": null,
+        "name": "to_memory_id",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 3,
+        "dflt_value": null,
+        "name": "relation",
+        "notnull": 0,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 4,
+        "dflt_value": null,
+        "name": "created_by",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 5,
+        "dflt_value": null,
+        "name": "created_at",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      }
+    ],
+    "table_xinfo": [
+      {
+        "cid": 0,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "id",
+        "notnull": 1,
+        "pk": 1,
+        "type": "TEXT"
+      },
+      {
+        "cid": 1,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "from_memory_id",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 2,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "to_memory_id",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 3,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "relation",
+        "notnull": 0,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 4,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "created_by",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 5,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "created_at",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      }
+    ]
+  },
+  "memory_vectors": {
+    "foreign_key_list": [],
+    "index_list": [],
+    "index_xinfo": {},
+    "table_info": [
+      {
+        "cid": 0,
+        "dflt_value": null,
+        "name": "rowid",
+        "notnull": 0,
+        "pk": 0,
+        "type": ""
+      },
+      {
+        "cid": 1,
+        "dflt_value": null,
+        "name": "embedding",
+        "notnull": 0,
+        "pk": 0,
+        "type": ""
+      },
+      {
+        "cid": 2,
+        "dflt_value": null,
+        "name": "memory_id",
+        "notnull": 0,
+        "pk": 0,
+        "type": ""
+      }
+    ],
+    "table_xinfo": [
+      {
+        "cid": 0,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "rowid",
+        "notnull": 0,
+        "pk": 0,
+        "type": ""
+      },
+      {
+        "cid": 1,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "embedding",
+        "notnull": 0,
+        "pk": 0,
+        "type": ""
+      },
+      {
+        "cid": 2,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "memory_id",
+        "notnull": 0,
+        "pk": 0,
+        "type": ""
+      },
+      {
+        "cid": 3,
+        "dflt_value": null,
+        "hidden": 1,
+        "name": "distance",
+        "notnull": 0,
+        "pk": 0,
+        "type": ""
+      },
+      {
+        "cid": 4,
+        "dflt_value": null,
+        "hidden": 1,
+        "name": "k",
+        "notnull": 0,
+        "pk": 0,
+        "type": ""
+      }
+    ]
+  },
+  "memory_vectors_auxiliary": {
+    "foreign_key_list": [],
+    "index_list": [],
+    "index_xinfo": {},
+    "table_info": [
+      {
+        "cid": 0,
+        "dflt_value": null,
+        "name": "rowid",
+        "notnull": 0,
+        "pk": 1,
+        "type": "INTEGER"
+      },
+      {
+        "cid": 1,
+        "dflt_value": null,
+        "name": "value00",
+        "notnull": 0,
+        "pk": 0,
+        "type": ""
+      }
+    ],
+    "table_xinfo": [
+      {
+        "cid": 0,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "rowid",
+        "notnull": 0,
+        "pk": 1,
+        "type": "INTEGER"
+      },
+      {
+        "cid": 1,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "value00",
+        "notnull": 0,
+        "pk": 0,
+        "type": ""
+      }
+    ]
+  },
+  "memory_vectors_chunks": {
+    "foreign_key_list": [],
+    "index_list": [],
+    "index_xinfo": {},
+    "table_info": [
+      {
+        "cid": 0,
+        "dflt_value": null,
+        "name": "chunk_id",
+        "notnull": 0,
+        "pk": 1,
+        "type": "INTEGER"
+      },
+      {
+        "cid": 1,
+        "dflt_value": null,
+        "name": "size",
+        "notnull": 1,
+        "pk": 0,
+        "type": "INTEGER"
+      },
+      {
+        "cid": 2,
+        "dflt_value": null,
+        "name": "validity",
+        "notnull": 1,
+        "pk": 0,
+        "type": "BLOB"
+      },
+      {
+        "cid": 3,
+        "dflt_value": null,
+        "name": "rowids",
+        "notnull": 1,
+        "pk": 0,
+        "type": "BLOB"
+      }
+    ],
+    "table_xinfo": [
+      {
+        "cid": 0,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "chunk_id",
+        "notnull": 0,
+        "pk": 1,
+        "type": "INTEGER"
+      },
+      {
+        "cid": 1,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "size",
+        "notnull": 1,
+        "pk": 0,
+        "type": "INTEGER"
+      },
+      {
+        "cid": 2,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "validity",
+        "notnull": 1,
+        "pk": 0,
+        "type": "BLOB"
+      },
+      {
+        "cid": 3,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "rowids",
+        "notnull": 1,
+        "pk": 0,
+        "type": "BLOB"
+      }
+    ]
+  },
+  "memory_vectors_info": {
+    "foreign_key_list": [],
+    "index_list": [
+      {
+        "name": "sqlite_autoindex_memory_vectors_info_1",
+        "origin": "pk",
+        "partial": 0,
+        "seq": 0,
+        "unique": 1
+      }
+    ],
+    "index_xinfo": {
+      "sqlite_autoindex_memory_vectors_info_1": [
+        {
+          "cid": 0,
+          "coll": "BINARY",
+          "desc": 0,
+          "key": 1,
+          "name": "key",
+          "seqno": 0
+        },
+        {
+          "cid": -1,
+          "coll": "BINARY",
+          "desc": 0,
+          "key": 0,
+          "name": null,
+          "seqno": 1
+        }
+      ]
+    },
+    "table_info": [
+      {
+        "cid": 0,
+        "dflt_value": null,
+        "name": "key",
+        "notnull": 0,
+        "pk": 1,
+        "type": "TEXT"
+      },
+      {
+        "cid": 1,
+        "dflt_value": null,
+        "name": "value",
+        "notnull": 0,
+        "pk": 0,
+        "type": "ANY"
+      }
+    ],
+    "table_xinfo": [
+      {
+        "cid": 0,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "key",
+        "notnull": 0,
+        "pk": 1,
+        "type": "TEXT"
+      },
+      {
+        "cid": 1,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "value",
+        "notnull": 0,
+        "pk": 0,
+        "type": "ANY"
+      }
+    ]
+  },
+  "memory_vectors_rowids": {
+    "foreign_key_list": [],
+    "index_list": [],
+    "index_xinfo": {},
+    "table_info": [
+      {
+        "cid": 0,
+        "dflt_value": null,
+        "name": "rowid",
+        "notnull": 0,
+        "pk": 1,
+        "type": "INTEGER"
+      },
+      {
+        "cid": 1,
+        "dflt_value": null,
+        "name": "id",
+        "notnull": 0,
+        "pk": 0,
+        "type": ""
+      },
+      {
+        "cid": 2,
+        "dflt_value": null,
+        "name": "chunk_id",
+        "notnull": 0,
+        "pk": 0,
+        "type": "INTEGER"
+      },
+      {
+        "cid": 3,
+        "dflt_value": null,
+        "name": "chunk_offset",
+        "notnull": 0,
+        "pk": 0,
+        "type": "INTEGER"
+      }
+    ],
+    "table_xinfo": [
+      {
+        "cid": 0,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "rowid",
+        "notnull": 0,
+        "pk": 1,
+        "type": "INTEGER"
+      },
+      {
+        "cid": 1,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "id",
+        "notnull": 0,
+        "pk": 0,
+        "type": ""
+      },
+      {
+        "cid": 2,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "chunk_id",
+        "notnull": 0,
+        "pk": 0,
+        "type": "INTEGER"
+      },
+      {
+        "cid": 3,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "chunk_offset",
+        "notnull": 0,
+        "pk": 0,
+        "type": "INTEGER"
+      }
+    ]
+  },
+  "memory_vectors_vector_chunks00": {
+    "foreign_key_list": [],
+    "index_list": [
+      {
+        "name": "sqlite_autoindex_memory_vectors_vector_chunks00_1",
+        "origin": "pk",
+        "partial": 0,
+        "seq": 0,
+        "unique": 1
+      }
+    ],
+    "index_xinfo": {
+      "sqlite_autoindex_memory_vectors_vector_chunks00_1": [
+        {
+          "cid": 0,
+          "coll": "BINARY",
+          "desc": 0,
+          "key": 1,
+          "name": "rowid",
+          "seqno": 0
+        },
+        {
+          "cid": -1,
+          "coll": "BINARY",
+          "desc": 0,
+          "key": 0,
+          "name": null,
+          "seqno": 1
+        }
+      ]
+    },
+    "table_info": [
+      {
+        "cid": 0,
+        "dflt_value": null,
+        "name": "rowid",
+        "notnull": 0,
+        "pk": 1,
+        "type": ""
+      },
+      {
+        "cid": 1,
+        "dflt_value": null,
+        "name": "vectors",
+        "notnull": 1,
+        "pk": 0,
+        "type": "BLOB"
+      }
+    ],
+    "table_xinfo": [
+      {
+        "cid": 0,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "rowid",
+        "notnull": 0,
+        "pk": 1,
+        "type": ""
+      },
+      {
+        "cid": 1,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "vectors",
+        "notnull": 1,
+        "pk": 0,
+        "type": "BLOB"
+      }
+    ]
+  },
+  "message_recipient_sets": {
+    "foreign_key_list": [],
+    "index_list": [
+      {
+        "name": "sqlite_autoindex_message_recipient_sets_1",
+        "origin": "pk",
+        "partial": 0,
+        "seq": 0,
+        "unique": 1
+      }
+    ],
+    "index_xinfo": {
+      "sqlite_autoindex_message_recipient_sets_1": [
+        {
+          "cid": 0,
+          "coll": "BINARY",
+          "desc": 0,
+          "key": 1,
+          "name": "subject",
+          "seqno": 0
+        },
+        {
+          "cid": -1,
+          "coll": "BINARY",
+          "desc": 0,
+          "key": 0,
+          "name": null,
+          "seqno": 1
+        }
+      ]
+    },
+    "table_info": [
+      {
+        "cid": 0,
+        "dflt_value": null,
+        "name": "subject",
+        "notnull": 1,
+        "pk": 1,
+        "type": "TEXT"
+      },
+      {
+        "cid": 1,
+        "dflt_value": null,
+        "name": "session_id",
+        "notnull": 0,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 2,
+        "dflt_value": null,
+        "name": "recipient_ids_json",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 3,
+        "dflt_value": null,
+        "name": "created_at",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      }
+    ],
+    "table_xinfo": [
+      {
+        "cid": 0,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "subject",
+        "notnull": 1,
+        "pk": 1,
+        "type": "TEXT"
+      },
+      {
+        "cid": 1,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "session_id",
+        "notnull": 0,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 2,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "recipient_ids_json",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 3,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "created_at",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      }
+    ]
+  },
+  "messages": {
+    "foreign_key_list": [],
+    "index_list": [
+      {
+        "name": "idx_messages_to_status",
+        "origin": "c",
+        "partial": 0,
+        "seq": 0,
+        "unique": 0
+      },
+      {
+        "name": "sqlite_autoindex_messages_1",
+        "origin": "pk",
+        "partial": 0,
+        "seq": 1,
+        "unique": 1
+      }
+    ],
+    "index_xinfo": {
+      "idx_messages_to_status": [
+        {
+          "cid": 2,
+          "coll": "BINARY",
+          "desc": 0,
+          "key": 1,
+          "name": "to_agent",
+          "seqno": 0
+        },
+        {
+          "cid": 6,
+          "coll": "BINARY",
+          "desc": 0,
+          "key": 1,
+          "name": "status",
+          "seqno": 1
+        },
+        {
+          "cid": 9,
+          "coll": "BINARY",
+          "desc": 0,
+          "key": 1,
+          "name": "created_at",
+          "seqno": 2
+        },
+        {
+          "cid": -1,
+          "coll": "BINARY",
+          "desc": 0,
+          "key": 0,
+          "name": null,
+          "seqno": 3
+        }
+      ],
+      "sqlite_autoindex_messages_1": [
+        {
+          "cid": 0,
+          "coll": "BINARY",
+          "desc": 0,
+          "key": 1,
+          "name": "id",
+          "seqno": 0
+        },
+        {
+          "cid": -1,
+          "coll": "BINARY",
+          "desc": 0,
+          "key": 0,
+          "name": null,
+          "seqno": 1
+        }
+      ]
+    },
+    "table_info": [
+      {
+        "cid": 0,
+        "dflt_value": null,
+        "name": "id",
+        "notnull": 1,
+        "pk": 1,
+        "type": "TEXT"
+      },
+      {
+        "cid": 1,
+        "dflt_value": null,
+        "name": "from_agent",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 2,
+        "dflt_value": null,
+        "name": "to_agent",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 3,
+        "dflt_value": null,
+        "name": "workspace_path",
+        "notnull": 0,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 4,
+        "dflt_value": null,
+        "name": "task_id",
+        "notnull": 0,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 5,
+        "dflt_value": null,
+        "name": "kind",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 6,
+        "dflt_value": null,
+        "name": "status",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 7,
+        "dflt_value": null,
+        "name": "subject",
+        "notnull": 0,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 8,
+        "dflt_value": null,
+        "name": "body",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 9,
+        "dflt_value": null,
+        "name": "created_at",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 10,
+        "dflt_value": null,
+        "name": "acked_at",
+        "notnull": 0,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 11,
+        "dflt_value": null,
+        "name": "context_body",
+        "notnull": 0,
+        "pk": 0,
+        "type": "TEXT"
+      }
+    ],
+    "table_xinfo": [
+      {
+        "cid": 0,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "id",
+        "notnull": 1,
+        "pk": 1,
+        "type": "TEXT"
+      },
+      {
+        "cid": 1,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "from_agent",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 2,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "to_agent",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 3,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "workspace_path",
+        "notnull": 0,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 4,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "task_id",
+        "notnull": 0,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 5,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "kind",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 6,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "status",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 7,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "subject",
+        "notnull": 0,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 8,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "body",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 9,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "created_at",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 10,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "acked_at",
+        "notnull": 0,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 11,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "context_body",
+        "notnull": 0,
+        "pk": 0,
+        "type": "TEXT"
+      }
+    ]
+  },
+  "meta": {
+    "foreign_key_list": [],
+    "index_list": [
+      {
+        "name": "sqlite_autoindex_meta_1",
+        "origin": "pk",
+        "partial": 0,
+        "seq": 0,
+        "unique": 1
+      }
+    ],
+    "index_xinfo": {
+      "sqlite_autoindex_meta_1": [
+        {
+          "cid": 0,
+          "coll": "BINARY",
+          "desc": 0,
+          "key": 1,
+          "name": "key",
+          "seqno": 0
+        },
+        {
+          "cid": -1,
+          "coll": "BINARY",
+          "desc": 0,
+          "key": 0,
+          "name": null,
+          "seqno": 1
+        }
+      ]
+    },
+    "table_info": [
+      {
+        "cid": 0,
+        "dflt_value": null,
+        "name": "key",
+        "notnull": 1,
+        "pk": 1,
+        "type": "TEXT"
+      },
+      {
+        "cid": 1,
+        "dflt_value": null,
+        "name": "value",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      }
+    ],
+    "table_xinfo": [
+      {
+        "cid": 0,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "key",
+        "notnull": 1,
+        "pk": 1,
+        "type": "TEXT"
+      },
+      {
+        "cid": 1,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "value",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      }
+    ]
+  },
+  "pending_gate_approvals": {
+    "foreign_key_list": [],
+    "index_list": [
+      {
+        "name": "idx_pending_gate_approvals_status",
+        "origin": "c",
+        "partial": 0,
+        "seq": 0,
+        "unique": 0
+      },
+      {
+        "name": "sqlite_autoindex_pending_gate_approvals_1",
+        "origin": "pk",
+        "partial": 0,
+        "seq": 1,
+        "unique": 1
+      }
+    ],
+    "index_xinfo": {
+      "idx_pending_gate_approvals_status": [
+        {
+          "cid": 11,
+          "coll": "BINARY",
+          "desc": 0,
+          "key": 1,
+          "name": "status",
+          "seqno": 0
+        },
+        {
+          "cid": 12,
+          "coll": "BINARY",
+          "desc": 0,
+          "key": 1,
+          "name": "created_at",
+          "seqno": 1
+        },
+        {
+          "cid": -1,
+          "coll": "BINARY",
+          "desc": 0,
+          "key": 0,
+          "name": null,
+          "seqno": 2
+        }
+      ],
+      "sqlite_autoindex_pending_gate_approvals_1": [
+        {
+          "cid": 0,
+          "coll": "BINARY",
+          "desc": 0,
+          "key": 1,
+          "name": "id",
+          "seqno": 0
+        },
+        {
+          "cid": -1,
+          "coll": "BINARY",
+          "desc": 0,
+          "key": 0,
+          "name": null,
+          "seqno": 1
+        }
+      ]
+    },
+    "table_info": [
+      {
+        "cid": 0,
+        "dflt_value": null,
+        "name": "id",
+        "notnull": 1,
+        "pk": 1,
+        "type": "TEXT"
+      },
+      {
+        "cid": 1,
+        "dflt_value": null,
+        "name": "subject",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 2,
+        "dflt_value": null,
+        "name": "from_agent",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 3,
+        "dflt_value": null,
+        "name": "to_agents_json",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 4,
+        "dflt_value": "0",
+        "name": "is_task",
+        "notnull": 1,
+        "pk": 0,
+        "type": "INTEGER"
+      },
+      {
+        "cid": 5,
+        "dflt_value": "0",
+        "name": "is_wake",
+        "notnull": 1,
+        "pk": 0,
+        "type": "INTEGER"
+      },
+      {
+        "cid": 6,
+        "dflt_value": null,
+        "name": "body",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 7,
+        "dflt_value": null,
+        "name": "workspace_path",
+        "notnull": 0,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 8,
+        "dflt_value": null,
+        "name": "task_id",
+        "notnull": 0,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 9,
+        "dflt_value": null,
+        "name": "session_id",
+        "notnull": 0,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 10,
+        "dflt_value": null,
+        "name": "reason",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 11,
+        "dflt_value": "'pending'",
+        "name": "status",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 12,
+        "dflt_value": null,
+        "name": "created_at",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 13,
+        "dflt_value": null,
+        "name": "resolved_at",
+        "notnull": 0,
+        "pk": 0,
+        "type": "TEXT"
+      }
+    ],
+    "table_xinfo": [
+      {
+        "cid": 0,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "id",
+        "notnull": 1,
+        "pk": 1,
+        "type": "TEXT"
+      },
+      {
+        "cid": 1,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "subject",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 2,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "from_agent",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 3,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "to_agents_json",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 4,
+        "dflt_value": "0",
+        "hidden": 0,
+        "name": "is_task",
+        "notnull": 1,
+        "pk": 0,
+        "type": "INTEGER"
+      },
+      {
+        "cid": 5,
+        "dflt_value": "0",
+        "hidden": 0,
+        "name": "is_wake",
+        "notnull": 1,
+        "pk": 0,
+        "type": "INTEGER"
+      },
+      {
+        "cid": 6,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "body",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 7,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "workspace_path",
+        "notnull": 0,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 8,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "task_id",
+        "notnull": 0,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 9,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "session_id",
+        "notnull": 0,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 10,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "reason",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 11,
+        "dflt_value": "'pending'",
+        "hidden": 0,
+        "name": "status",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 12,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "created_at",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 13,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "resolved_at",
+        "notnull": 0,
+        "pk": 0,
+        "type": "TEXT"
+      }
+    ]
+  },
+  "read_markers": {
+    "foreign_key_list": [],
+    "index_list": [
+      {
+        "name": "idx_read_markers_scope",
+        "origin": "c",
+        "partial": 0,
+        "seq": 0,
+        "unique": 0
+      },
+      {
+        "name": "sqlite_autoindex_read_markers_1",
+        "origin": "pk",
+        "partial": 0,
+        "seq": 1,
+        "unique": 1
+      }
+    ],
+    "index_xinfo": {
+      "idx_read_markers_scope": [
+        {
+          "cid": 1,
+          "coll": "BINARY",
+          "desc": 0,
+          "key": 1,
+          "name": "scope",
+          "seqno": 0
+        },
+        {
+          "cid": -1,
+          "coll": "BINARY",
+          "desc": 0,
+          "key": 0,
+          "name": null,
+          "seqno": 1
+        }
+      ],
+      "sqlite_autoindex_read_markers_1": [
+        {
+          "cid": 0,
+          "coll": "BINARY",
+          "desc": 0,
+          "key": 1,
+          "name": "agent_id",
+          "seqno": 0
+        },
+        {
+          "cid": 1,
+          "coll": "BINARY",
+          "desc": 0,
+          "key": 1,
+          "name": "scope",
+          "seqno": 1
+        },
+        {
+          "cid": -1,
+          "coll": "BINARY",
+          "desc": 0,
+          "key": 0,
+          "name": null,
+          "seqno": 2
+        }
+      ]
+    },
+    "table_info": [
+      {
+        "cid": 0,
+        "dflt_value": null,
+        "name": "agent_id",
+        "notnull": 1,
+        "pk": 1,
+        "type": "TEXT"
+      },
+      {
+        "cid": 1,
+        "dflt_value": null,
+        "name": "scope",
+        "notnull": 1,
+        "pk": 2,
+        "type": "TEXT"
+      },
+      {
+        "cid": 2,
+        "dflt_value": null,
+        "name": "last_read_at",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      }
+    ],
+    "table_xinfo": [
+      {
+        "cid": 0,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "agent_id",
+        "notnull": 1,
+        "pk": 1,
+        "type": "TEXT"
+      },
+      {
+        "cid": 1,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "scope",
+        "notnull": 1,
+        "pk": 2,
+        "type": "TEXT"
+      },
+      {
+        "cid": 2,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "last_read_at",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      }
+    ]
+  },
+  "role_provider_defaults": {
+    "foreign_key_list": [
+      {
+        "from": "role_id",
+        "id": 0,
+        "match": "NONE",
+        "on_delete": "CASCADE",
+        "on_update": "NO ACTION",
+        "seq": 0,
+        "table": "roles",
+        "to": "id"
+      }
+    ],
+    "index_list": [
+      {
+        "name": "sqlite_autoindex_role_provider_defaults_1",
+        "origin": "pk",
+        "partial": 0,
+        "seq": 0,
+        "unique": 1
+      }
+    ],
+    "index_xinfo": {
+      "sqlite_autoindex_role_provider_defaults_1": [
+        {
+          "cid": 0,
+          "coll": "BINARY",
+          "desc": 0,
+          "key": 1,
+          "name": "provider",
+          "seqno": 0
+        },
+        {
+          "cid": 1,
+          "coll": "BINARY",
+          "desc": 0,
+          "key": 1,
+          "name": "workspace_path",
+          "seqno": 1
+        },
+        {
+          "cid": -1,
+          "coll": "BINARY",
+          "desc": 0,
+          "key": 0,
+          "name": null,
+          "seqno": 2
+        }
+      ]
+    },
+    "table_info": [
+      {
+        "cid": 0,
+        "dflt_value": null,
+        "name": "provider",
+        "notnull": 1,
+        "pk": 1,
+        "type": "TEXT"
+      },
+      {
+        "cid": 1,
+        "dflt_value": "''",
+        "name": "workspace_path",
+        "notnull": 1,
+        "pk": 2,
+        "type": "TEXT"
+      },
+      {
+        "cid": 2,
+        "dflt_value": null,
+        "name": "role_id",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      }
+    ],
+    "table_xinfo": [
+      {
+        "cid": 0,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "provider",
+        "notnull": 1,
+        "pk": 1,
+        "type": "TEXT"
+      },
+      {
+        "cid": 1,
+        "dflt_value": "''",
+        "hidden": 0,
+        "name": "workspace_path",
+        "notnull": 1,
+        "pk": 2,
+        "type": "TEXT"
+      },
+      {
+        "cid": 2,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "role_id",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      }
+    ]
+  },
+  "roles": {
+    "foreign_key_list": [],
+    "index_list": [
+      {
+        "name": "sqlite_autoindex_roles_1",
+        "origin": "pk",
+        "partial": 0,
+        "seq": 0,
+        "unique": 1
+      }
+    ],
+    "index_xinfo": {
+      "sqlite_autoindex_roles_1": [
+        {
+          "cid": 0,
+          "coll": "BINARY",
+          "desc": 0,
+          "key": 1,
+          "name": "id",
+          "seqno": 0
+        },
+        {
+          "cid": -1,
+          "coll": "BINARY",
+          "desc": 0,
+          "key": 0,
+          "name": null,
+          "seqno": 1
+        }
+      ]
+    },
+    "table_info": [
+      {
+        "cid": 0,
+        "dflt_value": null,
+        "name": "id",
+        "notnull": 1,
+        "pk": 1,
+        "type": "TEXT"
+      },
+      {
+        "cid": 1,
+        "dflt_value": null,
+        "name": "display_name",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 2,
+        "dflt_value": "0",
+        "name": "is_builtin",
+        "notnull": 1,
+        "pk": 0,
+        "type": "INTEGER"
+      },
+      {
+        "cid": 3,
+        "dflt_value": null,
+        "name": "daily_ungated_quota",
+        "notnull": 0,
+        "pk": 0,
+        "type": "INTEGER"
+      },
+      {
+        "cid": 4,
+        "dflt_value": null,
+        "name": "max_broadcast_recipients",
+        "notnull": 0,
+        "pk": 0,
+        "type": "INTEGER"
+      },
+      {
+        "cid": 5,
+        "dflt_value": "0",
+        "name": "can_archive_messages",
+        "notnull": 1,
+        "pk": 0,
+        "type": "INTEGER"
+      },
+      {
+        "cid": 6,
+        "dflt_value": "0",
+        "name": "can_update_agent_roles",
+        "notnull": 1,
+        "pk": 0,
+        "type": "INTEGER"
+      },
+      {
+        "cid": 7,
+        "dflt_value": "0",
+        "name": "can_allocate_tasks",
+        "notnull": 1,
+        "pk": 0,
+        "type": "INTEGER"
+      },
+      {
+        "cid": 8,
+        "dflt_value": "'[]'",
+        "name": "responsibilities_json",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 9,
+        "dflt_value": null,
+        "name": "created_at",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 10,
+        "dflt_value": null,
+        "name": "updated_at",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      }
+    ],
+    "table_xinfo": [
+      {
+        "cid": 0,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "id",
+        "notnull": 1,
+        "pk": 1,
+        "type": "TEXT"
+      },
+      {
+        "cid": 1,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "display_name",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 2,
+        "dflt_value": "0",
+        "hidden": 0,
+        "name": "is_builtin",
+        "notnull": 1,
+        "pk": 0,
+        "type": "INTEGER"
+      },
+      {
+        "cid": 3,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "daily_ungated_quota",
+        "notnull": 0,
+        "pk": 0,
+        "type": "INTEGER"
+      },
+      {
+        "cid": 4,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "max_broadcast_recipients",
+        "notnull": 0,
+        "pk": 0,
+        "type": "INTEGER"
+      },
+      {
+        "cid": 5,
+        "dflt_value": "0",
+        "hidden": 0,
+        "name": "can_archive_messages",
+        "notnull": 1,
+        "pk": 0,
+        "type": "INTEGER"
+      },
+      {
+        "cid": 6,
+        "dflt_value": "0",
+        "hidden": 0,
+        "name": "can_update_agent_roles",
+        "notnull": 1,
+        "pk": 0,
+        "type": "INTEGER"
+      },
+      {
+        "cid": 7,
+        "dflt_value": "0",
+        "hidden": 0,
+        "name": "can_allocate_tasks",
+        "notnull": 1,
+        "pk": 0,
+        "type": "INTEGER"
+      },
+      {
+        "cid": 8,
+        "dflt_value": "'[]'",
+        "hidden": 0,
+        "name": "responsibilities_json",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 9,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "created_at",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 10,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "updated_at",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      }
+    ]
+  },
+  "scheduled_dispatch_outbox": {
+    "foreign_key_list": [
+      {
+        "from": "schedule_id",
+        "id": 0,
+        "match": "NONE",
+        "on_delete": "CASCADE",
+        "on_update": "NO ACTION",
+        "seq": 0,
+        "table": "scheduled_tasks",
+        "to": "id"
+      }
+    ],
+    "index_list": [
+      {
+        "name": "idx_scheduled_outbox_pending",
+        "origin": "c",
+        "partial": 0,
+        "seq": 0,
+        "unique": 0
+      },
+      {
+        "name": "sqlite_autoindex_scheduled_dispatch_outbox_1",
+        "origin": "pk",
+        "partial": 0,
+        "seq": 2,
+        "unique": 1
+      },
+      {
+        "name": "sqlite_autoindex_scheduled_dispatch_outbox_2",
+        "origin": "u",
+        "partial": 0,
+        "seq": 1,
+        "unique": 1
+      }
+    ],
+    "index_xinfo": {
+      "idx_scheduled_outbox_pending": [
+        {
+          "cid": 1,
+          "coll": "BINARY",
+          "desc": 0,
+          "key": 1,
+          "name": "schedule_id",
+          "seqno": 0
+        },
+        {
+          "cid": 2,
+          "coll": "BINARY",
+          "desc": 0,
+          "key": 1,
+          "name": "attempt",
+          "seqno": 1
+        },
+        {
+          "cid": -1,
+          "coll": "BINARY",
+          "desc": 0,
+          "key": 0,
+          "name": null,
+          "seqno": 2
+        }
+      ],
+      "sqlite_autoindex_scheduled_dispatch_outbox_1": [
+        {
+          "cid": 0,
+          "coll": "BINARY",
+          "desc": 0,
+          "key": 1,
+          "name": "id",
+          "seqno": 0
+        },
+        {
+          "cid": -1,
+          "coll": "BINARY",
+          "desc": 0,
+          "key": 0,
+          "name": null,
+          "seqno": 1
+        }
+      ],
+      "sqlite_autoindex_scheduled_dispatch_outbox_2": [
+        {
+          "cid": 1,
+          "coll": "BINARY",
+          "desc": 0,
+          "key": 1,
+          "name": "schedule_id",
+          "seqno": 0
+        },
+        {
+          "cid": 2,
+          "coll": "BINARY",
+          "desc": 0,
+          "key": 1,
+          "name": "attempt",
+          "seqno": 1
+        },
+        {
+          "cid": -1,
+          "coll": "BINARY",
+          "desc": 0,
+          "key": 0,
+          "name": null,
+          "seqno": 2
+        }
+      ]
+    },
+    "table_info": [
+      {
+        "cid": 0,
+        "dflt_value": null,
+        "name": "id",
+        "notnull": 1,
+        "pk": 1,
+        "type": "TEXT"
+      },
+      {
+        "cid": 1,
+        "dflt_value": null,
+        "name": "schedule_id",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 2,
+        "dflt_value": null,
+        "name": "attempt",
+        "notnull": 1,
+        "pk": 0,
+        "type": "INTEGER"
+      },
+      {
+        "cid": 3,
+        "dflt_value": null,
+        "name": "body",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 4,
+        "dflt_value": null,
+        "name": "created_at",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 5,
+        "dflt_value": null,
+        "name": "delivered_at",
+        "notnull": 0,
+        "pk": 0,
+        "type": "TEXT"
+      }
+    ],
+    "table_xinfo": [
+      {
+        "cid": 0,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "id",
+        "notnull": 1,
+        "pk": 1,
+        "type": "TEXT"
+      },
+      {
+        "cid": 1,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "schedule_id",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 2,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "attempt",
+        "notnull": 1,
+        "pk": 0,
+        "type": "INTEGER"
+      },
+      {
+        "cid": 3,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "body",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 4,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "created_at",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 5,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "delivered_at",
+        "notnull": 0,
+        "pk": 0,
+        "type": "TEXT"
+      }
+    ]
+  },
+  "scheduled_dispatch_recipients": {
+    "foreign_key_list": [],
+    "index_list": [
+      {
+        "name": "sqlite_autoindex_scheduled_dispatch_recipients_1",
+        "origin": "pk",
+        "partial": 0,
+        "seq": 0,
+        "unique": 1
+      }
+    ],
+    "index_xinfo": {
+      "sqlite_autoindex_scheduled_dispatch_recipients_1": [
+        {
+          "cid": 0,
+          "coll": "BINARY",
+          "desc": 0,
+          "key": 1,
+          "name": "schedule_id",
+          "seqno": 0
+        },
+        {
+          "cid": 1,
+          "coll": "BINARY",
+          "desc": 0,
+          "key": 1,
+          "name": "attempt",
+          "seqno": 1
+        },
+        {
+          "cid": 2,
+          "coll": "BINARY",
+          "desc": 0,
+          "key": 1,
+          "name": "to_agent",
+          "seqno": 2
+        },
+        {
+          "cid": -1,
+          "coll": "BINARY",
+          "desc": 0,
+          "key": 0,
+          "name": null,
+          "seqno": 3
+        }
+      ]
+    },
+    "table_info": [
+      {
+        "cid": 0,
+        "dflt_value": null,
+        "name": "schedule_id",
+        "notnull": 1,
+        "pk": 1,
+        "type": "TEXT"
+      },
+      {
+        "cid": 1,
+        "dflt_value": null,
+        "name": "attempt",
+        "notnull": 1,
+        "pk": 2,
+        "type": "INTEGER"
+      },
+      {
+        "cid": 2,
+        "dflt_value": null,
+        "name": "to_agent",
+        "notnull": 1,
+        "pk": 3,
+        "type": "TEXT"
+      },
+      {
+        "cid": 3,
+        "dflt_value": null,
+        "name": "message_id",
+        "notnull": 0,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 4,
+        "dflt_value": null,
+        "name": "claimed_at",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      }
+    ],
+    "table_xinfo": [
+      {
+        "cid": 0,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "schedule_id",
+        "notnull": 1,
+        "pk": 1,
+        "type": "TEXT"
+      },
+      {
+        "cid": 1,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "attempt",
+        "notnull": 1,
+        "pk": 2,
+        "type": "INTEGER"
+      },
+      {
+        "cid": 2,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "to_agent",
+        "notnull": 1,
+        "pk": 3,
+        "type": "TEXT"
+      },
+      {
+        "cid": 3,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "message_id",
+        "notnull": 0,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 4,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "claimed_at",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      }
+    ]
+  },
+  "scheduled_tasks": {
+    "foreign_key_list": [],
+    "index_list": [
+      {
+        "name": "idx_scheduled_tasks_due",
+        "origin": "c",
+        "partial": 0,
+        "seq": 0,
+        "unique": 0
+      },
+      {
+        "name": "sqlite_autoindex_scheduled_tasks_1",
+        "origin": "pk",
+        "partial": 0,
+        "seq": 1,
+        "unique": 1
+      }
+    ],
+    "index_xinfo": {
+      "idx_scheduled_tasks_due": [
+        {
+          "cid": 13,
+          "coll": "BINARY",
+          "desc": 0,
+          "key": 1,
+          "name": "status",
+          "seqno": 0
+        },
+        {
+          "cid": 18,
+          "coll": "BINARY",
+          "desc": 0,
+          "key": 1,
+          "name": "next_fire_at",
+          "seqno": 1
+        },
+        {
+          "cid": -1,
+          "coll": "BINARY",
+          "desc": 0,
+          "key": 0,
+          "name": null,
+          "seqno": 2
+        }
+      ],
+      "sqlite_autoindex_scheduled_tasks_1": [
+        {
+          "cid": 0,
+          "coll": "BINARY",
+          "desc": 0,
+          "key": 1,
+          "name": "id",
+          "seqno": 0
+        },
+        {
+          "cid": -1,
+          "coll": "BINARY",
+          "desc": 0,
+          "key": 0,
+          "name": null,
+          "seqno": 1
+        }
+      ]
+    },
+    "table_info": [
+      {
+        "cid": 0,
+        "dflt_value": null,
+        "name": "id",
+        "notnull": 1,
+        "pk": 1,
+        "type": "TEXT"
+      },
+      {
+        "cid": 1,
+        "dflt_value": null,
+        "name": "name",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 2,
+        "dflt_value": null,
+        "name": "instruction",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 3,
+        "dflt_value": null,
+        "name": "target_json",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 4,
+        "dflt_value": null,
+        "name": "workspace",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 5,
+        "dflt_value": null,
+        "name": "fire_at",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 6,
+        "dflt_value": null,
+        "name": "repeat_interval_secs",
+        "notnull": 0,
+        "pk": 0,
+        "type": "INTEGER"
+      },
+      {
+        "cid": 7,
+        "dflt_value": "3600",
+        "name": "response_timeout_secs",
+        "notnull": 1,
+        "pk": 0,
+        "type": "INTEGER"
+      },
+      {
+        "cid": 8,
+        "dflt_value": "'[]'",
+        "name": "gate_criteria_json",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 9,
+        "dflt_value": "'all'",
+        "name": "gate_combinator",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 10,
+        "dflt_value": "'{}'",
+        "name": "budget_json",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 11,
+        "dflt_value": null,
+        "name": "max_attempts",
+        "notnull": 1,
+        "pk": 0,
+        "type": "INTEGER"
+      },
+      {
+        "cid": 12,
+        "dflt_value": null,
+        "name": "deadline",
+        "notnull": 0,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 13,
+        "dflt_value": null,
+        "name": "status",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 14,
+        "dflt_value": null,
+        "name": "created_by",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 15,
+        "dflt_value": null,
+        "name": "created_at",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 16,
+        "dflt_value": null,
+        "name": "updated_at",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 17,
+        "dflt_value": null,
+        "name": "last_fired_at",
+        "notnull": 0,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 18,
+        "dflt_value": null,
+        "name": "next_fire_at",
+        "notnull": 0,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 19,
+        "dflt_value": "0",
+        "name": "attempts",
+        "notnull": 1,
+        "pk": 0,
+        "type": "INTEGER"
+      },
+      {
+        "cid": 20,
+        "dflt_value": "'{}'",
+        "name": "token_baseline_json",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 21,
+        "dflt_value": null,
+        "name": "handoff_metadata_json",
+        "notnull": 0,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 22,
+        "dflt_value": null,
+        "name": "context_filter",
+        "notnull": 0,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 23,
+        "dflt_value": null,
+        "name": "pending_gate_json",
+        "notnull": 0,
+        "pk": 0,
+        "type": "TEXT"
+      }
+    ],
+    "table_xinfo": [
+      {
+        "cid": 0,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "id",
+        "notnull": 1,
+        "pk": 1,
+        "type": "TEXT"
+      },
+      {
+        "cid": 1,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "name",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 2,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "instruction",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 3,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "target_json",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 4,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "workspace",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 5,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "fire_at",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 6,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "repeat_interval_secs",
+        "notnull": 0,
+        "pk": 0,
+        "type": "INTEGER"
+      },
+      {
+        "cid": 7,
+        "dflt_value": "3600",
+        "hidden": 0,
+        "name": "response_timeout_secs",
+        "notnull": 1,
+        "pk": 0,
+        "type": "INTEGER"
+      },
+      {
+        "cid": 8,
+        "dflt_value": "'[]'",
+        "hidden": 0,
+        "name": "gate_criteria_json",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 9,
+        "dflt_value": "'all'",
+        "hidden": 0,
+        "name": "gate_combinator",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 10,
+        "dflt_value": "'{}'",
+        "hidden": 0,
+        "name": "budget_json",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 11,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "max_attempts",
+        "notnull": 1,
+        "pk": 0,
+        "type": "INTEGER"
+      },
+      {
+        "cid": 12,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "deadline",
+        "notnull": 0,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 13,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "status",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 14,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "created_by",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 15,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "created_at",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 16,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "updated_at",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 17,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "last_fired_at",
+        "notnull": 0,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 18,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "next_fire_at",
+        "notnull": 0,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 19,
+        "dflt_value": "0",
+        "hidden": 0,
+        "name": "attempts",
+        "notnull": 1,
+        "pk": 0,
+        "type": "INTEGER"
+      },
+      {
+        "cid": 20,
+        "dflt_value": "'{}'",
+        "hidden": 0,
+        "name": "token_baseline_json",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 21,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "handoff_metadata_json",
+        "notnull": 0,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 22,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "context_filter",
+        "notnull": 0,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 23,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "pending_gate_json",
+        "notnull": 0,
+        "pk": 0,
+        "type": "TEXT"
+      }
+    ]
+  },
+  "sqlite_sequence": {
+    "foreign_key_list": [],
+    "index_list": [],
+    "index_xinfo": {},
+    "table_info": [
+      {
+        "cid": 0,
+        "dflt_value": null,
+        "name": "name",
+        "notnull": 0,
+        "pk": 0,
+        "type": ""
+      },
+      {
+        "cid": 1,
+        "dflt_value": null,
+        "name": "seq",
+        "notnull": 0,
+        "pk": 0,
+        "type": ""
+      }
+    ],
+    "table_xinfo": [
+      {
+        "cid": 0,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "name",
+        "notnull": 0,
+        "pk": 0,
+        "type": ""
+      },
+      {
+        "cid": 1,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "seq",
+        "notnull": 0,
+        "pk": 0,
+        "type": ""
+      }
+    ]
+  },
+  "tagged_send_outcomes": {
+    "foreign_key_list": [],
+    "index_list": [
+      {
+        "name": "idx_tagged_send_outcomes_subject",
+        "origin": "c",
+        "partial": 0,
+        "seq": 0,
+        "unique": 0
+      },
+      {
+        "name": "sqlite_autoindex_tagged_send_outcomes_1",
+        "origin": "pk",
+        "partial": 0,
+        "seq": 1,
+        "unique": 1
+      }
+    ],
+    "index_xinfo": {
+      "idx_tagged_send_outcomes_subject": [
+        {
+          "cid": 1,
+          "coll": "BINARY",
+          "desc": 0,
+          "key": 1,
+          "name": "subject",
+          "seqno": 0
+        },
+        {
+          "cid": 12,
+          "coll": "BINARY",
+          "desc": 0,
+          "key": 1,
+          "name": "created_at",
+          "seqno": 1
+        },
+        {
+          "cid": -1,
+          "coll": "BINARY",
+          "desc": 0,
+          "key": 0,
+          "name": null,
+          "seqno": 2
+        }
+      ],
+      "sqlite_autoindex_tagged_send_outcomes_1": [
+        {
+          "cid": 0,
+          "coll": "BINARY",
+          "desc": 0,
+          "key": 1,
+          "name": "id",
+          "seqno": 0
+        },
+        {
+          "cid": -1,
+          "coll": "BINARY",
+          "desc": 0,
+          "key": 0,
+          "name": null,
+          "seqno": 1
+        }
+      ]
+    },
+    "table_info": [
+      {
+        "cid": 0,
+        "dflt_value": null,
+        "name": "id",
+        "notnull": 1,
+        "pk": 1,
+        "type": "TEXT"
+      },
+      {
+        "cid": 1,
+        "dflt_value": null,
+        "name": "subject",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 2,
+        "dflt_value": null,
+        "name": "from_agent",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 3,
+        "dflt_value": null,
+        "name": "to_agent",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 4,
+        "dflt_value": "0",
+        "name": "is_task",
+        "notnull": 1,
+        "pk": 0,
+        "type": "INTEGER"
+      },
+      {
+        "cid": 5,
+        "dflt_value": "0",
+        "name": "is_wake",
+        "notnull": 1,
+        "pk": 0,
+        "type": "INTEGER"
+      },
+      {
+        "cid": 6,
+        "dflt_value": null,
+        "name": "accepted",
+        "notnull": 1,
+        "pk": 0,
+        "type": "INTEGER"
+      },
+      {
+        "cid": 7,
+        "dflt_value": "0",
+        "name": "enrolled",
+        "notnull": 1,
+        "pk": 0,
+        "type": "INTEGER"
+      },
+      {
+        "cid": 8,
+        "dflt_value": "0",
+        "name": "wake_requested",
+        "notnull": 1,
+        "pk": 0,
+        "type": "INTEGER"
+      },
+      {
+        "cid": 9,
+        "dflt_value": null,
+        "name": "reason",
+        "notnull": 0,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 10,
+        "dflt_value": null,
+        "name": "policy_decision",
+        "notnull": 0,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 11,
+        "dflt_value": null,
+        "name": "message_id",
+        "notnull": 0,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 12,
+        "dflt_value": null,
+        "name": "created_at",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      }
+    ],
+    "table_xinfo": [
+      {
+        "cid": 0,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "id",
+        "notnull": 1,
+        "pk": 1,
+        "type": "TEXT"
+      },
+      {
+        "cid": 1,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "subject",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 2,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "from_agent",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 3,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "to_agent",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 4,
+        "dflt_value": "0",
+        "hidden": 0,
+        "name": "is_task",
+        "notnull": 1,
+        "pk": 0,
+        "type": "INTEGER"
+      },
+      {
+        "cid": 5,
+        "dflt_value": "0",
+        "hidden": 0,
+        "name": "is_wake",
+        "notnull": 1,
+        "pk": 0,
+        "type": "INTEGER"
+      },
+      {
+        "cid": 6,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "accepted",
+        "notnull": 1,
+        "pk": 0,
+        "type": "INTEGER"
+      },
+      {
+        "cid": 7,
+        "dflt_value": "0",
+        "hidden": 0,
+        "name": "enrolled",
+        "notnull": 1,
+        "pk": 0,
+        "type": "INTEGER"
+      },
+      {
+        "cid": 8,
+        "dflt_value": "0",
+        "hidden": 0,
+        "name": "wake_requested",
+        "notnull": 1,
+        "pk": 0,
+        "type": "INTEGER"
+      },
+      {
+        "cid": 9,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "reason",
+        "notnull": 0,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 10,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "policy_decision",
+        "notnull": 0,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 11,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "message_id",
+        "notnull": 0,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 12,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "created_at",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      }
+    ]
+  },
+  "tasks": {
+    "foreign_key_list": [],
+    "index_list": [
+      {
+        "name": "idx_tasks_status",
+        "origin": "c",
+        "partial": 0,
+        "seq": 0,
+        "unique": 0
+      },
+      {
+        "name": "sqlite_autoindex_tasks_1",
+        "origin": "pk",
+        "partial": 0,
+        "seq": 1,
+        "unique": 1
+      }
+    ],
+    "index_xinfo": {
+      "idx_tasks_status": [
+        {
+          "cid": 3,
+          "coll": "BINARY",
+          "desc": 0,
+          "key": 1,
+          "name": "status",
+          "seqno": 0
+        },
+        {
+          "cid": 7,
+          "coll": "BINARY",
+          "desc": 0,
+          "key": 1,
+          "name": "updated_at",
+          "seqno": 1
+        },
+        {
+          "cid": -1,
+          "coll": "BINARY",
+          "desc": 0,
+          "key": 0,
+          "name": null,
+          "seqno": 2
+        }
+      ],
+      "sqlite_autoindex_tasks_1": [
+        {
+          "cid": 0,
+          "coll": "BINARY",
+          "desc": 0,
+          "key": 1,
+          "name": "id",
+          "seqno": 0
+        },
+        {
+          "cid": -1,
+          "coll": "BINARY",
+          "desc": 0,
+          "key": 0,
+          "name": null,
+          "seqno": 1
+        }
+      ]
+    },
+    "table_info": [
+      {
+        "cid": 0,
+        "dflt_value": null,
+        "name": "id",
+        "notnull": 1,
+        "pk": 1,
+        "type": "TEXT"
+      },
+      {
+        "cid": 1,
+        "dflt_value": null,
+        "name": "title",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 2,
+        "dflt_value": null,
+        "name": "workspace_path",
+        "notnull": 0,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 3,
+        "dflt_value": null,
+        "name": "status",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 4,
+        "dflt_value": "0",
+        "name": "step_index",
+        "notnull": 1,
+        "pk": 0,
+        "type": "INTEGER"
+      },
+      {
+        "cid": 5,
+        "dflt_value": null,
+        "name": "steps_json",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 6,
+        "dflt_value": null,
+        "name": "created_at",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 7,
+        "dflt_value": null,
+        "name": "updated_at",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 8,
+        "dflt_value": null,
+        "name": "last_message_id",
+        "notnull": 0,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 9,
+        "dflt_value": null,
+        "name": "output_watermark_id",
+        "notnull": 0,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 10,
+        "dflt_value": "'{}'",
+        "name": "attempts_json",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 11,
+        "dflt_value": "'[]'",
+        "name": "open_agents_json",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 12,
+        "dflt_value": "'[]'",
+        "name": "pending_agents_json",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 13,
+        "dflt_value": "4",
+        "name": "max_parallel",
+        "notnull": 1,
+        "pk": 0,
+        "type": "INTEGER"
+      },
+      {
+        "cid": 14,
+        "dflt_value": "1",
+        "name": "require_human_approval",
+        "notnull": 1,
+        "pk": 0,
+        "type": "INTEGER"
+      }
+    ],
+    "table_xinfo": [
+      {
+        "cid": 0,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "id",
+        "notnull": 1,
+        "pk": 1,
+        "type": "TEXT"
+      },
+      {
+        "cid": 1,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "title",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 2,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "workspace_path",
+        "notnull": 0,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 3,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "status",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 4,
+        "dflt_value": "0",
+        "hidden": 0,
+        "name": "step_index",
+        "notnull": 1,
+        "pk": 0,
+        "type": "INTEGER"
+      },
+      {
+        "cid": 5,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "steps_json",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 6,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "created_at",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 7,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "updated_at",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 8,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "last_message_id",
+        "notnull": 0,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 9,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "output_watermark_id",
+        "notnull": 0,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 10,
+        "dflt_value": "'{}'",
+        "hidden": 0,
+        "name": "attempts_json",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 11,
+        "dflt_value": "'[]'",
+        "hidden": 0,
+        "name": "open_agents_json",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 12,
+        "dflt_value": "'[]'",
+        "hidden": 0,
+        "name": "pending_agents_json",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 13,
+        "dflt_value": "4",
+        "hidden": 0,
+        "name": "max_parallel",
+        "notnull": 1,
+        "pk": 0,
+        "type": "INTEGER"
+      },
+      {
+        "cid": 14,
+        "dflt_value": "1",
+        "hidden": 0,
+        "name": "require_human_approval",
+        "notnull": 1,
+        "pk": 0,
+        "type": "INTEGER"
+      }
+    ]
+  },
+  "wake_requests": {
+    "foreign_key_list": [],
+    "index_list": [
+      {
+        "name": "idx_wake_target_status",
+        "origin": "c",
+        "partial": 0,
+        "seq": 0,
+        "unique": 0
+      },
+      {
+        "name": "sqlite_autoindex_wake_requests_1",
+        "origin": "pk",
+        "partial": 0,
+        "seq": 1,
+        "unique": 1
+      }
+    ],
+    "index_xinfo": {
+      "idx_wake_target_status": [
+        {
+          "cid": 1,
+          "coll": "BINARY",
+          "desc": 0,
+          "key": 1,
+          "name": "target_agent",
+          "seqno": 0
+        },
+        {
+          "cid": 4,
+          "coll": "BINARY",
+          "desc": 0,
+          "key": 1,
+          "name": "status",
+          "seqno": 1
+        },
+        {
+          "cid": -1,
+          "coll": "BINARY",
+          "desc": 0,
+          "key": 0,
+          "name": null,
+          "seqno": 2
+        }
+      ],
+      "sqlite_autoindex_wake_requests_1": [
+        {
+          "cid": 0,
+          "coll": "BINARY",
+          "desc": 0,
+          "key": 1,
+          "name": "id",
+          "seqno": 0
+        },
+        {
+          "cid": -1,
+          "coll": "BINARY",
+          "desc": 0,
+          "key": 0,
+          "name": null,
+          "seqno": 1
+        }
+      ]
+    },
+    "table_info": [
+      {
+        "cid": 0,
+        "dflt_value": null,
+        "name": "id",
+        "notnull": 1,
+        "pk": 1,
+        "type": "TEXT"
+      },
+      {
+        "cid": 1,
+        "dflt_value": null,
+        "name": "target_agent",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 2,
+        "dflt_value": null,
+        "name": "message_id",
+        "notnull": 0,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 3,
+        "dflt_value": null,
+        "name": "reason",
+        "notnull": 0,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 4,
+        "dflt_value": null,
+        "name": "status",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 5,
+        "dflt_value": "0",
+        "name": "requires_human_gate",
+        "notnull": 1,
+        "pk": 0,
+        "type": "INTEGER"
+      },
+      {
+        "cid": 6,
+        "dflt_value": null,
+        "name": "created_at",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      }
+    ],
+    "table_xinfo": [
+      {
+        "cid": 0,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "id",
+        "notnull": 1,
+        "pk": 1,
+        "type": "TEXT"
+      },
+      {
+        "cid": 1,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "target_agent",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 2,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "message_id",
+        "notnull": 0,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 3,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "reason",
+        "notnull": 0,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 4,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "status",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 5,
+        "dflt_value": "0",
+        "hidden": 0,
+        "name": "requires_human_gate",
+        "notnull": 1,
+        "pk": 0,
+        "type": "INTEGER"
+      },
+      {
+        "cid": 6,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "created_at",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      }
+    ]
+  },
+  "work_session_members": {
+    "foreign_key_list": [
+      {
+        "from": "agent_id",
+        "id": 0,
+        "match": "NONE",
+        "on_delete": "CASCADE",
+        "on_update": "NO ACTION",
+        "seq": 0,
+        "table": "agents",
+        "to": "id"
+      },
+      {
+        "from": "session_id",
+        "id": 1,
+        "match": "NONE",
+        "on_delete": "CASCADE",
+        "on_update": "NO ACTION",
+        "seq": 0,
+        "table": "work_sessions",
+        "to": "id"
+      }
+    ],
+    "index_list": [
+      {
+        "name": "sqlite_autoindex_work_session_members_1",
+        "origin": "pk",
+        "partial": 0,
+        "seq": 0,
+        "unique": 1
+      }
+    ],
+    "index_xinfo": {
+      "sqlite_autoindex_work_session_members_1": [
+        {
+          "cid": 0,
+          "coll": "BINARY",
+          "desc": 0,
+          "key": 1,
+          "name": "session_id",
+          "seqno": 0
+        },
+        {
+          "cid": 1,
+          "coll": "BINARY",
+          "desc": 0,
+          "key": 1,
+          "name": "agent_id",
+          "seqno": 1
+        },
+        {
+          "cid": -1,
+          "coll": "BINARY",
+          "desc": 0,
+          "key": 0,
+          "name": null,
+          "seqno": 2
+        }
+      ]
+    },
+    "table_info": [
+      {
+        "cid": 0,
+        "dflt_value": null,
+        "name": "session_id",
+        "notnull": 1,
+        "pk": 1,
+        "type": "TEXT"
+      },
+      {
+        "cid": 1,
+        "dflt_value": null,
+        "name": "agent_id",
+        "notnull": 1,
+        "pk": 2,
+        "type": "TEXT"
+      },
+      {
+        "cid": 2,
+        "dflt_value": null,
+        "name": "created_at",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      }
+    ],
+    "table_xinfo": [
+      {
+        "cid": 0,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "session_id",
+        "notnull": 1,
+        "pk": 1,
+        "type": "TEXT"
+      },
+      {
+        "cid": 1,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "agent_id",
+        "notnull": 1,
+        "pk": 2,
+        "type": "TEXT"
+      },
+      {
+        "cid": 2,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "created_at",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      }
+    ]
+  },
+  "work_sessions": {
+    "foreign_key_list": [],
+    "index_list": [
+      {
+        "name": "sqlite_autoindex_work_sessions_1",
+        "origin": "pk",
+        "partial": 0,
+        "seq": 0,
+        "unique": 1
+      }
+    ],
+    "index_xinfo": {
+      "sqlite_autoindex_work_sessions_1": [
+        {
+          "cid": 0,
+          "coll": "BINARY",
+          "desc": 0,
+          "key": 1,
+          "name": "id",
+          "seqno": 0
+        },
+        {
+          "cid": -1,
+          "coll": "BINARY",
+          "desc": 0,
+          "key": 0,
+          "name": null,
+          "seqno": 1
+        }
+      ]
+    },
+    "table_info": [
+      {
+        "cid": 0,
+        "dflt_value": null,
+        "name": "id",
+        "notnull": 1,
+        "pk": 1,
+        "type": "TEXT"
+      },
+      {
+        "cid": 1,
+        "dflt_value": null,
+        "name": "name",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 2,
+        "dflt_value": null,
+        "name": "created_at",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 3,
+        "dflt_value": null,
+        "name": "workspace_id",
+        "notnull": 0,
+        "pk": 0,
+        "type": "TEXT"
+      }
+    ],
+    "table_xinfo": [
+      {
+        "cid": 0,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "id",
+        "notnull": 1,
+        "pk": 1,
+        "type": "TEXT"
+      },
+      {
+        "cid": 1,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "name",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 2,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "created_at",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 3,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "workspace_id",
+        "notnull": 0,
+        "pk": 0,
+        "type": "TEXT"
+      }
+    ]
+  },
+  "workspaces": {
+    "foreign_key_list": [],
+    "index_list": [
+      {
+        "name": "sqlite_autoindex_workspaces_1",
+        "origin": "pk",
+        "partial": 0,
+        "seq": 1,
+        "unique": 1
+      },
+      {
+        "name": "sqlite_autoindex_workspaces_2",
+        "origin": "u",
+        "partial": 0,
+        "seq": 0,
+        "unique": 1
+      }
+    ],
+    "index_xinfo": {
+      "sqlite_autoindex_workspaces_1": [
+        {
+          "cid": 0,
+          "coll": "BINARY",
+          "desc": 0,
+          "key": 1,
+          "name": "id",
+          "seqno": 0
+        },
+        {
+          "cid": -1,
+          "coll": "BINARY",
+          "desc": 0,
+          "key": 0,
+          "name": null,
+          "seqno": 1
+        }
+      ],
+      "sqlite_autoindex_workspaces_2": [
+        {
+          "cid": 2,
+          "coll": "BINARY",
+          "desc": 0,
+          "key": 1,
+          "name": "path",
+          "seqno": 0
+        },
+        {
+          "cid": -1,
+          "coll": "BINARY",
+          "desc": 0,
+          "key": 0,
+          "name": null,
+          "seqno": 1
+        }
+      ]
+    },
+    "table_info": [
+      {
+        "cid": 0,
+        "dflt_value": null,
+        "name": "id",
+        "notnull": 1,
+        "pk": 1,
+        "type": "TEXT"
+      },
+      {
+        "cid": 1,
+        "dflt_value": null,
+        "name": "name",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 2,
+        "dflt_value": null,
+        "name": "path",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 3,
+        "dflt_value": null,
+        "name": "created_at",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      }
+    ],
+    "table_xinfo": [
+      {
+        "cid": 0,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "id",
+        "notnull": 1,
+        "pk": 1,
+        "type": "TEXT"
+      },
+      {
+        "cid": 1,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "name",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 2,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "path",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      },
+      {
+        "cid": 3,
+        "dflt_value": null,
+        "hidden": 0,
+        "name": "created_at",
+        "notnull": 1,
+        "pk": 0,
+        "type": "TEXT"
+      }
+    ]
+  }
+}

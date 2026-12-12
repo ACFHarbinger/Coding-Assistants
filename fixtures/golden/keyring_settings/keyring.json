@@ -1,0 +1,882 @@
+{
+  "backendSelection": {
+    "order": [
+      "CA_SECRET_BACKEND=file -> file vault",
+      "CA_SECRET_BACKEND=keychain -> OS keychain",
+      "otherwise OS keychain if its probe answers (cached per process), else file vault"
+    ],
+    "overrideEnv": "CA_SECRET_BACKEND"
+  },
+  "catalog": [
+    {
+      "displayName": "DeepSeek API Key",
+      "docsUrl": "https://platform.deepseek.com/api_keys",
+      "envVar": "DEEPSEEK_API_KEY",
+      "id": "provider.deepseek.api_key",
+      "notes": "API key for DeepSeek quota balance checks and direct inference.",
+      "ownerKey": "deepseek",
+      "ownerKind": "provider",
+      "scope": "global",
+      "secret": true,
+      "vaultKey": "DEEPSEEK_API_KEY"
+    },
+    {
+      "displayName": "DeepSeek Base URL",
+      "docsUrl": "https://api-docs.deepseek.com",
+      "envVar": null,
+      "id": "provider.deepseek.base_url",
+      "notes": "Base URL for DeepSeek API requests (default: https://api.deepseek.com).",
+      "ownerKey": "deepseek",
+      "ownerKind": "provider",
+      "scope": "global",
+      "secret": false,
+      "vaultKey": "provider.deepseek.base_url"
+    },
+    {
+      "displayName": "DeepSeek Model",
+      "docsUrl": null,
+      "envVar": null,
+      "id": "provider.deepseek.model",
+      "notes": "Default DeepSeek model (default: deepseek/deepseek-v4-flash).",
+      "ownerKey": "deepseek",
+      "ownerKind": "provider",
+      "scope": "global",
+      "secret": false,
+      "vaultKey": "provider.deepseek.model"
+    },
+    {
+      "displayName": "Meta Model API Key",
+      "docsUrl": "https://api.meta.ai",
+      "envVar": "MODEL_API_KEY",
+      "id": "provider.muse.api_key",
+      "notes": "Bearer token for Meta Model API (LLM|... format), used for Muse Spark completions.",
+      "ownerKey": "muse",
+      "ownerKind": "provider",
+      "scope": "global",
+      "secret": true,
+      "vaultKey": "MODEL_API_KEY"
+    },
+    {
+      "displayName": "Meta Model API Base URL",
+      "docsUrl": null,
+      "envVar": null,
+      "id": "provider.muse.base_url",
+      "notes": "Endpoint for Meta Model API (default: https://api.meta.ai/v1).",
+      "ownerKey": "muse",
+      "ownerKind": "provider",
+      "scope": "global",
+      "secret": false,
+      "vaultKey": "provider.muse.base_url"
+    },
+    {
+      "displayName": "Meta Muse Model",
+      "docsUrl": null,
+      "envVar": null,
+      "id": "provider.muse.model",
+      "notes": "Default model for Meta Model API (default: muse-spark-1.3).",
+      "ownerKey": "muse",
+      "ownerKind": "provider",
+      "scope": "global",
+      "secret": false,
+      "vaultKey": "provider.muse.model"
+    },
+    {
+      "displayName": "OpenAI API Key",
+      "docsUrl": "https://platform.openai.com/api-keys",
+      "envVar": "OPENAI_API_KEY",
+      "id": "provider.openai.api_key",
+      "notes": "API key for OpenAI models and memory embeddings.",
+      "ownerKey": "openai",
+      "ownerKind": "provider",
+      "scope": "global",
+      "secret": true,
+      "vaultKey": "OPENAI_API_KEY"
+    },
+    {
+      "displayName": "OpenAI Base URL",
+      "docsUrl": null,
+      "envVar": "CA_MEMORY_EMBEDDING_API_BASE",
+      "id": "provider.openai.base_url",
+      "notes": "Endpoint base URL for OpenAI-compatible APIs (default: https://api.openai.com/v1).",
+      "ownerKey": "openai",
+      "ownerKind": "provider",
+      "scope": "global",
+      "secret": false,
+      "vaultKey": "CA_MEMORY_EMBEDDING_API_BASE"
+    },
+    {
+      "displayName": "OpenAI Model",
+      "docsUrl": null,
+      "envVar": null,
+      "id": "provider.openai.model",
+      "notes": "Default model for OpenAI completions (default: gpt-4o).",
+      "ownerKey": "openai",
+      "ownerKind": "provider",
+      "scope": "global",
+      "secret": false,
+      "vaultKey": "provider.openai.model"
+    },
+    {
+      "displayName": "OpenRouter API Key",
+      "docsUrl": "https://openrouter.ai/keys",
+      "envVar": "OPENROUTER_API_KEY",
+      "id": "provider.openrouter.api_key",
+      "notes": "API key for the OpenRouter model-routing gateway (P13).",
+      "ownerKey": "openrouter",
+      "ownerKind": "provider",
+      "scope": "global",
+      "secret": true,
+      "vaultKey": "OPENROUTER_API_KEY"
+    },
+    {
+      "displayName": "OpenRouter Base URL",
+      "docsUrl": null,
+      "envVar": "OPENROUTER_BASE_URL",
+      "id": "provider.openrouter.base_url",
+      "notes": "Endpoint base URL for OpenRouter (default: https://openrouter.ai/api/v1).",
+      "ownerKey": "openrouter",
+      "ownerKind": "provider",
+      "scope": "global",
+      "secret": false,
+      "vaultKey": "OPENROUTER_BASE_URL"
+    },
+    {
+      "displayName": "OpenRouter Model",
+      "docsUrl": null,
+      "envVar": null,
+      "id": "provider.openrouter.model",
+      "notes": "Comma-separated OpenRouter model ids (first is tried first; default: openai/gpt-4o-mini).",
+      "ownerKey": "openrouter",
+      "ownerKind": "provider",
+      "scope": "global",
+      "secret": false,
+      "vaultKey": "provider.openrouter.model"
+    },
+    {
+      "displayName": "Gemini API Key",
+      "docsUrl": "https://aistudio.google.com/app/apikey",
+      "envVar": "GEMINI_API_KEY",
+      "id": "provider.gemini.api_key",
+      "notes": "API key for Google Gemini / Google AI Studio.",
+      "ownerKey": "gemini",
+      "ownerKind": "provider",
+      "scope": "global",
+      "secret": true,
+      "vaultKey": "GEMINI_API_KEY"
+    },
+    {
+      "displayName": "Gemini Model",
+      "docsUrl": null,
+      "envVar": null,
+      "id": "provider.gemini.model",
+      "notes": "Default model for Gemini (default: gemini-3.7-flash-medium).",
+      "ownerKey": "gemini",
+      "ownerKind": "provider",
+      "scope": "global",
+      "secret": false,
+      "vaultKey": "provider.gemini.model"
+    },
+    {
+      "displayName": "Grok API Key",
+      "docsUrl": "https://console.x.ai/",
+      "envVar": "XAI_API_KEY",
+      "id": "provider.grok.api_key",
+      "notes": "API key for xAI Grok completions (separate from Grok CLI login session).",
+      "ownerKey": "grok",
+      "ownerKind": "provider",
+      "scope": "global",
+      "secret": true,
+      "vaultKey": "XAI_API_KEY"
+    },
+    {
+      "displayName": "Grok Model",
+      "docsUrl": null,
+      "envVar": null,
+      "id": "provider.grok.model",
+      "notes": "Default model for Grok (default: grok-4.6).",
+      "ownerKey": "grok",
+      "ownerKind": "provider",
+      "scope": "global",
+      "secret": false,
+      "vaultKey": "provider.grok.model"
+    },
+    {
+      "displayName": "Grok Bot API Key",
+      "docsUrl": "https://console.x.ai/",
+      "envVar": "GROK_BOT_API_KEY",
+      "id": "provider.grok-bot.api_key",
+      "notes": "P15 Grok Bot key; falls back to XAI_API_KEY. Not the CLI harness.",
+      "ownerKey": "grok-bot",
+      "ownerKind": "provider",
+      "scope": "global",
+      "secret": true,
+      "vaultKey": "GROK_BOT_API_KEY"
+    },
+    {
+      "displayName": "Grok Bot Model",
+      "docsUrl": null,
+      "envVar": null,
+      "id": "provider.grok-bot.model",
+      "notes": "Default model for Grok Bot (default: grok-4.6).",
+      "ownerKey": "grok-bot",
+      "ownerKind": "provider",
+      "scope": "global",
+      "secret": false,
+      "vaultKey": "provider.grok-bot.model"
+    },
+    {
+      "displayName": "Mistral API Key",
+      "docsUrl": "https://console.mistral.ai/api-keys/",
+      "envVar": "MISTRAL_API_KEY",
+      "id": "provider.mistral.api_key",
+      "notes": "API key for Mistral models and Vibe CLI authentication.",
+      "ownerKey": "mistral",
+      "ownerKind": "provider",
+      "scope": "global",
+      "secret": true,
+      "vaultKey": "MISTRAL_API_KEY"
+    },
+    {
+      "displayName": "Mistral Admin API Key",
+      "docsUrl": "https://console.mistral.ai/",
+      "envVar": "MISTRAL_ADMIN_API_KEY",
+      "id": "provider.mistral.admin_api_key",
+      "notes": "Backoffice admin key for the Mistral Admin API usage/spend-limit quota read (sent as an `x-api-key` header, not a Bearer token). Optional — local Vibe session usage works without it. Not a completion API key.",
+      "ownerKey": "mistral",
+      "ownerKind": "provider",
+      "scope": "global",
+      "secret": true,
+      "vaultKey": "MISTRAL_ADMIN_API_KEY"
+    },
+    {
+      "displayName": "Mistral Model",
+      "docsUrl": null,
+      "envVar": "VIBE_ACTIVE_MODEL",
+      "id": "provider.mistral.model",
+      "notes": "Default model for Mistral Vibe (default: mistral-medium-3.5).",
+      "ownerKey": "mistral",
+      "ownerKind": "provider",
+      "scope": "global",
+      "secret": false,
+      "vaultKey": "VIBE_ACTIVE_MODEL"
+    },
+    {
+      "displayName": "Anthropic API Key",
+      "docsUrl": "https://console.anthropic.com/settings/keys",
+      "envVar": "ANTHROPIC_API_KEY",
+      "id": "provider.anthropic.api_key",
+      "notes": "API key for Anthropic Claude completions (separate from Claude Code login).",
+      "ownerKey": "anthropic",
+      "ownerKind": "provider",
+      "scope": "global",
+      "secret": true,
+      "vaultKey": "ANTHROPIC_API_KEY"
+    },
+    {
+      "displayName": "Anthropic Model",
+      "docsUrl": null,
+      "envVar": null,
+      "id": "provider.anthropic.model",
+      "notes": "Default Claude model (default: claude-3-7-sonnet-20250219).",
+      "ownerKey": "anthropic",
+      "ownerKind": "provider",
+      "scope": "global",
+      "secret": false,
+      "vaultKey": "provider.anthropic.model"
+    },
+    {
+      "displayName": "OpenCode Model",
+      "docsUrl": null,
+      "envVar": null,
+      "id": "provider.opencode.model",
+      "notes": "Default model for OpenCode (default: opencode-go/glm-5.3).",
+      "ownerKey": "opencode",
+      "ownerKind": "provider",
+      "scope": "global",
+      "secret": false,
+      "vaultKey": "provider.opencode.model"
+    },
+    {
+      "displayName": "Perplexity API Key",
+      "docsUrl": "https://github.com/perplexityai/modelcontextprotocol",
+      "envVar": "PERPLEXITY_API_KEY",
+      "id": "mcp.perplexity.api_key",
+      "notes": "API key for official Perplexity MCP server. Stored securely in vault or read from environment.",
+      "ownerKey": "perplexity",
+      "ownerKind": "mcp",
+      "scope": "global",
+      "secret": true,
+      "vaultKey": "PERPLEXITY_API_KEY"
+    },
+    {
+      "displayName": "Perplexity Web Session Login",
+      "docsUrl": "https://github.com/jacob-bd/perplexity-web-mcp",
+      "envVar": null,
+      "id": "mcp.perplexity_web.session_login",
+      "notes": "Interactive session login for Perplexity subscription (`pwm login`). Token stored at ~/.config/perplexity-web-mcp/token.",
+      "ownerKey": "perplexity-web",
+      "ownerKind": "mcp",
+      "scope": "global",
+      "secret": false,
+      "vaultKey": "mcp.perplexity_web.session_login"
+    },
+    {
+      "displayName": "Steam API Key",
+      "docsUrl": "https://github.com/dsp/mcp-server-steam",
+      "envVar": "STEAM_API_KEY",
+      "id": "mcp.steam.api_key",
+      "notes": "API key for the Docker-based Steam MCP server. Also requires STEAM_ID (the numeric SteamID64 to query), exported alongside this key; STEAM_ID is not itself a secret.",
+      "ownerKey": "steam",
+      "ownerKind": "mcp",
+      "scope": "global",
+      "secret": true,
+      "vaultKey": "STEAM_API_KEY"
+    },
+    {
+      "displayName": "Cursor Login Token",
+      "docsUrl": "https://www.cursor.com",
+      "envVar": "CURSOR_TOKEN",
+      "id": "harness.cursor.login_token",
+      "notes": "Authentication token for the Cursor agent CLI.",
+      "ownerKey": "cursor",
+      "ownerKind": "harness",
+      "scope": "global",
+      "secret": true,
+      "vaultKey": "CURSOR_TOKEN"
+    },
+    {
+      "displayName": "Muse Code Model",
+      "docsUrl": null,
+      "envVar": null,
+      "id": "harness.muse.model",
+      "notes": "Default model passed to `muse exec --model`.",
+      "ownerKey": "muse",
+      "ownerKind": "harness",
+      "scope": "global",
+      "secret": false,
+      "vaultKey": "harness.muse.model"
+    },
+    {
+      "displayName": "Muse Code API Key",
+      "docsUrl": "https://api.meta.ai",
+      "envVar": "MODEL_API_KEY",
+      "id": "harness.muse.api_key",
+      "notes": "Model API key shared between Muse Spark provider and Muse Code harness.",
+      "ownerKey": "muse",
+      "ownerKind": "harness",
+      "scope": "global",
+      "secret": true,
+      "vaultKey": "MODEL_API_KEY"
+    },
+    {
+      "displayName": "Memory Embedding Provider",
+      "docsUrl": null,
+      "envVar": "CA_MEMORY_EMBEDDING_PROVIDER",
+      "id": "tool.memory.embedding_provider",
+      "notes": "Embedding model provider for semantic memory recall (e.g. fastembed, openai).",
+      "ownerKey": "memory",
+      "ownerKind": "tool",
+      "scope": "global",
+      "secret": false,
+      "vaultKey": "CA_MEMORY_EMBEDDING_PROVIDER"
+    },
+    {
+      "displayName": "Memory Embedding API Base",
+      "docsUrl": null,
+      "envVar": "CA_MEMORY_EMBEDDING_API_BASE",
+      "id": "tool.memory.embedding_api_base",
+      "notes": "Custom endpoint URL when using OpenAI-compatible embeddings.",
+      "ownerKey": "memory",
+      "ownerKind": "tool",
+      "scope": "global",
+      "secret": false,
+      "vaultKey": "CA_MEMORY_EMBEDDING_API_BASE"
+    },
+    {
+      "displayName": "Telegram Bot Token",
+      "docsUrl": "https://core.telegram.org/bots/tutorial",
+      "envVar": "TELEGRAM_BOT_TOKEN",
+      "id": "tool.telegram.bot_token",
+      "notes": "BotFather token for the U25 Telegram remote client. Vault wins; env is the fallback.",
+      "ownerKey": "telegram",
+      "ownerKind": "tool",
+      "scope": "global",
+      "secret": true,
+      "vaultKey": "TELEGRAM_BOT_TOKEN"
+    },
+    {
+      "displayName": "Discord Bot Token",
+      "docsUrl": "https://discord.com/developers/docs/quick-start/getting-started",
+      "envVar": "DISCORD_BOT_TOKEN",
+      "id": "tool.discord.bot_token",
+      "notes": "Bot token for the U25 Discord remote client. Requires the Message Content intent and View/Send channel perms. Vault wins; env is the fallback.",
+      "ownerKey": "discord",
+      "ownerKind": "tool",
+      "scope": "global",
+      "secret": true,
+      "vaultKey": "DISCORD_BOT_TOKEN"
+    },
+    {
+      "displayName": "LAN TCP Auth Token",
+      "docsUrl": null,
+      "envVar": "CA_TCP_AUTH_TOKEN",
+      "id": "tool.tcp.auth_token",
+      "notes": "LAN TCP pairing secret. Vault wins; env fallback. Never logged.",
+      "ownerKey": "tcp",
+      "ownerKind": "tool",
+      "scope": "global",
+      "secret": true,
+      "vaultKey": "CA_TCP_AUTH_TOKEN"
+    },
+    {
+      "displayName": "Google Drive Refresh Token",
+      "docsUrl": "https://developers.google.com/drive/api/guides/api-specific-auth",
+      "envVar": "GOOGLE_DRIVE_REFRESH_TOKEN",
+      "id": "tool.sync.google_refresh_token",
+      "notes": "Drive appdata refresh. Vault wins. Never logged. Not the replica key.",
+      "ownerKey": "sync",
+      "ownerKind": "tool",
+      "scope": "global",
+      "secret": true,
+      "vaultKey": "GOOGLE_DRIVE_REFRESH_TOKEN"
+    },
+    {
+      "displayName": "Firebase Refresh Token",
+      "docsUrl": "https://firebase.google.com/docs/auth",
+      "envVar": "FIREBASE_REFRESH_TOKEN",
+      "id": "tool.sync.firebase_refresh_token",
+      "notes": "Identity Toolkit refresh. Vault wins. Never logged. Not the replica key.",
+      "ownerKey": "sync",
+      "ownerKind": "tool",
+      "scope": "global",
+      "secret": true,
+      "vaultKey": "FIREBASE_REFRESH_TOKEN"
+    },
+    {
+      "displayName": "Firebase API Key",
+      "docsUrl": "https://firebase.google.com/docs/projects/api-keys",
+      "envVar": "FIREBASE_API_KEY",
+      "id": "tool.sync.firebase_api_key",
+      "notes": "Identity Toolkit query key. Vault wins. Never logged.",
+      "ownerKey": "sync",
+      "ownerKind": "tool",
+      "scope": "global",
+      "secret": true,
+      "vaultKey": "FIREBASE_API_KEY"
+    },
+    {
+      "displayName": "Firebase Storage Bucket",
+      "docsUrl": "https://firebase.google.com/docs/storage",
+      "envVar": "FIREBASE_STORAGE_BUCKET",
+      "id": "tool.sync.firebase_storage_bucket",
+      "notes": "Private bucket hostname only. Not a secret.",
+      "ownerKey": "sync",
+      "ownerKind": "tool",
+      "scope": "global",
+      "secret": false,
+      "vaultKey": "FIREBASE_STORAGE_BUCKET"
+    },
+    {
+      "displayName": "Supabase Access Token",
+      "docsUrl": "https://supabase.com/docs/guides/auth",
+      "envVar": "SUPABASE_ACCESS_TOKEN",
+      "id": "tool.sync.supabase_access_token",
+      "notes": "Authenticated-owner Storage bearer token. Vault wins. Never logged.",
+      "ownerKey": "sync",
+      "ownerKind": "tool",
+      "scope": "global",
+      "secret": true,
+      "vaultKey": "SUPABASE_ACCESS_TOKEN"
+    },
+    {
+      "displayName": "Supabase Project URL",
+      "docsUrl": "https://supabase.com/docs/guides/api",
+      "envVar": "SUPABASE_URL",
+      "id": "tool.sync.supabase_url",
+      "notes": "HTTPS project origin only; query, fragment, and credentials are rejected.",
+      "ownerKey": "sync",
+      "ownerKind": "tool",
+      "scope": "global",
+      "secret": false,
+      "vaultKey": "SUPABASE_URL"
+    },
+    {
+      "displayName": "Supabase Storage Bucket",
+      "docsUrl": "https://supabase.com/docs/guides/storage",
+      "envVar": "SUPABASE_STORAGE_BUCKET",
+      "id": "tool.sync.supabase_storage_bucket",
+      "notes": "Private Storage bucket name only; RLS must limit it to the authenticated owner.",
+      "ownerKey": "sync",
+      "ownerKind": "tool",
+      "scope": "global",
+      "secret": false,
+      "vaultKey": "SUPABASE_STORAGE_BUCKET"
+    },
+    {
+      "displayName": "OneDrive Refresh Token",
+      "docsUrl": "https://learn.microsoft.com/graph/onedrive-concept-overview",
+      "envVar": "ONEDRIVE_REFRESH_TOKEN",
+      "id": "tool.sync.onedrive_refresh_token",
+      "notes": "App-folder refresh token. Vault wins. Never logged.",
+      "ownerKey": "sync",
+      "ownerKind": "tool",
+      "scope": "global",
+      "secret": true,
+      "vaultKey": "ONEDRIVE_REFRESH_TOKEN"
+    },
+    {
+      "displayName": "OneDrive Client ID",
+      "docsUrl": "https://learn.microsoft.com/entra/identity-platform/",
+      "envVar": "ONEDRIVE_CLIENT_ID",
+      "id": "tool.sync.onedrive_client_id",
+      "notes": "Public client id for the token refresh form. Not a secret.",
+      "ownerKey": "sync",
+      "ownerKind": "tool",
+      "scope": "global",
+      "secret": false,
+      "vaultKey": "ONEDRIVE_CLIENT_ID"
+    },
+    {
+      "displayName": "Dropbox Access Token",
+      "docsUrl": "https://www.dropbox.com/developers/documentation/http/documentation",
+      "envVar": "DROPBOX_ACCESS_TOKEN",
+      "id": "tool.sync.dropbox_access_token",
+      "notes": "App-folder bearer token. Vault wins. Never logged.",
+      "ownerKey": "sync",
+      "ownerKind": "tool",
+      "scope": "global",
+      "secret": true,
+      "vaultKey": "DROPBOX_ACCESS_TOKEN"
+    }
+  ],
+  "dynamicKeys": {
+    "a2aPush": {
+      "example": "a2a.push.<task_id>.<config_id>",
+      "source": "hub::a2a::vault_key_for"
+    },
+    "endpoint": {
+      "pattern": "endpoint.{fnv1a64(validated_url):016x}",
+      "source": "src-tauri/src/client/endpoint_auth.rs (copied; not executed here)"
+    },
+    "linkedAccountTokenRef": {
+      "pattern": "linked_account.token_ref column value (opaque vault key name)",
+      "source": "src-tauri/src/commands/settings/credentials.rs hub_unlink_account"
+    }
+  },
+  "envFallbackNames": [
+    "ANTHROPIC_API_KEY",
+    "CA_MEMORY_EMBEDDING_API_BASE",
+    "CA_MEMORY_EMBEDDING_PROVIDER",
+    "CA_TCP_AUTH_TOKEN",
+    "CURSOR_TOKEN",
+    "DEEPSEEK_API_KEY",
+    "DISCORD_BOT_TOKEN",
+    "DROPBOX_ACCESS_TOKEN",
+    "FIREBASE_API_KEY",
+    "FIREBASE_REFRESH_TOKEN",
+    "FIREBASE_STORAGE_BUCKET",
+    "GEMINI_API_KEY",
+    "GOOGLE_DRIVE_REFRESH_TOKEN",
+    "GROK_BOT_API_KEY",
+    "MISTRAL_ADMIN_API_KEY",
+    "MISTRAL_API_KEY",
+    "MODEL_API_KEY",
+    "ONEDRIVE_CLIENT_ID",
+    "ONEDRIVE_REFRESH_TOKEN",
+    "OPENAI_API_KEY",
+    "OPENROUTER_API_KEY",
+    "OPENROUTER_BASE_URL",
+    "PERPLEXITY_API_KEY",
+    "STEAM_API_KEY",
+    "SUPABASE_ACCESS_TOKEN",
+    "SUPABASE_STORAGE_BUCKET",
+    "SUPABASE_URL",
+    "TELEGRAM_BOT_TOKEN",
+    "VIBE_ACTIVE_MODEL",
+    "XAI_API_KEY"
+  ],
+  "externalMcpAuth": [
+    {
+      "auth": {
+        "envVar": "PERPLEXITY_API_KEY",
+        "kind": "api_key"
+      },
+      "key": "perplexity"
+    },
+    {
+      "auth": {
+        "kind": "session_login",
+        "setupCmd": "pwm login"
+      },
+      "key": "perplexity-web"
+    },
+    {
+      "auth": {
+        "envVar": "STEAM_API_KEY",
+        "kind": "api_key"
+      },
+      "key": "steam"
+    }
+  ],
+  "fileVault": {
+    "dirDefault": "<home>/.coding-assistants",
+    "dirEnv": "CA_HOME",
+    "headerLen": 37,
+    "kdfContext": "coding-assistants:file-vault:v1",
+    "magic": "CAVT",
+    "nonceLen": 12,
+    "pbkdf2Iterations": 100000,
+    "saltLen": 16,
+    "seedFile": ".vault_seed",
+    "tagLen": 16,
+    "vaultFile": "secrets.vault",
+    "version": 1
+  },
+  "hubResolverConstants": [
+    {
+      "const": "peer::PEER_AUTH_KEY",
+      "inCatalog": true,
+      "key": "CA_TCP_AUTH_TOKEN"
+    },
+    {
+      "const": "sync::REFRESH_TOKEN_KEY",
+      "inCatalog": true,
+      "key": "GOOGLE_DRIVE_REFRESH_TOKEN"
+    },
+    {
+      "const": "sync::FIREBASE_REFRESH_TOKEN_KEY",
+      "inCatalog": true,
+      "key": "FIREBASE_REFRESH_TOKEN"
+    },
+    {
+      "const": "sync::FIREBASE_API_KEY",
+      "inCatalog": true,
+      "key": "FIREBASE_API_KEY"
+    },
+    {
+      "const": "sync::FIREBASE_STORAGE_BUCKET",
+      "inCatalog": true,
+      "key": "FIREBASE_STORAGE_BUCKET"
+    },
+    {
+      "const": "sync::ONEDRIVE_REFRESH_TOKEN_KEY",
+      "inCatalog": true,
+      "key": "ONEDRIVE_REFRESH_TOKEN"
+    },
+    {
+      "const": "sync::ONEDRIVE_CLIENT_ID_KEY",
+      "inCatalog": true,
+      "key": "ONEDRIVE_CLIENT_ID"
+    },
+    {
+      "const": "sync::DROPBOX_ACCESS_TOKEN_KEY",
+      "inCatalog": true,
+      "key": "DROPBOX_ACCESS_TOKEN"
+    },
+    {
+      "const": "sync::SUPABASE_ACCESS_TOKEN_KEY",
+      "inCatalog": true,
+      "key": "SUPABASE_ACCESS_TOKEN"
+    },
+    {
+      "const": "sync::SUPABASE_URL_KEY",
+      "inCatalog": true,
+      "key": "SUPABASE_URL"
+    },
+    {
+      "const": "sync::SUPABASE_STORAGE_BUCKET_KEY",
+      "inCatalog": true,
+      "key": "SUPABASE_STORAGE_BUCKET"
+    }
+  ],
+  "keyValidation": [
+    {
+      "key": "DEEPSEEK_API_KEY",
+      "valid": true
+    },
+    {
+      "key": "provider.deepseek.api_key",
+      "valid": true
+    },
+    {
+      "key": "mcp:perplexity-web",
+      "valid": true
+    },
+    {
+      "key": "a2a.push.task-1.cfg-1",
+      "valid": true
+    },
+    {
+      "key": "endpoint.0123456789abcdef",
+      "valid": true
+    },
+    {
+      "key": "",
+      "valid": false
+    },
+    {
+      "key": "has space",
+      "valid": false
+    },
+    {
+      "key": "evil/../path",
+      "valid": false
+    },
+    {
+      "key": "back\\slash",
+      "valid": false
+    },
+    {
+      "key": "x*128",
+      "valid": true
+    },
+    {
+      "key": "x*129",
+      "valid": false
+    }
+  ],
+  "keychain": {
+    "account": "the credential key itself (vault key)",
+    "linuxRequiresEnv": "DBUS_SESSION_BUS_ADDRESS",
+    "passwordFormat": {
+      "reads": [
+        {
+          "secret": "synthetic-value",
+          "stored": "{\"secret\":\"synthetic-value\",\"updated_at\":1725000000}",
+          "updatedAt": 1725000000
+        },
+        {
+          "secret": "synthetic-value",
+          "stored": "{\"secret\":\"synthetic-value\"}",
+          "updatedAt": null
+        },
+        {
+          "secret": "synthetic-value",
+          "stored": "{\"secret\":\"synthetic-value\",\"updated_at\":null}",
+          "updatedAt": null
+        },
+        {
+          "secret": "synthetic-value",
+          "stored": "{\"secret\":\"synthetic-value\",\"updated_at\":1725000000,\"extra\":true}",
+          "updatedAt": 1725000000
+        },
+        {
+          "secret": "synthetic-bare-value",
+          "stored": "synthetic-bare-value",
+          "updatedAt": null
+        },
+        {
+          "secret": "{\"not_secret\":\"x\"}",
+          "stored": "{\"not_secret\":\"x\"}",
+          "updatedAt": null
+        },
+        {
+          "secret": "",
+          "stored": "",
+          "updatedAt": null
+        }
+      ],
+      "writeExample": "{\"secret\":\"synthetic-value\",\"updated_at\":1725000000}",
+      "writeExampleNoTimestamp": "{\"secret\":\"synthetic-value\",\"updated_at\":null}"
+    },
+    "probeAccount": "__ca_probe__",
+    "service": "coding-assistants"
+  },
+  "resolveCases": [
+    {
+      "env": "set",
+      "resolved_from": "vault",
+      "vault": "set"
+    },
+    {
+      "env": "set",
+      "resolved_from": "env",
+      "vault": "absent"
+    },
+    {
+      "env": "set",
+      "resolved_from": "env",
+      "vault": "blank"
+    },
+    {
+      "env": "blank",
+      "resolved_from": "none",
+      "vault": "blank"
+    },
+    {
+      "env": "absent",
+      "resolved_from": "none",
+      "vault": "absent"
+    }
+  ],
+  "resolveOrder": [
+    "active backend (keychain or file vault)",
+    "environment variable"
+  ],
+  "secretVaultKeys": [
+    "ANTHROPIC_API_KEY",
+    "CA_TCP_AUTH_TOKEN",
+    "CURSOR_TOKEN",
+    "DEEPSEEK_API_KEY",
+    "DISCORD_BOT_TOKEN",
+    "DROPBOX_ACCESS_TOKEN",
+    "FIREBASE_API_KEY",
+    "FIREBASE_REFRESH_TOKEN",
+    "GEMINI_API_KEY",
+    "GOOGLE_DRIVE_REFRESH_TOKEN",
+    "GROK_BOT_API_KEY",
+    "MISTRAL_ADMIN_API_KEY",
+    "MISTRAL_API_KEY",
+    "MODEL_API_KEY",
+    "ONEDRIVE_REFRESH_TOKEN",
+    "OPENAI_API_KEY",
+    "OPENROUTER_API_KEY",
+    "PERPLEXITY_API_KEY",
+    "STEAM_API_KEY",
+    "SUPABASE_ACCESS_TOKEN",
+    "TELEGRAM_BOT_TOKEN",
+    "XAI_API_KEY"
+  ],
+  "tauriLiteralKeys": [
+    {
+      "inCatalog": true,
+      "key": "CURSOR_TOKEN"
+    },
+    {
+      "inCatalog": true,
+      "key": "DEEPSEEK_API_KEY"
+    },
+    {
+      "inCatalog": true,
+      "key": "GROK_BOT_API_KEY"
+    },
+    {
+      "inCatalog": false,
+      "key": "KIMI_API_KEY"
+    },
+    {
+      "inCatalog": true,
+      "key": "MISTRAL_ADMIN_API_KEY"
+    },
+    {
+      "inCatalog": true,
+      "key": "MODEL_API_KEY"
+    },
+    {
+      "inCatalog": true,
+      "key": "OPENAI_API_KEY"
+    },
+    {
+      "inCatalog": true,
+      "key": "OPENROUTER_API_KEY"
+    },
+    {
+      "inCatalog": true,
+      "key": "XAI_API_KEY"
+    },
+    {
+      "inCatalog": true,
+      "key": "CA_TCP_AUTH_TOKEN"
+    }
+  ]
+}

@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Insights · Flow</title>
+<link rel="stylesheet" href="viz.css">
+<style>
+  /* Flow page: a wider hero than the kit default (sankey + radial graph need the room). */
+  .viz-body.flow-body { grid-template-columns: minmax(200px, .8fr) minmax(0, 3fr) minmax(220px, 1fr); }
+  @media (max-width: 1100px) { .viz-body.flow-body { grid-template-columns: minmax(0, 1fr); } }
+  .viz-hero > .flow-hero { flex: 1; }
+  .flow-hero > header { align-items: center; }
+  .flow-hero .ctl { margin-left: auto; display: flex; gap: var(--s3); align-items: center; flex-wrap: wrap; }
+  .flow-tabs button { padding: 6px 14px; }
+  .flow-sub button { padding: 4px 10px; font-size: 11px; }
+  .flow-sub[hidden], .flow-sub:empty { display: none; }
+  .flow-headline { display: flex; align-items: baseline; gap: var(--s3); min-height: 54px; flex-wrap: wrap; }
+  .flow-headline .big { font-size: clamp(40px, 3.6vw, 60px); font-weight: 800; line-height: 1; letter-spacing: -.02em; font-variant-numeric: tabular-nums;
+    background: linear-gradient(90deg, var(--cyan), #c9b8ff); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .flow-headline .cap { color: var(--muted); font-size: var(--fs-small); max-width: 52ch; }
+  .flow-stage { position: relative; flex: 1; min-height: 460px; }
+  .flow-stage > svg { position: absolute; inset: 0; }
+  .flow-left .viz-kpi .value { font-size: clamp(26px, 2vw, 36px); }
+  .flow-left .viz-kpi.hero .value { font-size: clamp(44px, 3.6vw, 64px); }
+  .flow-legend { display: flex; gap: var(--s4); flex-wrap: wrap; font-size: var(--fs-small); color: var(--text-2); }
+  .flow-legend .sw { display: inline-block; width: 18px; height: 6px; border-radius: 3px; margin-right: 6px; vertical-align: middle; }
+  .flow-legend .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: middle; }
+
+  /* svg marks */
+  svg.flow-svg { display: block; width: 100%; height: 100%; overflow: visible; }
+  svg.flow-svg text { font-variant-numeric: tabular-nums; }
+  .ribbon { transition: opacity var(--dur) var(--ease), fill-opacity var(--dur) var(--ease), stroke-opacity var(--dur) var(--ease); cursor: default; }
+  .flow-svg.hovering .ribbon { opacity: .14; }
+  .flow-svg.hovering .ribbon.hot { opacity: 1; }
+  .flow-svg.hovering .node.dim { opacity: .45; }
+  .node { transition: opacity var(--dur) var(--ease); }
+  .node-card { fill: #1a2045; }
+  .node-label { fill: var(--muted); font-size: 11px; }
+  .node-value { fill: var(--text); font-size: 15px; font-weight: 800; }
+  .lbl { fill: var(--text-2); font-size: 12px; }
+  .lbl-strong { fill: var(--text); font-size: 12.5px; font-weight: 700; }
+  .lbl-muted { fill: var(--muted); font-size: 11px; }
+  /* dark halo behind graph labels so text never sits directly on lines or glow */
+  .flow-svg .lbl, .flow-svg .lbl-strong, .flow-svg .lbl-muted, .flow-svg .halo { paint-order: stroke; stroke: #141936; stroke-width: 4px; stroke-linejoin: round; }
+  .micro-svg { fill: var(--muted); font-size: 9.5px; letter-spacing: .3em; font-weight: 600; }
+  .centre-num { fill: var(--text); font-weight: 800; letter-spacing: -.02em; }
+  .flow-stage .note { position: absolute; right: 0; top: 0; max-width: 34%; text-align: right; color: var(--muted); font-size: var(--fs-small); background: rgba(20, 25, 54, .85); border-radius: 8px; padding: 4px 8px; }
+</style>
+</head>
+<body>
+<noscript>This page needs JavaScript (ES modules).</noscript>
+<script type="module" src="flow.js"></script>
+</body>
+</html>

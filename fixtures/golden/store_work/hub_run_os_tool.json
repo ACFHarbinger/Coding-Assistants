@@ -1,0 +1,207 @@
+{
+  "cases": [
+    {
+      "family": "policy",
+      "input": {
+        "args": [
+          "-c",
+          "echo hi"
+        ],
+        "cwd": "<tmp>/ws",
+        "program": "bash",
+        "stamp": null,
+        "workspace": "<tmp>/ws"
+      },
+      "output": {
+        "audit_id": "<uuid:1>",
+        "decision": "deny",
+        "reason": "`bash` is blocked (shell or destructive system tool)",
+        "status": "denied",
+        "stderr": "",
+        "stdout": "",
+        "timed_out": false
+      },
+      "step": 12
+    },
+    {
+      "family": "policy",
+      "input": {
+        "args": [
+          "made-by-golden.txt"
+        ],
+        "cwd": "<tmp>/ws",
+        "program": "touch",
+        "stamp": {
+          "agent": "codex",
+          "attribution": "registered",
+          "task_id": "task-77"
+        },
+        "workspace": "<tmp>/ws"
+      },
+      "output": {
+        "audit_id": "<uuid:2>",
+        "decision": "needs_approval",
+        "reason": "`touch` is not on the standard auto-allow list",
+        "status": "needs_approval",
+        "stderr": "",
+        "stdout": "",
+        "timed_out": false
+      },
+      "step": 13
+    },
+    {
+      "family": "policy",
+      "input": {
+        "args": [
+          "commit",
+          "-m",
+          "golden"
+        ],
+        "cwd": "<tmp>/ws/sub",
+        "program": "git",
+        "stamp": null,
+        "workspace": "<tmp>/ws"
+      },
+      "output": {
+        "audit_id": "<uuid:3>",
+        "decision": "needs_approval",
+        "reason": "mutating git subcommand requires approval",
+        "status": "needs_approval",
+        "stderr": "",
+        "stdout": "",
+        "timed_out": false
+      },
+      "step": 14
+    },
+    {
+      "family": "policy",
+      "input": {
+        "args": [
+          ".",
+          "-delete"
+        ],
+        "cwd": "<tmp>/ws",
+        "program": "find",
+        "stamp": null,
+        "workspace": "<tmp>/ws"
+      },
+      "output": {
+        "audit_id": "<uuid:4>",
+        "decision": "needs_approval",
+        "reason": "find -delete/-exec requires approval",
+        "status": "needs_approval",
+        "stderr": "",
+        "stdout": "",
+        "timed_out": false
+      },
+      "step": 15
+    },
+    {
+      "family": "policy",
+      "input": {
+        "args": [],
+        "cwd": "<tmp>/ws",
+        "program": "/usr/bin/ls",
+        "stamp": null,
+        "workspace": "<tmp>/ws"
+      },
+      "output": {
+        "audit_id": "<uuid:5>",
+        "decision": "deny",
+        "reason": "sandbox requires a PATH program name (no path separators)",
+        "status": "denied",
+        "stderr": "",
+        "stdout": "",
+        "timed_out": false
+      },
+      "step": 16
+    },
+    {
+      "family": "policy",
+      "input": {
+        "args": [
+          "x"
+        ],
+        "cwd": "<tmp>/elsewhere",
+        "program": "cat",
+        "stamp": null,
+        "workspace": "<tmp>/ws"
+      },
+      "output": {
+        "audit_id": "<uuid:6>",
+        "decision": "deny",
+        "reason": "cwd must be inside the workspace",
+        "status": "denied",
+        "stderr": "",
+        "stdout": "",
+        "timed_out": false
+      },
+      "step": 17
+    },
+    {
+      "family": "policy",
+      "input": {
+        "args": [],
+        "cwd": "<tmp>/ws",
+        "program": "ls",
+        "stamp": null,
+        "workspace": null
+      },
+      "output": {
+        "audit_id": "<uuid:7>",
+        "decision": "deny",
+        "reason": "sandbox requires an absolute workspace",
+        "status": "denied",
+        "stderr": "",
+        "stdout": "",
+        "timed_out": false
+      },
+      "step": 18
+    },
+    {
+      "family": "policy",
+      "input": {
+        "args": [],
+        "cwd": "<tmp>/ws",
+        "program": "-rf",
+        "stamp": null,
+        "workspace": "<tmp>/ws"
+      },
+      "output": {
+        "audit_id": "<uuid:8>",
+        "decision": "deny",
+        "reason": "program must be an executable name, not a flag",
+        "status": "denied",
+        "stderr": "",
+        "stdout": "",
+        "timed_out": false
+      },
+      "step": 19
+    },
+    {
+      "error": "cwd must be an absolute path",
+      "family": "policy",
+      "input": {
+        "args": [],
+        "cwd": "relative",
+        "program": "ls",
+        "stamp": null,
+        "workspace": null
+      },
+      "step": 20
+    },
+    {
+      "error": "workspace must be an absolute path",
+      "family": "policy",
+      "input": {
+        "args": [],
+        "cwd": "<tmp>/ws",
+        "program": "ls",
+        "stamp": null,
+        "workspace": "relative"
+      },
+      "step": 21
+    }
+  ],
+  "command": "hub_run_os_tool"
+}

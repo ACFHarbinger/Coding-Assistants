@@ -1,10 +1,10 @@
 //! Message composer for the Ratatui TUI client (T4 / #138).
 //!
-//! Provides desktop-parity All/Subset/One recipient selection, [TASK] and [WAKE]
+//! Provides desktop-parity All/Subset/One recipient selection, [GOAL] and [WAKE]
 //! intent tagging, confirmation defaults, C11 validation, and delivery outcome tracking.
 
-use hub::{
-    AgentRecord, HubError, HubStore, MessageKind, MessageRecord, SendOutcome, WorkSessionRecord,
+use crate::control::{
+    AgentRecord, Control, ControlError, MessageRecord, SendOutcome, TaggedSend, WorkSessionRecord,
 };
 use std::collections::BTreeMap;
 use std::path::Path;
@@ -192,7 +192,7 @@ impl ComposerState {
 
         let enrolled_ids: Vec<&str> = enrolled_roster.iter().map(|a| a.id.as_str()).collect();
 
-        // C11 Validation: Task-tagged messages MUST target currently present members.
+        // Goal keeps the task contract: present members only, no spawn.
         if self.is_task_tag {
             let non_present: Vec<String> = targets
                 .iter()
@@ -201,7 +201,7 @@ impl ComposerState {
                 .collect();
             if !non_present.is_empty() {
                 return Err(format!(
-                    "Task target not on team: {}. Task stays non-spawning; use [WAKE] to enroll new agents.",
+                    "Goal target not on team: {}. Goal stays non-spawning; use [WAKE] to enroll new agents.",
                     non_present.join(", ")
                 ));
             }
@@ -233,21 +233,18 @@ impl ComposerState {
         Ok(true)
     }
 
-    /// Executes the actual Send action through HubStore.
+    /// Executes the actual Send action through CA control.
     pub fn execute_send(
         &mut self,
-        store: &HubStore,
+        store: &dyn Control,
         workspace: Option<&Path>,
         active_session_id: Option<&str>,
         enrolled_roster: &[AgentRecord],
         session: Option<&WorkSessionRecord>,
-    ) -> Result<Vec<SendOutcome>, HubError> {
+    ) -> Result<Vec<SendOutcome>, ControlError> {
         let targets = self.resolve_targets(enrolled_roster, session);
         let mut body_text = self.body.trim().to_string();
 
-        if self.is_task_tag && !body_text.starts_with("[TASK]") {
-            body_text = format!("[TASK] {body_text}");
-        }
         if self.is_wake_tag && !body_text.starts_with("[WAKE]") {
             body_text = format!("[WAKE] {body_text}");
         }
@@ -256,17 +253,17 @@ impl ComposerState {
         let from_agent = "human";
 
         let outcomes = if self.is_task_tag || self.is_wake_tag {
-            store.send_tagged_message(
-                from_agent,
-                &targets,
-                self.is_task_tag,
-                self.is_wake_tag,
-                &body_text,
-                None,
-                ws_str.as_deref(),
-                None,
-                active_session_id,
-            )?
+            store.send_tagged_message(&TaggedSend {
+                from: from_agent,
+                to: &targets,
+                is_task: self.is_task_tag,
+                is_wake: self.is_wake_tag,
+                body: &body_text,
+                subject: None,
+                workspace: ws_str.as_deref(),
+                task: None,
+                session_id: active_session_id,
+            })?
         } else if let Some(sess_id) = active_session_id {
             let messages = store.send_session_message(
                 from_agent,
@@ -284,7 +281,7 @@ impl ComposerState {
                 let msg = store.send_message(
                     from_agent,
                     target,
-                    MessageKind::Message,
+                    "message",
                     &body_text,
                     None,
                     ws_str.as_deref(),

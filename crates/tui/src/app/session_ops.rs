@@ -1,9 +1,9 @@
 //! Work session switching and creation operations for the Ratatui TUI client (T4 / #138).
 //!
 //! Provides desktop-parity Create/Load work session flows with membership configuration
-//! and workspace scoping via HubStore.
+//! and workspace scoping through CA control.
 
-use hub::{AgentRecord, HubStore, WorkSessionRecord};
+use crate::control::{AgentRecord, Control, WorkSessionRecord};
 use std::collections::BTreeMap;
 
 #[derive(Debug, Default)]
@@ -94,7 +94,7 @@ impl CreateSessionState {
 
     pub fn create_session(
         &mut self,
-        store: &HubStore,
+        store: &dyn Control,
         workspace_id: Option<&str>,
     ) -> Result<WorkSessionRecord, String> {
         let name = self.name_input.trim();
@@ -111,11 +111,7 @@ impl CreateSessionState {
             .map(|(id, _)| id.clone())
             .collect();
 
-        match store.create_work_session_with_members_in_workspace(
-            name,
-            Some(&members),
-            workspace_id,
-        ) {
+        match store.create_work_session(name, Some(&members), workspace_id) {
             Ok(session) => {
                 self.is_open = false;
                 self.error_message = None;

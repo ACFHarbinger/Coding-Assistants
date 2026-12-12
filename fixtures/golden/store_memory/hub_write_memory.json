@@ -1,0 +1,154 @@
+[
+  {
+    "input": {
+      "args": {
+        "agent": "claude",
+        "body": "Deploys happen after 16:00 UTC.",
+        "scope": "global",
+        "tags": [
+          "deploy",
+          "ops"
+        ],
+        "tier": "short_term",
+        "title": "Deploy window",
+        "workspace": null
+      }
+    },
+    "output": {
+      "agent_id": "claude",
+      "body": "Deploys happen after 16:00 UTC.",
+      "created_at": "<ts:19>",
+      "id": "<uuid:17>",
+      "scope": "global",
+      "source_event_id": null,
+      "stale": false,
+      "tags_json": "[\"deploy\",\"ops\"]",
+      "tier": "short_term",
+      "title": "Deploy window",
+      "tool": null,
+      "updated_at": "<ts:19>",
+      "workspace_path": null
+    }
+  },
+  {
+    "input": {
+      "args": {
+        "agent": "claude",
+        "body": "Alpha ships from the release branch.",
+        "scope": "workspace",
+        "tags": null,
+        "tier": "semantic",
+        "title": "Deploy window",
+        "workspace": "/work/alpha"
+      }
+    },
+    "output": {
+      "agent_id": "claude",
+      "body": "Alpha ships from the release branch.",
+      "created_at": "<ts:20>",
+      "id": "<uuid:18>",
+      "scope": "workspace",
+      "source_event_id": null,
+      "stale": false,
+      "tags_json": "[]",
+      "tier": "semantic",
+      "title": "Deploy window",
+      "tool": null,
+      "updated_at": "<ts:20>",
+      "workspace_path": "/work/alpha"
+    }
+  },
+  {
+    "input": {
+      "args": {
+        "agent": "claude",
+        "body": "Alias tier name.",
+        "scope": "global",
+        "tags": [],
+        "tier": "short",
+        "title": "Deploy window",
+        "workspace": null
+      }
+    },
+    "note": "`short` and `short-term` are accepted aliases of short_term",
+    "output": {
+      "agent_id": "claude",
+      "body": "Alias tier name.",
+      "created_at": "<ts:21>",
+      "id": "<uuid:19>",
+      "scope": "global",
+      "source_event_id": null,
+      "stale": false,
+      "tags_json": "[]",
+      "tier": "short_term",
+      "title": "Deploy window",
+      "tool": null,
+      "updated_at": "<ts:21>",
+      "workspace_path": null
+    }
+  },
+  {
+    "input": {
+      "args": {
+        "agent": "claude",
+        "body": "x",
+        "scope": "global",
+        "tags": [],
+        "tier": "long_term",
+        "title": "Deploy window",
+        "workspace": null
+      }
+    },
+    "output": {
+      "error": "invalid argument: unknown memory tier: long_term (expected one of: short_term, episodic, semantic)"
+    }
+  },
+  {
+    "input": {
+      "args": {
+        "agent": "claude",
+        "body": "x",
+        "scope": "team",
+        "tags": [],
+        "tier": "episodic",
+        "title": "Deploy window",
+        "workspace": null
+      }
+    },
+    "output": {
+      "error": "invalid argument: unknown scope: team (expected one of: global, workspace)"
+    }
+  },
+  {
+    "input": {
+      "args": {
+        "agent": "claude",
+        "body": "x",
+        "scope": "workspace",
+        "tags": [],
+        "tier": "episodic",
+        "title": "Deploy window",
+        "workspace": null
+      }
+    },
+    "output": {
+      "error": "invalid argument: workspace scope requires --workspace"
+    }
+  },
+  {
+    "input": {
+      "args": {
+        "agent": "claude",
+        "body": "   ",
+        "scope": "global",
+        "tags": [],
+        "tier": "episodic",
+        "title": "Deploy window",
+        "workspace": null
+      }
+    },
+    "output": {
+      "error": "invalid argument: memory body must not be empty"
+    }
+  }
+]

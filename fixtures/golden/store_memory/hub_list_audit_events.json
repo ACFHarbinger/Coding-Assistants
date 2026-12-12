@@ -1,0 +1,142 @@
+[
+  {
+    "input": {
+      "pendingOnly": null
+    },
+    "output": []
+  },
+  {
+    "input": {
+      "pendingOnly": null
+    },
+    "output": [
+      {
+        "content_hash": null,
+        "event_hash": "<hash:1>",
+        "id": "<uuid:18>",
+        "observed_at": "<ts:19>",
+        "operation": "tagged.send",
+        "path": "<hub>",
+        "previous_hash": null,
+        "process_json": "{\"agent\":\"human\",\"attribution\":\"registered\",\"from_agent\":\"human\",\"kind\":\"tagged.send\",\"recipient_count\":1,\"subject\":\"tagged:<uuid:19>\"}",
+        "root_path": "<hub>",
+        "status": "pending"
+      },
+      {
+        "content_hash": null,
+        "event_hash": "<hash:2>",
+        "id": "<uuid:20>",
+        "observed_at": "<ts:20>",
+        "operation": "wake.resolved",
+        "path": "<hub>",
+        "previous_hash": "<hash:1>",
+        "process_json": "{\"actor_agent\":\"human\",\"kind\":\"wake.resolved\",\"status\":\"delivered\",\"target_agent\":\"claude\",\"via\":\"desktop\",\"wake_id\":\"<uuid:17>\"}",
+        "root_path": "<hub>",
+        "status": "pending"
+      }
+    ],
+    "setup": [
+      {
+        "command": "hub_send_tagged_message",
+        "input": {
+          "args": {
+            "body": "wake for audit",
+            "from": "human",
+            "isTask": false,
+            "isWake": true,
+            "sessionId": null,
+            "subject": null,
+            "task": null,
+            "to": [
+              "claude"
+            ],
+            "workspace": null
+          }
+        },
+        "op": "command"
+      },
+      {
+        "command": "hub_list_wakes",
+        "input": {
+          "pendingOnly": true,
+          "target": "claude"
+        },
+        "op": "command"
+      },
+      {
+        "command": "hub_resolve_wake",
+        "input": {
+          "id": "<uuid:17>",
+          "status": "delivered"
+        },
+        "op": "command"
+      },
+      {
+        "command": "hub_list_audit_events",
+        "input": {
+          "pendingOnly": null
+        },
+        "op": "command"
+      }
+    ]
+  },
+  {
+    "input": {
+      "pendingOnly": true
+    },
+    "output": [
+      {
+        "content_hash": null,
+        "event_hash": "<hash:2>",
+        "id": "<uuid:20>",
+        "observed_at": "<ts:20>",
+        "operation": "wake.resolved",
+        "path": "<hub>",
+        "previous_hash": "<hash:1>",
+        "process_json": "{\"actor_agent\":\"human\",\"kind\":\"wake.resolved\",\"status\":\"delivered\",\"target_agent\":\"claude\",\"via\":\"desktop\",\"wake_id\":\"<uuid:17>\"}",
+        "root_path": "<hub>",
+        "status": "pending"
+      }
+    ],
+    "setup": [
+      {
+        "command": "hub_approve_audit",
+        "input": {
+          "id": "<uuid:18>"
+        },
+        "op": "command"
+      }
+    ]
+  },
+  {
+    "input": {
+      "pendingOnly": false
+    },
+    "output": [
+      {
+        "content_hash": null,
+        "event_hash": "<hash:1>",
+        "id": "<uuid:18>",
+        "observed_at": "<ts:19>",
+        "operation": "tagged.send",
+        "path": "<hub>",
+        "previous_hash": null,
+        "process_json": "{\"agent\":\"human\",\"attribution\":\"registered\",\"from_agent\":\"human\",\"kind\":\"tagged.send\",\"recipient_count\":1,\"subject\":\"tagged:<uuid:19>\"}",
+        "root_path": "<hub>",
+        "status": "approved"
+      },
+      {
+        "content_hash": null,
+        "event_hash": "<hash:2>",
+        "id": "<uuid:20>",
+        "observed_at": "<ts:20>",
+        "operation": "wake.resolved",
+        "path": "<hub>",
+        "previous_hash": "<hash:1>",
+        "process_json": "{\"actor_agent\":\"human\",\"kind\":\"wake.resolved\",\"status\":\"delivered\",\"target_agent\":\"claude\",\"via\":\"desktop\",\"wake_id\":\"<uuid:17>\"}",
+        "root_path": "<hub>",
+        "status": "pending"
+      }
+    ]
+  }
+]

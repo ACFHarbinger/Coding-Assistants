@@ -1,0 +1,28 @@
+schema_version = 1
+
+[storage]
+backup_retention = 3
+
+[memory]
+embedding_provider = "openai"
+
+[orchestration]
+confirm_new_enrollment = true
+confirm_broadcast = true
+auto_enrollment_allowed = true
+sandbox_strictness = "standard"
+export_enabled = true
+link_suggestion_mode = "off"
+memory_recall_enabled = true
+memory_recall_limit = 5
+allow_metered_quota_probes = true
+a2a_enabled = false
+quota_auto_refresh_enabled = false
+quota_auto_refresh_interval_secs = 300
+scorecard_visibility = "owner_only"
+
+[tui]
+prefix_chord = "ctrl+b"
+unicode_fallback = false
+bell_notification = true
+high_contrast = true

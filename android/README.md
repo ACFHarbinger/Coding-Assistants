@@ -1,6 +1,13 @@
-# Coding Assistants - Android Remote Control
+# Agent Assistants - Android Remote Control
 
-This Android app allows you to remotely control the Coding Assistants PC application over WiFi.
+This Android app allows you to remotely control the Agent Assistants PC application over WiFi.
+
+The repository contains two independent Android Studio projects. From the repository root, select the directory for the service you use.
+
+| Companion | Project directory | Debug build |
+| --- | --- | --- |
+| Agent Assistants Remote Launcher | `android/` | `cd android && ./gradlew :app:assembleDebug` |
+| [Rogue Play Remote](rogue-play/README.md) | `android/rogue-play/` | `cd android/rogue-play && ./gradlew :app:assembleDebug` |
 
 ## Features
 
@@ -14,7 +21,7 @@ This Android app allows you to remotely control the Coding Assistants PC applica
 
 - Android 7.0 (API 24) or higher
 - PC and Android device on the same local network
-- Coding Assistants PC app running with TCP server enabled
+- Agent Assistants PC app running with TCP server enabled
 
 ## Building the App
 
@@ -37,7 +44,7 @@ The APK will be generated in `app/build/outputs/apk/debug/app-debug.apk`
 
 ### 1. Start the PC Server
 
-1. Launch the Coding Assistants app on your PC
+1. Launch the Agent Assistants app on your PC
 2. Navigate to the "Remote Control" section
 3. Click "Start Server"
 4. Note the IP address displayed (e.g., `192.168.1.100:5555`)

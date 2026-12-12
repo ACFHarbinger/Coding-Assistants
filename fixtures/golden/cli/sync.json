@@ -1,0 +1,610 @@
+{
+  "cases": [
+    {
+      "argv": [
+        "sync",
+        "--help"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "Cloud Drive sync (S4). Owner-started only; preview never transfers\n\nUsage: ca sync <COMMAND>\n\nCommands:\n  preview        Show account, policy counts, last verified base, and schema warnings\n  up             Owner-started upload run. Takes the Hub lock; encrypts a snapshot\n  down           Owner-started download run. Takes the Hub lock; restores into staging\n  sync           Owner-started up then down. Takes the Hub lock; never replaces live hub.db\n  cancel         Release a held Hub sync lock\n  conflicts      List staged conflicts as JSON (slug, reason, decision)\n  resolve        Apply an owner choice: local | remote | keep-both | manual\n  tombstones     List confirm-only tombstones as JSON\n  expired        List expired tombstone/conflict cleanup candidates (no delete)\n  purge-expired  Owner-explicit purge of expired tombstones and conflict copies only\n  devices        List the local trust list as JSON (hashed folders, no key material)\n  register       Register a device UUID as trusted\n  revoke         Revoke a device UUID. Does not rotate cloud-sync.key\n  trust          Owner re-trust of a device UUID\n  retry          Owner-started retry of a pending resume. Invalid without resume.json\n  history        Print recent sync history (redacted)\n  diagnostics    Export redacted diagnostics JSON\n  limits         Show bandwidth/quota limits\n  help           Print this message or the help of the given subcommand(s)\n\nOptions:\n  -h, --help  Print help\n"
+    },
+    {
+      "argv": [
+        "sync",
+        "preview",
+        "--help"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "Show account, policy counts, last verified base, and schema warnings\n\nUsage: ca sync preview\n\nOptions:\n  -h, --help  Print help\n"
+    },
+    {
+      "argv": [
+        "sync",
+        "up",
+        "--help"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "Owner-started upload run. Takes the Hub lock; encrypts a snapshot\n\nUsage: ca sync up\n\nOptions:\n  -h, --help  Print help\n"
+    },
+    {
+      "argv": [
+        "sync",
+        "down",
+        "--help"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "Owner-started download run. Takes the Hub lock; restores into staging\n\nUsage: ca sync down\n\nOptions:\n  -h, --help  Print help\n"
+    },
+    {
+      "argv": [
+        "sync",
+        "sync",
+        "--help"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "Owner-started up then down. Takes the Hub lock; never replaces live hub.db\n\nUsage: ca sync sync\n\nOptions:\n  -h, --help  Print help\n"
+    },
+    {
+      "argv": [
+        "sync",
+        "cancel",
+        "--help"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "Release a held Hub sync lock\n\nUsage: ca sync cancel\n\nOptions:\n  -h, --help  Print help\n"
+    },
+    {
+      "argv": [
+        "sync",
+        "conflicts",
+        "--help"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "List staged conflicts as JSON (slug, reason, decision)\n\nUsage: ca sync conflicts\n\nOptions:\n  -h, --help  Print help\n"
+    },
+    {
+      "argv": [
+        "sync",
+        "resolve",
+        "--help"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "Apply an owner choice: local | remote | keep-both | manual\n\nUsage: ca sync resolve <SLUG> <CHOICE>\n\nArguments:\n  <SLUG>    \n  <CHOICE>  \n\nOptions:\n  -h, --help  Print help\n"
+    },
+    {
+      "argv": [
+        "sync",
+        "tombstones",
+        "--help"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "List confirm-only tombstones as JSON\n\nUsage: ca sync tombstones\n\nOptions:\n  -h, --help  Print help\n"
+    },
+    {
+      "argv": [
+        "sync",
+        "expired",
+        "--help"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "List expired tombstone/conflict cleanup candidates (no delete)\n\nUsage: ca sync expired\n\nOptions:\n  -h, --help  Print help\n"
+    },
+    {
+      "argv": [
+        "sync",
+        "purge-expired",
+        "--help"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "Owner-explicit purge of expired tombstones and conflict copies only\n\nUsage: ca sync purge-expired [OPTIONS]\n\nOptions:\n      --confirm  Required. Lists expired items, then deletes only those\n  -h, --help     Print help\n"
+    },
+    {
+      "argv": [
+        "sync",
+        "devices",
+        "--help"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "List the local trust list as JSON (hashed folders, no key material)\n\nUsage: ca sync devices\n\nOptions:\n  -h, --help  Print help\n"
+    },
+    {
+      "argv": [
+        "sync",
+        "register",
+        "--help"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "Register a device UUID as trusted\n\nUsage: ca sync register <ID>\n\nArguments:\n  <ID>  \n\nOptions:\n  -h, --help  Print help\n"
+    },
+    {
+      "argv": [
+        "sync",
+        "revoke",
+        "--help"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "Revoke a device UUID. Does not rotate cloud-sync.key\n\nUsage: ca sync revoke <ID>\n\nArguments:\n  <ID>  \n\nOptions:\n  -h, --help  Print help\n"
+    },
+    {
+      "argv": [
+        "sync",
+        "trust",
+        "--help"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "Owner re-trust of a device UUID\n\nUsage: ca sync trust <ID>\n\nArguments:\n  <ID>  \n\nOptions:\n  -h, --help  Print help\n"
+    },
+    {
+      "argv": [
+        "sync",
+        "retry",
+        "--help"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "Owner-started retry of a pending resume. Invalid without resume.json\n\nUsage: ca sync retry\n\nOptions:\n  -h, --help  Print help\n"
+    },
+    {
+      "argv": [
+        "sync",
+        "history",
+        "--help"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "Print recent sync history (redacted)\n\nUsage: ca sync history\n\nOptions:\n  -h, --help  Print help\n"
+    },
+    {
+      "argv": [
+        "sync",
+        "diagnostics",
+        "--help"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "Export redacted diagnostics JSON\n\nUsage: ca sync diagnostics\n\nOptions:\n  -h, --help  Print help\n"
+    },
+    {
+      "argv": [
+        "sync",
+        "limits",
+        "--help"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "Show bandwidth/quota limits\n\nUsage: ca sync limits\n\nOptions:\n  -h, --help  Print help\n"
+    },
+    {
+      "argv": [
+        "sync",
+        "preview"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "{\n  \"action\": \"preview\",\n  \"account_connected\": false,\n  \"provider\": \"none\",\n  \"local_schema\": \"3\",\n  \"replica_schema\": null,\n  \"schema_warning\": null,\n  \"last_verified_base\": null,\n  \"category_counts\": {\n    \"hub_database\": 3\n  },\n  \"lock_held\": false,\n  \"errors\": []\n}\n"
+    },
+    {
+      "argv": [
+        "sync",
+        "limits"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "{\n  \"max_objects\": 10000,\n  \"max_bytes\": 536870912,\n  \"max_concurrent\": 2\n}\n"
+    },
+    {
+      "argv": [
+        "sync",
+        "devices"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "{\n  \"schema\": 1,\n  \"devices\": []\n}\n"
+    },
+    {
+      "argv": [
+        "sync",
+        "conflicts"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "[]\n"
+    },
+    {
+      "argv": [
+        "sync",
+        "tombstones"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "[]\n"
+    },
+    {
+      "argv": [
+        "sync",
+        "expired"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "[]\n"
+    },
+    {
+      "argv": [
+        "sync",
+        "history"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "[]\n"
+    },
+    {
+      "argv": [
+        "sync",
+        "diagnostics"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "{\n  \"schema\": 1,\n  \"last_verified_base\": null,\n  \"trust\": [],\n  \"limits\": {\n    \"max_objects\": 10000,\n    \"max_bytes\": 536870912,\n    \"max_concurrent\": 2\n  },\n  \"resume_action\": null,\n  \"history\": []\n}\n"
+    },
+    {
+      "argv": [
+        "sync",
+        "purge-expired"
+      ],
+      "exit_code": 1,
+      "stderr": "Error: purge-expired requires --confirm\n",
+      "stdout": ""
+    },
+    {
+      "argv": [
+        "sync",
+        "purge-expired",
+        "--confirm"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "{\n  \"purged\": []\n}\n"
+    },
+    {
+      "argv": [
+        "sync",
+        "register",
+        "not-a-uuid"
+      ],
+      "exit_code": 1,
+      "stderr": "Error: device id must be a UUID\n",
+      "stdout": ""
+    },
+    {
+      "argv": [
+        "sync",
+        "register",
+        "<uuid:1>"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "{\n  \"id\": \"<uuid:1>\",\n  \"folder\": \"feaccd25ce867dc960f61b9477954856\",\n  \"status\": \"trusted\",\n  \"registered_at\": \"<ts:1>\",\n  \"revoked_at\": null\n}\n"
+    },
+    {
+      "argv": [
+        "sync",
+        "register",
+        "<uuid:1>"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "{\n  \"id\": \"<uuid:1>\",\n  \"folder\": \"feaccd25ce867dc960f61b9477954856\",\n  \"status\": \"trusted\",\n  \"registered_at\": \"<ts:1>\",\n  \"revoked_at\": null\n}\n"
+    },
+    {
+      "argv": [
+        "sync",
+        "revoke",
+        "<uuid:1>"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "{\n  \"id\": \"<uuid:1>\",\n  \"folder\": \"feaccd25ce867dc960f61b9477954856\",\n  \"status\": \"revoked\",\n  \"registered_at\": \"<ts:1>\",\n  \"revoked_at\": \"<ts:2>\"\n}\n"
+    },
+    {
+      "argv": [
+        "sync",
+        "trust",
+        "<uuid:1>"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "{\n  \"id\": \"<uuid:1>\",\n  \"folder\": \"feaccd25ce867dc960f61b9477954856\",\n  \"status\": \"trusted\",\n  \"registered_at\": \"<ts:1>\",\n  \"revoked_at\": null\n}\n"
+    },
+    {
+      "argv": [
+        "sync",
+        "revoke",
+        "<uuid:2>"
+      ],
+      "exit_code": 1,
+      "stderr": "Error: device is not registered\n",
+      "stdout": ""
+    },
+    {
+      "argv": [
+        "sync",
+        "devices"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "{\n  \"schema\": 1,\n  \"devices\": [\n    {\n      \"id\": \"<uuid:1>\",\n      \"folder\": \"feaccd25ce867dc960f61b9477954856\",\n      \"status\": \"trusted\",\n      \"registered_at\": \"<ts:1>\",\n      \"revoked_at\": null\n    }\n  ]\n}\n"
+    },
+    {
+      "argv": [
+        "sync",
+        "resolve",
+        "no-such-slug",
+        "local"
+      ],
+      "exit_code": 1,
+      "stderr": "Error: conflict not found\n",
+      "stdout": ""
+    },
+    {
+      "argv": [
+        "sync",
+        "resolve",
+        "no-such-slug",
+        "bogus"
+      ],
+      "exit_code": 1,
+      "stderr": "Error: unknown conflict choice\n",
+      "stdout": ""
+    },
+    {
+      "argv": [
+        "sync",
+        "retry"
+      ],
+      "exit_code": 1,
+      "stderr": "Error: no resume file\n",
+      "stdout": ""
+    },
+    {
+      "argv": [
+        "sync",
+        "cancel"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "{\"cancelled\":true}\n"
+    },
+    {
+      "argv": [
+        "sync",
+        "up"
+      ],
+      "exit_code": 1,
+      "stderr": "Error: failed to read cloud-sync.key: No such file or directory (os error 2)\n",
+      "stdout": ""
+    },
+    {
+      "argv": [
+        "sync",
+        "history"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "[\n  {\n    \"at\": \"<ts:3>\",\n    \"action\": \"up\",\n    \"uploaded\": 0,\n    \"downloaded\": 0,\n    \"conflicts\": 0,\n    \"pruned\": 0,\n    \"warnings\": [],\n    \"ok\": false\n  }\n]\n"
+    },
+    {
+      "argv": [
+        "sync",
+        "preview"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "{\n  \"action\": \"preview\",\n  \"account_connected\": false,\n  \"provider\": \"none\",\n  \"local_schema\": \"3\",\n  \"replica_schema\": null,\n  \"schema_warning\": null,\n  \"last_verified_base\": null,\n  \"category_counts\": {\n    \"cloud_sync_key\": 1,\n    \"hub_database\": 3,\n    \"sync_local\": 5\n  },\n  \"lock_held\": false,\n  \"errors\": []\n}\n"
+    },
+    {
+      "argv": [
+        "sync",
+        "up"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "{\n  \"plan\": {\n    \"action\": \"up\",\n    \"account_connected\": false,\n    \"provider\": \"none\",\n    \"local_schema\": \"3\",\n    \"replica_schema\": null,\n    \"schema_warning\": null,\n    \"last_verified_base\": null,\n    \"category_counts\": {\n      \"cloud_sync_key\": 1,\n      \"hub_database\": 3,\n      \"sync_local\": 6\n    },\n    \"lock_held\": true,\n    \"errors\": []\n  },\n  \"result\": {\n    \"uploaded\": 2,\n    \"downloaded\": 0,\n    \"pruned\": 0,\n    \"conflicts\": 0,\n    \"warnings\": [\n      \"live hub.db was not replaced\"\n    ]\n  }\n}\n"
+    },
+    {
+      "argv": [
+        "sync",
+        "down"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "{\n  \"plan\": {\n    \"action\": \"down\",\n    \"account_connected\": false,\n    \"provider\": \"none\",\n    \"local_schema\": \"3\",\n    \"replica_schema\": \"3\",\n    \"schema_warning\": null,\n    \"last_verified_base\": \"<hex64:1>\",\n    \"category_counts\": {\n      \"cloud_sync_key\": 1,\n      \"hub_database\": 3,\n      \"sync_local\": 12\n    },\n    \"lock_held\": true,\n    \"errors\": []\n  },\n  \"result\": {\n    \"uploaded\": 0,\n    \"downloaded\": 0,\n    \"pruned\": 0,\n    \"conflicts\": 0,\n    \"warnings\": [\n      \"live hub.db was not replaced\"\n    ]\n  }\n}\n"
+    },
+    {
+      "argv": [
+        "sync",
+        "sync"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "{\n  \"plan\": {\n    \"action\": \"sync\",\n    \"account_connected\": false,\n    \"provider\": \"none\",\n    \"local_schema\": \"3\",\n    \"replica_schema\": \"3\",\n    \"schema_warning\": null,\n    \"last_verified_base\": \"<hex64:1>\",\n    \"category_counts\": {\n      \"cloud_sync_key\": 1,\n      \"hub_database\": 3,\n      \"sync_local\": 16\n    },\n    \"lock_held\": true,\n    \"errors\": []\n  },\n  \"result\": {\n    \"uploaded\": 2,\n    \"downloaded\": 0,\n    \"pruned\": 0,\n    \"conflicts\": 0,\n    \"warnings\": [\n      \"live hub.db was not replaced\"\n    ]\n  }\n}\n"
+    },
+    {
+      "argv": [
+        "sync",
+        "conflicts"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "[]\n"
+    },
+    {
+      "argv": [
+        "sync",
+        "history"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "[\n  {\n    \"at\": \"<ts:3>\",\n    \"action\": \"up\",\n    \"uploaded\": 0,\n    \"downloaded\": 0,\n    \"conflicts\": 0,\n    \"pruned\": 0,\n    \"warnings\": [],\n    \"ok\": false\n  },\n  {\n    \"at\": \"<ts:4>\",\n    \"action\": \"up\",\n    \"uploaded\": 2,\n    \"downloaded\": 0,\n    \"conflicts\": 0,\n    \"pruned\": 0,\n    \"warnings\": [\n      \"live hub.db was not replaced\"\n    ],\n    \"ok\": true\n  },\n  {\n    \"at\": \"<ts:5>\",\n    \"action\": \"down\",\n    \"uploaded\": 0,\n    \"downloaded\": 0,\n    \"conflicts\": 0,\n    \"pruned\": 0,\n    \"warnings\": [\n      \"live hub.db was not replaced\"\n    ],\n    \"ok\": true\n  },\n  {\n    \"at\": \"<ts:6>\",\n    \"action\": \"sync\",\n    \"uploaded\": 2,\n    \"downloaded\": 0,\n    \"conflicts\": 0,\n    \"pruned\": 0,\n    \"warnings\": [\n      \"live hub.db was not replaced\"\n    ],\n    \"ok\": true\n  }\n]\n"
+    },
+    {
+      "argv": [
+        "sync",
+        "cancel"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "{\"cancelled\":true}\n"
+    },
+    {
+      "argv": [
+        "sync",
+        "up"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "{\n  \"plan\": {\n    \"action\": \"up\",\n    \"account_connected\": false,\n    \"provider\": \"none\",\n    \"local_schema\": \"3\",\n    \"replica_schema\": \"3\",\n    \"schema_warning\": null,\n    \"last_verified_base\": \"<hex64:2>\",\n    \"category_counts\": {\n      \"cloud_sync_key\": 1,\n      \"hub_database\": 3,\n      \"private_journal\": 1,\n      \"sync_local\": 16\n    },\n    \"lock_held\": true,\n    \"errors\": []\n  },\n  \"result\": {\n    \"uploaded\": 3,\n    \"downloaded\": 0,\n    \"pruned\": 0,\n    \"conflicts\": 0,\n    \"warnings\": [\n      \"live hub.db was not replaced\"\n    ]\n  }\n}\n"
+    },
+    {
+      "argv": [
+        "sync",
+        "down"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "{\n  \"plan\": {\n    \"action\": \"down\",\n    \"account_connected\": false,\n    \"provider\": \"none\",\n    \"local_schema\": \"3\",\n    \"replica_schema\": \"3\",\n    \"schema_warning\": null,\n    \"last_verified_base\": \"<hex64:3>\",\n    \"category_counts\": {\n      \"cloud_sync_key\": 1,\n      \"hub_database\": 3,\n      \"sync_local\": 18\n    },\n    \"lock_held\": true,\n    \"errors\": []\n  },\n  \"result\": {\n    \"uploaded\": 0,\n    \"downloaded\": 0,\n    \"pruned\": 0,\n    \"conflicts\": 1,\n    \"warnings\": [\n      \"live hub.db was not replaced\"\n    ]\n  }\n}\n"
+    },
+    {
+      "argv": [
+        "sync",
+        "conflicts"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "[\n  {\n    \"slug\": \"journals__claude__journal.md\",\n    \"path\": \"journals/claude/journal.md\",\n    \"reason\": \"delete-confirm\",\n    \"decision\": null,\n    \"local_hash\": null,\n    \"remote_hash\": \"<hex64:4>\",\n    \"base_hash\": \"<hex64:4>\"\n  }\n]\n"
+    },
+    {
+      "argv": [
+        "sync",
+        "resolve",
+        "../escape",
+        "local"
+      ],
+      "exit_code": 1,
+      "stderr": "Error: invalid conflict slug\n",
+      "stdout": ""
+    },
+    {
+      "argv": [
+        "sync",
+        "resolve",
+        "journals__claude__journal.md",
+        "bogus"
+      ],
+      "exit_code": 1,
+      "stderr": "Error: unknown conflict choice\n",
+      "stdout": ""
+    },
+    {
+      "argv": [
+        "sync",
+        "resolve",
+        "journals__claude__journal.md",
+        "manual"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "{\n  \"choice\": \"manual\",\n  \"decided_at\": \"<ts:7>\",\n  \"local_hash\": null,\n  \"remote_hash\": \"<hex64:4>\",\n  \"base_hash\": \"<hex64:4>\"\n}\n"
+    },
+    {
+      "content": null,
+      "exists": false,
+      "file": "<ca_home>/journals/claude/journal.md"
+    },
+    {
+      "argv": [
+        "sync",
+        "resolve",
+        "journals__claude__journal.md",
+        "local"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "{\n  \"choice\": \"local\",\n  \"decided_at\": \"<ts:8>\",\n  \"local_hash\": null,\n  \"remote_hash\": \"<hex64:4>\",\n  \"base_hash\": \"<hex64:4>\"\n}\n"
+    },
+    {
+      "content": null,
+      "exists": false,
+      "file": "<ca_home>/journals/claude/journal.md"
+    },
+    {
+      "argv": [
+        "sync",
+        "resolve",
+        "journals__claude__journal.md",
+        "keep-both"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "{\n  \"choice\": \"keep-both\",\n  \"decided_at\": \"<ts:9>\",\n  \"local_hash\": null,\n  \"remote_hash\": \"<hex64:4>\",\n  \"base_hash\": \"<hex64:4>\"\n}\n"
+    },
+    {
+      "content": null,
+      "exists": false,
+      "file": "<ca_home>/journals/claude/journal.md"
+    },
+    {
+      "content": "\n## <ts:10>\n\nSynced note.\n",
+      "exists": true,
+      "file": "<ca_home>/journals/claude/journal.remote.md"
+    },
+    {
+      "argv": [
+        "sync",
+        "resolve",
+        "journals__claude__journal.md",
+        "remote"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "{\n  \"choice\": \"remote\",\n  \"decided_at\": \"<ts:11>\",\n  \"local_hash\": null,\n  \"remote_hash\": \"<hex64:4>\",\n  \"base_hash\": \"<hex64:4>\"\n}\n"
+    },
+    {
+      "content": "\n## <ts:10>\n\nSynced note.\n",
+      "exists": true,
+      "file": "<ca_home>/journals/claude/journal.md"
+    },
+    {
+      "argv": [
+        "sync",
+        "conflicts"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "[\n  {\n    \"slug\": \"journals__claude__journal.md\",\n    \"path\": \"journals/claude/journal.md\",\n    \"reason\": \"delete-confirm\",\n    \"decision\": {\n      \"choice\": \"remote\",\n      \"decided_at\": \"<ts:11>\",\n      \"local_hash\": null,\n      \"remote_hash\": \"<hex64:4>\",\n      \"base_hash\": \"<hex64:4>\"\n    },\n    \"local_hash\": null,\n    \"remote_hash\": \"<hex64:4>\",\n    \"base_hash\": \"<hex64:4>\"\n  }\n]\n"
+    },
+    {
+      "argv": [
+        "audit",
+        "list"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "[\n  {\n    \"id\": \"<uuid:3>\",\n    \"root_path\": \"sync\",\n    \"path\": \"journals/claude/journal.md\",\n    \"operation\": \"sync-conflict-decision\",\n    \"observed_at\": \"<ts:12>\",\n    \"process_json\": \"{\\\"base_hash\\\":\\\"<hex64:4>\\\",\\\"choice\\\":\\\"manual\\\",\\\"kind\\\":\\\"sync-conflict-decision\\\",\\\"local_hash\\\":null,\\\"remote_hash\\\":\\\"<hex64:4>\\\",\\\"slug\\\":\\\"journals__claude__journal.md\\\"}\",\n    \"content_hash\": null,\n    \"previous_hash\": null,\n    \"event_hash\": \"<hex64:5>\",\n    \"status\": \"pending\"\n  },\n  {\n    \"id\": \"<uuid:4>\",\n    \"root_path\": \"sync\",\n    \"path\": \"journals/claude/journal.md\",\n    \"operation\": \"sync-conflict-decision\",\n    \"observed_at\": \"<ts:13>\",\n    \"process_json\": \"{\\\"base_hash\\\":\\\"<hex64:4>\\\",\\\"choice\\\":\\\"local\\\",\\\"kind\\\":\\\"sync-conflict-decision\\\",\\\"local_hash\\\":null,\\\"remote_hash\\\":\\\"<hex64:4>\\\",\\\"slug\\\":\\\"journals__claude__journal.md\\\"}\",\n    \"content_hash\": null,\n    \"previous_hash\": \"<hex64:5>\",\n    \"event_hash\": \"<hex64:6>\",\n    \"status\": \"pending\"\n  },\n  {\n    \"id\": \"<uuid:5>\",\n    \"root_path\": \"sync\",\n    \"path\": \"journals/claude/journal.md\",\n    \"operation\": \"sync-conflict-decision\",\n    \"observed_at\": \"<ts:14>\",\n    \"process_json\": \"{\\\"base_hash\\\":\\\"<hex64:4>\\\",\\\"choice\\\":\\\"keep-both\\\",\\\"kind\\\":\\\"sync-conflict-decision\\\",\\\"local_hash\\\":null,\\\"remote_hash\\\":\\\"<hex64:4>\\\",\\\"slug\\\":\\\"journals__claude__journal.md\\\"}\",\n    \"content_hash\": null,\n    \"previous_hash\": \"<hex64:6>\",\n    \"event_hash\": \"<hex64:7>\",\n    \"status\": \"pending\"\n  },\n  {\n    \"id\": \"<uuid:6>\",\n    \"root_path\": \"sync\",\n    \"path\": \"journals/claude/journal.md\",\n    \"operation\": \"sync-conflict-decision\",\n    \"observed_at\": \"<ts:15>\",\n    \"process_json\": \"{\\\"base_hash\\\":\\\"<hex64:4>\\\",\\\"choice\\\":\\\"remote\\\",\\\"kind\\\":\\\"sync-conflict-decision\\\",\\\"local_hash\\\":null,\\\"remote_hash\\\":\\\"<hex64:4>\\\",\\\"slug\\\":\\\"journals__claude__journal.md\\\"}\",\n    \"content_hash\": null,\n    \"previous_hash\": \"<hex64:7>\",\n    \"event_hash\": \"<hex64:8>\",\n    \"status\": \"pending\"\n  }\n]\n"
+    }
+  ]
+}

@@ -1,0 +1,40 @@
+[
+  {
+    "input": {
+      "message": null
+    },
+    "note": "the fixture hub is outside any Git work tree, so no commit is attempted",
+    "output": {
+      "committed": false,
+      "detail": "not inside a Git work tree; commit skipped",
+      "path": "<hub>/markdown/shared_memory.md"
+    }
+  },
+  {
+    "input": {
+      "message": "docs: refresh export"
+    },
+    "output": {
+      "committed": false,
+      "detail": "not inside a Git work tree; commit skipped",
+      "path": "<hub>/markdown/shared_memory.md"
+    }
+  },
+  {
+    "input": {
+      "message": null
+    },
+    "output": {
+      "error": "export is disabled by orchestration policy"
+    },
+    "setup": [
+      {
+        "args": {
+          "key": "export_enabled",
+          "value": false
+        },
+        "op": "settings.set_orchestration"
+      }
+    ]
+  }
+]

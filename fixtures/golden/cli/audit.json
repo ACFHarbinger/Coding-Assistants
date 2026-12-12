@@ -1,0 +1,232 @@
+{
+  "cases": [
+    {
+      "argv": [
+        "audit",
+        "--help"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "Observe filesystem changes and retain them for owner review\n\nUsage: ca audit <COMMAND>\n\nCommands:\n  watch       Watch a directory recursively until interrupted\n  pending     List changes that have not yet been owner-approved or quarantined\n  list        List all recorded changes\n  approve     Mark one event approved, or approve all currently pending events\n  quarantine  Mark an event as quarantined pending a later remediation workflow\n  verify      Verify every hash-chain link\n  help        Print this message or the help of the given subcommand(s)\n\nOptions:\n  -h, --help  Print help\n"
+    },
+    {
+      "argv": [
+        "audit",
+        "watch",
+        "--help"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "Watch a directory recursively until interrupted\n\nUsage: ca audit watch <ROOT>\n\nArguments:\n  <ROOT>  \n\nOptions:\n  -h, --help  Print help\n"
+    },
+    {
+      "argv": [
+        "audit",
+        "pending",
+        "--help"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "List changes that have not yet been owner-approved or quarantined\n\nUsage: ca audit pending\n\nOptions:\n  -h, --help  Print help\n"
+    },
+    {
+      "argv": [
+        "audit",
+        "list",
+        "--help"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "List all recorded changes\n\nUsage: ca audit list\n\nOptions:\n  -h, --help  Print help\n"
+    },
+    {
+      "argv": [
+        "audit",
+        "approve",
+        "--help"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "Mark one event approved, or approve all currently pending events\n\nUsage: ca audit approve [OPTIONS] [ID]\n\nArguments:\n  [ID]  \n\nOptions:\n      --all   \n  -h, --help  Print help\n"
+    },
+    {
+      "argv": [
+        "audit",
+        "quarantine",
+        "--help"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "Mark an event as quarantined pending a later remediation workflow\n\nUsage: ca audit quarantine <ID>\n\nArguments:\n  <ID>  \n\nOptions:\n  -h, --help  Print help\n"
+    },
+    {
+      "argv": [
+        "audit",
+        "verify",
+        "--help"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "Verify every hash-chain link\n\nUsage: ca audit verify\n\nOptions:\n  -h, --help  Print help\n"
+    },
+    {
+      "argv": [
+        "audit",
+        "pending"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "[]\n"
+    },
+    {
+      "argv": [
+        "audit",
+        "list"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "[]\n"
+    },
+    {
+      "argv": [
+        "audit",
+        "verify"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "verified 0 audit events\n"
+    },
+    {
+      "argv": [
+        "audit",
+        "approve"
+      ],
+      "exit_code": 1,
+      "stderr": "Error: provide an event id or --all\n",
+      "stdout": ""
+    },
+    {
+      "argv": [
+        "audit",
+        "approve",
+        "<uuid:1>"
+      ],
+      "exit_code": 1,
+      "stderr": "Error: not found: audit event <uuid:1>\n",
+      "stdout": ""
+    },
+    {
+      "argv": [
+        "audit",
+        "quarantine",
+        "<uuid:1>"
+      ],
+      "exit_code": 1,
+      "stderr": "Error: not found: audit event <uuid:1>\n",
+      "stdout": ""
+    },
+    {
+      "argv": [
+        "audit",
+        "quarantine"
+      ],
+      "exit_code": 2,
+      "stderr": "error: the following required arguments were not provided:\n  <ID>\n\nUsage: ca audit quarantine <ID>\n\nFor more information, try '--help'.\n",
+      "stdout": ""
+    },
+    {
+      "argv": [
+        "audit",
+        "watch",
+        "/nonexistent/dir"
+      ],
+      "exit_code": 1,
+      "stderr": "Error: No such file or directory (os error 2)\n",
+      "stdout": ""
+    },
+    {
+      "argv": [
+        "audit",
+        "pending"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "[\n  {\n    \"id\": \"<uuid:2>\",\n    \"root_path\": \"<ca_home>\",\n    \"path\": \"<ca_home>\",\n    \"operation\": \"review.finding\",\n    \"observed_at\": \"<ts:1>\",\n    \"process_json\": \"{\\\"agent\\\":\\\"codex\\\",\\\"attribution\\\":\\\"registered\\\",\\\"kind\\\":\\\"review.finding\\\",\\\"origin\\\":\\\"clarification\\\",\\\"reviewer\\\":\\\"codex\\\",\\\"severity\\\":\\\"minor\\\"}\",\n    \"content_hash\": null,\n    \"previous_hash\": \"<hex64:1>\",\n    \"event_hash\": \"<hex64:2>\",\n    \"status\": \"pending\"\n  },\n  {\n    \"id\": \"<uuid:3>\",\n    \"root_path\": \"<ca_home>\",\n    \"path\": \"<ca_home>\",\n    \"operation\": \"review.finding\",\n    \"observed_at\": \"<ts:2>\",\n    \"process_json\": \"{\\\"agent\\\":\\\"codex\\\",\\\"attribution\\\":\\\"registered\\\",\\\"kind\\\":\\\"review.finding\\\",\\\"origin\\\":\\\"implementation_defect\\\",\\\"reviewer\\\":\\\"codex\\\",\\\"severity\\\":\\\"blocking\\\"}\",\n    \"content_hash\": null,\n    \"previous_hash\": \"<hex64:2>\",\n    \"event_hash\": \"<hex64:3>\",\n    \"status\": \"pending\"\n  },\n  {\n    \"id\": \"<uuid:4>\",\n    \"root_path\": \"<ca_home>\",\n    \"path\": \"<ca_home>\",\n    \"operation\": \"review.finding\",\n    \"observed_at\": \"<ts:3>\",\n    \"process_json\": \"{\\\"agent\\\":\\\"gemini\\\",\\\"attribution\\\":\\\"registered\\\",\\\"kind\\\":\\\"review.finding\\\",\\\"origin\\\":\\\"clarification\\\",\\\"reviewer\\\":\\\"gemini\\\",\\\"severity\\\":\\\"note\\\"}\",\n    \"content_hash\": null,\n    \"previous_hash\": \"<hex64:3>\",\n    \"event_hash\": \"<hex64:4>\",\n    \"status\": \"pending\"\n  }\n]\n"
+    },
+    {
+      "argv": [
+        "audit",
+        "list"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "[\n  {\n    \"id\": \"<uuid:5>\",\n    \"root_path\": \"settings\",\n    \"path\": \"agent.codex.register\",\n    \"operation\": \"register:Codex\",\n    \"observed_at\": \"<ts:4>\",\n    \"process_json\": \"{\\\"field\\\":\\\"agent.codex.register\\\",\\\"scope\\\":\\\"codex\\\"}\",\n    \"content_hash\": null,\n    \"previous_hash\": null,\n    \"event_hash\": \"<hex64:1>\",\n    \"status\": \"approved\"\n  },\n  {\n    \"id\": \"<uuid:2>\",\n    \"root_path\": \"<ca_home>\",\n    \"path\": \"<ca_home>\",\n    \"operation\": \"review.finding\",\n    \"observed_at\": \"<ts:1>\",\n    \"process_json\": \"{\\\"agent\\\":\\\"codex\\\",\\\"attribution\\\":\\\"registered\\\",\\\"kind\\\":\\\"review.finding\\\",\\\"origin\\\":\\\"clarification\\\",\\\"reviewer\\\":\\\"codex\\\",\\\"severity\\\":\\\"minor\\\"}\",\n    \"content_hash\": null,\n    \"previous_hash\": \"<hex64:1>\",\n    \"event_hash\": \"<hex64:2>\",\n    \"status\": \"pending\"\n  },\n  {\n    \"id\": \"<uuid:3>\",\n    \"root_path\": \"<ca_home>\",\n    \"path\": \"<ca_home>\",\n    \"operation\": \"review.finding\",\n    \"observed_at\": \"<ts:2>\",\n    \"process_json\": \"{\\\"agent\\\":\\\"codex\\\",\\\"attribution\\\":\\\"registered\\\",\\\"kind\\\":\\\"review.finding\\\",\\\"origin\\\":\\\"implementation_defect\\\",\\\"reviewer\\\":\\\"codex\\\",\\\"severity\\\":\\\"blocking\\\"}\",\n    \"content_hash\": null,\n    \"previous_hash\": \"<hex64:2>\",\n    \"event_hash\": \"<hex64:3>\",\n    \"status\": \"pending\"\n  },\n  {\n    \"id\": \"<uuid:4>\",\n    \"root_path\": \"<ca_home>\",\n    \"path\": \"<ca_home>\",\n    \"operation\": \"review.finding\",\n    \"observed_at\": \"<ts:3>\",\n    \"process_json\": \"{\\\"agent\\\":\\\"gemini\\\",\\\"attribution\\\":\\\"registered\\\",\\\"kind\\\":\\\"review.finding\\\",\\\"origin\\\":\\\"clarification\\\",\\\"reviewer\\\":\\\"gemini\\\",\\\"severity\\\":\\\"note\\\"}\",\n    \"content_hash\": null,\n    \"previous_hash\": \"<hex64:3>\",\n    \"event_hash\": \"<hex64:4>\",\n    \"status\": \"pending\"\n  }\n]\n"
+    },
+    {
+      "argv": [
+        "audit",
+        "approve",
+        "<uuid:2>"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "approved\n"
+    },
+    {
+      "argv": [
+        "audit",
+        "quarantine",
+        "<uuid:3>"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "quarantined\n"
+    },
+    {
+      "argv": [
+        "audit",
+        "pending"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "[\n  {\n    \"id\": \"<uuid:4>\",\n    \"root_path\": \"<ca_home>\",\n    \"path\": \"<ca_home>\",\n    \"operation\": \"review.finding\",\n    \"observed_at\": \"<ts:3>\",\n    \"process_json\": \"{\\\"agent\\\":\\\"gemini\\\",\\\"attribution\\\":\\\"registered\\\",\\\"kind\\\":\\\"review.finding\\\",\\\"origin\\\":\\\"clarification\\\",\\\"reviewer\\\":\\\"gemini\\\",\\\"severity\\\":\\\"note\\\"}\",\n    \"content_hash\": null,\n    \"previous_hash\": \"<hex64:3>\",\n    \"event_hash\": \"<hex64:4>\",\n    \"status\": \"pending\"\n  }\n]\n"
+    },
+    {
+      "argv": [
+        "audit",
+        "approve",
+        "--all"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "approved\n"
+    },
+    {
+      "argv": [
+        "audit",
+        "pending"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "[]\n"
+    },
+    {
+      "argv": [
+        "audit",
+        "list"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "[\n  {\n    \"id\": \"<uuid:5>\",\n    \"root_path\": \"settings\",\n    \"path\": \"agent.codex.register\",\n    \"operation\": \"register:Codex\",\n    \"observed_at\": \"<ts:4>\",\n    \"process_json\": \"{\\\"field\\\":\\\"agent.codex.register\\\",\\\"scope\\\":\\\"codex\\\"}\",\n    \"content_hash\": null,\n    \"previous_hash\": null,\n    \"event_hash\": \"<hex64:1>\",\n    \"status\": \"approved\"\n  },\n  {\n    \"id\": \"<uuid:2>\",\n    \"root_path\": \"<ca_home>\",\n    \"path\": \"<ca_home>\",\n    \"operation\": \"review.finding\",\n    \"observed_at\": \"<ts:1>\",\n    \"process_json\": \"{\\\"agent\\\":\\\"codex\\\",\\\"attribution\\\":\\\"registered\\\",\\\"kind\\\":\\\"review.finding\\\",\\\"origin\\\":\\\"clarification\\\",\\\"reviewer\\\":\\\"codex\\\",\\\"severity\\\":\\\"minor\\\"}\",\n    \"content_hash\": null,\n    \"previous_hash\": \"<hex64:1>\",\n    \"event_hash\": \"<hex64:2>\",\n    \"status\": \"approved\"\n  },\n  {\n    \"id\": \"<uuid:3>\",\n    \"root_path\": \"<ca_home>\",\n    \"path\": \"<ca_home>\",\n    \"operation\": \"review.finding\",\n    \"observed_at\": \"<ts:2>\",\n    \"process_json\": \"{\\\"agent\\\":\\\"codex\\\",\\\"attribution\\\":\\\"registered\\\",\\\"kind\\\":\\\"review.finding\\\",\\\"origin\\\":\\\"implementation_defect\\\",\\\"reviewer\\\":\\\"codex\\\",\\\"severity\\\":\\\"blocking\\\"}\",\n    \"content_hash\": null,\n    \"previous_hash\": \"<hex64:2>\",\n    \"event_hash\": \"<hex64:3>\",\n    \"status\": \"quarantined\"\n  },\n  {\n    \"id\": \"<uuid:4>\",\n    \"root_path\": \"<ca_home>\",\n    \"path\": \"<ca_home>\",\n    \"operation\": \"review.finding\",\n    \"observed_at\": \"<ts:3>\",\n    \"process_json\": \"{\\\"agent\\\":\\\"gemini\\\",\\\"attribution\\\":\\\"registered\\\",\\\"kind\\\":\\\"review.finding\\\",\\\"origin\\\":\\\"clarification\\\",\\\"reviewer\\\":\\\"gemini\\\",\\\"severity\\\":\\\"note\\\"}\",\n    \"content_hash\": null,\n    \"previous_hash\": \"<hex64:3>\",\n    \"event_hash\": \"<hex64:4>\",\n    \"status\": \"approved\"\n  }\n]\n"
+    },
+    {
+      "argv": [
+        "audit",
+        "verify"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "verified 4 audit events\n"
+    }
+  ]
+}

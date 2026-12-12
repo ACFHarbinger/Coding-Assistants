@@ -1,0 +1,34 @@
+{
+  "cases": [
+    {
+      "input": "/work/user/Repositories/Repo/Coding-Assistants",
+      "name": "/work/user/Repositories/Repo/Coding-Assistants",
+      "output": {
+        "claude": "-work-user-Repositories-Repo-Coding-Assistants",
+        "cursor": "work-user-Repositories-Repo-Coding-Assistants",
+        "grok": "%2Fwork%2Fuser%2FRepositories%2FRepo%2FCoding-Assistants",
+        "qwen": "-work-user-Repositories-Repo-Coding-Assistants"
+      }
+    },
+    {
+      "input": "/tmp/with space/and.dots_and-dash",
+      "name": "/tmp/with space/and.dots_and-dash",
+      "output": {
+        "claude": "-tmp-with space-and.dots_and-dash",
+        "cursor": "tmp-with space-and.dots_and-dash",
+        "grok": "%2Ftmp%2Fwith%20space%2Fand.dots_and-dash",
+        "qwen": "-tmp-with space-and.dots_and-dash"
+      }
+    },
+    {
+      "input": "/tmp/unicode-é",
+      "name": "/tmp/unicode-é",
+      "output": {
+        "claude": "-tmp-unicode-é",
+        "cursor": "tmp-unicode-é",
+        "grok": "%2Ftmp%2Funicode-%C3%A9",
+        "qwen": "-tmp-unicode-é"
+      }
+    }
+  ]
+}

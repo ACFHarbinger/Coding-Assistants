@@ -1,5 +1,10 @@
 # Dependencies
 
+> **Historical.** This page describes the Tauri 2 / React / Rust app, which was
+> deleted in lane R2 (last at commit `fd1d01ee`). The current stack is a Qt 6
+> dashboard over a Python control service: see [ADR 0004](adr/0004-cpp-python-port.md)
+> and [DEVELOPMENT.md](DEVELOPMENT.md).
+
 [![npm](https://img.shields.io/badge/npm-packages-CB3837?logo=npm&logoColor=white)](https://www.npmjs.com)
 [![Cargo](https://img.shields.io/badge/Cargo-crates-DEA584?logo=rust&logoColor=black)](https://crates.io)
 
@@ -38,7 +43,7 @@ Complete inventory of all project dependencies, their versions, purposes, and li
 
 | Crate                    | Version | Features     | Purpose                                    | License       |
 | ------------------------ | ------- | ------------ | ------------------------------------------ | ------------- |
-| `tauri`                  | 2       | `tray-icon`  | Desktop app framework with webview          | MIT/Apache    |
+| `tauri`                  | 2       | `tray-icon,unstable`  | Desktop app framework with webview          | MIT/Apache    |
 | `tauri-plugin-opener`    | 2       | --           | Open URLs and files from Rust               | MIT/Apache    |
 | `tauri-plugin-dialog`    | 2.5.0   | --           | Native dialog boxes from Rust               | MIT/Apache    |
 | `serde`                  | 1       | `derive`     | Serialization/deserialization framework      | MIT/Apache    |
@@ -50,6 +55,11 @@ Complete inventory of all project dependencies, their versions, purposes, and li
 | `dotenv`                 | 0.15    | --           | Load environment variables from `.env` files | MIT           |
 | `walkdir`                | 2       | --           | Recursive directory traversal                | Unlicense/MIT |
 | `toml_edit`              | 0.22    | --           | Comment-preserving `settings.toml` store     | MIT/Apache    |
+
+The `unstable` Tauri feature enables native child webviews for terminal-grid
+browser panes. CLIP STUDIO PAINT's MCP bridge uses target-specific `libc` 0.2
+(MIT/Apache-2.0) on Unix for descriptor-relative `openat` calls with no-follow
+flags; Windows handle checks use the system Win32 API without a new crate.
 
 ### Build Dependencies
 

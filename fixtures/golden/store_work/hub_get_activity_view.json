@@ -1,0 +1,246 @@
+{
+  "cases": [
+    {
+      "family": "workflow",
+      "input": {
+        "filter": null
+      },
+      "output": [
+        {
+          "agents": [
+            "claude"
+          ],
+          "capture_count": 0,
+          "commands": [],
+          "files": [],
+          "id": "<uuid:8>",
+          "kind": "task",
+          "message_count": 1,
+          "started_at": "<ts:10>",
+          "status": "input_required",
+          "title": "Gated task",
+          "updated_at": "<ts:11>",
+          "workspace_path": null
+        },
+        {
+          "agents": [
+            "claude",
+            "gemini",
+            "grok",
+            "system"
+          ],
+          "capture_count": 0,
+          "commands": [],
+          "files": [],
+          "id": "<uuid:2>",
+          "kind": "task",
+          "message_count": 3,
+          "started_at": "<ts:2>",
+          "status": "cancelled",
+          "title": "Golden parallel task",
+          "updated_at": "<ts:9>",
+          "workspace_path": null
+        },
+        {
+          "agents": [
+            "claude",
+            "gemini",
+            "grok",
+            "human"
+          ],
+          "capture_count": 0,
+          "commands": [],
+          "files": [
+            {
+              "content_hash": null,
+              "observed_at": "<ts:25>",
+              "operation": "budget.reserved",
+              "path": "<hub>",
+              "status": "pending"
+            },
+            {
+              "content_hash": null,
+              "observed_at": "<ts:26>",
+              "operation": "budget.stopped",
+              "path": "<hub>",
+              "status": "pending"
+            }
+          ],
+          "id": "<uuid:1>",
+          "kind": "task",
+          "message_count": 6,
+          "started_at": "<ts:1>",
+          "status": "failed",
+          "title": "Golden linear task",
+          "updated_at": "<ts:27>",
+          "workspace_path": "<tmp>/ws"
+        }
+      ],
+      "step": 53
+    },
+    {
+      "family": "workflow",
+      "input": {
+        "filter": {
+          "agent": "claude",
+          "limit": 3
+        }
+      },
+      "output": [
+        {
+          "agents": [
+            "claude"
+          ],
+          "capture_count": 0,
+          "commands": [],
+          "files": [],
+          "id": "<uuid:8>",
+          "kind": "task",
+          "message_count": 1,
+          "started_at": "<ts:10>",
+          "status": "input_required",
+          "title": "Gated task",
+          "updated_at": "<ts:11>",
+          "workspace_path": null
+        },
+        {
+          "agents": [
+            "claude",
+            "gemini",
+            "grok",
+            "system"
+          ],
+          "capture_count": 0,
+          "commands": [],
+          "files": [],
+          "id": "<uuid:2>",
+          "kind": "task",
+          "message_count": 3,
+          "started_at": "<ts:2>",
+          "status": "cancelled",
+          "title": "Golden parallel task",
+          "updated_at": "<ts:9>",
+          "workspace_path": null
+        },
+        {
+          "agents": [
+            "claude",
+            "gemini",
+            "grok",
+            "human"
+          ],
+          "capture_count": 0,
+          "commands": [],
+          "files": [
+            {
+              "content_hash": null,
+              "observed_at": "<ts:25>",
+              "operation": "budget.reserved",
+              "path": "<hub>",
+              "status": "pending"
+            },
+            {
+              "content_hash": null,
+              "observed_at": "<ts:26>",
+              "operation": "budget.stopped",
+              "path": "<hub>",
+              "status": "pending"
+            }
+          ],
+          "id": "<uuid:1>",
+          "kind": "task",
+          "message_count": 6,
+          "started_at": "<ts:1>",
+          "status": "failed",
+          "title": "Golden linear task",
+          "updated_at": "<ts:27>",
+          "workspace_path": "<tmp>/ws"
+        }
+      ],
+      "step": 54
+    },
+    {
+      "family": "workflow",
+      "input": {
+        "filter": {
+          "kind": "task",
+          "since": "2000-01-01T00:00:00Z",
+          "until": "2999-01-01T00:00:00Z"
+        }
+      },
+      "output": [
+        {
+          "agents": [
+            "claude"
+          ],
+          "capture_count": 0,
+          "commands": [],
+          "files": [],
+          "id": "<uuid:8>",
+          "kind": "task",
+          "message_count": 1,
+          "started_at": "<ts:10>",
+          "status": "input_required",
+          "title": "Gated task",
+          "updated_at": "<ts:11>",
+          "workspace_path": null
+        },
+        {
+          "agents": [
+            "claude",
+            "gemini",
+            "grok",
+            "system"
+          ],
+          "capture_count": 0,
+          "commands": [],
+          "files": [],
+          "id": "<uuid:2>",
+          "kind": "task",
+          "message_count": 3,
+          "started_at": "<ts:2>",
+          "status": "cancelled",
+          "title": "Golden parallel task",
+          "updated_at": "<ts:9>",
+          "workspace_path": null
+        },
+        {
+          "agents": [
+            "claude",
+            "gemini",
+            "grok",
+            "human"
+          ],
+          "capture_count": 0,
+          "commands": [],
+          "files": [
+            {
+              "content_hash": null,
+              "observed_at": "<ts:25>",
+              "operation": "budget.reserved",
+              "path": "<hub>",
+              "status": "pending"
+            },
+            {
+              "content_hash": null,
+              "observed_at": "<ts:26>",
+              "operation": "budget.stopped",
+              "path": "<hub>",
+              "status": "pending"
+            }
+          ],
+          "id": "<uuid:1>",
+          "kind": "task",
+          "message_count": 6,
+          "started_at": "<ts:1>",
+          "status": "failed",
+          "title": "Golden linear task",
+          "updated_at": "<ts:27>",
+          "workspace_path": "<tmp>/ws"
+        }
+      ],
+      "step": 55
+    }
+  ],
+  "command": "hub_get_activity_view"
+}

@@ -1,0 +1,137 @@
+[
+  {
+    "input": {
+      "from": "human",
+      "humanGate": null,
+      "messageId": "<uuid:12>",
+      "reason": "standup"
+    },
+    "output": [
+      {
+        "created_at": "<ts:19>",
+        "id": "<uuid:17>",
+        "message_id": "<uuid:12>",
+        "reason": "standup",
+        "requires_human_gate": true,
+        "status": "pending",
+        "target_agent": "claude"
+      },
+      {
+        "created_at": "<ts:20>",
+        "id": "<uuid:18>",
+        "message_id": "<uuid:12>",
+        "reason": "standup",
+        "requires_human_gate": true,
+        "status": "pending",
+        "target_agent": "gemini"
+      },
+      {
+        "created_at": "<ts:21>",
+        "id": "<uuid:19>",
+        "message_id": "<uuid:12>",
+        "reason": "standup",
+        "requires_human_gate": true,
+        "status": "pending",
+        "target_agent": "grok"
+      }
+    ]
+  },
+  {
+    "input": {
+      "from": "human",
+      "humanGate": null,
+      "messageId": "<uuid:12>",
+      "reason": "standup"
+    },
+    "note": "a matching pending wake is returned instead of a new row",
+    "output": [
+      {
+        "created_at": "<ts:19>",
+        "id": "<uuid:17>",
+        "message_id": "<uuid:12>",
+        "reason": "standup",
+        "requires_human_gate": true,
+        "status": "pending",
+        "target_agent": "claude"
+      },
+      {
+        "created_at": "<ts:20>",
+        "id": "<uuid:18>",
+        "message_id": "<uuid:12>",
+        "reason": "standup",
+        "requires_human_gate": true,
+        "status": "pending",
+        "target_agent": "gemini"
+      },
+      {
+        "created_at": "<ts:21>",
+        "id": "<uuid:19>",
+        "message_id": "<uuid:12>",
+        "reason": "standup",
+        "requires_human_gate": true,
+        "status": "pending",
+        "target_agent": "grok"
+      }
+    ]
+  },
+  {
+    "input": {
+      "from": "claude",
+      "humanGate": true,
+      "messageId": "<uuid:12>",
+      "reason": "standup"
+    },
+    "output": [
+      {
+        "created_at": "<ts:20>",
+        "id": "<uuid:18>",
+        "message_id": "<uuid:12>",
+        "reason": "standup",
+        "requires_human_gate": true,
+        "status": "pending",
+        "target_agent": "gemini"
+      },
+      {
+        "created_at": "<ts:21>",
+        "id": "<uuid:19>",
+        "message_id": "<uuid:12>",
+        "reason": "standup",
+        "requires_human_gate": true,
+        "status": "pending",
+        "target_agent": "grok"
+      },
+      {
+        "created_at": "<ts:22>",
+        "id": "<uuid:20>",
+        "message_id": "<uuid:12>",
+        "reason": "standup",
+        "requires_human_gate": true,
+        "status": "pending",
+        "target_agent": "human"
+      }
+    ]
+  },
+  {
+    "input": {
+      "from": "human",
+      "humanGate": false,
+      "messageId": null,
+      "reason": "fresh"
+    },
+    "output": {
+      "error": "invalid argument: wake policy forbids auto-wake without human gate"
+    },
+    "setup": [
+      {
+        "command": "hub_set_wake_policy",
+        "input": {
+          "policy": {
+            "allow_auto_wake": false,
+            "default_requires_human_gate": false
+          }
+        },
+        "op": "command"
+      }
+    ]
+  }
+]

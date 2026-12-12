@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Insights</title>
+<link rel="stylesheet" href="viz.css">
+<style>
+  .kpi-band { min-height: 150px; }
+  .index-hero { display: flex; flex-direction: column; gap: var(--s4); flex: 1; }
+  .index-hero .lead { color: var(--text-2); max-width: 70ch; margin: 0; }
+  .viz-cards { flex: 1; }
+  .gauge-body { display: flex; justify-content: center; }
+</style>
+</head>
+<body>
+<noscript>This page needs JavaScript (ES modules).</noscript>
+<script type="module">
+import {
+  pageShell, panel, loadViz, handleResult, kpiStrip, ringGauge, rankedList, emptyState, loadingState,
+  fmtSigned, fmtNum, svg, el, withState, accentName, gradUrl, glowUrl, ready,
+} from "./viz-core.js";
+
+const PAGES = [
+  { href: "flow.html", label: "Flow", accent: "violet", micro: "FLOWS · NETWORK · MACHINES",
+    text: "How tasks and assets move between states, who talks on the agent bus, and the state machines behind them.",
+    glyph: "flow" },
+  { href: "density.html", label: "Density", accent: "blue", micro: "ACTIVITY · SCORES · OUTCOMES",
+    text: "When the bus, GPU and task board are busy, hour by hour, how benchmark scores spread across shots and seeds, and what playtests and bench runs return.",
+    glyph: "density" },
+  { href: "compare.html", label: "Compare", accent: "coral", micro: "RADAR · BUBBLES",
+    text: "Benchmark runs across score metrics, and HPO studies or asset register groups by size.",
+    glyph: "radar" },
+];
+
+let summaryResult = null;
+const shell = pageShell({
+  micro: "CONTROL · INSIGHTS",
+  title: "Insights",
+  subtitle: "Project activity at a glance. Every number below comes from the control server's /research/viz routes.",
+  watermark: "INSIGHTS",
+  left: false,
+  right: true,
+  nav: [{ href: "index.html", label: "Overview", current: true }, ...PAGES.map((p) => ({ href: p.href, label: p.label }))],
+  onRange: () => load(),
+});
+
+// KPI band sits between the header and the body, full width.
+const band = el("section", { class: "kpi-band", "aria-label": "Key figures" });
+shell.root.insertBefore(band, shell.header.nextSibling);
+
+// Hero: three link cards.
+const hero = el("div", { class: "index-hero" },
+  el("span", { class: "micro", text: "EXPLORE" }),
+  el("p", { class: "lead", text: "Three views over the same data routes. The time range above carries over when you open one." }));
+const cards = el("div", { class: "viz-cards" });
+hero.append(cards);
+shell.hero.append(hero);
+
+// Right column: utilisation rings + movers.
+const gaugePanel = panel(shell.right, { micro: "UTILISATION", title: "Load" });
+const moversPanel = panel(shell.right, { micro: "MOVERS", title: "Biggest change", aside: "relative to previous period" });
+
+function glyph(kind, accent) {
+  // Decorative illustration only (no data, aria-hidden).
+  const s = svg("svg", { viewBox: "0 0 240 96", preserveAspectRatio: "xMidYMid meet", "aria-hidden": "true", class: "glyph" });
+  if (kind === "flow") {
+    const ys = [[14, 40], [34, 58], [58, 30], [78, 70]];
+    ys.forEach(([a, b], i) => s.append(svg("path", {
+      d: `M8,${a} C90,${a} 150,${b} 232,${b}`, fill: "none", stroke: gradUrl(accentName(i + 1)), "stroke-width": 8 - i,
+      "stroke-linecap": "round", opacity: 0.85, filter: i === 0 ? glowUrl("soft") : null })));
+  } else if (kind === "density") {
+    for (let r = 0; r < 5; r++) for (let c = 0; c < 16; c++) {
+      const t = (Math.sin(c * 0.7 + r * 1.3) + 1) / 2;
+      s.append(svg("rect", { x: 8 + c * 14.4, y: 6 + r * 17, width: 12, height: 14, rx: 3, fill: gradUrl(accent, "v"), opacity: (0.12 + t * 0.8).toFixed(2) }));
+    }
+  } else {
+    const cx = 120, cy = 48, n = 6, rings = [40, 26];
+    for (const R of rings) {
+      s.append(svg("polygon", { points: Array.from({ length: n }, (_, i) => {
+        const a = -Math.PI / 2 + (i * 2 * Math.PI) / n; return `${(cx + R * Math.cos(a)).toFixed(1)},${(cy + R * Math.sin(a)).toFixed(1)}`;
+      }).join(" "), fill: "none", stroke: "rgba(160,170,230,.18)" }));
+    }
+    const f = [0.9, 0.6, 0.8, 0.45, 0.7, 0.55];
+    s.append(svg("polygon", { points: f.map((k, i) => {
+      const a = -Math.PI / 2 + (i * 2 * Math.PI) / n; return `${(cx + 40 * k * Math.cos(a)).toFixed(1)},${(cy + 40 * k * Math.sin(a)).toFixed(1)}`;
+    }).join(" "), fill: gradUrl(accent), "fill-opacity": 0.25, stroke: gradUrl(accent), "stroke-width": 2, filter: glowUrl("soft") }));
+  }
+  return s;
+}
+
+function renderCards() {
+  cards.replaceChildren(...PAGES.map((p) => {
+    const a = el("a", { class: "viz-card viz-panel", href: withState(p.href), style: `--accent-grad:var(--grad-${p.accent})` },
+      el("span", { class: "micro", text: p.micro }),
+      el("h3", { text: p.label }),
+      el("p", { text: p.text }),
+      el("div", { class: "glyph-box" }, glyph(p.glyph, p.accent)),
+      el("span", { class: "go", text: "OPEN →" }));
+    return a;
+  }));
+}
+
+function renderMovers(kpis) {
+  const rows = kpis
+    .filter((k) => Number.isFinite(k.delta) && Number.isFinite(k.value) && k.value - k.delta !== 0)
+    .map((k) => {
+      const prev = k.value - k.delta;
+      const rel = (k.delta / Math.abs(prev)) * 100;
+      return { label: k.label, value: rel, accent: rel >= 0 ? "mint" : "coral", spark: k.spark,
+        title: `${k.label}: ${fmtNum(prev)} → ${fmtNum(k.value)}` };
+    })
+    .sort((a, b) => Math.abs(b.value) - Math.abs(a.value));
+  if (!rows.length) { emptyState(moversPanel.body, { title: "No changes to rank", detail: "No KPI in the summary has a previous-period value." }); return; }
+  const list = rankedList(rows, { sort: false, format: (v) => fmtSigned(v, "%"), max: Math.max(...rows.map((r) => Math.abs(r.value))) });
+  moversPanel.body.replaceChildren(list);
+}
+
+function renderGauge(kpis) {
+  const pct = kpis.filter((k) => k.unit === "%" && Number.isFinite(k.value));
+  if (!pct.length) { emptyState(gaugePanel.body, { title: "No percentage figures", detail: "The summary route returned no % KPIs." }); return; }
+  const g = ringGauge({
+    rings: pct.slice(0, 4).map((k, i) => ({ label: k.label, value: k.value, max: 100, accent: ["blue", "violet", "coral", "mint"][i], display: `${fmtNum(k.value, 1)}%` })),
+    size: 168,
+    center: { value: `${fmtNum(pct[0].value, 1)}%`, label: pct[0].label },
+  });
+  gaugePanel.body.replaceChildren(el("div", { class: "gauge-body" }, g.node));
+}
+
+async function load() {
+  loadingState(band);
+  const r = await loadViz("summary");
+  summaryResult = r;
+  shell.setSource(r);
+  renderCards();
+  if (!handleResult(band, r, { emptyTitle: "No activity in this range yet" })) {
+    const why = r.ok ? (r.env.note || "") : r.error;
+    emptyState(gaugePanel.body, { title: "Nothing to show", detail: why });
+    emptyState(moversPanel.body, { title: "Nothing to show", detail: why });
+    return;
+  }
+  const kpis = Array.isArray(r.env.kpis) ? r.env.kpis : [];
+  if (!kpis.length) {
+    emptyState(band, { title: "Summary has no KPIs", detail: r.env.note || "" });
+  } else {
+    band.replaceChildren();
+    kpiStrip(band, kpis);
+  }
+  renderGauge(kpis);
+  renderMovers(kpis);
+}
+
+renderCards();
+await load();
+ready({ page: "index", ok: Boolean(summaryResult && summaryResult.ok) });
+</script>
+</body>
+</html>

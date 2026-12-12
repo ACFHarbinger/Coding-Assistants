@@ -1,0 +1,61 @@
+{
+  "project": {"owner": "example-org", "number": 7},
+  "columns": [
+    {"name": "Backlog", "cards": [
+      {"id": "PVTI_item01", "kind": "github", "title": "Sample lane: colour map", "status": "Backlog",
+       "issue_number": 101, "url": "https://example.invalid/issues/101", "labels": ["dashboard", "lane:D1"],
+       "agent": "Claude", "lane": "D1", "priority": "P1", "size": "M",
+       "updated_at": "2026-12-11T03:10:00Z", "stale": false, "movable": true},
+      {"id": "PVTI_item02", "kind": "github", "title": "Unassigned sample card", "status": "Backlog",
+       "issue_number": null, "url": null, "labels": [], "agent": null, "lane": null,
+       "priority": null, "size": null, "updated_at": null, "stale": false, "movable": true}
+    ]},
+    {"name": "Ready", "cards": [
+      {"id": "bus:T-0901", "kind": "bus", "title": "Sample bus task", "status": "Ready",
+       "issue_number": null, "url": null, "labels": [], "agent": "Kimi", "lane": null,
+       "priority": null, "size": null, "updated_at": "2026-12-11T02:00:00Z",
+       "stale": false, "movable": false}
+    ]},
+    {"name": "In progress", "cards": [
+      {"id": "PVTI_item03", "kind": "github", "title": "Sample mirror work", "status": "In progress",
+       "issue_number": 102, "url": "https://example.invalid/issues/102", "labels": ["control"],
+       "agent": "Codex", "lane": "D2", "priority": "P0", "size": "L",
+       "updated_at": "2026-12-11T03:20:00Z", "stale": false, "movable": true},
+      {"id": "bus:T-0902", "kind": "bus", "title": "Old sample claim", "status": "In progress",
+       "issue_number": null, "url": null, "labels": [], "agent": "Gemini 2", "lane": null,
+       "priority": null, "size": null, "updated_at": "2026-12-10T20:00:00Z",
+       "stale": true, "movable": false}
+    ]},
+    {"name": "Blocked", "cards": [
+      {"id": "PVTI_item04", "kind": "github", "title": "Blocked sample", "status": "Blocked",
+       "issue_number": 103, "url": "https://example.invalid/issues/103", "labels": [],
+       "agent": "Grok Bot", "lane": null, "priority": "P2", "size": null,
+       "updated_at": "2026-12-11T01:00:00Z", "stale": false, "movable": true}
+    ]},
+    {"name": "Review", "cards": [
+      {"id": "PVTI_item05", "kind": "github", "title": "Review sample", "status": "Review",
+       "issue_number": 104, "url": "https://example.invalid/issues/104", "labels": ["docs"],
+       "agent": "Mistral", "lane": null, "priority": null, "size": "S",
+       "updated_at": "2026-12-11T00:30:00Z", "stale": false, "movable": true},
+      {"id": "bus:T-0903", "kind": "bus", "title": "Sample review on the bus", "status": "Review",
+       "issue_number": null, "url": null, "labels": [], "agent": "rogue-play", "lane": null,
+       "priority": null, "size": null, "updated_at": "2026-12-11T03:00:00Z",
+       "stale": false, "movable": false}
+    ]},
+    {"name": "Done", "cards": [
+      {"id": "PVTI_item06", "kind": "github", "title": "Done sample", "status": "Done",
+       "issue_number": 99, "url": "https://example.invalid/issues/99", "labels": [],
+       "agent": "cursor", "lane": null, "priority": null, "size": null,
+       "updated_at": "2026-12-10T12:00:00Z", "stale": false, "movable": true}
+    ]},
+    {"name": "Icebox", "cards": [
+      {"id": "PVTI_item07", "kind": "github", "title": "Card with an unknown status", "status": "Icebox",
+       "issue_number": 105, "url": "https://example.invalid/issues/105", "labels": [],
+       "agent": "ACFHarbinger", "lane": null, "priority": null, "size": null,
+       "updated_at": "2026-12-09T12:00:00Z", "stale": false, "movable": true}
+    ]}
+  ],
+  "fetched_at": "2026-12-11T03:40:00Z",
+  "source": "live",
+  "notice": null
+}

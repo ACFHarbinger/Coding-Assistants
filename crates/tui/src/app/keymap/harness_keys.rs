@@ -3,11 +3,11 @@
 use super::super::pane_ops::PaneKind;
 use super::super::state::AppState;
 use super::super::views::harness_launcher_modal::AVAILABLE_HARNESSES;
+use crate::control::Control;
 use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
-use hub::HubStore;
 
 /// Handle keys inside the Harness Panes workspace view.
-pub fn handle_harness_workspace_key(app: &mut AppState, _store: &HubStore, key: KeyEvent) {
+pub fn handle_harness_workspace_key(app: &mut AppState, _store: &dyn Control, key: KeyEvent) {
     if app.harnesses.is_launcher_open {
         handle_launcher_modal_key(app, key);
         return;

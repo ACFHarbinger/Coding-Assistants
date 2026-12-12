@@ -1,0 +1,20 @@
+#!/usr/bin/env python3
+"""Launcher for the Claude Channel MCP bridge (src/server.py).
+
+Named like the Rust binary so a .mcp.json entry, `ps` and the Channel liveness check
+read the same. Needs Python 3.12 or newer and nothing outside the standard library.
+"""
+
+import sys
+
+if sys.version_info < (3, 12):
+    sys.stderr.write("coding-assistants-claude-channel needs Python 3.12 or newer\n")
+    raise SystemExit(1)
+
+from pathlib import Path  # noqa: E402
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+
+from server import main  # noqa: E402
+
+raise SystemExit(main(sys.argv[1:]))

@@ -1,8 +1,8 @@
 version: 2
 updates:
-  # Frontend (npm)
+  # Documentation website (npm)
   - package-ecosystem: "npm"
-    directory: "/"
+    directory: "/docs/website"
     schedule:
       interval: "weekly"
       day: "monday"
@@ -15,9 +15,9 @@ updates:
       prefix: "chore(deps)"
       include: "scope"
 
-  # Rust backend (Tauri)
+  # Rust TUI (crates/tui; workspace lockfile at the root)
   - package-ecosystem: "cargo"
-    directory: "/src-tauri"
+    directory: "/"
     schedule:
       interval: "weekly"
       day: "tuesday"

@@ -1,0 +1,708 @@
+{
+  "args": [
+    "--config",
+    "$ROOT/config.json"
+  ],
+  "env": {},
+  "plugin_received": [],
+  "scenario": "tools_list",
+  "stderr": [],
+  "steps": [
+    {
+      "request": {
+        "method": "initialize",
+        "params": {
+          "capabilities": {},
+          "clientInfo": {
+            "name": "ca-mcp-fixtures",
+            "version": "0"
+          },
+          "protocolVersion": "2024-11-05"
+        }
+      },
+      "response": {
+        "id": 1,
+        "jsonrpc": "2.0",
+        "result": {
+          "capabilities": {
+            "tools": {}
+          },
+          "protocolVersion": "2024-11-05",
+          "serverInfo": {
+            "name": "coding-assistants-mcp-clipstudio",
+            "version": "0.1.0"
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/list"
+      },
+      "response": {
+        "id": 2,
+        "jsonrpc": "2.0",
+        "result": {
+          "tools": [
+            {
+              "description": "Server profile, and whether a CSP session is attested. No window input.",
+              "inputSchema": {
+                "properties": {},
+                "required": [],
+                "type": "object"
+              },
+              "name": "csp_health"
+            },
+            {
+              "description": "Each tool's availability and the reason it is closed.",
+              "inputSchema": {
+                "properties": {},
+                "required": [],
+                "type": "object"
+              },
+              "name": "csp_capabilities"
+            },
+            {
+              "description": "User activity. Closed without an attested CSP session.",
+              "inputSchema": {
+                "properties": {},
+                "required": [],
+                "type": "object"
+              },
+              "name": "csp_get_activity"
+            },
+            {
+              "description": "CSP main windows. Closed without an attested session.",
+              "inputSchema": {
+                "properties": {},
+                "required": [],
+                "type": "object"
+              },
+              "name": "csp_list_windows"
+            },
+            {
+              "description": "Foreground, window, and dialog identity. Closed without an attested session.",
+              "inputSchema": {
+                "properties": {},
+                "required": [],
+                "type": "object"
+              },
+              "name": "csp_get_state"
+            },
+            {
+              "description": "Screenshot of the CSP window. Closed without an attested session.",
+              "inputSchema": {
+                "properties": {},
+                "required": [],
+                "type": "object"
+              },
+              "name": "csp_capture"
+            },
+            {
+              "description": "Pixel delta of two captures. Closed without an attested session.",
+              "inputSchema": {
+                "properties": {
+                  "after": {
+                    "type": "string"
+                  },
+                  "before": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "before",
+                  "after"
+                ],
+                "type": "object"
+              },
+              "name": "csp_compare_captures"
+            },
+            {
+              "description": "RGBA at a normalized capture point. Closed without an attested session.",
+              "inputSchema": {
+                "properties": {
+                  "captureId": {
+                    "type": "string"
+                  },
+                  "x": {
+                    "type": "number"
+                  },
+                  "y": {
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "captureId",
+                  "x",
+                  "y"
+                ],
+                "type": "object"
+              },
+              "name": "csp_sample_pixel"
+            },
+            {
+              "description": "Native dialog inspection. Closed without an attested session.",
+              "inputSchema": {
+                "properties": {},
+                "required": [],
+                "type": "object"
+              },
+              "name": "csp_inspect_ui"
+            },
+            {
+              "description": "Command ids from the local config. Empty when unset.",
+              "inputSchema": {
+                "properties": {},
+                "required": [],
+                "type": "object"
+              },
+              "name": "csp_list_commands"
+            },
+            {
+              "description": "Auto Action ids from the local config. Empty when unset.",
+              "inputSchema": {
+                "properties": {},
+                "required": [],
+                "type": "object"
+              },
+              "name": "csp_list_auto_actions"
+            },
+            {
+              "description": "Does not start an unattested CLIPStudioPaint.exe.",
+              "inputSchema": {
+                "properties": {},
+                "required": [],
+                "type": "object"
+              },
+              "name": "csp_launch"
+            },
+            {
+              "description": "Does not focus a window without an attested session.",
+              "inputSchema": {
+                "properties": {},
+                "required": [],
+                "type": "object"
+              },
+              "name": "csp_focus"
+            },
+            {
+              "description": "Restore, maximize, or minimize. Closed without an attested session.",
+              "inputSchema": {
+                "properties": {
+                  "action": {
+                    "enum": [
+                      "restore",
+                      "maximize",
+                      "minimize"
+                    ],
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "action"
+                ],
+                "type": "object"
+              },
+              "name": "csp_window_action"
+            },
+            {
+              "description": "Wait for a screenshot delta. Closed without an attested session.",
+              "inputSchema": {
+                "properties": {
+                  "threshold": {
+                    "type": "number"
+                  }
+                },
+                "required": [],
+                "type": "object"
+              },
+              "name": "csp_wait_visual_change"
+            },
+            {
+              "description": "Would send one Escape to the attested CSP window. Closed here.",
+              "inputSchema": {
+                "properties": {},
+                "required": [],
+                "type": "object"
+              },
+              "name": "csp_cancel"
+            },
+            {
+              "description": "Normalized pointer move. Requires a fresh preflight token, then refuses without a session.",
+              "inputSchema": {
+                "properties": {
+                  "captureId": {
+                    "type": "string"
+                  },
+                  "confirmToken": {
+                    "type": "string"
+                  },
+                  "x": {
+                    "maximum": 1,
+                    "minimum": 0,
+                    "type": "number"
+                  },
+                  "y": {
+                    "maximum": 1,
+                    "minimum": 0,
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "captureId",
+                  "confirmToken",
+                  "x",
+                  "y"
+                ],
+                "type": "object"
+              },
+              "name": "csp_move_pointer"
+            },
+            {
+              "description": "Click or double-click. Requires a preflight token, then refuses without a session.",
+              "inputSchema": {
+                "properties": {
+                  "button": {
+                    "enum": [
+                      "left",
+                      "right",
+                      "middle"
+                    ],
+                    "type": "string"
+                  },
+                  "captureId": {
+                    "type": "string"
+                  },
+                  "clicks": {
+                    "enum": [
+                      1,
+                      2
+                    ],
+                    "type": "integer"
+                  },
+                  "confirmToken": {
+                    "type": "string"
+                  },
+                  "x": {
+                    "type": "number"
+                  },
+                  "y": {
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "captureId",
+                  "confirmToken",
+                  "x",
+                  "y",
+                  "button"
+                ],
+                "type": "object"
+              },
+              "name": "csp_click"
+            },
+            {
+              "description": "Drag between two normalized points. Requires a preflight token, then refuses without a session.",
+              "inputSchema": {
+                "properties": {
+                  "captureId": {
+                    "type": "string"
+                  },
+                  "confirmToken": {
+                    "type": "string"
+                  },
+                  "x1": {
+                    "type": "number"
+                  },
+                  "x2": {
+                    "type": "number"
+                  },
+                  "y1": {
+                    "type": "number"
+                  },
+                  "y2": {
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "captureId",
+                  "confirmToken",
+                  "x1",
+                  "y1",
+                  "x2",
+                  "y2"
+                ],
+                "type": "object"
+              },
+              "name": "csp_drag"
+            },
+            {
+              "description": "Bounded scroll. Requires a preflight token, then refuses without a session.",
+              "inputSchema": {
+                "properties": {
+                  "captureId": {
+                    "type": "string"
+                  },
+                  "confirmToken": {
+                    "type": "string"
+                  },
+                  "steps": {
+                    "maximum": 5,
+                    "minimum": -5,
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "captureId",
+                  "confirmToken",
+                  "steps"
+                ],
+                "type": "object"
+              },
+              "name": "csp_scroll"
+            },
+            {
+              "description": "Unicode text without the clipboard. Requires a preflight token, then refuses without a session.",
+              "inputSchema": {
+                "properties": {
+                  "captureId": {
+                    "type": "string"
+                  },
+                  "confirmToken": {
+                    "type": "string"
+                  },
+                  "text": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "captureId",
+                  "confirmToken",
+                  "text"
+                ],
+                "type": "object"
+              },
+              "name": "csp_type_text"
+            },
+            {
+              "description": "One navigation key. Requires a preflight token, then refuses without a session.",
+              "inputSchema": {
+                "properties": {
+                  "captureId": {
+                    "type": "string"
+                  },
+                  "confirmToken": {
+                    "type": "string"
+                  },
+                  "key": {
+                    "enum": [
+                      "Up",
+                      "Down",
+                      "Left",
+                      "Right",
+                      "Home",
+                      "End",
+                      "PageUp",
+                      "PageDown",
+                      "Tab"
+                    ],
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "captureId",
+                  "confirmToken",
+                  "key"
+                ],
+                "type": "object"
+              },
+              "name": "csp_navigation_key"
+            },
+            {
+              "description": "Registered shortcut command. Requires a preflight token, then refuses without a session.",
+              "inputSchema": {
+                "properties": {
+                  "captureId": {
+                    "type": "string"
+                  },
+                  "commandId": {
+                    "type": "string"
+                  },
+                  "confirmToken": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "captureId",
+                  "confirmToken",
+                  "commandId"
+                ],
+                "type": "object"
+              },
+              "name": "csp_run_command"
+            },
+            {
+              "description": "Registered Auto Action. Requires a preflight token, then refuses without a session.",
+              "inputSchema": {
+                "properties": {
+                  "actionId": {
+                    "type": "string"
+                  },
+                  "captureId": {
+                    "type": "string"
+                  },
+                  "confirmToken": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "captureId",
+                  "confirmToken",
+                  "actionId"
+                ],
+                "type": "object"
+              },
+              "name": "csp_run_auto_action"
+            },
+            {
+              "description": "Registered non-destructive command ids. Requires a preflight token, then refuses without a session.",
+              "inputSchema": {
+                "properties": {
+                  "captureId": {
+                    "type": "string"
+                  },
+                  "commandIds": {
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  "confirmToken": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "captureId",
+                  "confirmToken",
+                  "commandIds"
+                ],
+                "type": "object"
+              },
+              "name": "csp_run_command_sequence"
+            },
+            {
+              "description": "Issue a 45-second single-use token for one atomic input tool and its exact parameters. Does not focus CSP.",
+              "inputSchema": {
+                "properties": {
+                  "identifier": {
+                    "type": "string"
+                  },
+                  "operation": {
+                    "type": "string"
+                  },
+                  "parameters_json": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "operation",
+                  "identifier",
+                  "parameters_json"
+                ],
+                "type": "object"
+              },
+              "name": "csp_preflight"
+            },
+            {
+              "description": "Check one absolute path against the three asset roots.",
+              "inputSchema": {
+                "properties": {
+                  "intent": {
+                    "enum": [
+                      "read",
+                      "write",
+                      "overwrite"
+                    ],
+                    "type": "string"
+                  },
+                  "path": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "path",
+                  "intent"
+                ],
+                "type": "object"
+              },
+              "name": "csp_validate_path"
+            },
+            {
+              "description": "List files under one configured root. Symlinks are skipped.",
+              "inputSchema": {
+                "properties": {
+                  "root": {
+                    "enum": [
+                      "input",
+                      "working",
+                      "exports"
+                    ],
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "root"
+                ],
+                "type": "object"
+              },
+              "name": "csp_list_assets"
+            },
+            {
+              "description": "Size, mtime, and SHA-256 for a file inside a root.",
+              "inputSchema": {
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "path"
+                ],
+                "type": "object"
+              },
+              "name": "csp_file_info"
+            },
+            {
+              "description": "Files in the exports root modified at or after since_unix.",
+              "inputSchema": {
+                "properties": {
+                  "since_unix": {
+                    "minimum": 0,
+                    "type": "integer"
+                  }
+                },
+                "required": [],
+                "type": "object"
+              },
+              "name": "csp_scan_exports"
+            },
+            {
+              "description": "Wait until a working or exports file is non-empty and unchanged. timeout_ms is capped at 15000.",
+              "inputSchema": {
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  },
+                  "timeout_ms": {
+                    "maximum": 15000,
+                    "minimum": 0,
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "path"
+                ],
+                "type": "object"
+              },
+              "name": "csp_wait_for_file"
+            },
+            {
+              "description": "Validate an input-root file. Does not launch CSP.",
+              "inputSchema": {
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "path"
+                ],
+                "type": "object"
+              },
+              "name": "csp_open_document"
+            },
+            {
+              "description": "Fill a verified native file dialog. Requires a preflight token, then refuses without a session.",
+              "inputSchema": {
+                "properties": {
+                  "captureId": {
+                    "type": "string"
+                  },
+                  "confirmToken": {
+                    "type": "string"
+                  },
+                  "dialogHwnd": {
+                    "type": "string"
+                  },
+                  "intent": {
+                    "type": "string"
+                  },
+                  "path": {
+                    "type": "string"
+                  },
+                  "submit": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "captureId",
+                  "confirmToken",
+                  "path",
+                  "intent",
+                  "submit",
+                  "dialogHwnd"
+                ],
+                "type": "object"
+              },
+              "name": "csp_native_file_dialog"
+            },
+            {
+              "description": "Save a short-term memory scoped to this creative tool and workspace.",
+              "inputSchema": {
+                "properties": {
+                  "body": {
+                    "description": "Memory text to retain.",
+                    "type": "string"
+                  },
+                  "tags": {
+                    "description": "Optional searchable tags.",
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  }
+                },
+                "required": [
+                  "body"
+                ],
+                "type": "object"
+              },
+              "name": "remember"
+            },
+            {
+              "description": "Search memories previously saved by this creative-tool server.",
+              "inputSchema": {
+                "properties": {
+                  "limit": {
+                    "default": 5,
+                    "maximum": 20,
+                    "minimum": 1,
+                    "type": "integer"
+                  },
+                  "query": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "query"
+                ],
+                "type": "object"
+              },
+              "name": "recall"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

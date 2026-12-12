@@ -1,5 +1,3 @@
-[submodule "submodules/deepseek"]
-	path = submodules/deepseek
-	url = https://github.com/deepseek-ai/deepseek-harness.git
-	branch = master
-	shallow = true
+[submodule "vendor/deepseek-harness"]
+	path = vendor/deepseek-harness
+	url = https://github.com/ACFHarbinger/deepseek-harness.git

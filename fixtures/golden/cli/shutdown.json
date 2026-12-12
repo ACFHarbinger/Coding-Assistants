@@ -1,0 +1,64 @@
+{
+  "cases": [
+    {
+      "argv": [
+        "shutdown",
+        "--help"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "Persist a cancellation/shutdown handoff so interrupted work is not lost (C6)\n\nUsage: ca shutdown [OPTIONS] --agent <AGENT> --objective <OBJECTIVE> --reason <REASON>\n\nOptions:\n      --agent <AGENT>              \n      --task <TASK>                \n      --objective <OBJECTIVE>      \n      --reason <REASON>            \n      --delegate-to <DELEGATE_TO>  \n  -h, --help                       Print help\n"
+    },
+    {
+      "argv": [
+        "shutdown",
+        "--agent",
+        "claude"
+      ],
+      "exit_code": 2,
+      "stderr": "error: the following required arguments were not provided:\n  --objective <OBJECTIVE>\n  --reason <REASON>\n\nUsage: ca shutdown --agent <AGENT> --objective <OBJECTIVE> --reason <REASON>\n\nFor more information, try '--help'.\n",
+      "stdout": ""
+    },
+    {
+      "argv": [
+        "shutdown",
+        "--agent",
+        "claude",
+        "--task",
+        "task-1",
+        "--objective",
+        "Finish the room.",
+        "--reason",
+        "Owner cancelled.",
+        "--delegate-to",
+        "codex"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "{\n  \"summary_path\": \"<ca_home>/markdown/handoffs/<ts:1>-claude-shutdown.md\",\n  \"handoff_message_id\": \"<uuid:1>\"\n}\n"
+    },
+    {
+      "argv": [
+        "shutdown",
+        "--agent",
+        "codex",
+        "--objective",
+        "Review.",
+        "--reason",
+        "Context window full."
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "{\n  \"summary_path\": \"<ca_home>/markdown/handoffs/<ts:2>-codex-shutdown.md\",\n  \"handoff_message_id\": \"<uuid:2>\"\n}\n"
+    },
+    {
+      "argv": [
+        "msg",
+        "list"
+      ],
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "[\n  {\n    \"id\": \"<uuid:2>\",\n    \"from_agent\": \"codex\",\n    \"to_agent\": \"human\",\n    \"workspace_path\": null,\n    \"task_id\": null,\n    \"kind\": \"handoff\",\n    \"status\": \"pending\",\n    \"subject\": \"shutdown: handoff required\",\n    \"body\": \"# Shutdown handoff: codex\\n\\nGenerated: <ts:2>\\n\\n- task: `-`\\n- delegated to: `human`\\n- reason: Context window full.\\n\\n## Objective\\n\\nReview.\\n\",\n    \"created_at\": \"<ts:3>\",\n    \"acked_at\": null\n  },\n  {\n    \"id\": \"<uuid:1>\",\n    \"from_agent\": \"claude\",\n    \"to_agent\": \"codex\",\n    \"workspace_path\": null,\n    \"task_id\": \"task-1\",\n    \"kind\": \"handoff\",\n    \"status\": \"pending\",\n    \"subject\": \"shutdown: handoff required\",\n    \"body\": \"# Shutdown handoff: claude\\n\\nGenerated: <ts:1>\\n\\n- task: `task-1`\\n- delegated to: `codex`\\n- reason: Owner cancelled.\\n\\n## Objective\\n\\nFinish the room.\\n\",\n    \"created_at\": \"<ts:4>\",\n    \"acked_at\": null\n  }\n]\n"
+    }
+  ]
+}

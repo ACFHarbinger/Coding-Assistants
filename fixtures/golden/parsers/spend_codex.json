@@ -1,0 +1,174 @@
+{
+  "cases": [
+    {
+      "input": {
+        "content": "{\"type\":\"session_meta\",\"payload\":{\"session_id\":\"disk-key\"}}\n{\"type\":\"event_msg\",\"payload\":{\"type\":\"token_count\",\"id\":42,\"info\":{\"total_token_usage\":{\"output_tokens\":2}}}}\n{\"type\":\"event_msg\",\"payload\":{\"type\":\"token_count\",\"info\":{\"total_token_usage\":{\"input_tokens\":8}}}}\n",
+        "file_name": "session-file.jsonl"
+      },
+      "name": "usage_key_uses_session_plus_event_id_or_line_hash",
+      "output": [
+        {
+          "tail_lines": 1,
+          "turns": [
+            {
+              "actor_agent": "codex",
+              "cache_tokens": null,
+              "completion_tokens": null,
+              "model": null,
+              "prompt_tokens": 8,
+              "provider": "codex",
+              "text": "",
+              "usage_key": "disk-key:line:74bcc31ad3c08b67"
+            }
+          ]
+        },
+        {
+          "tail_lines": 500,
+          "turns": [
+            {
+              "actor_agent": "codex",
+              "cache_tokens": null,
+              "completion_tokens": 2,
+              "model": null,
+              "prompt_tokens": null,
+              "provider": "codex",
+              "text": "",
+              "usage_key": "disk-key:42"
+            },
+            {
+              "actor_agent": "codex",
+              "cache_tokens": null,
+              "completion_tokens": null,
+              "model": null,
+              "prompt_tokens": 8,
+              "provider": "codex",
+              "text": "",
+              "usage_key": "disk-key:line:74bcc31ad3c08b67"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "input": {
+        "content": "{\"payload\":{\"info\":{\"last_token_usage\":{\"input_tokens\":11,\"output_tokens\":11},\"total_token_usage\":{\"input_tokens\":11,\"output_tokens\":11}},\"type\":\"token_count\"},\"timestamp\":\"first\",\"type\":\"event_msg\"}\n{\"payload\":{\"info\":{\"last_token_usage\":{\"input_tokens\":11,\"output_tokens\":11},\"total_token_usage\":{\"input_tokens\":11,\"output_tokens\":11}},\"type\":\"token_count\"},\"timestamp\":\"repeat\",\"type\":\"event_msg\"}\n",
+        "file_name": "session-file.jsonl"
+      },
+      "name": "snapshot_before_the_tail_still_suppresses_a_duplicate_inside_it",
+      "output": [
+        {
+          "tail_lines": 1,
+          "turns": []
+        },
+        {
+          "tail_lines": 500,
+          "turns": [
+            {
+              "actor_agent": "codex",
+              "cache_tokens": null,
+              "completion_tokens": 11,
+              "model": null,
+              "prompt_tokens": 11,
+              "provider": "codex",
+              "text": "",
+              "usage_key": "session-file:line:b43ba075c290e468"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "input": {
+        "content": "{\"payload\":{\"info\":{\"last_token_usage\":{\"input_tokens\":11,\"output_tokens\":11},\"total_token_usage\":{\"input_tokens\":11,\"output_tokens\":11}},\"type\":\"token_count\"},\"timestamp\":\"first\",\"type\":\"event_msg\"}\n{\"payload\":{\"info\":{\"last_token_usage\":{\"input_tokens\":11,\"output_tokens\":11},\"total_token_usage\":{\"input_tokens\":11,\"output_tokens\":11}},\"type\":\"token_count\"},\"timestamp\":\"repeat\",\"type\":\"event_msg\"}\n{\"payload\":{\"info\":{\"last_token_usage\":{\"input_tokens\":11,\"output_tokens\":11},\"total_token_usage\":{\"input_tokens\":22,\"output_tokens\":22}},\"type\":\"token_count\"},\"timestamp\":\"new-turn\",\"type\":\"event_msg\"}\n",
+        "file_name": "session-file.jsonl"
+      },
+      "name": "snapshot_before_the_tail_then_a_new_turn",
+      "output": [
+        {
+          "tail_lines": 1,
+          "turns": [
+            {
+              "actor_agent": "codex",
+              "cache_tokens": null,
+              "completion_tokens": 11,
+              "model": null,
+              "prompt_tokens": 11,
+              "provider": "codex",
+              "text": "",
+              "usage_key": "session-file:line:3a32d3fd197fce46"
+            }
+          ]
+        },
+        {
+          "tail_lines": 500,
+          "turns": [
+            {
+              "actor_agent": "codex",
+              "cache_tokens": null,
+              "completion_tokens": 11,
+              "model": null,
+              "prompt_tokens": 11,
+              "provider": "codex",
+              "text": "",
+              "usage_key": "session-file:line:b43ba075c290e468"
+            },
+            {
+              "actor_agent": "codex",
+              "cache_tokens": null,
+              "completion_tokens": 11,
+              "model": null,
+              "prompt_tokens": 11,
+              "provider": "codex",
+              "text": "",
+              "usage_key": "session-file:line:3a32d3fd197fce46"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "input": {
+        "content": "{\"type\":\"session_meta\",\"payload\":{\"cwd\":\"/w\",\"session_id\":\"disk-last\"}}\n{\"type\":\"event_msg\",\"payload\":{\"type\":\"token_count\",\"event_id\":\"e-1\",\"info\":{\"total_token_usage\":{\"input_tokens\":100,\"output_tokens\":10,\"cached_input_tokens\":50},\"last_token_usage\":{\"input_tokens\":100,\"output_tokens\":10,\"cached_input_tokens\":50}}}}\n{\"type\":\"event_msg\",\"payload\":{\"type\":\"token_count\",\"info\":{\"total_token_usage\":{\"input_tokens\":150,\"output_tokens\":15,\"cached_input_tokens\":60},\"last_token_usage\":{\"input_tokens\":50,\"output_tokens\":5}}}}\n{\"type\":\"event_msg\",\"payload\":{\"type\":\"token_count\",\"id\":\"e-3\",\"info\":{\"total_token_usage\":{\"input_tokens\":170,\"output_tokens\":20,\"cached_input_tokens\":60}}}}\n{\"type\":\"event_msg\",\"payload\":{\"type\":\"token_count\",\"id\":\"e-4\",\"info\":{\"last_token_usage\":{\"input_tokens\":0,\"output_tokens\":0}}}}\n",
+        "file_name": "session-file.jsonl"
+      },
+      "name": "last_usage_wins_over_total_and_event_id_fallbacks",
+      "output": [
+        {
+          "tail_lines": 500,
+          "turns": [
+            {
+              "actor_agent": "codex",
+              "cache_tokens": 50,
+              "completion_tokens": 10,
+              "model": null,
+              "prompt_tokens": 100,
+              "provider": "codex",
+              "text": "",
+              "usage_key": "disk-last:e-1"
+            },
+            {
+              "actor_agent": "codex",
+              "cache_tokens": null,
+              "completion_tokens": 5,
+              "model": null,
+              "prompt_tokens": 50,
+              "provider": "codex",
+              "text": "",
+              "usage_key": "disk-last:line:07767dca5963e372"
+            },
+            {
+              "actor_agent": "codex",
+              "cache_tokens": null,
+              "completion_tokens": 5,
+              "model": null,
+              "prompt_tokens": 20,
+              "provider": "codex",
+              "text": "",
+              "usage_key": "disk-last:e-3"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

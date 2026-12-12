@@ -1,0 +1,153 @@
+{
+  "cases": [
+    {
+      "input": [
+        "main",
+        "coder",
+        "Explore Worker 2",
+        "///",
+        "UPPER_case-ok",
+        ""
+      ],
+      "name": "kimi_capture_agent_id",
+      "output": [
+        {
+          "input": "main",
+          "output": "kimi"
+        },
+        {
+          "input": "coder",
+          "output": "kimi-coder"
+        },
+        {
+          "input": "Explore Worker 2",
+          "output": "kimi-explore-worker-2"
+        },
+        {
+          "input": "///",
+          "output": "kimi-subagent"
+        },
+        {
+          "input": "UPPER_case-ok",
+          "output": "kimi-upper_case-ok"
+        },
+        {
+          "input": "",
+          "output": "kimi-subagent"
+        }
+      ]
+    },
+    {
+      "input": null,
+      "name": "kimi_session_wire_logs",
+      "output": [
+        {
+          "input": {
+            "files": [
+              {
+                "content": "{}\n",
+                "path": "agents/main/wire.jsonl"
+              },
+              {
+                "content": "{}\n",
+                "path": "agents/explore/wire.jsonl"
+              },
+              {
+                "content": "{}\n",
+                "path": "agents/coder/wire.jsonl"
+              },
+              {
+                "content": "no wire here",
+                "path": "agents/empty/notes.txt"
+              }
+            ],
+            "main_wire": "agents/main/wire.jsonl"
+          },
+          "name": "wire_logs_enumerates_main_then_sorted_subagent_siblings",
+          "output": [
+            [
+              "main",
+              "agents/main/wire.jsonl"
+            ],
+            [
+              "coder",
+              "agents/coder/wire.jsonl"
+            ],
+            [
+              "explore",
+              "agents/explore/wire.jsonl"
+            ]
+          ]
+        },
+        {
+          "input": {
+            "files": [
+              {
+                "content": "{}\n",
+                "path": "wire.jsonl"
+              }
+            ],
+            "main_wire": "wire.jsonl"
+          },
+          "name": "legacy_single_wire_layout_yields_main_only",
+          "output": [
+            [
+              "main",
+              "wire.jsonl"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "input": null,
+      "name": "recent_kimi_wire_texts",
+      "output": [
+        {
+          "input": {
+            "content": "{\"type\":\"context.append_loop_event\",\"agentId\":\"main\",\"event\":{\"type\":\"content.part\",\"part\":{\"type\":\"text\",\"text\":\"main says\"}},\"time\":1}\n{\"type\":\"context.append_loop_event\",\"agentId\":\"coder\",\"event\":{\"type\":\"content.part\",\"part\":{\"type\":\"text\",\"text\":\"coder says\"}},\"time\":2}\n{\"type\":\"context.append_message\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"no agentId, falls back to wire agent\"}]},\"time\":3}\n{\"type\":\"context.append_message\",\"agentId\":\"  \",\"message\":{\"role\":\"assistant\",\"content\":\"blank agentId falls back too\"},\"time\":4}\n",
+            "tail_lines": 100,
+            "wire_agent": "main"
+          },
+          "name": "tail_100_wire_agent_main",
+          "output": [
+            {
+              "agent": "main",
+              "text": "main says"
+            },
+            {
+              "agent": "coder",
+              "text": "coder says"
+            },
+            {
+              "agent": "main",
+              "text": "no agentId, falls back to wire agent"
+            },
+            {
+              "agent": "main",
+              "text": "blank agentId falls back too"
+            }
+          ]
+        },
+        {
+          "input": {
+            "content": "{\"type\":\"context.append_loop_event\",\"agentId\":\"main\",\"event\":{\"type\":\"content.part\",\"part\":{\"type\":\"text\",\"text\":\"main says\"}},\"time\":1}\n{\"type\":\"context.append_loop_event\",\"agentId\":\"coder\",\"event\":{\"type\":\"content.part\",\"part\":{\"type\":\"text\",\"text\":\"coder says\"}},\"time\":2}\n{\"type\":\"context.append_message\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"no agentId, falls back to wire agent\"}]},\"time\":3}\n{\"type\":\"context.append_message\",\"agentId\":\"  \",\"message\":{\"role\":\"assistant\",\"content\":\"blank agentId falls back too\"},\"time\":4}\n",
+            "tail_lines": 2,
+            "wire_agent": "worker"
+          },
+          "name": "tail_2_wire_agent_worker",
+          "output": [
+            {
+              "agent": "worker",
+              "text": "no agentId, falls back to wire agent"
+            },
+            {
+              "agent": "worker",
+              "text": "blank agentId falls back too"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,234 @@
+{
+  "cases": [
+    {
+      "input": {
+        "files": [
+          {
+            "content": "{\"estimated_cost_usd\":0.0,\"cost_status\":\"estimated\",\"input_tokens\":12356,\"output_tokens\":17,\"cache_read_tokens\":0,\"cache_write_tokens\":0,\"reasoning_tokens\":13,\"total_tokens\":12373,\"api_calls\":1,\"model\":\"upstage/solar-pro4:free\",\"provider\":\"nous\",\"session_id\":\"20260912_232548_916eae\",\"completed\":true,\"failed\":false}",
+            "mtime": 1700000000,
+            "path": "20260912_232548_916eae.json"
+          }
+        ],
+        "path": ".",
+        "session_id": "20260912_232548_916eae"
+      },
+      "name": "documented_sample_records_tokens_model_and_gateway_not_cost",
+      "output": [
+        {
+          "actor_agent": "hermes",
+          "cache_tokens": 0,
+          "completion_tokens": 17,
+          "model": "upstage/solar-pro4:free",
+          "prompt_tokens": 12356,
+          "provider": "hermes",
+          "text": "",
+          "usage_key": "20260912_232548_916eae:20260912_232548_916eae:1700000000000000000:81233038fb2e560e",
+          "via_gateway": "nous"
+        }
+      ]
+    },
+    {
+      "input": {
+        "files": [
+          {
+            "content": "{\"output_tokens\":4,\"reasoning_tokens\":1,\"cache_write_tokens\":2,\"session_id\":\"20260912_232548_916eae\",\"provider\":\"nous\"}",
+            "mtime": 1700000000,
+            "path": "20260912_232548_916eae.json"
+          },
+          {
+            "content": "{\"estimated_cost_usd\":9.5,\"api_calls\":1,\"total_tokens\":10,\"model\":\"m\",\"provider\":\"nous\",\"session_id\":\"20260912_232548_916eae\"}",
+            "mtime": 1700000000,
+            "path": "no-tokens.json"
+          }
+        ],
+        "path": ".",
+        "session_id": "20260912_232548_916eae"
+      },
+      "name": "missing_input_stays_absent_and_a_file_with_no_token_keys_writes_nothing",
+      "output": [
+        {
+          "actor_agent": "hermes",
+          "cache_tokens": 2,
+          "completion_tokens": 4,
+          "model": null,
+          "prompt_tokens": null,
+          "provider": "hermes",
+          "text": "",
+          "usage_key": "20260912_232548_916eae:20260912_232548_916eae:1700000000000000000:ac8cb77e3cea6a85",
+          "via_gateway": "nous"
+        }
+      ]
+    },
+    {
+      "input": {
+        "files": [
+          {
+            "content": "{\"estimated_cost_usd\":4.25,\"cost_status\":\"estimated\",\"input_tokens\":3,\"output_tokens\":4,\"reasoning_tokens\":5,\"failed\":true,\"completed\":false,\"model\":\"m\",\"provider\":\"nous\",\"session_id\":\"20260912_232548_916eae\"}",
+            "mtime": 1700000000,
+            "path": "oneshot-failed.json"
+          }
+        ],
+        "path": ".",
+        "session_id": "20260912_232548_916eae"
+      },
+      "name": "failed_report_still_records_tokens_and_estimated_dollars_are_not_cost",
+      "output": [
+        {
+          "actor_agent": "hermes",
+          "cache_tokens": null,
+          "completion_tokens": 4,
+          "model": "m",
+          "prompt_tokens": 3,
+          "provider": "hermes",
+          "text": "",
+          "usage_key": "20260912_232548_916eae:oneshot-failed:1700000000000000000:3b8ea31397c5988d",
+          "via_gateway": "nous"
+        }
+      ]
+    },
+    {
+      "input": {
+        "files": [
+          {
+            "content": "{\"input_tokens\":99,\"provider\":\"nous\",\"session_id\":\"other-session\"}",
+            "mtime": 1700000000,
+            "path": "other-session.json"
+          },
+          {
+            "content": "{\"input_tokens\":7,\"provider\":\"nous\",\"session_id\":\"20260912_232548_916eae\"}",
+            "mtime": 1700000000,
+            "path": "oneshot-1.json"
+          },
+          {
+            "content": "{\"input_tokens\":8,\"provider\":\"nous\",\"session_id\":\"not-this\"}",
+            "mtime": 1700000000,
+            "path": "20260912_232548_916eae.json"
+          },
+          {
+            "content": "ignored: not a .json file",
+            "mtime": 1700000000,
+            "path": "notes.txt"
+          }
+        ],
+        "path": ".",
+        "session_id": "20260912_232548_916eae"
+      },
+      "name": "another_sessions_report_is_not_recorded_for_this_session",
+      "output": [
+        {
+          "actor_agent": "hermes",
+          "cache_tokens": null,
+          "completion_tokens": null,
+          "model": null,
+          "prompt_tokens": 8,
+          "provider": "hermes",
+          "text": "",
+          "usage_key": "not-this:20260912_232548_916eae:1700000000000000000:137b4ddad4053a54",
+          "via_gateway": "nous"
+        },
+        {
+          "actor_agent": "hermes",
+          "cache_tokens": null,
+          "completion_tokens": null,
+          "model": null,
+          "prompt_tokens": 7,
+          "provider": "hermes",
+          "text": "",
+          "usage_key": "20260912_232548_916eae:oneshot-1:1700000000000000000:9cb4d05e4b489d30",
+          "via_gateway": "nous"
+        }
+      ]
+    },
+    {
+      "input": {
+        "files": [
+          {
+            "content": "{\"input_tokens\":5,\"provider\":\"hermes\",\"session_id\":\"20260912_232548_916eae\"}",
+            "mtime": 1700000000,
+            "path": "oneshot-2.json"
+          }
+        ],
+        "path": ".",
+        "session_id": "managed-20260912_232548_916eae"
+      },
+      "name": "managed_prefix_matches_the_disk_session_id",
+      "output": [
+        {
+          "actor_agent": "hermes",
+          "cache_tokens": null,
+          "completion_tokens": null,
+          "model": null,
+          "prompt_tokens": 5,
+          "provider": "hermes",
+          "text": "",
+          "usage_key": "20260912_232548_916eae:oneshot-2:1700000000000000000:890cf22a8df45dc7",
+          "via_gateway": null
+        }
+      ]
+    },
+    {
+      "input": {
+        "files": [
+          {
+            "content": "{\"input_tokens\":-1,\"output_tokens\":4294967295,\"reasoning_tokens\":1,\"cache_read_tokens\":1.5,\"cache_write_tokens\":0,\"provider\":\"hermes\",\"session_id\":\"s\"}",
+            "mtime": 1700000000,
+            "path": "edge.json"
+          }
+        ],
+        "path": "edge.json",
+        "session_id": null
+      },
+      "name": "invalid_numbers_stay_absent_without_adding_reasoning_to_output",
+      "output": [
+        {
+          "actor_agent": "hermes",
+          "cache_tokens": 0,
+          "completion_tokens": 4294967295,
+          "model": null,
+          "prompt_tokens": null,
+          "provider": "hermes",
+          "text": "",
+          "usage_key": "s:edge:1700000000000000000:4c72c02f0eb74dd0",
+          "via_gateway": null
+        }
+      ]
+    },
+    {
+      "input": {
+        "files": [
+          {
+            "content": "[1,2,3]",
+            "mtime": 1700000000,
+            "path": "array.json"
+          },
+          {
+            "content": "{not json",
+            "mtime": 1700000000,
+            "path": "bad.json"
+          },
+          {
+            "content": "{\"input_tokens\":1,\"cache_read_tokens\":4294967295,\"cache_write_tokens\":1}",
+            "mtime": 1700000000,
+            "path": "good.json"
+          }
+        ],
+        "path": ".",
+        "session_id": null
+      },
+      "name": "non_object_json_and_unfiltered_directory",
+      "output": [
+        {
+          "actor_agent": "hermes",
+          "cache_tokens": null,
+          "completion_tokens": null,
+          "model": null,
+          "prompt_tokens": 1,
+          "provider": "hermes",
+          "text": "",
+          "usage_key": "good:good:1700000000000000000:930a75baa7bb19f4",
+          "via_gateway": null
+        }
+      ]
+    }
+  ]
+}

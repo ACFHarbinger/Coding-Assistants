@@ -1,121 +1,36 @@
 # Troubleshooting
 
-[![Tauri](https://img.shields.io/badge/Tauri-2-24C8D8?logo=tauri&logoColor=white)](https://v2.tauri.app)
-
-Common issues and their solutions when developing or running Coding Assistants.
+Common issues and their solutions when developing or running Agent Assistants.
 
 ---
 
 ## Build Issues
 
-### `npm run tauri dev` fails to compile Rust
+### The dashboard does not configure
 
-**Symptom**: Cargo compilation errors when starting the app.
-
-**Solutions**:
-
-1. Ensure Rust is up to date:
-   ```bash
-   rustup update stable
-   ```
-
-2. Verify Tauri system dependencies are installed. On Linux:
-   ```bash
-   sudo apt install libwebkit2gtk-4.1-dev build-essential curl wget file \
-     libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev
-   ```
-
-3. Clean and rebuild:
-   ```bash
-   cd src-tauri && cargo clean
-   npm run tauri dev
-   ```
-
-### `npm install` fails
-
-**Symptom**: Dependency resolution or download errors.
+**Symptom**: `cmake --preset debug` stops at `find_package(Qt6 ...)`.
 
 **Solutions**:
 
-1. Clear npm cache:
-   ```bash
-   npm cache clean --force
-   rm -rf node_modules package-lock.json
-   npm install
-   ```
+1. Install Qt 6 and the build tools: `sudo apt install cmake ninja-build qt6-base-dev`.
+2. `cmake --preset core-only` builds and tests the Qt-free core without Qt.
 
-2. Verify Node.js version (LTS recommended):
-   ```bash
-   node --version  # Should be 20+
-   ```
+### Control does not start
 
-### TypeScript compilation errors
-
-**Symptom**: `tsc` reports type errors during `npm run build`.
+**Symptom**: the dashboard's Server screen shows no running server, or
+`python3 -m src.main serve` exits at once.
 
 **Solutions**:
 
-1. Verify TypeScript types are installed:
-   ```bash
-   npm install -D @types/react @types/react-dom
-   ```
+1. Run it by hand from `control/` with `PYTHONPATH=.` to see the error.
+2. Port 8878 may be taken; pass `--port`. Port 8877 is Rogue Play's.
+3. A non-loopback `--host` is refused until an account exists
+   (`python3 -m src.main accounts bootstrap <name>`).
 
-2. Check for version mismatches between React and its type definitions in `package.json`.
+### Memory, keyring or sync calls fail with a worker error
 
----
-
-## Runtime Issues
-
-### App window is blank or shows white screen
-
-**Symptom**: Tauri window opens but shows nothing.
-
-**Solutions**:
-
-1. Check the terminal for frontend compilation errors
-2. Verify the Vite dev server is running on the configured development port
-   (1420 by default):
-   ```bash
-   curl "localhost:${VITE_PORT:-1420}"
-   ```
-3. Open DevTools (right-click -> Inspect in debug builds) and check the console for JavaScript errors
-4. Ensure `devUrl` in `tauri.conf.json` matches the Vite port:
-   ```json
-   "devUrl": "<local Vite server URL>"
-   ```
-
-### `invoke` calls fail with "command not found"
-
-**Symptom**: Frontend errors like `invoke("command_name") failed: command command_name not found`.
-
-**Solutions**:
-
-1. Verify the command is registered in the Tauri builder in `lib.rs`:
-   ```rust
-   .invoke_handler(tauri::generate_handler![
-       run_agent_task,
-       submit_user_input,
-       // ...ensure your command is listed here
-   ])
-   ```
-
-2. Ensure the command name in `invoke()` exactly matches the Rust function name (underscores, not camelCase)
-
-3. Restart `npm run tauri dev` -- the backend must recompile to pick up new commands
-
-### Serialization errors on IPC calls
-
-**Symptom**: `invoke` calls fail with serialization or deserialization errors.
-
-**Solutions**:
-
-1. Ensure TypeScript types match Rust struct fields exactly (field names, types, optionality)
-2. Check that Rust structs derive both `Serialize` and `Deserialize`:
-   ```rust
-   #[derive(Serialize, Deserialize)]
-   pub struct MyPayload { ... }
-   ```
-3. Optional fields in Rust (`Option<T>`) should use `?` in TypeScript or be passed as `null`
+Those run in worker processes under the repo `.venv`. Run `uv sync`, or set
+`CA_WORKER_PYTHON` to a Python that has the `migration` dependency group.
 
 ---
 
@@ -200,7 +115,7 @@ DeepSeek is the official `dsh` web app, not an OpenCode model. The grid runs `ds
 
 **Solutions**:
 
-1. Check the terminal for Rust backend errors or panics
+1. Check the control server's output (the Server screen, or the terminal running `src.main serve`) for errors
 2. Verify the selected model exists and the provider is accessible
 3. Try a simpler task to isolate whether it's a model or configuration issue
 4. Use the Cancel button and try again
@@ -290,18 +205,6 @@ session as **unavailable** or **stopped**.
 
 ## Workspace Issues
 
-### Directory picker doesn't open
-
-**Symptom**: Clicking the workspace folder icon does nothing.
-
-**Solutions**:
-
-1. Verify `dialog:default` permission is granted in `src-tauri/capabilities/default.json`
-2. On Linux, ensure the file dialog backend is installed:
-   ```bash
-   sudo apt install zenity  # or kdialog for KDE
-   ```
-
 ### Agent resources not loading
 
 **Symptom**: Prompt, rule, and workflow dropdowns are empty.
@@ -343,58 +246,9 @@ session as **unavailable** or **stopped**.
 
 **Solutions**:
 
-1. Agent events are stored in React state and accumulate over time. Restarting the app clears them.
+1. Control keeps the last 1024 events in its ring buffer; screens that keep their own history grow until they are reopened.
 2. Large workspaces with many files in `.agent/` may use more memory during resource scanning.
 3. Multiple concurrent TCP connections can increase memory usage from broadcast channel buffers.
-
----
-
-## Platform-Specific Issues
-
-### Linux: WebView rendering issues
-
-Ensure WebKitGTK is up to date:
-```bash
-sudo apt update && sudo apt upgrade libwebkit2gtk-4.1-dev
-```
-
-### Linux: `just start` crashes in WebKitNetworkProcess (`__libc_pthread_init`)
-
-**Symptom**: The Tauri window compiles and opens, then immediately fails with:
-
-```
-WebKitNetworkProcess: symbol lookup error: /snap/core20/current/lib/x86_64-linux-gnu/libpthread.so.0: undefined symbol: __libc_pthread_init, version GLIBC_PRIVATE
-ERROR: WebKit encountered an internal error. This is a WebKit bug.
-```
-
-**Cause**: A snap (commonly the VS Code snap) leaked `/snap/core20/...` into
-`LD_LIBRARY_PATH`, `GTK_PATH`, or a related linker variable. WebKitGTK's
-helper process then loads snap's `libpthread` against the system glibc.
-
-**Fix**: Use `just start` / `just dev::dev`. Those recipes strip `/snap/*`
-entries from the linker path before launching `npm run tauri dev`. Do not
-launch `npm run tauri dev` from a snap-contaminated terminal without that
-filter. Confirm with:
-
-```bash
-echo "$LD_LIBRARY_PATH"
-echo "$GTK_PATH"
-```
-
-If either contains `/snap/`, the unsanitized launch will crash.
-
-### macOS: "App is damaged" warning
-
-For unsigned development builds, remove the quarantine attribute:
-```bash
-xattr -cr /path/to/Coding\ Assistants.app
-```
-
-### Windows: WebView2 missing
-
-Install the Microsoft Edge WebView2 Runtime from Microsoft's official download
-page. Search for **Microsoft Edge WebView2 Runtime** if the vendor's download
-URL redirects in your browser or network environment.
 
 ---
 
@@ -402,11 +256,10 @@ URL redirects in your browser or network environment.
 
 If your issue isn't covered here:
 
-1. Check the terminal output for error messages from both the Vite dev server and the Rust backend
-2. Open browser DevTools in the Tauri window for JavaScript errors
-3. Search existing GitHub issues
-4. Open a new issue with:
+1. Check the control server's output and `<data root>/control/access.jsonl`
+2. Search existing GitHub issues
+3. Open a new issue with:
    - Your OS and version
-   - Node.js, Rust, and Tauri CLI versions
+   - Python, Qt and (for the TUI) Rust versions
    - Steps to reproduce
    - Terminal and console error output

@@ -1,0 +1,32 @@
+{
+ "schema": "rp-benchmark-run@1",
+ "run_name": "bench_done",
+ "ref_split": "dev",
+ "tier": "t1",
+ "dry_run": false,
+ "seeds": [
+  1,
+  2
+ ],
+ "shots": [
+  "shot_a"
+ ],
+ "images": [
+  {
+   "shot": "shot_a",
+   "seed": 1,
+   "file": "images/shot_a_s1.png",
+   "graph": "graphs/shot_a_s1.json",
+   "og_ref": null,
+   "elapsed_s": 1.0
+  },
+  {
+   "shot": "shot_a",
+   "seed": 2,
+   "file": "images/shot_a_s2.png",
+   "graph": "graphs/shot_a_s2.json",
+   "og_ref": null,
+   "elapsed_s": 1.0
+  }
+ ]
+}

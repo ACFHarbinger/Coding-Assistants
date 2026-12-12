@@ -1,0 +1,70 @@
+{
+  "cases": [
+    {
+      "family": "board",
+      "input": {
+        "assignees": [
+          "gemini",
+          "grok"
+        ],
+        "deadline": "2030-03-01",
+        "id": "<uuid:2>",
+        "issue_number": null,
+        "kind": "internal"
+      },
+      "output": null,
+      "step": 8
+    },
+    {
+      "family": "board",
+      "input": {
+        "assignees": [
+          "claude"
+        ],
+        "deadline": null,
+        "id": null,
+        "issue_number": 42,
+        "kind": null
+      },
+      "output": null,
+      "step": 9
+    },
+    {
+      "family": "board",
+      "input": {
+        "assignees": null,
+        "deadline": "2030-04-01",
+        "id": null,
+        "issue_number": 43,
+        "kind": "github"
+      },
+      "output": null,
+      "step": 10
+    },
+    {
+      "error": "internal cards need an id",
+      "family": "board",
+      "input": {
+        "assignees": null,
+        "deadline": null,
+        "id": null,
+        "issue_number": null,
+        "kind": "internal"
+      },
+      "step": 11
+    },
+    {
+      "error": "github cards need an issue number",
+      "family": "board",
+      "input": {
+        "assignees": null,
+        "deadline": null,
+        "id": null,
+        "issue_number": null,
+        "kind": "github"
+      },
+      "step": 12
+    }
+  ],
+  "command": "hub_set_board_overlay"
+}

@@ -30,4 +30,4 @@ every push to `docs/moon/ROADMAP.md` or `docs/moon/CHANGELOG.md`, or on demand v
 runs will fail fast rather than silently no-op.
 
 > **TODO:** update `git/config/automation_rules.yaml`'s `project.number` once
-> the real Coding-Assistants Project (V2) board is created.
+> the real Agent-Assistants Project (V2) board is created.

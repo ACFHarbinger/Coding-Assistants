@@ -4,8 +4,7 @@
 //! on defaults and offers a keyboard-driven prompt to restore from a selected
 //! last-known-good backup or quarantine and reset.
 
-use hub::{LoadStatus, SettingsStore};
-use std::path::{Path, PathBuf};
+use crate::control::{Control, LoadStatus};
 
 #[derive(Debug, Default)]
 pub struct RecoveryModalState {
@@ -53,26 +52,25 @@ impl RecoveryModalState {
         }
     }
 
+    /// Restore the selected backup (by file name) through control.
     pub fn restore_selected(
         &mut self,
-        home: &Path,
-        backups: &[PathBuf],
-    ) -> Result<PathBuf, anyhow::Error> {
+        store: &dyn Control,
+        backups: &[String],
+    ) -> Result<String, anyhow::Error> {
         let backup = backups
             .get(self.selected_backup_index)
             .ok_or_else(|| anyhow::anyhow!("No backup selected"))?;
 
-        let mut settings_store = SettingsStore::open(home);
-        settings_store.restore_backup(backup)?;
-        let restored = backup.clone();
+        let restored = store.restore_settings_backup(backup)?;
         self.close();
         Ok(restored)
     }
 
-    pub fn quarantine_and_reset(&mut self, home: &Path) -> Result<PathBuf, anyhow::Error> {
-        let mut settings_store = SettingsStore::open(home);
-        let path = settings_store.quarantine_invalid_and_save()?;
+    /// Move the unusable `settings.toml` aside and start from defaults.
+    pub fn quarantine_and_reset(&mut self, store: &dyn Control) -> Result<String, anyhow::Error> {
+        let quarantined = store.quarantine_settings()?;
         self.close();
-        Ok(path)
+        Ok(quarantined)
     }
 }

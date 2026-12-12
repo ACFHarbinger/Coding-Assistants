@@ -1,0 +1,112 @@
+[
+  {
+    "input": {
+      "memberIds": [
+        "gemini",
+        "claude"
+      ],
+      "name": "  Bug bash  ",
+      "workspaceId": null
+    },
+    "output": {
+      "created_at": "<ts:19>",
+      "id": "<uuid:17>",
+      "member_ids": [
+        "claude",
+        "gemini"
+      ],
+      "name": "Bug bash",
+      "workspace_id": null
+    }
+  },
+  {
+    "input": {
+      "memberIds": null,
+      "name": "Whole team",
+      "workspaceId": null
+    },
+    "note": "memberIds null copies the current team roster",
+    "output": {
+      "created_at": "<ts:20>",
+      "id": "<uuid:18>",
+      "member_ids": [
+        "claude",
+        "gemini",
+        "grok",
+        "human"
+      ],
+      "name": "Whole team",
+      "workspace_id": null
+    }
+  },
+  {
+    "input": {
+      "memberIds": [],
+      "name": "Scoped",
+      "workspaceId": "<uuid:16>"
+    },
+    "output": {
+      "created_at": "<ts:21>",
+      "id": "<uuid:19>",
+      "member_ids": [],
+      "name": "Scoped",
+      "workspace_id": "<uuid:16>"
+    }
+  },
+  {
+    "input": {
+      "memberIds": null,
+      "name": "   ",
+      "workspaceId": null
+    },
+    "output": {
+      "error": "invalid argument: work session name must be between 1 and 120 characters"
+    }
+  },
+  {
+    "input": {
+      "memberIds": null,
+      "name": "nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn",
+      "workspaceId": null
+    },
+    "output": {
+      "error": "invalid argument: work session name must be between 1 and 120 characters"
+    }
+  },
+  {
+    "input": {
+      "memberIds": [
+        "nobody"
+      ],
+      "name": "Ghost",
+      "workspaceId": null
+    },
+    "output": {
+      "error": "not found: nobody"
+    }
+  },
+  {
+    "input": {
+      "memberIds": [
+        " "
+      ],
+      "name": "Blank member",
+      "workspaceId": null
+    },
+    "output": {
+      "error": "invalid argument: work-session member must not be empty"
+    }
+  },
+  {
+    "effects": 4,
+    "input": {
+      "memberIds": null,
+      "name": "Nowhere",
+      "workspaceId": "missing-workspace"
+    },
+    "note": "effects: session count; failed creates leave no row",
+    "output": {
+      "error": "not found: missing-workspace"
+    }
+  }
+]

@@ -1,6 +1,6 @@
 # Kubuntu / KDE Konsole Acceptance Checklist for `ca tui` (U7 / T1–T8)
 
-> **Reference:** Roadmap U7 ([`docs/moon/roadmaps/ui.md`](../roadmaps/ui.md)), GitHub Issues [#134](https://github.com/ACFHarbinger/Coding-Assistants/issues/134) through [#142](https://github.com/ACFHarbinger/Coding-Assistants/issues/142).  
+> **Reference:** Roadmap U7 ([`docs/moon/roadmaps/ui.md`](../roadmaps/ui.md)), GitHub Issues [#134](https://github.com/ACFHarbinger/Agent-Assistants/issues/134) through [#142](https://github.com/ACFHarbinger/Agent-Assistants/issues/142).  
 > **Target Environment:** Linux Kubuntu (KDE Plasma + Konsole).
 
 ---
@@ -27,7 +27,7 @@ Verify that all 45+ tests across the test binaries pass cleanly:
 Launch the TUI client in a local Konsole window:
 
 ```bash
-cargo run -p tui-bin --
+cargo run -p tui --bin ca-tui --
 ```
 
 ### A. Terminal Lifecycle & Mouse-Off Selection
@@ -55,7 +55,7 @@ cargo run -p tui-bin --
 - [ ] **Read-Only Enforcement**: Focus the observed pane and press keys. Verify status bar warns `Observed sessions are read-only` and no keystrokes are sent.
 
 ### D. Multi-Instance Coherence (T7 / #141)
-- [ ] **Concurrent Instances**: Open a second Konsole tab or window and run `cargo run -p tui-bin --`.
+- [ ] **Concurrent Instances**: Open a second Konsole tab or window and run `cargo run -p tui --bin ca-tui --`.
 - [ ] **Stale Write Detection**: Modify a setting in the second instance or desktop app (`settings.toml`). In the first instance, attempt a setting change or save.
 - [ ] **Conflict Banner**: Verify non-blocking red/amber status banner appears:
   `Conflict: settings.toml was modified by another instance. Press [r] to Refresh & retry, [Esc] to dismiss.`

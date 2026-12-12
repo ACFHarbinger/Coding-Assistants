@@ -1,3 +1,7 @@
+# Live JSONL coordination log. Worktrees resolve the main checkout's copy.
+# It is machine state, not a source file.
+.agent/bus/events.jsonl
+
 # Logs
 logs
 *.log
@@ -31,8 +35,6 @@ mcp.json
 target
 /**/build
 /**/.gradle
-src-tauri/binaries/*
-!src-tauri/binaries/.gitkeep
 __pycache__
 coding_assistants.egg-info
 
@@ -53,3 +55,6 @@ release/
 
 # Per-agent git worktrees (ephemeral, never committed)
 .ca-worktrees/
+
+# Python virtual environment (uv)
+.venv/

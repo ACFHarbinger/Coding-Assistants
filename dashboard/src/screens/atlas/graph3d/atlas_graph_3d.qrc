@@ -1,0 +1,5 @@
+<RCC>
+  <qresource prefix="/atlas_graph_3d">
+    <file>qml/AtlasGraph3D.qml</file>
+  </qresource>
+</RCC>

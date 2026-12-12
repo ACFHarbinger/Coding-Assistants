@@ -1,5 +1,6 @@
 package com.codingassistants.remotelauncher.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -33,6 +34,13 @@ fun SnapshotScreen(
     onRestore: () -> Unit,
     onBack: () -> Unit,
 ) {
+    // Consume Back even while a restore is running so the activity is not
+    // finished (which would drop the desktop connection). The button is
+    // disabled in that state; Back matches it.
+    BackHandler {
+        if (!state.busy) onBack()
+    }
+
     Column(
         modifier =
             Modifier

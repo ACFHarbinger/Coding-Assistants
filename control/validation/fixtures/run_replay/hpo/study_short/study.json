@@ -1,0 +1,34 @@
+{
+ "spec": {
+  "objective": {
+   "metric": "score",
+   "direction": "maximize",
+   "lcb_k": 1.0
+  },
+  "fidelities": [
+   2,
+   4
+  ],
+  "params": {
+   "sampler.cfg": {
+    "type": "float",
+    "low": 2.0,
+    "high": 6.0
+   },
+   "sampler.steps": {
+    "type": "int",
+    "low": 10,
+    "high": 30
+   },
+   "sampler.name": {
+    "type": "categorical",
+    "choices": [
+     "a",
+     "b"
+    ]
+   }
+  }
+ },
+ "budget": 8,
+ "best": null
+}

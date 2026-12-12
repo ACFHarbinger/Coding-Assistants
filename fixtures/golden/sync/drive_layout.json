@@ -1,0 +1,274 @@
+{
+  "home_after_upload": {
+    "attachments/readme.txt": "synthetic attachment\n",
+    "cache/blob.bin": "cache bytes",
+    "hub.db": "<sqlite hub.db>",
+    "hub.db-shm": "synthetic shm",
+    "hub.db-wal": "synthetic wal",
+    "journals/claude.md": "# claude\n<!--ENC-->gAAAAABsyntheticfernetblock==\nplain line\n",
+    "keys/cloud-sync.key": "<key>",
+    "keys/journals/claude.key": "<key>",
+    "markdown/export.md": "# export\n- item one\n",
+    "notes/today.txt": "shared durable note\n",
+    "settings.toml": "[synthetic]\n",
+    "sync/device.json": {
+      "compact": true,
+      "field_order": [
+        "id",
+        "created_at"
+      ],
+      "json": {
+        "created_at": "<ts:1>",
+        "id": "<uuid:1>"
+      }
+    },
+    "sync/last-verified.json": {
+      "compact": true,
+      "field_order": [
+        "schema_version",
+        "base"
+      ],
+      "json": {
+        "base": "<blob:manifest>",
+        "schema_version": "3"
+      }
+    },
+    "sync/limits.json": {
+      "compact": false,
+      "field_order": [
+        "max_objects",
+        "max_bytes",
+        "max_concurrent"
+      ],
+      "json": {
+        "max_bytes": 536870912,
+        "max_concurrent": 2,
+        "max_objects": 10000
+      }
+    },
+    "sync/notes.txt": "sync-local only",
+    "sync/staging/base/attachments/readme.txt": "synthetic attachment\n",
+    "sync/staging/base/hub.db": "<sqlite hub.db>",
+    "sync/staging/base/journals/claude.md": "# claude\n<!--ENC-->gAAAAABsyntheticfernetblock==\nplain line\n",
+    "sync/staging/base/markdown/export.md": "# export\n- item one\n",
+    "sync/staging/base/notes/today.txt": "shared durable note\n",
+    "sync/staging/source/hub.db": "<sqlite hub.db>",
+    "sync/trust.json": {
+      "compact": true,
+      "field_order": [
+        "schema",
+        "devices"
+      ],
+      "json": {
+        "devices": [
+          {
+            "folder": "d2325442fa2a2b27bdc87cb9d82e1e6e",
+            "id": "<uuid:1>",
+            "registered_at": "<ts:2>",
+            "revoked_at": null,
+            "status": "trusted"
+          }
+        ],
+        "schema": 1
+      }
+    },
+    "tmp/scratch.txt": "tmp",
+    "wake/state.json": {
+      "compact": true,
+      "field_order": [],
+      "json": {}
+    }
+  },
+  "prefixes": {
+    "devices": {
+      "00000000-0000-4000-8000-000000000000": {
+        "device_prefix": "devices/db8055e0e0307d5a016bec4dc338d698/",
+        "remote_folder_name": "db8055e0e0307d5a016bec4dc338d698"
+      },
+      "a1a1a1a1-b2b2-4c3c-8d4d-e5e5e5e5e5e5": {
+        "device_prefix": "devices/d2325442fa2a2b27bdc87cb9d82e1e6e/",
+        "remote_folder_name": "d2325442fa2a2b27bdc87cb9d82e1e6e"
+      }
+    },
+    "manifests": "manifests/",
+    "replica": "replica/"
+  },
+  "quota_stop": {
+    "home": {
+      "attachments/readme.txt": "synthetic attachment\n",
+      "journals/claude.md": "# claude\n<!--ENC-->gAAAAABsyntheticfernetblock==\nplain line\n",
+      "keys/cloud-sync.key": "<key>",
+      "markdown/export.md": "# export\n- item one\n",
+      "notes/today.txt": "shared durable note\n",
+      "sync/device.json": {
+        "compact": true,
+        "field_order": [
+          "id",
+          "created_at"
+        ],
+        "json": {
+          "created_at": "<ts:1>",
+          "id": "<uuid:1>"
+        }
+      },
+      "sync/limits.json": {
+        "compact": false,
+        "field_order": [
+          "max_objects",
+          "max_bytes",
+          "max_concurrent"
+        ],
+        "json": {
+          "max_bytes": 536870912,
+          "max_concurrent": 2,
+          "max_objects": 1
+        }
+      },
+      "sync/resume.json": {
+        "compact": false,
+        "field_order": [
+          "action",
+          "done"
+        ],
+        "json": {
+          "action": "up",
+          "done": [
+            {
+              "blob_id": "<blob:attachments/readme.txt>",
+              "content_hash": "7366ec9fe294278dc7b4f639bcffb855e74bd068dc383545f53c8da90e89ab45",
+              "kind": "blob",
+              "relative_path": "attachments/readme.txt",
+              "size": 21
+            }
+          ]
+        }
+      },
+      "sync/trust.json": {
+        "compact": true,
+        "field_order": [
+          "schema",
+          "devices"
+        ],
+        "json": {
+          "devices": [
+            {
+              "folder": "d2325442fa2a2b27bdc87cb9d82e1e6e",
+              "id": "<uuid:1>",
+              "registered_at": "<ts:3>",
+              "revoked_at": null,
+              "status": "trusted"
+            }
+          ],
+          "schema": 1
+        }
+      }
+    },
+    "remote": {
+      "replica/<blob:attachments/readme.txt>": {
+        "name_is_sha256_of_bytes": true,
+        "starts_with": "CAS1"
+      },
+      "replica/<blob:attachments/readme.txt>.etag": {
+        "etag_equals_blob_id": true
+      }
+    },
+    "result": {
+      "conflicts": 0,
+      "downloaded": 0,
+      "pruned": 0,
+      "uploaded": 1,
+      "warnings": [
+        "quota reached; owner retry to continue",
+        "live hub.db was not replaced"
+      ]
+    }
+  },
+  "remote_after_edit_and_second_upload": {
+    "replica/<blob:v2:attachments/readme.txt>": {
+      "name_is_sha256_of_bytes": true,
+      "starts_with": "CAS1"
+    },
+    "replica/<blob:v2:attachments/readme.txt>.etag": {
+      "etag_equals_blob_id": true
+    },
+    "replica/<blob:v2:hub.db>": {
+      "name_is_sha256_of_bytes": true,
+      "starts_with": "CAS1"
+    },
+    "replica/<blob:v2:hub.db>.etag": {
+      "etag_equals_blob_id": true
+    },
+    "replica/<blob:v2:journals/claude.md>": {
+      "name_is_sha256_of_bytes": true,
+      "starts_with": "CAS1"
+    },
+    "replica/<blob:v2:journals/claude.md>.etag": {
+      "etag_equals_blob_id": true
+    },
+    "replica/<blob:v2:manifest>": {
+      "name_is_sha256_of_bytes": true,
+      "starts_with": "CAS1"
+    },
+    "replica/<blob:v2:manifest>.etag": {
+      "etag_equals_blob_id": true
+    },
+    "replica/<blob:v2:markdown/export.md>": {
+      "name_is_sha256_of_bytes": true,
+      "starts_with": "CAS1"
+    },
+    "replica/<blob:v2:markdown/export.md>.etag": {
+      "etag_equals_blob_id": true
+    },
+    "replica/<blob:v2:notes/today.txt>": {
+      "name_is_sha256_of_bytes": true,
+      "starts_with": "CAS1"
+    },
+    "replica/<blob:v2:notes/today.txt>.etag": {
+      "etag_equals_blob_id": true
+    }
+  },
+  "remote_after_upload": {
+    "replica/<blob:attachments/readme.txt>": {
+      "name_is_sha256_of_bytes": true,
+      "starts_with": "CAS1"
+    },
+    "replica/<blob:attachments/readme.txt>.etag": {
+      "etag_equals_blob_id": true
+    },
+    "replica/<blob:hub.db>": {
+      "name_is_sha256_of_bytes": true,
+      "starts_with": "CAS1"
+    },
+    "replica/<blob:hub.db>.etag": {
+      "etag_equals_blob_id": true
+    },
+    "replica/<blob:journals/claude.md>": {
+      "name_is_sha256_of_bytes": true,
+      "starts_with": "CAS1"
+    },
+    "replica/<blob:journals/claude.md>.etag": {
+      "etag_equals_blob_id": true
+    },
+    "replica/<blob:manifest>": {
+      "name_is_sha256_of_bytes": true,
+      "starts_with": "CAS1"
+    },
+    "replica/<blob:manifest>.etag": {
+      "etag_equals_blob_id": true
+    },
+    "replica/<blob:markdown/export.md>": {
+      "name_is_sha256_of_bytes": true,
+      "starts_with": "CAS1"
+    },
+    "replica/<blob:markdown/export.md>.etag": {
+      "etag_equals_blob_id": true
+    },
+    "replica/<blob:notes/today.txt>": {
+      "name_is_sha256_of_bytes": true,
+      "starts_with": "CAS1"
+    },
+    "replica/<blob:notes/today.txt>.etag": {
+      "etag_equals_blob_id": true
+    }
+  }
+}

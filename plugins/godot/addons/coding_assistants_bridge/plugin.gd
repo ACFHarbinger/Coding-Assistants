@@ -1,7 +1,7 @@
 @tool
 extends EditorPlugin
 
-## Coding-Assistants Godot bridge.
+## Agent-Assistants Godot bridge.
 ##
 ## Opens a localhost line-JSON TCP server that `crates/mcp/godot`
 ## (`coding-assistants-mcp-godot`) connects to. One request per line:

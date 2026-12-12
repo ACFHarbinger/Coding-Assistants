@@ -1,0 +1,226 @@
+{
+  "args": [
+    "--port",
+    "$PORT"
+  ],
+  "env": {},
+  "plugin_received": [],
+  "scenario": "initialize_newer_protocol",
+  "stderr": [],
+  "steps": [
+    {
+      "request": {
+        "method": "initialize",
+        "params": {
+          "capabilities": {
+            "roots": {}
+          },
+          "clientInfo": {
+            "name": "newer-client",
+            "version": "9"
+          },
+          "protocolVersion": "2025-06-18"
+        }
+      },
+      "response": {
+        "id": 1,
+        "jsonrpc": "2.0",
+        "result": {
+          "capabilities": {
+            "tools": {}
+          },
+          "protocolVersion": "2024-11-05",
+          "serverInfo": {
+            "name": "coding-assistants-mcp-unreal",
+            "version": "0.1.0"
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "tools/list"
+      },
+      "response": {
+        "id": 2,
+        "jsonrpc": "2.0",
+        "result": {
+          "tools": [
+            {
+              "description": "Project name, engine version, current level path, and actor count.",
+              "inputSchema": {
+                "properties": {},
+                "type": "object"
+              },
+              "name": "get_editor_summary"
+            },
+            {
+              "description": "Actors in the current level as [{ label, class, location }].",
+              "inputSchema": {
+                "properties": {
+                  "limit": {
+                    "description": "Default 200.",
+                    "minimum": 1,
+                    "type": "integer"
+                  }
+                },
+                "type": "object"
+              },
+              "name": "list_actors"
+            },
+            {
+              "description": "Spawn an actor from a class (a built-in name like \"StaticMeshActor\" / \"PointLight\", or a /Game/... blueprint class path) at a world location. Returns its label.",
+              "inputSchema": {
+                "properties": {
+                  "class_path": {
+                    "type": "string"
+                  },
+                  "label": {
+                    "type": "string"
+                  },
+                  "location": {
+                    "description": "World XYZ (cm). Default origin.",
+                    "items": {
+                      "type": "number"
+                    },
+                    "maxItems": 3,
+                    "minItems": 3,
+                    "type": "array"
+                  }
+                },
+                "required": [
+                  "class_path"
+                ],
+                "type": "object"
+              },
+              "name": "spawn_actor"
+            },
+            {
+              "description": "Destroy an actor in the current level by label.",
+              "inputSchema": {
+                "properties": {
+                  "label": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "label"
+                ],
+                "type": "object"
+              },
+              "name": "destroy_actor"
+            },
+            {
+              "description": "Set an actor's transform by label. Any of location / rotation (pitch,yaw,roll degrees) / scale as [x,y,z].",
+              "inputSchema": {
+                "properties": {
+                  "label": {
+                    "type": "string"
+                  },
+                  "location": {
+                    "items": {
+                      "type": "number"
+                    },
+                    "maxItems": 3,
+                    "minItems": 3,
+                    "type": "array"
+                  },
+                  "rotation": {
+                    "items": {
+                      "type": "number"
+                    },
+                    "maxItems": 3,
+                    "minItems": 3,
+                    "type": "array"
+                  },
+                  "scale": {
+                    "items": {
+                      "type": "number"
+                    },
+                    "maxItems": 3,
+                    "minItems": 3,
+                    "type": "array"
+                  }
+                },
+                "required": [
+                  "label"
+                ],
+                "type": "object"
+              },
+              "name": "set_actor_transform"
+            },
+            {
+              "description": "Asset paths directly under a content directory (e.g. \"/Game/Maps\").",
+              "inputSchema": {
+                "properties": {
+                  "path": {
+                    "description": "Default \"/Game\".",
+                    "type": "string"
+                  },
+                  "recursive": {
+                    "description": "Default false.",
+                    "type": "boolean"
+                  }
+                },
+                "type": "object"
+              },
+              "name": "list_assets"
+            },
+            {
+              "description": "Save the current level.",
+              "inputSchema": {
+                "properties": {},
+                "type": "object"
+              },
+              "name": "save_level"
+            },
+            {
+              "description": "Save a short-term memory scoped to this creative tool and workspace.",
+              "inputSchema": {
+                "properties": {
+                  "body": {
+                    "description": "Memory text to retain.",
+                    "type": "string"
+                  },
+                  "tags": {
+                    "description": "Optional searchable tags.",
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  }
+                },
+                "required": [
+                  "body"
+                ],
+                "type": "object"
+              },
+              "name": "remember"
+            },
+            {
+              "description": "Search memories previously saved by this creative-tool server.",
+              "inputSchema": {
+                "properties": {
+                  "limit": {
+                    "default": 5,
+                    "maximum": 20,
+                    "minimum": 1,
+                    "type": "integer"
+                  },
+                  "query": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "query"
+                ],
+                "type": "object"
+              },
+              "name": "recall"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,107 @@
+{
+ "root": "/runs",
+ "runs": [
+  {
+   "name": "_agent_claude_bench_base",
+   "agent": "claude",
+   "change": null,
+   "shots": "all",
+   "base": null,
+   "mtime": 1796134545,
+   "dev": {
+    "base": null,
+    "value": 0.7,
+    "delta": null
+   },
+   "eval": null,
+   "has_summary": false,
+   "n_images": 4,
+   "t1": {
+    "checked": 0,
+    "total": 4
+   },
+   "has_t1_note": false,
+   "sig": null,
+   "sig_splits": null,
+   "slot": null,
+   "base_slot": null,
+   "base_rebased": null,
+   "slot_warning": null,
+   "kind": "benchmark",
+   "bench": {
+    "split": "dev",
+    "tier": "t1",
+    "seeds": [
+     101,
+     202
+    ],
+    "n_shots": 2,
+    "dry_run": false,
+    "created_at": "2026-12-01T00:00:00+00:00",
+    "base_config": null,
+    "scores": {
+     "dev_t1": {
+      "composite_score": 0.7,
+      "dino_style_cos": 0.95,
+      "dino_cos": 0.67,
+      "siglip_cos": 0.85,
+      "cel_low_zdist": 2.2
+     }
+    },
+    "has_sheet": false,
+    "annotations": false
+   }
+  },
+  {
+   "name": "_agent_claude_bench_child",
+   "agent": "claude",
+   "change": null,
+   "shots": "all",
+   "base": "_agent_claude_bench_base",
+   "mtime": 1796134545,
+   "dev": {
+    "base": null,
+    "value": 0.74,
+    "delta": null
+   },
+   "eval": null,
+   "has_summary": false,
+   "n_images": 3,
+   "t1": {
+    "checked": 0,
+    "total": 3
+   },
+   "has_t1_note": false,
+   "sig": null,
+   "sig_splits": null,
+   "slot": null,
+   "base_slot": null,
+   "base_rebased": null,
+   "slot_warning": null,
+   "kind": "benchmark",
+   "bench": {
+    "split": "dev",
+    "tier": "t2",
+    "seeds": [
+     101,
+     202
+    ],
+    "n_shots": 2,
+    "dry_run": false,
+    "created_at": "2026-12-01T00:00:00+00:00",
+    "base_config": "_agent_claude_bench_base/config.json",
+    "scores": {
+     "dev_t2": {
+      "composite_score": 0.74,
+      "dino_style_cos": 0.95,
+      "dino_cos": 0.67,
+      "siglip_cos": 0.85,
+      "cel_low_zdist": 2.2
+     }
+    },
+    "has_sheet": true,
+    "annotations": false
+   }
+  }
+ ]
+}

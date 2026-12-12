@@ -1,7 +1,7 @@
 # Docker
 
-This repo ships a desktop (Tauri) + Android app, not a hosted backend
-service — there is no server-side component to containerize. The one
+This repo ships a desktop app (the Qt dashboard over a local Python control
+service) and an Android app — there is no hosted component to containerize. The one
 containerizable artifact today is the static documentation site under
 `docs/website/`; that's what this compose stack builds and serves.
 

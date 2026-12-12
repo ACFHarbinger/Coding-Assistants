@@ -2,9 +2,6 @@
 
 > **TODO:** Fill in with real benchmark results once the project has measurable workloads.
 
-| Target | Tool | Location |
-| --- | --- | --- |
-| `src-tauri/` (Rust backend) | criterion | `src-tauri/benches/` |
-
-Run the suite with `just bench`. CI runs benchmarks on pushes to `main` that
-touch `src-tauri/benches/` — see [`.github/workflows/benchmark.yml`](../.github/workflows/benchmark.yml).
+There is no benchmark suite. The criterion benches lived in `src-tauri/benches/`
+and were deleted with the Tauri app in lane R2 (last at commit `fd1d01ee`),
+along with `just bench` and the Benchmark workflow.

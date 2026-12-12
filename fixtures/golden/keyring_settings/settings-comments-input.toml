@@ -1,0 +1,34 @@
+# Top-of-file comment kept by toml_edit.
+schema_version = 1
+future_top_level = "kept" # trailing comment
+
+# Storage comment.
+[storage]
+backup_retention = 3 # inline note
+future_storage_key = "kept"
+
+[orchestration]
+# Orchestration comment.
+confirm_broadcast = true
+future_flag = true
+
+[future_table]
+answer = 42
+
+[harness.claude]
+# Harness comment.
+executable = "claude"
+future_harness_key = "dropped?"
+
+[[profile]]
+# Profile comment.
+name = "work"
+provider = "claude"
+secret_source = "provider_login"
+future_profile_key = "dropped?"
+
+[[workspace]]
+# Workspace comment.
+path = "/work/alpha"
+backup_retention = 2
+future_workspace_key = "dropped?"

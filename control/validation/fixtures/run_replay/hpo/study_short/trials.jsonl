@@ -1,0 +1,2 @@
+{"index": 0, "params": {"sampler.cfg": 3.0, "sampler.steps": 20, "sampler.name": "a"}, "fidelity": 2, "status": "ok", "objective": 0.45, "mean": 0.5, "se": 0.05, "error": null, "info": {"run_dir": "/nonexistent/study_done_trials/trial_0000"}}
+{"index": 1, "params": {"sampler.cfg": 4.0, "sampler.steps": 12, "sampler.name": "b"}, "fidelity": 2, "status": "failed", "objective": null, "mean": null, "se": null, "error": "RuntimeError: boom", "info": {"run_dir": "/nonexistent/study_done_trials/trial_0001"}}

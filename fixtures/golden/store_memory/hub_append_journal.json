@@ -1,0 +1,28 @@
+[
+  {
+    "input": {
+      "agent": "claude",
+      "entry": "Finished the retry review."
+    },
+    "output": "<hub>/journals/claude/journal.md"
+  },
+  {
+    "effects": {
+      "journal.md": "\n## <ts:19>\n\nFinished the retry review.\n\n## <ts:20>\n\nSecond entry.\n"
+    },
+    "input": {
+      "agent": "claude",
+      "entry": "Second entry."
+    },
+    "output": "<hub>/journals/claude/journal.md"
+  },
+  {
+    "input": {
+      "agent": "claude",
+      "entry": "  "
+    },
+    "output": {
+      "error": "invalid argument: journal entry must not be empty"
+    }
+  }
+]

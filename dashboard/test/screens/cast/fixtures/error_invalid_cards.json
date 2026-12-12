@@ -1,0 +1,1 @@
+{"ok": false, "contract": 1, "error": "invalid_cards", "message": "2 problem(s) in the cards", "problems": ["flint.md: (card): 'personality' is a required property", "flint.md: (card): 'preferences' is a required property"]}

@@ -1,16 +1,21 @@
 # Architecture
 
+> **Historical.** This page describes the Tauri 2 / React / Rust app, which was
+> deleted in lane R2 (last at commit `fd1d01ee`). The current stack is a Qt 6
+> dashboard over a Python control service: see [ADR 0004](adr/0004-cpp-python-port.md)
+> and [DEVELOPMENT.md](DEVELOPMENT.md).
+
 [![Tauri](https://img.shields.io/badge/Tauri-2-24C8D8?logo=tauri&logoColor=white)](https://v2.tauri.app)
 [![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)](https://react.dev)
 [![Rust](https://img.shields.io/badge/Rust-2021-DEA584?logo=rust&logoColor=black)](https://www.rust-lang.org)
 
-This document describes the system architecture, component responsibilities, data flow, and design decisions of the Coding Assistants application.
+This document describes the system architecture, component responsibilities, data flow, and design decisions of the Agent Assistants application.
 
 ---
 
 ## High-Level Overview
 
-Coding Assistants is a desktop application built on Tauri 2, combining a React 19 frontend with a Rust backend. The application orchestrates multiple LLM-powered agents that collaborate to solve software engineering tasks.
+Agent Assistants is a desktop application built on Tauri 2, combining a React 19 frontend with a Rust backend. The application orchestrates multiple LLM-powered agents that collaborate to solve software engineering tasks.
 
 ```
 ┌─────────────────────────────────────────────────────────────┐
@@ -173,6 +178,19 @@ struct AppState {
 - `user_input_tx` -- Channel sender for passing user input to waiting agents
 - `tcp_server` -- Active TCP server instance for remote control
 
+### Workspace crates (`crates/`)
+
+These workspace crates sit beside `src/` and `src-tauri/`. They do not replace that layout.
+
+```
+crates/
+├── hub/     # shared store
+├── cli/     # ca
+├── tui/     # Ratatui
+├── claude/  # Claude Channel binary
+└── mcp/     # MCP sidecars
+```
+
 ---
 
 ## Data Flow
@@ -193,6 +211,7 @@ struct AppState {
    │    ├── LLMClient.chat_completion() - spawns process
    │    │   └── Streams stdout line-by-line via emit("agent-event")
    │    ├── interactive_completion() - parses response for markers
+   │    │   ├── [[WRITE]] / [[APPEND]] / [[EDIT]] → sandbox write, read back, loop
    │    │   ├── [[ASK_USER]] → emit question, await user_input_rx
    │    │   └── [[ASK_AGENT:X]] → emit auth request, call role X
    │    └── Save output for next role's context

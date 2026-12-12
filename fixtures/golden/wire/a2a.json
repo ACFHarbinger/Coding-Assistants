@@ -1,0 +1,2335 @@
+{
+  "card_path": "/.well-known/agent-card.json",
+  "driver": "Real A2aServer on 127.0.0.1 port 0, one connection per request; CA_HOME is a temp dir, file vault, test pairing token.",
+  "exchanges": [
+    {
+      "name": "public agent card (no auth)",
+      "request": {
+        "body": {
+          "raw": ""
+        },
+        "headers": [
+          [
+            "Host",
+            "<addr>"
+          ],
+          [
+            "Content-Length",
+            "<len(body)>"
+          ],
+          [
+            "Connection",
+            "close"
+          ]
+        ],
+        "method": "GET",
+        "path": "/.well-known/agent-card.json"
+      },
+      "response": {
+        "body": {
+          "authentication": {
+            "schemes": [
+              "bearer"
+            ]
+          },
+          "capabilities": {
+            "pushNotifications": true,
+            "streaming": false
+          },
+          "defaultInputModes": [
+            "text"
+          ],
+          "defaultOutputModes": [
+            "text"
+          ],
+          "description": "Agent Assistants Hub: multi-agent orchestration over A2A.",
+          "name": "Agent Assistants",
+          "skills": [
+            {
+              "description": "Writes code",
+              "id": "dev",
+              "name": "dev",
+              "tags": [
+                "rust"
+              ]
+            },
+            {
+              "description": "Human",
+              "id": "human",
+              "name": "Human",
+              "tags": []
+            }
+          ],
+          "version": "<pkg_version>"
+        },
+        "content_length_matches_body": true,
+        "headers": {
+          "Connection": "close",
+          "Content-Type": "application/json"
+        },
+        "status_line": "HTTP/1.1 200 OK"
+      }
+    },
+    {
+      "name": "message/send",
+      "request": {
+        "body": {
+          "id": 1,
+          "jsonrpc": "2.0",
+          "method": "message/send",
+          "params": {
+            "message": {
+              "parts": [
+                {
+                  "text": "hello remote",
+                  "type": "text"
+                },
+                {
+                  "data": {
+                    "ignored": true
+                  },
+                  "type": "data"
+                },
+                {
+                  "text": "second line",
+                  "type": "text"
+                }
+              ],
+              "role": "user"
+            },
+            "metadata": {
+              "ca_agent": "worker"
+            }
+          }
+        },
+        "headers": [
+          [
+            "Host",
+            "<addr>"
+          ],
+          [
+            "Content-Type",
+            "application/json"
+          ],
+          [
+            "Authorization",
+            "Bearer golden-test-pairing-token"
+          ],
+          [
+            "Content-Length",
+            "<len(body)>"
+          ],
+          [
+            "Connection",
+            "close"
+          ]
+        ],
+        "method": "POST",
+        "path": "/"
+      },
+      "response": {
+        "body": {
+          "id": 1,
+          "jsonrpc": "2.0",
+          "result": {
+            "artifacts": [],
+            "contextId": "<uuid:1>",
+            "id": "<uuid:1>",
+            "status": {
+              "message": {
+                "messageId": "<uuid:2>",
+                "parts": [
+                  {
+                    "text": "hello remote\nsecond line",
+                    "type": "text"
+                  }
+                ],
+                "role": "agent"
+              },
+              "state": "input-required"
+            }
+          }
+        },
+        "content_length_matches_body": true,
+        "headers": {
+          "Connection": "close",
+          "Content-Type": "application/json"
+        },
+        "status_line": "HTTP/1.1 200 OK"
+      }
+    },
+    {
+      "name": "message/send with contextId",
+      "request": {
+        "body": {
+          "id": "req-2",
+          "jsonrpc": "2.0",
+          "method": "message/send",
+          "params": {
+            "contextId": "ctx-golden",
+            "message": {
+              "parts": [
+                {
+                  "text": "in a context",
+                  "type": "text"
+                }
+              ],
+              "role": "user"
+            },
+            "metadata": {
+              "ca_agent": "worker"
+            }
+          }
+        },
+        "headers": [
+          [
+            "Host",
+            "<addr>"
+          ],
+          [
+            "Content-Type",
+            "application/json"
+          ],
+          [
+            "Authorization",
+            "Bearer golden-test-pairing-token"
+          ],
+          [
+            "Content-Length",
+            "<len(body)>"
+          ],
+          [
+            "Connection",
+            "close"
+          ]
+        ],
+        "method": "POST",
+        "path": "/"
+      },
+      "response": {
+        "body": {
+          "id": "req-2",
+          "jsonrpc": "2.0",
+          "result": {
+            "artifacts": [],
+            "contextId": "ctx-golden",
+            "id": "<uuid:3>",
+            "status": {
+              "message": {
+                "messageId": "<uuid:4>",
+                "parts": [
+                  {
+                    "text": "in a context",
+                    "type": "text"
+                  }
+                ],
+                "role": "agent"
+              },
+              "state": "input-required"
+            }
+          }
+        },
+        "content_length_matches_body": true,
+        "headers": {
+          "Connection": "close",
+          "Content-Type": "application/json"
+        },
+        "status_line": "HTTP/1.1 200 OK"
+      }
+    },
+    {
+      "name": "tasks/get",
+      "request": {
+        "body": {
+          "id": 3,
+          "jsonrpc": "2.0",
+          "method": "tasks/get",
+          "params": {
+            "id": "<uuid:1>"
+          }
+        },
+        "headers": [
+          [
+            "Host",
+            "<addr>"
+          ],
+          [
+            "Content-Type",
+            "application/json"
+          ],
+          [
+            "Authorization",
+            "Bearer golden-test-pairing-token"
+          ],
+          [
+            "Content-Length",
+            "<len(body)>"
+          ],
+          [
+            "Connection",
+            "close"
+          ]
+        ],
+        "method": "POST",
+        "path": "/"
+      },
+      "response": {
+        "body": {
+          "id": 3,
+          "jsonrpc": "2.0",
+          "result": {
+            "artifacts": [],
+            "contextId": "<uuid:1>",
+            "id": "<uuid:1>",
+            "status": {
+              "message": {
+                "messageId": "<uuid:2>",
+                "parts": [
+                  {
+                    "text": "hello remote\nsecond line",
+                    "type": "text"
+                  }
+                ],
+                "role": "agent"
+              },
+              "state": "input-required"
+            }
+          }
+        },
+        "content_length_matches_body": true,
+        "headers": {
+          "Connection": "close",
+          "Content-Type": "application/json"
+        },
+        "status_line": "HTTP/1.1 200 OK"
+      }
+    },
+    {
+      "name": "tasks/get with contextId",
+      "request": {
+        "body": {
+          "id": 4,
+          "jsonrpc": "2.0",
+          "method": "tasks/get",
+          "params": {
+            "contextId": "ctx-golden",
+            "id": "<uuid:1>"
+          }
+        },
+        "headers": [
+          [
+            "Host",
+            "<addr>"
+          ],
+          [
+            "Content-Type",
+            "application/json"
+          ],
+          [
+            "Authorization",
+            "Bearer golden-test-pairing-token"
+          ],
+          [
+            "Content-Length",
+            "<len(body)>"
+          ],
+          [
+            "Connection",
+            "close"
+          ]
+        ],
+        "method": "POST",
+        "path": "/"
+      },
+      "response": {
+        "body": {
+          "id": 4,
+          "jsonrpc": "2.0",
+          "result": {
+            "artifacts": [],
+            "contextId": "ctx-golden",
+            "id": "<uuid:1>",
+            "status": {
+              "message": {
+                "messageId": "<uuid:2>",
+                "parts": [
+                  {
+                    "text": "hello remote\nsecond line",
+                    "type": "text"
+                  }
+                ],
+                "role": "agent"
+              },
+              "state": "input-required"
+            }
+          }
+        },
+        "content_length_matches_body": true,
+        "headers": {
+          "Connection": "close",
+          "Content-Type": "application/json"
+        },
+        "status_line": "HTTP/1.1 200 OK"
+      }
+    },
+    {
+      "name": "tasks/pushNotificationConfig/set",
+      "request": {
+        "body": {
+          "id": 10,
+          "jsonrpc": "2.0",
+          "method": "tasks/pushNotificationConfig/set",
+          "params": {
+            "pushNotificationConfig": {
+              "id": "cfg-1",
+              "token": "echo-token-1",
+              "url": "http://127.0.0.1:9/hook"
+            },
+            "taskId": "<uuid:1>"
+          }
+        },
+        "headers": [
+          [
+            "Host",
+            "<addr>"
+          ],
+          [
+            "Content-Type",
+            "application/json"
+          ],
+          [
+            "Authorization",
+            "Bearer golden-test-pairing-token"
+          ],
+          [
+            "Content-Length",
+            "<len(body)>"
+          ],
+          [
+            "Connection",
+            "close"
+          ]
+        ],
+        "method": "POST",
+        "path": "/"
+      },
+      "response": {
+        "body": {
+          "id": 10,
+          "jsonrpc": "2.0",
+          "result": {
+            "pushNotificationConfig": {
+              "id": "cfg-1",
+              "token": "echo-token-1",
+              "url": "http://127.0.0.1:9/hook"
+            },
+            "taskId": "<uuid:1>"
+          }
+        },
+        "content_length_matches_body": true,
+        "headers": {
+          "Connection": "close",
+          "Content-Type": "application/json"
+        },
+        "status_line": "HTTP/1.1 200 OK"
+      }
+    },
+    {
+      "name": "tasks/pushNotificationConfig/set with credentials (stored in the vault, never echoed)",
+      "request": {
+        "body": {
+          "id": 11,
+          "jsonrpc": "2.0",
+          "method": "tasks/pushNotificationConfig/set",
+          "params": {
+            "pushNotificationConfig": {
+              "authentication": {
+                "credentials": "synthetic-webhook-credential",
+                "schemes": [
+                  "Bearer"
+                ]
+              },
+              "id": "cfg-2",
+              "url": "http://127.0.0.1:9/hook"
+            },
+            "taskId": "<uuid:1>"
+          }
+        },
+        "headers": [
+          [
+            "Host",
+            "<addr>"
+          ],
+          [
+            "Content-Type",
+            "application/json"
+          ],
+          [
+            "Authorization",
+            "Bearer golden-test-pairing-token"
+          ],
+          [
+            "Content-Length",
+            "<len(body)>"
+          ],
+          [
+            "Connection",
+            "close"
+          ]
+        ],
+        "method": "POST",
+        "path": "/"
+      },
+      "response": {
+        "body": {
+          "id": 11,
+          "jsonrpc": "2.0",
+          "result": {
+            "pushNotificationConfig": {
+              "authentication": {
+                "schemes": [
+                  "Bearer"
+                ]
+              },
+              "id": "cfg-2",
+              "url": "http://127.0.0.1:9/hook"
+            },
+            "taskId": "<uuid:1>"
+          }
+        },
+        "content_length_matches_body": true,
+        "headers": {
+          "Connection": "close",
+          "Content-Type": "application/json"
+        },
+        "status_line": "HTTP/1.1 200 OK"
+      }
+    },
+    {
+      "name": "tasks/pushNotificationConfig/get",
+      "request": {
+        "body": {
+          "id": 12,
+          "jsonrpc": "2.0",
+          "method": "tasks/pushNotificationConfig/get",
+          "params": {
+            "id": "<uuid:1>",
+            "pushNotificationConfigId": "cfg-1"
+          }
+        },
+        "headers": [
+          [
+            "Host",
+            "<addr>"
+          ],
+          [
+            "Content-Type",
+            "application/json"
+          ],
+          [
+            "Authorization",
+            "Bearer golden-test-pairing-token"
+          ],
+          [
+            "Content-Length",
+            "<len(body)>"
+          ],
+          [
+            "Connection",
+            "close"
+          ]
+        ],
+        "method": "POST",
+        "path": "/"
+      },
+      "response": {
+        "body": {
+          "id": 12,
+          "jsonrpc": "2.0",
+          "result": {
+            "pushNotificationConfig": {
+              "id": "cfg-1",
+              "token": "echo-token-1",
+              "url": "http://127.0.0.1:9/hook"
+            },
+            "taskId": "<uuid:1>"
+          }
+        },
+        "content_length_matches_body": true,
+        "headers": {
+          "Connection": "close",
+          "Content-Type": "application/json"
+        },
+        "status_line": "HTTP/1.1 200 OK"
+      }
+    },
+    {
+      "name": "GetTaskPushNotificationConfig (v1.0 alias, resource name)",
+      "request": {
+        "body": {
+          "id": 13,
+          "jsonrpc": "2.0",
+          "method": "GetTaskPushNotificationConfig",
+          "params": {
+            "name": "tasks/<uuid:1>/pushNotificationConfigs/cfg-2"
+          }
+        },
+        "headers": [
+          [
+            "Host",
+            "<addr>"
+          ],
+          [
+            "Content-Type",
+            "application/json"
+          ],
+          [
+            "Authorization",
+            "Bearer golden-test-pairing-token"
+          ],
+          [
+            "Content-Length",
+            "<len(body)>"
+          ],
+          [
+            "Connection",
+            "close"
+          ]
+        ],
+        "method": "POST",
+        "path": "/"
+      },
+      "response": {
+        "body": {
+          "id": 13,
+          "jsonrpc": "2.0",
+          "result": {
+            "pushNotificationConfig": {
+              "authentication": {
+                "schemes": [
+                  "Bearer"
+                ]
+              },
+              "id": "cfg-2",
+              "url": "http://127.0.0.1:9/hook"
+            },
+            "taskId": "<uuid:1>"
+          }
+        },
+        "content_length_matches_body": true,
+        "headers": {
+          "Connection": "close",
+          "Content-Type": "application/json"
+        },
+        "status_line": "HTTP/1.1 200 OK"
+      }
+    },
+    {
+      "name": "tasks/pushNotificationConfig/list",
+      "request": {
+        "body": {
+          "id": 14,
+          "jsonrpc": "2.0",
+          "method": "tasks/pushNotificationConfig/list",
+          "params": {
+            "id": "<uuid:1>"
+          }
+        },
+        "headers": [
+          [
+            "Host",
+            "<addr>"
+          ],
+          [
+            "Content-Type",
+            "application/json"
+          ],
+          [
+            "Authorization",
+            "Bearer golden-test-pairing-token"
+          ],
+          [
+            "Content-Length",
+            "<len(body)>"
+          ],
+          [
+            "Connection",
+            "close"
+          ]
+        ],
+        "method": "POST",
+        "path": "/"
+      },
+      "response": {
+        "body": {
+          "id": 14,
+          "jsonrpc": "2.0",
+          "result": [
+            {
+              "pushNotificationConfig": {
+                "id": "cfg-1",
+                "token": "echo-token-1",
+                "url": "http://127.0.0.1:9/hook"
+              },
+              "taskId": "<uuid:1>"
+            },
+            {
+              "pushNotificationConfig": {
+                "authentication": {
+                  "schemes": [
+                    "Bearer"
+                  ]
+                },
+                "id": "cfg-2",
+                "url": "http://127.0.0.1:9/hook"
+              },
+              "taskId": "<uuid:1>"
+            }
+          ]
+        },
+        "content_length_matches_body": true,
+        "headers": {
+          "Connection": "close",
+          "Content-Type": "application/json"
+        },
+        "status_line": "HTTP/1.1 200 OK"
+      }
+    },
+    {
+      "name": "tasks/pushNotificationConfig/get without config id while two exist",
+      "request": {
+        "body": {
+          "id": 15,
+          "jsonrpc": "2.0",
+          "method": "tasks/pushNotificationConfig/get",
+          "params": {
+            "id": "<uuid:1>"
+          }
+        },
+        "headers": [
+          [
+            "Host",
+            "<addr>"
+          ],
+          [
+            "Content-Type",
+            "application/json"
+          ],
+          [
+            "Authorization",
+            "Bearer golden-test-pairing-token"
+          ],
+          [
+            "Content-Length",
+            "<len(body)>"
+          ],
+          [
+            "Connection",
+            "close"
+          ]
+        ],
+        "method": "POST",
+        "path": "/"
+      },
+      "response": {
+        "body": {
+          "error": {
+            "code": -32602,
+            "message": "multiple configs registered; pushNotificationConfigId required"
+          },
+          "id": 15,
+          "jsonrpc": "2.0"
+        },
+        "content_length_matches_body": true,
+        "headers": {
+          "Connection": "close",
+          "Content-Type": "application/json"
+        },
+        "status_line": "HTTP/1.1 200 OK"
+      }
+    },
+    {
+      "name": "tasks/pushNotificationConfig/delete",
+      "request": {
+        "body": {
+          "id": 16,
+          "jsonrpc": "2.0",
+          "method": "tasks/pushNotificationConfig/delete",
+          "params": {
+            "id": "<uuid:1>",
+            "pushNotificationConfigId": "cfg-1"
+          }
+        },
+        "headers": [
+          [
+            "Host",
+            "<addr>"
+          ],
+          [
+            "Content-Type",
+            "application/json"
+          ],
+          [
+            "Authorization",
+            "Bearer golden-test-pairing-token"
+          ],
+          [
+            "Content-Length",
+            "<len(body)>"
+          ],
+          [
+            "Connection",
+            "close"
+          ]
+        ],
+        "method": "POST",
+        "path": "/"
+      },
+      "response": {
+        "body": {
+          "id": 16,
+          "jsonrpc": "2.0",
+          "result": null
+        },
+        "content_length_matches_body": true,
+        "headers": {
+          "Connection": "close",
+          "Content-Type": "application/json"
+        },
+        "status_line": "HTTP/1.1 200 OK"
+      }
+    },
+    {
+      "name": "DeleteTaskPushNotificationConfig (v1.0 alias)",
+      "request": {
+        "body": {
+          "id": 17,
+          "jsonrpc": "2.0",
+          "method": "DeleteTaskPushNotificationConfig",
+          "params": {
+            "name": "tasks/<uuid:1>/pushNotificationConfigs/cfg-2"
+          }
+        },
+        "headers": [
+          [
+            "Host",
+            "<addr>"
+          ],
+          [
+            "Content-Type",
+            "application/json"
+          ],
+          [
+            "Authorization",
+            "Bearer golden-test-pairing-token"
+          ],
+          [
+            "Content-Length",
+            "<len(body)>"
+          ],
+          [
+            "Connection",
+            "close"
+          ]
+        ],
+        "method": "POST",
+        "path": "/"
+      },
+      "response": {
+        "body": {
+          "id": 17,
+          "jsonrpc": "2.0",
+          "result": null
+        },
+        "content_length_matches_body": true,
+        "headers": {
+          "Connection": "close",
+          "Content-Type": "application/json"
+        },
+        "status_line": "HTTP/1.1 200 OK"
+      }
+    },
+    {
+      "name": "tasks/pushNotificationConfig/delete again (idempotent)",
+      "request": {
+        "body": {
+          "id": 18,
+          "jsonrpc": "2.0",
+          "method": "tasks/pushNotificationConfig/delete",
+          "params": {
+            "id": "<uuid:1>",
+            "pushNotificationConfigId": "cfg-1"
+          }
+        },
+        "headers": [
+          [
+            "Host",
+            "<addr>"
+          ],
+          [
+            "Content-Type",
+            "application/json"
+          ],
+          [
+            "Authorization",
+            "Bearer golden-test-pairing-token"
+          ],
+          [
+            "Content-Length",
+            "<len(body)>"
+          ],
+          [
+            "Connection",
+            "close"
+          ]
+        ],
+        "method": "POST",
+        "path": "/"
+      },
+      "response": {
+        "body": {
+          "id": 18,
+          "jsonrpc": "2.0",
+          "result": null
+        },
+        "content_length_matches_body": true,
+        "headers": {
+          "Connection": "close",
+          "Content-Type": "application/json"
+        },
+        "status_line": "HTTP/1.1 200 OK"
+      }
+    },
+    {
+      "name": "tasks/pushNotificationConfig/get after delete",
+      "request": {
+        "body": {
+          "id": 19,
+          "jsonrpc": "2.0",
+          "method": "tasks/pushNotificationConfig/get",
+          "params": {
+            "id": "<uuid:1>",
+            "pushNotificationConfigId": "cfg-1"
+          }
+        },
+        "headers": [
+          [
+            "Host",
+            "<addr>"
+          ],
+          [
+            "Content-Type",
+            "application/json"
+          ],
+          [
+            "Authorization",
+            "Bearer golden-test-pairing-token"
+          ],
+          [
+            "Content-Length",
+            "<len(body)>"
+          ],
+          [
+            "Connection",
+            "close"
+          ]
+        ],
+        "method": "POST",
+        "path": "/"
+      },
+      "response": {
+        "body": {
+          "error": {
+            "code": -32001,
+            "message": "push notification config not found"
+          },
+          "id": 19,
+          "jsonrpc": "2.0"
+        },
+        "content_length_matches_body": true,
+        "headers": {
+          "Connection": "close",
+          "Content-Type": "application/json"
+        },
+        "status_line": "HTTP/1.1 200 OK"
+      }
+    },
+    {
+      "name": "tasks/pushNotificationConfig/list empty",
+      "request": {
+        "body": {
+          "id": 20,
+          "jsonrpc": "2.0",
+          "method": "tasks/pushNotificationConfig/list",
+          "params": {
+            "id": "<uuid:1>"
+          }
+        },
+        "headers": [
+          [
+            "Host",
+            "<addr>"
+          ],
+          [
+            "Content-Type",
+            "application/json"
+          ],
+          [
+            "Authorization",
+            "Bearer golden-test-pairing-token"
+          ],
+          [
+            "Content-Length",
+            "<len(body)>"
+          ],
+          [
+            "Connection",
+            "close"
+          ]
+        ],
+        "method": "POST",
+        "path": "/"
+      },
+      "response": {
+        "body": {
+          "id": 20,
+          "jsonrpc": "2.0",
+          "result": []
+        },
+        "content_length_matches_body": true,
+        "headers": {
+          "Connection": "close",
+          "Content-Type": "application/json"
+        },
+        "status_line": "HTTP/1.1 200 OK"
+      }
+    },
+    {
+      "name": "tasks/cancel",
+      "request": {
+        "body": {
+          "id": 30,
+          "jsonrpc": "2.0",
+          "method": "tasks/cancel",
+          "params": {
+            "id": "<uuid:1>"
+          }
+        },
+        "headers": [
+          [
+            "Host",
+            "<addr>"
+          ],
+          [
+            "Content-Type",
+            "application/json"
+          ],
+          [
+            "Authorization",
+            "Bearer golden-test-pairing-token"
+          ],
+          [
+            "Content-Length",
+            "<len(body)>"
+          ],
+          [
+            "Connection",
+            "close"
+          ]
+        ],
+        "method": "POST",
+        "path": "/"
+      },
+      "response": {
+        "body": {
+          "id": 30,
+          "jsonrpc": "2.0",
+          "result": {
+            "artifacts": [],
+            "contextId": "<uuid:1>",
+            "id": "<uuid:1>",
+            "status": {
+              "message": {
+                "messageId": "<uuid:2>",
+                "parts": [
+                  {
+                    "text": "hello remote\nsecond line",
+                    "type": "text"
+                  }
+                ],
+                "role": "agent"
+              },
+              "state": "canceled"
+            }
+          }
+        },
+        "content_length_matches_body": true,
+        "headers": {
+          "Connection": "close",
+          "Content-Type": "application/json"
+        },
+        "status_line": "HTTP/1.1 200 OK"
+      }
+    },
+    {
+      "name": "tasks/get after cancel",
+      "request": {
+        "body": {
+          "id": 31,
+          "jsonrpc": "2.0",
+          "method": "tasks/get",
+          "params": {
+            "id": "<uuid:1>"
+          }
+        },
+        "headers": [
+          [
+            "Host",
+            "<addr>"
+          ],
+          [
+            "Content-Type",
+            "application/json"
+          ],
+          [
+            "Authorization",
+            "Bearer golden-test-pairing-token"
+          ],
+          [
+            "Content-Length",
+            "<len(body)>"
+          ],
+          [
+            "Connection",
+            "close"
+          ]
+        ],
+        "method": "POST",
+        "path": "/"
+      },
+      "response": {
+        "body": {
+          "id": 31,
+          "jsonrpc": "2.0",
+          "result": {
+            "artifacts": [],
+            "contextId": "<uuid:1>",
+            "id": "<uuid:1>",
+            "status": {
+              "message": {
+                "messageId": "<uuid:2>",
+                "parts": [
+                  {
+                    "text": "hello remote\nsecond line",
+                    "type": "text"
+                  }
+                ],
+                "role": "agent"
+              },
+              "state": "canceled"
+            }
+          }
+        },
+        "content_length_matches_body": true,
+        "headers": {
+          "Connection": "close",
+          "Content-Type": "application/json"
+        },
+        "status_line": "HTTP/1.1 200 OK"
+      }
+    },
+    {
+      "name": "missing bearer",
+      "request": {
+        "body": {
+          "id": 40,
+          "jsonrpc": "2.0",
+          "method": "tasks/get",
+          "params": {
+            "id": "<uuid:1>"
+          }
+        },
+        "headers": [
+          [
+            "Host",
+            "<addr>"
+          ],
+          [
+            "Content-Type",
+            "application/json"
+          ],
+          [
+            "Content-Length",
+            "<len(body)>"
+          ],
+          [
+            "Connection",
+            "close"
+          ]
+        ],
+        "method": "POST",
+        "path": "/"
+      },
+      "response": {
+        "body": {
+          "error": {
+            "code": -32001,
+            "message": "authentication required"
+          },
+          "id": null,
+          "jsonrpc": "2.0"
+        },
+        "content_length_matches_body": true,
+        "headers": {
+          "Connection": "close",
+          "Content-Type": "application/json"
+        },
+        "status_line": "HTTP/1.1 401 Unauthorized"
+      }
+    },
+    {
+      "name": "wrong bearer",
+      "request": {
+        "body": {
+          "id": 40,
+          "jsonrpc": "2.0",
+          "method": "tasks/get",
+          "params": {
+            "id": "<uuid:1>"
+          }
+        },
+        "headers": [
+          [
+            "Host",
+            "<addr>"
+          ],
+          [
+            "Content-Type",
+            "application/json"
+          ],
+          [
+            "Authorization",
+            "Bearer wrong-token"
+          ],
+          [
+            "Content-Length",
+            "<len(body)>"
+          ],
+          [
+            "Connection",
+            "close"
+          ]
+        ],
+        "method": "POST",
+        "path": "/"
+      },
+      "response": {
+        "body": {
+          "error": {
+            "code": -32001,
+            "message": "authentication required"
+          },
+          "id": null,
+          "jsonrpc": "2.0"
+        },
+        "content_length_matches_body": true,
+        "headers": {
+          "Connection": "close",
+          "Content-Type": "application/json"
+        },
+        "status_line": "HTTP/1.1 401 Unauthorized"
+      }
+    },
+    {
+      "name": "non-bearer scheme",
+      "request": {
+        "body": {
+          "id": 40,
+          "jsonrpc": "2.0",
+          "method": "tasks/get",
+          "params": {
+            "id": "<uuid:1>"
+          }
+        },
+        "headers": [
+          [
+            "Host",
+            "<addr>"
+          ],
+          [
+            "Content-Type",
+            "application/json"
+          ],
+          [
+            "Authorization",
+            "Basic golden-test-pairing-token"
+          ],
+          [
+            "Content-Length",
+            "<len(body)>"
+          ],
+          [
+            "Connection",
+            "close"
+          ]
+        ],
+        "method": "POST",
+        "path": "/"
+      },
+      "response": {
+        "body": {
+          "error": {
+            "code": -32001,
+            "message": "authentication required"
+          },
+          "id": null,
+          "jsonrpc": "2.0"
+        },
+        "content_length_matches_body": true,
+        "headers": {
+          "Connection": "close",
+          "Content-Type": "application/json"
+        },
+        "status_line": "HTTP/1.1 401 Unauthorized"
+      }
+    },
+    {
+      "name": "lowercase bearer is accepted",
+      "request": {
+        "body": {
+          "id": 40,
+          "jsonrpc": "2.0",
+          "method": "tasks/get",
+          "params": {
+            "id": "<uuid:1>"
+          }
+        },
+        "headers": [
+          [
+            "Host",
+            "<addr>"
+          ],
+          [
+            "Content-Type",
+            "application/json"
+          ],
+          [
+            "Authorization",
+            "bearer golden-test-pairing-token"
+          ],
+          [
+            "Content-Length",
+            "<len(body)>"
+          ],
+          [
+            "Connection",
+            "close"
+          ]
+        ],
+        "method": "POST",
+        "path": "/"
+      },
+      "response": {
+        "body": {
+          "id": 40,
+          "jsonrpc": "2.0",
+          "result": {
+            "artifacts": [],
+            "contextId": "<uuid:1>",
+            "id": "<uuid:1>",
+            "status": {
+              "message": {
+                "messageId": "<uuid:2>",
+                "parts": [
+                  {
+                    "text": "hello remote\nsecond line",
+                    "type": "text"
+                  }
+                ],
+                "role": "agent"
+              },
+              "state": "canceled"
+            }
+          }
+        },
+        "content_length_matches_body": true,
+        "headers": {
+          "Connection": "close",
+          "Content-Type": "application/json"
+        },
+        "status_line": "HTTP/1.1 200 OK"
+      }
+    },
+    {
+      "name": "parse error",
+      "request": {
+        "body": {
+          "raw": "{not json"
+        },
+        "headers": [
+          [
+            "Host",
+            "<addr>"
+          ],
+          [
+            "Content-Type",
+            "application/json"
+          ],
+          [
+            "Authorization",
+            "Bearer golden-test-pairing-token"
+          ],
+          [
+            "Content-Length",
+            "<len(body)>"
+          ],
+          [
+            "Connection",
+            "close"
+          ]
+        ],
+        "method": "POST",
+        "path": "/"
+      },
+      "response": {
+        "body": {
+          "error": {
+            "code": -32700,
+            "message": "parse error"
+          },
+          "id": null,
+          "jsonrpc": "2.0"
+        },
+        "content_length_matches_body": true,
+        "headers": {
+          "Connection": "close",
+          "Content-Type": "application/json"
+        },
+        "status_line": "HTTP/1.1 400 Bad Request"
+      }
+    },
+    {
+      "name": "envelope without method",
+      "request": {
+        "body": {
+          "id": 41,
+          "jsonrpc": "2.0"
+        },
+        "headers": [
+          [
+            "Host",
+            "<addr>"
+          ],
+          [
+            "Content-Type",
+            "application/json"
+          ],
+          [
+            "Authorization",
+            "Bearer golden-test-pairing-token"
+          ],
+          [
+            "Content-Length",
+            "<len(body)>"
+          ],
+          [
+            "Connection",
+            "close"
+          ]
+        ],
+        "method": "POST",
+        "path": "/"
+      },
+      "response": {
+        "body": {
+          "error": {
+            "code": -32601,
+            "message": "method not found"
+          },
+          "id": 41,
+          "jsonrpc": "2.0"
+        },
+        "content_length_matches_body": true,
+        "headers": {
+          "Connection": "close",
+          "Content-Type": "application/json"
+        },
+        "status_line": "HTTP/1.1 200 OK"
+      }
+    },
+    {
+      "name": "unknown route",
+      "request": {
+        "body": {
+          "raw": ""
+        },
+        "headers": [
+          [
+            "Host",
+            "<addr>"
+          ],
+          [
+            "Content-Length",
+            "<len(body)>"
+          ],
+          [
+            "Connection",
+            "close"
+          ]
+        ],
+        "method": "GET",
+        "path": "/nope"
+      },
+      "response": {
+        "body": {
+          "error": "not found"
+        },
+        "content_length_matches_body": true,
+        "headers": {
+          "Connection": "close",
+          "Content-Type": "application/json"
+        },
+        "status_line": "HTTP/1.1 404 Not Found"
+      }
+    },
+    {
+      "name": "POST to the card path",
+      "request": {
+        "body": {},
+        "headers": [
+          [
+            "Host",
+            "<addr>"
+          ],
+          [
+            "Content-Type",
+            "application/json"
+          ],
+          [
+            "Authorization",
+            "Bearer golden-test-pairing-token"
+          ],
+          [
+            "Content-Length",
+            "<len(body)>"
+          ],
+          [
+            "Connection",
+            "close"
+          ]
+        ],
+        "method": "POST",
+        "path": "/.well-known/agent-card.json"
+      },
+      "response": {
+        "body": {
+          "error": "not found"
+        },
+        "content_length_matches_body": true,
+        "headers": {
+          "Connection": "close",
+          "Content-Type": "application/json"
+        },
+        "status_line": "HTTP/1.1 404 Not Found"
+      }
+    },
+    {
+      "name": "unknown method",
+      "request": {
+        "body": {
+          "id": 42,
+          "jsonrpc": "2.0",
+          "method": "tasks/boo",
+          "params": {}
+        },
+        "headers": [
+          [
+            "Host",
+            "<addr>"
+          ],
+          [
+            "Content-Type",
+            "application/json"
+          ],
+          [
+            "Authorization",
+            "Bearer golden-test-pairing-token"
+          ],
+          [
+            "Content-Length",
+            "<len(body)>"
+          ],
+          [
+            "Connection",
+            "close"
+          ]
+        ],
+        "method": "POST",
+        "path": "/"
+      },
+      "response": {
+        "body": {
+          "error": {
+            "code": -32601,
+            "message": "method not found"
+          },
+          "id": 42,
+          "jsonrpc": "2.0"
+        },
+        "content_length_matches_body": true,
+        "headers": {
+          "Connection": "close",
+          "Content-Type": "application/json"
+        },
+        "status_line": "HTTP/1.1 200 OK"
+      }
+    },
+    {
+      "name": "message/send without metadata.ca_agent",
+      "request": {
+        "body": {
+          "id": 50,
+          "jsonrpc": "2.0",
+          "method": "message/send",
+          "params": {
+            "message": {
+              "parts": [
+                {
+                  "text": "hi",
+                  "type": "text"
+                }
+              ],
+              "role": "user"
+            }
+          }
+        },
+        "headers": [
+          [
+            "Host",
+            "<addr>"
+          ],
+          [
+            "Content-Type",
+            "application/json"
+          ],
+          [
+            "Authorization",
+            "Bearer golden-test-pairing-token"
+          ],
+          [
+            "Content-Length",
+            "<len(body)>"
+          ],
+          [
+            "Connection",
+            "close"
+          ]
+        ],
+        "method": "POST",
+        "path": "/"
+      },
+      "response": {
+        "body": {
+          "error": {
+            "code": -32602,
+            "message": "message/send needs metadata.ca_agent"
+          },
+          "id": 50,
+          "jsonrpc": "2.0"
+        },
+        "content_length_matches_body": true,
+        "headers": {
+          "Connection": "close",
+          "Content-Type": "application/json"
+        },
+        "status_line": "HTTP/1.1 200 OK"
+      }
+    },
+    {
+      "name": "message/send without text parts",
+      "request": {
+        "body": {
+          "id": 51,
+          "jsonrpc": "2.0",
+          "method": "message/send",
+          "params": {
+            "message": {
+              "parts": [],
+              "role": "user"
+            },
+            "metadata": {
+              "ca_agent": "w"
+            }
+          }
+        },
+        "headers": [
+          [
+            "Host",
+            "<addr>"
+          ],
+          [
+            "Content-Type",
+            "application/json"
+          ],
+          [
+            "Authorization",
+            "Bearer golden-test-pairing-token"
+          ],
+          [
+            "Content-Length",
+            "<len(body)>"
+          ],
+          [
+            "Connection",
+            "close"
+          ]
+        ],
+        "method": "POST",
+        "path": "/"
+      },
+      "response": {
+        "body": {
+          "error": {
+            "code": -32602,
+            "message": "message/send needs message.parts[] with text"
+          },
+          "id": 51,
+          "jsonrpc": "2.0"
+        },
+        "content_length_matches_body": true,
+        "headers": {
+          "Connection": "close",
+          "Content-Type": "application/json"
+        },
+        "status_line": "HTTP/1.1 200 OK"
+      }
+    },
+    {
+      "name": "tasks/get without id",
+      "request": {
+        "body": {
+          "id": 52,
+          "jsonrpc": "2.0",
+          "method": "tasks/get",
+          "params": {}
+        },
+        "headers": [
+          [
+            "Host",
+            "<addr>"
+          ],
+          [
+            "Content-Type",
+            "application/json"
+          ],
+          [
+            "Authorization",
+            "Bearer golden-test-pairing-token"
+          ],
+          [
+            "Content-Length",
+            "<len(body)>"
+          ],
+          [
+            "Connection",
+            "close"
+          ]
+        ],
+        "method": "POST",
+        "path": "/"
+      },
+      "response": {
+        "body": {
+          "error": {
+            "code": -32602,
+            "message": "tasks/get needs params.id"
+          },
+          "id": 52,
+          "jsonrpc": "2.0"
+        },
+        "content_length_matches_body": true,
+        "headers": {
+          "Connection": "close",
+          "Content-Type": "application/json"
+        },
+        "status_line": "HTTP/1.1 200 OK"
+      }
+    },
+    {
+      "name": "tasks/get unknown task",
+      "request": {
+        "body": {
+          "id": 53,
+          "jsonrpc": "2.0",
+          "method": "tasks/get",
+          "params": {
+            "id": "no-such-task"
+          }
+        },
+        "headers": [
+          [
+            "Host",
+            "<addr>"
+          ],
+          [
+            "Content-Type",
+            "application/json"
+          ],
+          [
+            "Authorization",
+            "Bearer golden-test-pairing-token"
+          ],
+          [
+            "Content-Length",
+            "<len(body)>"
+          ],
+          [
+            "Connection",
+            "close"
+          ]
+        ],
+        "method": "POST",
+        "path": "/"
+      },
+      "response": {
+        "body": {
+          "error": {
+            "code": -32001,
+            "message": "task not found"
+          },
+          "id": 53,
+          "jsonrpc": "2.0"
+        },
+        "content_length_matches_body": true,
+        "headers": {
+          "Connection": "close",
+          "Content-Type": "application/json"
+        },
+        "status_line": "HTTP/1.1 200 OK"
+      }
+    },
+    {
+      "name": "tasks/cancel without id",
+      "request": {
+        "body": {
+          "id": 54,
+          "jsonrpc": "2.0",
+          "method": "tasks/cancel",
+          "params": {}
+        },
+        "headers": [
+          [
+            "Host",
+            "<addr>"
+          ],
+          [
+            "Content-Type",
+            "application/json"
+          ],
+          [
+            "Authorization",
+            "Bearer golden-test-pairing-token"
+          ],
+          [
+            "Content-Length",
+            "<len(body)>"
+          ],
+          [
+            "Connection",
+            "close"
+          ]
+        ],
+        "method": "POST",
+        "path": "/"
+      },
+      "response": {
+        "body": {
+          "error": {
+            "code": -32602,
+            "message": "tasks/cancel needs params.id"
+          },
+          "id": 54,
+          "jsonrpc": "2.0"
+        },
+        "content_length_matches_body": true,
+        "headers": {
+          "Connection": "close",
+          "Content-Type": "application/json"
+        },
+        "status_line": "HTTP/1.1 200 OK"
+      }
+    },
+    {
+      "name": "tasks/cancel unknown task",
+      "request": {
+        "body": {
+          "id": 55,
+          "jsonrpc": "2.0",
+          "method": "tasks/cancel",
+          "params": {
+            "id": "no-such-task"
+          }
+        },
+        "headers": [
+          [
+            "Host",
+            "<addr>"
+          ],
+          [
+            "Content-Type",
+            "application/json"
+          ],
+          [
+            "Authorization",
+            "Bearer golden-test-pairing-token"
+          ],
+          [
+            "Content-Length",
+            "<len(body)>"
+          ],
+          [
+            "Connection",
+            "close"
+          ]
+        ],
+        "method": "POST",
+        "path": "/"
+      },
+      "response": {
+        "body": {
+          "error": {
+            "code": -32000,
+            "message": "not found: no-such-task"
+          },
+          "id": 55,
+          "jsonrpc": "2.0"
+        },
+        "content_length_matches_body": true,
+        "headers": {
+          "Connection": "close",
+          "Content-Type": "application/json"
+        },
+        "status_line": "HTTP/1.1 200 OK"
+      }
+    },
+    {
+      "name": "pushNotificationConfig/set without task id",
+      "request": {
+        "body": {
+          "id": 56,
+          "jsonrpc": "2.0",
+          "method": "tasks/pushNotificationConfig/set",
+          "params": {
+            "pushNotificationConfig": {
+              "url": "http://127.0.0.1:9/hook"
+            }
+          }
+        },
+        "headers": [
+          [
+            "Host",
+            "<addr>"
+          ],
+          [
+            "Content-Type",
+            "application/json"
+          ],
+          [
+            "Authorization",
+            "Bearer golden-test-pairing-token"
+          ],
+          [
+            "Content-Length",
+            "<len(body)>"
+          ],
+          [
+            "Connection",
+            "close"
+          ]
+        ],
+        "method": "POST",
+        "path": "/"
+      },
+      "response": {
+        "body": {
+          "error": {
+            "code": -32602,
+            "message": "pushNotificationConfig/set needs a task id"
+          },
+          "id": 56,
+          "jsonrpc": "2.0"
+        },
+        "content_length_matches_body": true,
+        "headers": {
+          "Connection": "close",
+          "Content-Type": "application/json"
+        },
+        "status_line": "HTTP/1.1 200 OK"
+      }
+    },
+    {
+      "name": "pushNotificationConfig/set unknown task",
+      "request": {
+        "body": {
+          "id": 57,
+          "jsonrpc": "2.0",
+          "method": "tasks/pushNotificationConfig/set",
+          "params": {
+            "pushNotificationConfig": {
+              "url": "http://127.0.0.1:9/hook"
+            },
+            "taskId": "no-such-task"
+          }
+        },
+        "headers": [
+          [
+            "Host",
+            "<addr>"
+          ],
+          [
+            "Content-Type",
+            "application/json"
+          ],
+          [
+            "Authorization",
+            "Bearer golden-test-pairing-token"
+          ],
+          [
+            "Content-Length",
+            "<len(body)>"
+          ],
+          [
+            "Connection",
+            "close"
+          ]
+        ],
+        "method": "POST",
+        "path": "/"
+      },
+      "response": {
+        "body": {
+          "error": {
+            "code": -32001,
+            "message": "task not found"
+          },
+          "id": 57,
+          "jsonrpc": "2.0"
+        },
+        "content_length_matches_body": true,
+        "headers": {
+          "Connection": "close",
+          "Content-Type": "application/json"
+        },
+        "status_line": "HTTP/1.1 200 OK"
+      }
+    },
+    {
+      "name": "pushNotificationConfig/set non-http url",
+      "request": {
+        "body": {
+          "id": 58,
+          "jsonrpc": "2.0",
+          "method": "tasks/pushNotificationConfig/set",
+          "params": {
+            "pushNotificationConfig": {
+              "id": "cfg-x",
+              "url": "ftp://example.invalid/hook"
+            },
+            "taskId": "<uuid:1>"
+          }
+        },
+        "headers": [
+          [
+            "Host",
+            "<addr>"
+          ],
+          [
+            "Content-Type",
+            "application/json"
+          ],
+          [
+            "Authorization",
+            "Bearer golden-test-pairing-token"
+          ],
+          [
+            "Content-Length",
+            "<len(body)>"
+          ],
+          [
+            "Connection",
+            "close"
+          ]
+        ],
+        "method": "POST",
+        "path": "/"
+      },
+      "response": {
+        "body": {
+          "error": {
+            "code": -32602,
+            "message": "callback url must use http or https"
+          },
+          "id": 58,
+          "jsonrpc": "2.0"
+        },
+        "content_length_matches_body": true,
+        "headers": {
+          "Connection": "close",
+          "Content-Type": "application/json"
+        },
+        "status_line": "HTTP/1.1 200 OK"
+      }
+    },
+    {
+      "name": "pushNotificationConfig/set url with userinfo",
+      "request": {
+        "body": {
+          "id": 59,
+          "jsonrpc": "2.0",
+          "method": "tasks/pushNotificationConfig/set",
+          "params": {
+            "pushNotificationConfig": {
+              "id": "cfg-x",
+              "url": "http://user:pw@127.0.0.1:9/hook"
+            },
+            "taskId": "<uuid:1>"
+          }
+        },
+        "headers": [
+          [
+            "Host",
+            "<addr>"
+          ],
+          [
+            "Content-Type",
+            "application/json"
+          ],
+          [
+            "Authorization",
+            "Bearer golden-test-pairing-token"
+          ],
+          [
+            "Content-Length",
+            "<len(body)>"
+          ],
+          [
+            "Connection",
+            "close"
+          ]
+        ],
+        "method": "POST",
+        "path": "/"
+      },
+      "response": {
+        "body": {
+          "error": {
+            "code": -32602,
+            "message": "callback url must not embed userinfo credentials"
+          },
+          "id": 59,
+          "jsonrpc": "2.0"
+        },
+        "content_length_matches_body": true,
+        "headers": {
+          "Connection": "close",
+          "Content-Type": "application/json"
+        },
+        "status_line": "HTTP/1.1 200 OK"
+      }
+    },
+    {
+      "name": "pushNotificationConfig/set invalid config id",
+      "request": {
+        "body": {
+          "id": 60,
+          "jsonrpc": "2.0",
+          "method": "tasks/pushNotificationConfig/set",
+          "params": {
+            "pushNotificationConfig": {
+              "id": "bad id!",
+              "url": "http://127.0.0.1:9/hook"
+            },
+            "taskId": "<uuid:1>"
+          }
+        },
+        "headers": [
+          [
+            "Host",
+            "<addr>"
+          ],
+          [
+            "Content-Type",
+            "application/json"
+          ],
+          [
+            "Authorization",
+            "Bearer golden-test-pairing-token"
+          ],
+          [
+            "Content-Length",
+            "<len(body)>"
+          ],
+          [
+            "Connection",
+            "close"
+          ]
+        ],
+        "method": "POST",
+        "path": "/"
+      },
+      "response": {
+        "body": {
+          "error": {
+            "code": -32602,
+            "message": "invalid config id"
+          },
+          "id": 60,
+          "jsonrpc": "2.0"
+        },
+        "content_length_matches_body": true,
+        "headers": {
+          "Connection": "close",
+          "Content-Type": "application/json"
+        },
+        "status_line": "HTTP/1.1 200 OK"
+      }
+    },
+    {
+      "name": "pushNotificationConfig/list without task id",
+      "request": {
+        "body": {
+          "id": 61,
+          "jsonrpc": "2.0",
+          "method": "tasks/pushNotificationConfig/list",
+          "params": {}
+        },
+        "headers": [
+          [
+            "Host",
+            "<addr>"
+          ],
+          [
+            "Content-Type",
+            "application/json"
+          ],
+          [
+            "Authorization",
+            "Bearer golden-test-pairing-token"
+          ],
+          [
+            "Content-Length",
+            "<len(body)>"
+          ],
+          [
+            "Connection",
+            "close"
+          ]
+        ],
+        "method": "POST",
+        "path": "/"
+      },
+      "response": {
+        "body": {
+          "error": {
+            "code": -32602,
+            "message": "pushNotificationConfig/list needs a task id"
+          },
+          "id": 61,
+          "jsonrpc": "2.0"
+        },
+        "content_length_matches_body": true,
+        "headers": {
+          "Connection": "close",
+          "Content-Type": "application/json"
+        },
+        "status_line": "HTTP/1.1 200 OK"
+      }
+    },
+    {
+      "name": "pushNotificationConfig/get without task id",
+      "request": {
+        "body": {
+          "id": 62,
+          "jsonrpc": "2.0",
+          "method": "tasks/pushNotificationConfig/get",
+          "params": {}
+        },
+        "headers": [
+          [
+            "Host",
+            "<addr>"
+          ],
+          [
+            "Content-Type",
+            "application/json"
+          ],
+          [
+            "Authorization",
+            "Bearer golden-test-pairing-token"
+          ],
+          [
+            "Content-Length",
+            "<len(body)>"
+          ],
+          [
+            "Connection",
+            "close"
+          ]
+        ],
+        "method": "POST",
+        "path": "/"
+      },
+      "response": {
+        "body": {
+          "error": {
+            "code": -32602,
+            "message": "pushNotificationConfig get/delete needs a task id"
+          },
+          "id": 62,
+          "jsonrpc": "2.0"
+        },
+        "content_length_matches_body": true,
+        "headers": {
+          "Connection": "close",
+          "Content-Type": "application/json"
+        },
+        "status_line": "HTTP/1.1 200 OK"
+      }
+    }
+  ],
+  "no_server_token": {
+    "request": {
+      "body": {},
+      "headers": [
+        [
+          "Authorization",
+          "Bearer golden-test-pairing-token"
+        ]
+      ],
+      "method": "POST",
+      "path": "/"
+    },
+    "response": {
+      "body": {
+        "error": {
+          "code": -32001,
+          "message": "authentication required"
+        },
+        "id": null,
+        "jsonrpc": "2.0"
+      },
+      "content_length_matches_body": true,
+      "headers": {
+        "Connection": "close",
+        "Content-Type": "application/json"
+      },
+      "status_line": "HTTP/1.1 401 Unauthorized"
+    }
+  },
+  "notes": [
+    "<addr> is the listener's 127.0.0.1:<port>; <pkg_version> is CARGO_PKG_VERSION.",
+    "Content-Length is checked against the raw body (content_length_matches_body) instead of stored.",
+    "Every reply carries Connection: close."
+  ],
+  "pairing_token": "golden-test-pairing-token"
+}

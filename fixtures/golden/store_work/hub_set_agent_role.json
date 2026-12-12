@@ -1,0 +1,58 @@
+{
+  "cases": [
+    {
+      "family": "agents",
+      "input": {
+        "agent_id": "gemini",
+        "role": "Reviewer"
+      },
+      "output": {
+        "animated_avatar": false,
+        "avatar_attachment_id": null,
+        "card_json": "{\"name\":\"Gemini\",\"description\":\"Reviews pull requests\",\"specializations\":[\"review\",\"docs\"],\"input_schema\":{\"type\":\"object\"},\"output_format\":\"markdown\"}",
+        "created_at": "<ts:4>",
+        "custom_display_name": true,
+        "display_name": "Gemini Pro",
+        "effective_oversight_role": null,
+        "id": "gemini",
+        "oversight_role": null,
+        "role": "Reviewer",
+        "team_member": false,
+        "vtuber_character": null
+      },
+      "step": 8
+    },
+    {
+      "family": "agents",
+      "input": {
+        "agent_id": "gemini",
+        "role": null
+      },
+      "output": {
+        "animated_avatar": false,
+        "avatar_attachment_id": null,
+        "card_json": "{\"name\":\"Gemini\",\"description\":\"Reviews pull requests\",\"specializations\":[\"review\",\"docs\"],\"input_schema\":{\"type\":\"object\"},\"output_format\":\"markdown\"}",
+        "created_at": "<ts:4>",
+        "custom_display_name": true,
+        "display_name": "Gemini Pro",
+        "effective_oversight_role": null,
+        "id": "gemini",
+        "oversight_role": null,
+        "role": null,
+        "team_member": false,
+        "vtuber_character": null
+      },
+      "step": 9
+    },
+    {
+      "error": "not found: nobody",
+      "family": "agents",
+      "input": {
+        "agent_id": "nobody",
+        "role": "Lead"
+      },
+      "step": 10
+    }
+  ],
+  "command": "hub_set_agent_role"
+}

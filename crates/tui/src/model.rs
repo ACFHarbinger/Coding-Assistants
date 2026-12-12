@@ -1,15 +1,21 @@
 //! Shared Hub read model for the Ratatui TUI client (T2 / #136, T5 / #139).
 //!
-//! Provides a unified, read-only snapshot of Hub data (work sessions, team roster,
-//! channel messages, tasks, settings audit stream, effective settings, agent budgets,
-//! provider profiles, and backup metadata) without depending on Tauri IPC.
+//! One read-only snapshot of hub data (work sessions, team roster, channel
+//! messages, tasks, audit streams, effective settings, agent budgets, provider
+//! profiles and backup names), loaded from CA control over HTTP.
 
-use hub::{
-    AgentMetrics, AgentRecord, AuditEvent, BudgetStatus, EffectiveSettings, HubStore, LoadStatus,
-    MessageRecord, PendingGateApproval, ProfileSnapshot, SettingsLoad, SettingsStore, TaskRecord,
-    WakeRecord, WorkSessionRecord,
+use crate::control::{
+    AgentMetrics, AgentRecord, AuditEvent, BudgetStatus, Control, ControlError, EffectiveSettings,
+    LoadStatus, MessageRecord, PendingGateApproval, ProfileSnapshot, TaskRecord, WakeRecord,
+    WorkSessionRecord,
 };
-use std::path::{Path, PathBuf};
+use std::path::Path;
+
+/// How `settings.toml` was read. Control never sends the file's path.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SettingsLoad {
+    pub status: LoadStatus,
+}
 
 #[derive(Debug, Clone)]
 pub struct HubReadModel {
@@ -28,7 +34,8 @@ pub struct HubReadModel {
     pub agent_metrics: Vec<AgentMetrics>,
     pub settings_load: SettingsLoad,
     pub profiles: Vec<ProfileSnapshot>,
-    pub backups: Vec<PathBuf>,
+    /// Settings backup file names, newest first.
+    pub backups: Vec<String>,
 }
 
 impl HubReadModel {
@@ -48,7 +55,6 @@ impl HubReadModel {
             agent_budgets: vec![],
             agent_metrics: vec![],
             settings_load: SettingsLoad {
-                path: PathBuf::from("settings.toml"),
                 status: LoadStatus::Loaded,
             },
             profiles: vec![],
@@ -56,19 +62,19 @@ impl HubReadModel {
         }
     }
 
+    /// Load every view's data. The calls that were required in the hub-linked
+    /// TUI (`?`) still fail the load; the ones it tolerated (`unwrap_or_default`)
+    /// still fall back to empty, which also covers routes control lacks.
     pub fn load(
-        home_dir: &Path,
+        control: &dyn Control,
         workspace: Option<&Path>,
         active_session: Option<&str>,
-    ) -> Result<Self, anyhow::Error> {
-        let hub_store = HubStore::open(home_dir)?;
-        let settings_store = SettingsStore::open(home_dir);
-
+    ) -> Result<Self, ControlError> {
         let ws_str = workspace.map(|p| p.display().to_string());
-        let effective_settings = settings_store.effective(ws_str.as_deref());
+        let effective_settings = control.effective_settings(ws_str.as_deref())?;
 
-        let work_sessions = hub_store.list_work_sessions()?;
-        let all_agents = hub_store.list_agents()?;
+        let work_sessions = control.list_work_sessions()?;
+        let all_agents = control.list_agents()?;
         let team_members = all_agents
             .iter()
             .filter(|agent| agent.team_member)
@@ -79,24 +85,26 @@ impl HubReadModel {
             .map(|s| format!("session:{s}"))
             .unwrap_or_else(|| "general".to_string());
 
-        let channel_messages = hub_store.list_channel_messages(&channel_id, 50)?;
-        let inbox_messages = hub_store
+        let channel_messages = control.list_channel_messages(&channel_id, 50)?;
+        let inbox_messages = control
             .list_messages(Some("human"), None)
             .unwrap_or_default();
 
-        let tasks = hub_store.list_tasks(None)?;
-        let pending_gates = hub_store
+        let tasks = control.list_tasks()?;
+        let pending_gates = control
             .list_pending_gate_approvals(Some("pending"))
             .unwrap_or_default();
-        let pending_wakes = hub_store.list_wakes(None, true).unwrap_or_default();
-        let audit_events = hub_store.list_settings_audit_events()?;
-        let all_audit_events = hub_store.list_audit_events(false).unwrap_or_default();
+        let pending_wakes = control.list_wakes(None, true).unwrap_or_default();
+        let audit_events = control.list_settings_audit_events()?;
+        let all_audit_events = control.list_audit_events(false).unwrap_or_default();
 
-        let agent_budgets = hub_store.list_agent_budgets().unwrap_or_default();
-        let agent_metrics = hub_store.list_agent_metrics().unwrap_or_default();
-        let settings_load = settings_store.load().clone();
-        let profiles = settings_store.list_profiles();
-        let backups = settings_store.list_backups().unwrap_or_default();
+        let agent_budgets = control.list_agent_budgets().unwrap_or_default();
+        let agent_metrics = control.list_agent_metrics().unwrap_or_default();
+        let settings_load = SettingsLoad {
+            status: control.settings_load_status()?,
+        };
+        let profiles = control.list_profiles().unwrap_or_default();
+        let backups = control.list_settings_backups().unwrap_or_default();
 
         Ok(Self {
             work_sessions,
