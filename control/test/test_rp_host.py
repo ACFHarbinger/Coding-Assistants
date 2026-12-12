@@ -119,6 +119,17 @@ class OptionalPackages(unittest.TestCase):
         self.assertIs(rp_host.package("json"), sys.modules["json"])
         self.assertIsNone(_skip_reason(rp_host.needs_package("json")))
 
+    def test_a_missing_submodule_of_a_present_package_is_not_called_a_missing_package(self) -> None:
+        sub = "json.rp_host_no_such_submodule"
+        with self.assertRaises(unittest.SkipTest) as caught:
+            rp_host.package(sub, pip="Some-Json")
+        self.assertNotIn("not installed", str(caught.exception))
+        self.assertIn("Some-Json has no module " + sub, str(caught.exception))
+        reason = _skip_reason(rp_host.needs_package(sub, pip="Some-Json"))
+        self.assertNotIn("not installed", reason)
+        self.assertIn(sub, reason)
+        self.assertIn("not installed", _skip_reason(rp_host.needs_package("rp_host_no_such_package.sub")))
+
     def test_a_failure_inside_a_present_package_is_not_hidden(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             package = Path(tmp) / "rp_host_broken_pkg"

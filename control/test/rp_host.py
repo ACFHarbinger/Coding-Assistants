@@ -89,15 +89,23 @@ def require_host(*paths: str) -> None:
 
 
 def _absent(name: str, pip: str | None) -> str:
-    return f"needs the optional package {pip or name} (import {name}), which is not installed"
+    """Why ``name`` cannot be imported: the package is not installed, or it lacks that submodule."""
+    top = name.split(".")[0]
+    try:
+        installed = importlib.util.find_spec(top) is not None
+    except (ImportError, ValueError):
+        installed = False
+    if installed and top != name:
+        return f"the installed {pip or top} has no module {name}"
+    return f"needs the optional package {pip or top} (import {top}), which is not installed"
 
 
 def package(name: str, pip: str | None = None) -> Any:
-    """Import ``name``, or skip the module naming the missing package."""
+    """Import ``name``, or skip the module naming the missing package (or the missing submodule)."""
     try:
         return importlib.import_module(name)
     except ImportError as err:
-        if err.name and err.name.split(".")[0] != name.split(".")[0]:
+        if err.name and err.name != name and not name.startswith(err.name + "."):
             raise  # a different module failed inside the package: do not hide it
         raise unittest.SkipTest(_absent(name, pip)) from None
 
