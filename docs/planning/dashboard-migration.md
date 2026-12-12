@@ -405,3 +405,17 @@ Goal: this repository becomes a submodule of Rogue Play (RP), so RP's `dashboard
 | `math` | Not a dependency: RP's `math/` is Lean, and the grep hits were the standard library. |
 | Same-name MCP servers | `blender`, `krita`, `opentoonz` exist in both trees as different servers; each needs a merge like `godot` had. |
 | Cutover | RP's `control/` calls `common.paths.repo_root()` 53 times and expects the RP checkout. RP then needs `common/` re-exported from this submodule (or on `PYTHONPATH`) and `ROGUE_PLAY_HOST_ROOT` unset, so the superproject rule applies. A freeze on RP's `dashboard/`, `control/` and `mcp/` is needed while the history import runs. |
+
+## 17. Union import of RP's app (2026-12-12)
+
+RP's `dashboard/`, `control/`, `mcp/` and `ci/agent` were imported with history (`git subtree`, pin `f9e43f93`, RP's `agent/claude-cutover-base`), then merged file by file against the earlier pin `bc8fe2c1`. Worked as three swarm waves of lanes with two verifiers each; not pushed.
+
+| Area | Result |
+| --- | --- |
+| Dashboard | One app, `ca_dashboard`; one control server and one port (default 8878). First screen is Overview; the CA screens sit in a last "Agents" group. `UPSTREAM.md` re-pinned; the drift check passes. ctest 180/180 on a standalone CA; the 20 tests that seed RP data (`dashboard_sandbox_e2e`, `screen_token_*`) skip with a reason unless `ROGUE_PLAY_HOST_ROOT` names an RP checkout, where they pass. |
+| Control | One server serves CA's `/ca/` routes and RP's routes. RP-only routes answer 503 on a non-RP host. RP's accounts file is copied once into CA's store (`<data root>/control/accounts.json`) and never read in place. `/health` keeps CA's open rule on loopback (RP answered 401 to a bad token). 3375 tests pass standalone on 3.14 and 3.12 (319 skipped, each naming what is missing); with an RP host 3483 (3.14) and 3441 (3.12) pass. `control/test/rp_host.py` declares host dependencies. |
+| MCP | 14 suites pass on 3.12 (blender, krita, opentoonz extended with RP's headless tools; inkscape, media, colab, comfyui added). Settings > Creative Tools lists 13 rows. Live tests against real apps are opt-in (`CA_BLENDER_LIVE`, `CA_MCP_KRITA_LIVE`). |
+| Dependencies | Root `pyproject.toml` has a `dev` group: pytest, PyYAML, jsonschema, hypothesis, `google-colab-cli==0.8.1` (3.12+). |
+| Remote servers | `McpServerEntry` has an optional `url`; each client config gets its own remote form. Tripo Studio (hosted 3D, OAuth) is in the external catalog, off by default. The in-app MCP client never lists or calls a remote server. |
+
+Open: RP's cutover (re-export `common/`, a `ci/` shim, freeze RP's `dashboard/`, `control/`, `mcp/`); a CI job with `ROGUE_PLAY_HOST_ROOT`; the unclosed `Popen` pipes in `previews.py` and `bridge/jobs/worker.py` (ResourceWarnings at thread exit); the CA-origin `test_listeners_tcp` port-reuse flake and one unidentified transient failure on 3.12; the 3 hybrid tests that need `harness` stay RP-side; `find_system_binary` in `mcp/bridge/src/tool_discovery.py` falls back to PATH when an override names a missing file. Not run: CI workflows, Android, the docs website build, any server against a live app, `cargo`, Python 3.14 MCP suites (no cp314 wheels offline).
