@@ -404,22 +404,28 @@ class RunLauncher:
         with self._mutex:
             self._procs[jid] = proc
             cancel_now = jid in self._cancel
-        if cancel_now:
-            _terminate(proc)
-        assert proc.stdout is not None
-        for raw in proc.stdout:
-            line = raw.rstrip("\n")
-            self._log(jid, line)
-            m = _PHASE.match(line)
-            if m and m.group(1) in {"render", "running"}:
-                self._set(jid, status="running")
-            elif m and m.group(1) == "score":
-                self._set(jid, status="scoring")
-            if line == "[style_lab] slot released":
-                released = True
-        rc = proc.wait()
-        with self._mutex:
-            self._procs.pop(jid, None)
+        try:
+            if cancel_now:
+                _terminate(proc)
+            assert proc.stdout is not None
+            with proc.stdout as lines:
+                for raw in lines:
+                    line = raw.rstrip("\n")
+                    self._log(jid, line)
+                    m = _PHASE.match(line)
+                    if m and m.group(1) in {"render", "running"}:
+                        self._set(jid, status="running")
+                    elif m and m.group(1) == "score":
+                        self._set(jid, status="scoring")
+                    if line == "[style_lab] slot released":
+                        released = True
+            rc = proc.wait()
+        finally:
+            if proc.poll() is None:
+                _terminate(proc)
+                proc.wait()
+            with self._mutex:
+                self._procs.pop(jid, None)
         if self._cancelled(jid):
             # The experiment is gone but its prompt may still be sampling. Stop it while the
             # slot's lock is still ours, so the next job does not queue behind it.
