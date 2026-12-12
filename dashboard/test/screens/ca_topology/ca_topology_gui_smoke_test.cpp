@@ -14,6 +14,7 @@
 #include <QPointer>
 #include <QTcpServer>
 #include <QTcpSocket>
+#include <QTimeZone>
 #include <QWheelEvent>
 
 #include <algorithm>
