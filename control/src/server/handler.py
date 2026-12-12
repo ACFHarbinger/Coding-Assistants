@@ -86,6 +86,12 @@ _NOT_ROGUE_PLAY = ("this route needs files of the host repository, which is not 
                    "(it has no pipeline/)")
 
 
+def _host_policy(path: str) -> str:
+    """Which Host rule judges ``path``: CA's for ``/ca/``, either product's for ``/health``,
+    Rogue Play's for the rest (see ``security._host_allowed``)."""
+    return "health" if path == "/health" else _family_of(path)
+
+
 def _family_of(path: str) -> str:
     """``"ca"`` for a path under ``/ca/``, ``"rp"`` (Rogue Play's, ``/health`` included) otherwise."""
     return "ca" if path.startswith("/ca/") else "rp"
@@ -174,7 +180,7 @@ class ControlHandler(RPHandlerMixin, BaseHTTPRequestHandler):
     def do_OPTIONS(self) -> None:
         host = self.headers.get("Host", "").strip().lower()
         self._family = _family_of(urlparse(self.path).path)
-        if host and not _host_allowed(self.server, host, self._family):
+        if host and not _host_allowed(self.server, host, _host_policy(urlparse(self.path).path)):
             self._send(403, {"error": "host not allowed"})
             return
         self.send_response(204)
@@ -201,7 +207,7 @@ class ControlHandler(RPHandlerMixin, BaseHTTPRequestHandler):
             # The request gate, before any route: see _host_allowed and _same_origin_write.
             # An HTTP/1.0 client sends no Host; a browser always does.
             host = self.headers.get("Host", "").strip().lower()
-            if host and not _host_allowed(self.server, host, self._family):
+            if host and not _host_allowed(self.server, host, _host_policy(path)):
                 raise JobError("host not allowed", 403)
             if method not in _SAFE_METHODS and not _same_origin_write(self.server, self.headers, host):
                 raise JobError("cross-site request refused", 403)

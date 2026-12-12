@@ -361,15 +361,29 @@ class NetworkBindTests(GateBase):
         bound.start()
         self.addCleanup(bound.stop)
         self.server.session_kind = session_kind_for("0.0.0.0")
+        configured = patch.object(self.server, "configured_host", "0.0.0.0", create=True)
+        configured.start()
+        self.addCleanup(configured.stop)
 
     def test_a_rebinding_host_is_refused(self):
         for host in (f"evil.example:{self.port}", "evil.example", f"127.0.0.1.evil.example:{self.port}",
                      f"192.168.1.21:{self.port}", f"desk.lan.evil.example:{self.port}"):
             with self.subTest(host=host):
-                self.assertEqual(self.send("GET", "/health", host=host)[:2], (403, {"error": BAD_HOST}))
+                # /health is the one route CA's clients probe by address: an unlisted IP literal
+                # is served there (CA's wildcard rule) and refused on every Rogue Play route.
+                health = 200 if host == f"192.168.1.21:{self.port}" else 403
+                self.assertEqual(self.not_refused("GET", "/health", host=host)[0] if health == 200
+                                 else self.send("GET", "/health", host=host)[0], health)
                 status, parsed, _ = self.send("POST", "/tasks", TASK, host=host)
                 self.assertEqual((status, parsed.get("error")), (403, BAD_HOST))
+                self.assertEqual(self.send("GET", "/tasks", host=host)[:2], (403, {"error": BAD_HOST}))
         self.assertEqual(tasks.list_tasks()["tasks"], [])
+
+    def test_health_serves_an_ip_literal_on_a_wildcard_bind_but_never_a_name(self):
+        self.assertEqual(self.not_refused("GET", "/health", host=f"203.0.113.9:{self.port}")[0], 200)
+        self.assertEqual(self.not_refused("GET", "/health", host=f"[2001:db8::9]:{self.port}")[0], 200)
+        self.assertEqual(self.send("GET", "/health", host=f"203.0.113.9:{self.port + 1}")[0], 403)
+        self.assertEqual(self.send("GET", "/health", host=f"rebind.example:{self.port}")[0], 403)
 
     def test_loopback_names_are_always_served(self):
         for name in ("127.0.0.1", "localhost", "[::1]", "LOCALHOST"):
@@ -385,7 +399,9 @@ class NetworkBindTests(GateBase):
                                                   Origin=f"http://{host.lower()}")[0], 201)
         other = self.port + 1 if self.port < 65535 else self.port - 1
         self.assertEqual(self.send("GET", "/health", host=f"192.168.1.20:{other}")[0], 403)
-        self.assertEqual(self.send("GET", "/health", host="192.168.1.20")[0], 403)  # port 80
+        self.assertEqual(self.send("GET", "/tasks", host="192.168.1.20")[0], 403)  # port 80
+        # CA's rule also serves a listed value exactly as listed: /health takes the union.
+        self.assertEqual(self.not_refused("GET", "/health", host="192.168.1.20")[0], 200)
         # An entry with a port matches that port exactly (a reverse proxy in front).
         self.assertEqual(self.not_refused("GET", "/health", host="studio.example:8443")[0], 200)
         self.assertEqual(self.send("GET", "/health", host=f"studio.example:{self.port}")[0], 403)

@@ -4,8 +4,8 @@ Part of :mod:`src.server` (split from one module; the package re-exports every n
 
 Two products share this server and each keeps its Host rule on a wildcard bind (see
 :func:`_host_allowed`): CA's ``/ca/`` routes answer to a name the server was asked to serve and
-to any IP literal; Rogue Play's routes, and ``/health``, answer only to loopback names, listed
-names and the one address the server is bound to."""
+to any IP literal; Rogue Play's routes answer only to loopback names, listed names and the one
+address the server is bound to; ``/health`` takes whichever rule serves it."""
 
 from __future__ import annotations
 
@@ -159,15 +159,21 @@ def _host_allowed_rp(server, host: str) -> bool:
 
 
 def _host_allowed(server, host: str, policy: str | None = None) -> bool:
-    """DNS-rebinding defence. ``policy`` is ``"ca"`` or ``"rp"``; the handler passes the one of
-    the route family a request is for (``/ca/`` paths are CA's, everything else is Rogue Play's).
+    """DNS-rebinding defence. ``policy`` is ``"ca"``, ``"rp"`` or ``"health"``; the handler
+    passes the one of the route family a request is for (``/ca/`` paths are CA's, everything
+    else is Rogue Play's, ``/health`` is served when either rule serves it).
 
-    The two differ on a wildcard bind (``0.0.0.0``, ``::``) only: CA's also serves any IP
-    literal in ``Host``, Rogue Play's does not. Called without a policy, a server object that
+    The two differ on a wildcard bind (``0.0.0.0``, ``::``): CA's also serves any IP literal in
+    ``Host``, Rogue Play's does not. ``/health`` is probed by clients of both products (the Qt
+    dashboard and the Android client reach a LAN server by address), so it takes the union.
+
+    Called without a policy, a server object that
     names its ``configured_host`` (CA's server class) is judged by CA's rule, any other by
     Rogue Play's."""
     if policy is None:
         policy = "ca" if hasattr(server, "configured_host") else "rp"
+    if policy == "health":
+        return _host_allowed_ca(server, host) or _host_allowed_rp(server, host)
     return (_host_allowed_ca if policy == "ca" else _host_allowed_rp)(server, host)
 
 

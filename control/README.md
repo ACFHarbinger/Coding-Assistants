@@ -76,9 +76,9 @@ The request gate, before any route of either family:
   are served. A request with no `Host` header (HTTP/1.0) is served: browsers always send one.
   With `ssh-forwarded`, a loopback name on any port is served. **The two products differ on a
   wildcard bind (`0.0.0.0`, `::`):** for `/ca/` paths any IP address is served too; for
-  every other path and `/health` only the names above are. `/health` therefore no longer
-  answers a LAN IP literal that is not listed (CA's server alone did before the merge): a client
-  that reaches a wildcard-bound server by address names it with `--allow-host`.
+  Rogue Play's paths only the names above are. `/health` is probed by clients of both products
+  (the Qt dashboard, the Android client), so it is served when either rule serves it: a LAN IP
+  literal that is not listed is answered there, and refused on every Rogue Play route.
 - **Same origin.** A `POST`, `PUT`, `PATCH` or `DELETE` whose `Origin` (or, without one,
   `Referer`) is not the origin the request was sent to is refused (`403 cross-site request
   refused`). With neither header, `Sec-Fetch-Site` must be `same-origin`, `none` or absent.
