@@ -15,7 +15,7 @@ from unittest.mock import patch
 
 from rp_host import require_host
 
-require_host("pipeline/src/core/contracts.py")  # src.dashboard.bench imports it
+require_host("pipeline/src/core/contracts/__init__.py")  # src.dashboard.bench imports it
 
 from src.dashboard.bench import analytics as ban
 from src.dashboard.bench import static as bench_static
