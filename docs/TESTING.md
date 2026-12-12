@@ -11,7 +11,7 @@ code before it was deleted (`fixtures/golden/`).
 | Claude Channel bridge | `cd mcp/claude && python3 -m unittest discover -s test -v` | Acts as the MCP client over stdio |
 | MCP servers | `uv run --offline --directory mcp/<name> pytest` | `bridge`, `ableton`, `aseprite`, `blender`, `clipstudio`, `godot`, `krita`, `opentoonz`, `unity`, `unreal`; replays the Rust transcripts in `test/fixtures/rust/`; each test run keeps `CA_HOME` in a temp dir |
 | Dashboard (C++) | `cd dashboard && cmake --preset debug && cmake --build --preset debug && QT_QPA_PLATFORM=offscreen ctest --preset debug` | Includes `upstream_drift` (`tools/check_upstream_drift.py`) |
-| TUI (Rust) | `cargo test -p tui` | Against a fake control; `live_control_test` is ignored unless `CA_TUI_LIVE_URL` is set |
+| TUI (Rust) | `cargo test -p tui` | Against a fake control; `live_control_test` is ignored unless `CA_TUI_LIVE_URL` is set. Not built or checked in CI (the TUI is being replaced by C++) |
 | Android | `cd android && ./gradlew ktlintCheck test` | |
 | Doc links | `just verify` | Offline relative-link check |
 

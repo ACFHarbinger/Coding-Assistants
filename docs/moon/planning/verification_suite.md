@@ -18,7 +18,7 @@ versions are at commit `fd1d01ee`.
 
 | Workflow | What it runs |
 | --- | --- |
-| CI | Control suite on Python 3.12 and 3.14; Claude Channel and MCP server tests; dashboard build, offscreen ctest and the upstream drift check; `cargo fmt`, `clippy` and `test` for `crates/tui`; the source-length check; Android `ktlintCheck test` |
+| CI | Control suite on Python 3.12 and 3.14; Claude Channel and MCP server tests; dashboard build, offscreen ctest and the upstream drift check; the source-length check; Android `ktlintCheck test`. The Rust TUI is not built or checked in CI (it will be replaced by a C++ version). |
 | Verify | `python3 tools/verify/run.py` (doc links) |
 | Docs | Website `npm test` and `npm run build` when `docs/**` changes |
 | Pre-commit | clippy and rustfmt for `crates/tui`, ktlint, ruff for `git/`, lychee on changed Markdown |

@@ -14,21 +14,11 @@ updates:
     commit-message:
       prefix: "chore(deps)"
       include: "scope"
-
-  # Rust TUI (crates/tui; workspace lockfile at the root)
-  - package-ecosystem: "cargo"
-    directory: "/"
-    schedule:
-      interval: "weekly"
-      day: "tuesday"
-      time: "09:00"
-    open-pull-requests-limit: 5
-    labels:
-      - "dependencies"
-      - "rust"
-    commit-message:
-      prefix: "chore(deps)"
-      include: "scope"
+    ignore:
+      # typedoc 0.28.x and typescript-eslint 8 do not support TypeScript 7 yet
+      # (TypeStrong/typedoc#3098). Revisit when those tools peer TS 7.
+      - dependency-name: "typescript"
+        versions: ["7.x"]
 
   # Android companion app (Gradle)
   - package-ecosystem: "gradle"

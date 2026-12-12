@@ -48,15 +48,6 @@ test-dashboard:
     - QT_QPA_PLATFORM=offscreen ctest --preset debug
     - python3 tools/check_upstream_drift.py --root .
 
-lint-test-tui:
-  stage: test
-  image: rust:latest
-  script:
-    - rustup component add rustfmt clippy
-    - cargo fmt -p tui -- --check
-    - cargo clippy -p tui --all-targets -- -D warnings
-    - cargo test -p tui
-
 lint-test-android:
   stage: test
   image: eclipse-temurin:21-jdk
@@ -67,16 +58,6 @@ lint-test-android:
 # ==========================================
 # STAGE: SECURITY (security.yml)
 # ==========================================
-security-cargo-audit:
-  stage: security
-  image: rust:latest
-  rules:
-    - if: '$CI_PIPELINE_SOURCE == "schedule"'
-    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
-  script:
-    - cargo install cargo-audit --locked
-    - cargo audit
-
 security-pip-audit:
   stage: security
   image: python:3.12
