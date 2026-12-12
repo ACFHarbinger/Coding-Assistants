@@ -109,6 +109,7 @@ class CausedByTests(Sandbox):
 
     def test_a_wrapped_constraint_error_names_the_extended_code(self) -> None:
         conn = sqlite3.connect(":memory:")
+        self.addCleanup(conn.close)  # an unclosed connection warns inside whichever test the GC hits next
         conn.execute("CREATE TABLE t (id TEXT PRIMARY KEY)")
         conn.execute("INSERT INTO t VALUES ('a')")
         try:

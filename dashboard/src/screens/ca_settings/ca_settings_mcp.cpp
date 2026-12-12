@@ -117,7 +117,8 @@ void McpTab::refresh() {
   workspace_label_->setText(
       family_ == "creative"
           ? QStringLiteral("Expose local creative software (Blender, Krita, Godot, Aseprite, Unreal, Unity, "
-                           "OpenToonz, Ableton Live, CLIP STUDIO PAINT) to coding agents in %1.")
+                           "OpenToonz, Ableton Live, CLIP STUDIO PAINT) and the Inkscape, FFmpeg, Colab "
+                           "and ComfyUI helpers to coding agents in %1.")
                 .arg(qs(shorten_path(scope_.root, 48)))
           : QStringLiteral("Shared external MCP servers (Perplexity and others) for coding agents in %1.")
                 .arg(qs(shorten_path(scope_.root, 48))));

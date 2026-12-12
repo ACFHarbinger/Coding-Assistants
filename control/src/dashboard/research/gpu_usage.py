@@ -22,20 +22,24 @@ from common.paths import repo_root
 
 from src.shared.errors import JobError
 
-REPO_ROOT = repo_root()
-_HELPER = REPO_ROOT / "harness" / "src" / "style_lab" / "gpu_slot.py"
 _MODULE = "rp_dashboard_gpu_slot"
 _CACHE_SECONDS = 2.0
 _cache: dict = {"at": 0.0, "payload": None}
 
 
+def _helper_path():
+    """The host's ``gpu_slot.py``, resolved on every call: the host can change under a running process."""
+    return repo_root() / "harness" / "src" / "style_lab" / "gpu_slot.py"
+
+
 def _module():
+    helper = _helper_path()
     module = sys.modules.get(_MODULE)
-    if module is not None:
+    if module is not None and getattr(module, "__file__", None) == str(helper):
         return module
-    if not _HELPER.is_file():
+    if not helper.is_file():
         raise JobError("GPU slot helper is not available", 500)
-    spec = importlib.util.spec_from_file_location(_MODULE, _HELPER)
+    spec = importlib.util.spec_from_file_location(_MODULE, helper)
     if spec is None or spec.loader is None:
         raise JobError("GPU slot helper could not be loaded", 500)
     module = importlib.util.module_from_spec(spec)

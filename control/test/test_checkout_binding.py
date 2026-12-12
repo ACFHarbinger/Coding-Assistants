@@ -55,6 +55,7 @@ class CheckoutBindingTests(unittest.TestCase):
                     "ROGUE_PLAY_DATA": str(Path(tmp.name) / "data"),
                     "CA_HOME": str(Path(tmp.name) / "ca")}
         self.env.pop("PYTHONSAFEPATH", None)
+        self.env.pop("ROGUE_PLAY_HOST_ROOT", None)  # these tests bind to the checkout holding the code
 
     def _run(self, *args: str) -> str:
         done = subprocess.run([sys.executable, *args], cwd=self.cwd, env=self.env,
