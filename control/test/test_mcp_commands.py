@@ -137,13 +137,14 @@ class CreativeCommandTest(McpEnv):
     def test_status_reports_all_catalog_tools_with_enabled_flags(self) -> None:
         # creative_tools.rs status_reports_all_catalog_tools_with_enabled_flags
         status = creative.build_status(self.ws, ["coding-assistants-mcp-blender"], [])
-        self.assertEqual(len(status["tools"]), 9)
+        self.assertEqual(len(status["tools"]), len(creative.CATALOG))
+        self.assertEqual(len(status["tools"]), 13)  # nine editor bridges, then inkscape, media, colab, comfyui
         rows = {t["key"]: t for t in status["tools"]}
         self.assertEqual((rows["coding-assistants-mcp-blender"]["enabled"],
                           rows["coding-assistants-mcp-blender"]["port"]), (True, 9765))
         self.assertEqual((rows["coding-assistants-mcp-ableton"]["enabled"],
                           rows["coding-assistants-mcp-ableton"]["port"]), (False, 9770))
-        self.assertEqual(sum(not t["enabled"] for t in status["tools"]), 8)
+        self.assertEqual(sum(not t["enabled"] for t in status["tools"]), 12)
         self.assertEqual((rows["coding-assistants-mcp-clipstudio"]["transport"],
                           rows["coding-assistants-mcp-clipstudio"]["port"]), ("stdio-host", None))
         self.assertEqual(list(rows["coding-assistants-mcp-blender"]),
