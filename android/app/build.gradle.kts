@@ -4,7 +4,6 @@ import java.util.Properties
 
 plugins {
     id("com.android.application")
-    id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
     id("org.jetbrains.kotlin.plugin.serialization")
     id("org.jlleitschuh.gradle.ktlint")
@@ -21,12 +20,12 @@ base {
 
 android {
     namespace = "com.codingassistants.remotelauncher"
-    compileSdk = 34
+    compileSdk = 37
 
     defaultConfig {
         applicationId = "com.codingassistants.remotelauncher"
         minSdk = 24
-        targetSdk = 34
+        targetSdk = 37
         // Monotonically derived: major*10000 + minor*100 + patch; set by just release::bump
         versionCode = releaseVersionCode
         // Semver string; set by just release::bump
@@ -166,7 +165,7 @@ dependencies {
     implementation("androidx.compose.material:material-icons-extended")
 
     // Navigation
-    implementation("androidx.navigation:navigation-compose:2.7.6")
+    implementation("androidx.navigation:navigation-compose:2.10.2")
 
     // ViewModel
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.7.0")
