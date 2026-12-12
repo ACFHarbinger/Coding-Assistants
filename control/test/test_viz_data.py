@@ -49,6 +49,36 @@ def _bus_text() -> str:
     ]) + "\n"
 
 
+def test_insights_reads_jsonl_and_closes_gpu_claim_by_reply(roots, monkeypatch):
+    from src.dashboard import bus as agent_bus
+
+    log = roots["bus"].with_name("events.jsonl")
+    monkeypatch.setenv("ROGUE_PLAY_BUS_LOG", str(log))
+    api = agent_bus._bus_log()
+    claim = api.make_event(
+        sender="alpha", ev_type="claim", title="GPU work", now=RECENT,
+        refs={"gpu_slot": [0], "files": ["control/src/example.py"], "branch": "agent/example"},
+    )
+    api.append_event(log, claim)
+    api.append_event(log, api.make_event(
+        sender="alpha", ev_type="result", title="Ready for review", now=RECENT + timedelta(hours=1),
+        refs={"gpu_slot": [0]},
+    ))
+    release_time = RECENT + timedelta(hours=2)
+    api.append_event(log, api.make_event(
+        sender="alpha", ev_type="release", reply_to=claim["id"], now=release_time,
+    ))
+
+    posts, available = viz_data.load_posts()
+    assert available and len(posts) == 3
+    assert viz_data.gpu_intervals(posts, NOW) == ([(0, RECENT, release_time)], {0})
+    network = viz_data.build("network", {"range": ["1w"]}, now=NOW)
+    assert network["source"] == ".agent/bus/events.jsonl"
+    assert {"lane:agent/example", "path:control/src/example.py"} <= {
+        node["id"] for node in network["nodes"]
+    }
+
+
 def _task(ident: str, created: datetime, steps: list[tuple[str, datetime]]) -> dict:
     history = [{"status": s, "at": _utc(t)} for s, t in steps]
     return {"id": ident, "title": "t", "description": "d", "created_by": "alpha", "created_at": _utc(created),

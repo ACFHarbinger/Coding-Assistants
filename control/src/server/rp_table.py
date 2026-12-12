@@ -388,6 +388,7 @@ _STUDIES = (
     ("GET", "/bus/questions", OVERSEER, lambda r: agent_bus.questions_report(
         include_answered=r.q("all") in ("1", "true", "yes"))),
     ("POST", "/bus/answer", OVERSEER, lambda r: agent_bus.post_answer(r.body), 201),
+    ("POST", "/bus/task", OVERSEER, lambda r: agent_bus.post_task(r.body), 201),
     ("GET", "/board/project", OVERSEER, lambda r: project_board.report()),
     ("POST", "/board/project/move", OVERSEER, lambda r: project_board.move(r.body)),
 )
@@ -488,7 +489,7 @@ _READ_METHODS = frozenset({"GET", "HEAD"})
 _ALL_PATHS = frozenset({
     "/stitch/workspace", "/stitch/adjustments", "/stitch/rerun",  # pipeline output sidecars
     "/playtests",
-    "/bus/claims", "/bus/board", "/bus/questions", "/bus/answer",  # agent bus claims/board/questions/answers
+    "/bus/claims", "/bus/board", "/bus/questions", "/bus/answer", "/bus/task",  # agent bus claims/board/questions/answers/tasks
     "/board/project", "/board/project/move",  # GitHub Project kanban mirror and card moves
     "/research/runs/t1-batch", "/research/runs/t1-batch/undo",  # a shot+seed T1 batch
     "/accounts",

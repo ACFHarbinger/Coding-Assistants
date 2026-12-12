@@ -149,6 +149,22 @@ def test_overseer_only_board_questions_and_answer_over_loopback(
         assert st == 200 and waiting["waiting_count"] == 0 and waiting["questions"] == []
         st, all_qs = _req(server, "GET", "/bus/questions?all=1", overseer)
         assert st == 200 and len(all_qs["questions"]) == 1 and all_qs["questions"][0]["answered"] is True
+
+        # POST /bus/task is OVERSEER-only (401 unauth, 403 partner, 400 missing title, 201 creates board item)
+        task_payload = {"task": "Q99", "title": "Android follow-up", "to": ["gemini-3"], "body": "Ship it."}
+        assert _req(server, "POST", "/bus/task", None, task_payload)[0] == 401
+        assert _req(server, "POST", "/bus/task", partner, task_payload)[0] == 403
+        assert _req(server, "POST", "/bus/task", overseer, {"body": "no title"})[0] == 400
+
+        st, posted = _req(server, "POST", "/bus/task", overseer, task_payload)
+        assert st == 201
+        assert posted["task"] == "Q99"
+        assert posted["event"]["type"] == "task"
+        assert posted["event"]["to"] == ["gemini-3"]
+
+        st, board_after = _req(server, "GET", "/bus/board", overseer)
+        assert st == 200
+        assert any(row["task"] == "Q99" and row["assignee"] == "gemini-3" for row in board_after["board"])
     finally:
         server.shutdown()
         server.server_close()

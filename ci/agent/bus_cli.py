@@ -8,7 +8,7 @@
     just bus::answer  --from overseer --reply-to ev-xxxx --body "a"
     just bus::open    [--json] [--limit 20]
     just bus::archive [--keep-month YYYY-MM]
-    just bus::import-md [--dry-run]
+    just bus::import-md [--dry-run | --only-id ID]
 
 Exit codes: 0 ok, 1 operational/validation error, 3 claim conflict (file or GPU slot held).
 """
@@ -173,6 +173,12 @@ def cmd_archive(args: argparse.Namespace) -> int:
 
 
 def cmd_import_md(args: argparse.Namespace) -> int:
+    if not args.dry_run and not args.only_id:
+        print(
+            "refusing an unfiltered write; pass --dry-run or one or more --only-id",
+            file=sys.stderr,
+        )
+        return 1
     md_path = bus_parse.resolve_bus_path(args.md)
     log_path = bus_log.resolve_bus_log_path(args.log)
     summary = bus_import.import_markdown_bus(

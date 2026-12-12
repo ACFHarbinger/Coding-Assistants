@@ -3,8 +3,8 @@
 Reads ``.agent/bus/events.jsonl`` (via ``ci/agent/bus_log.py``) when present or selected
 through ``ROGUE_PLAY_BUS_LOG`` / a ``.jsonl`` ``ROGUE_PLAY_BUS``, falling back to legacy
 ``.agent/cache/AGENT_BUS.md`` (via ``ci/agent/bus_parse.py``) until cutover. Only
-``POST /bus/answer`` (OVERSEER-only) appends to ``events.jsonl``; all ``GET`` routes are
-strictly read-only and never expose absolute paths.
+``POST /bus/answer`` and ``POST /bus/task`` (both OVERSEER-only) append to ``events.jsonl``;
+all ``GET`` routes are strictly read-only and never expose absolute paths.
 """
 
 from __future__ import annotations
@@ -231,3 +231,68 @@ def post_answer(payload: dict[str, Any] | None, *, actor: str = "overseer") -> d
         raise JobError(str(exc), 400) from exc
 
     return {"event": saved, "question_id": reply_to}
+
+
+def post_task(payload: dict[str, Any] | None, *, actor: str = "overseer") -> dict[str, Any]:
+    """Append a structured overseer ``task`` event to ``events.jsonl``."""
+    if not isinstance(payload, dict):
+        raise JobError("JSON object body required", 400)
+    raw_title = payload.get("title")
+    if not isinstance(raw_title, str) or not raw_title.strip():
+        raise JobError("title is required", 400)
+    title = raw_title.strip()
+
+    raw_body = payload.get("body", "")
+    if raw_body is None:
+        raw_body = ""
+    if not isinstance(raw_body, str):
+        raise JobError("body must be a string", 400)
+    body_text = raw_body.strip() or title
+
+    raw_task = payload.get("task")
+    if raw_task is not None and not isinstance(raw_task, str):
+        raise JobError("task must be a string", 400)
+    task_id = raw_task.strip() if isinstance(raw_task, str) and raw_task.strip() else None
+
+    raw_to = payload.get("to")
+    recipients: list[str] = []
+    if isinstance(raw_to, str):
+        recipients = [item.strip() for item in raw_to.split(",") if item.strip()]
+    elif isinstance(raw_to, list):
+        if not all(isinstance(item, str) for item in raw_to):
+            raise JobError("to entries must be strings", 400)
+        recipients = [item.strip() for item in raw_to if item.strip()]
+    elif raw_to is not None:
+        raise JobError("to must be a string or list of strings", 400)
+
+    raw_status = payload.get("status", "open")
+    if not isinstance(raw_status, str) or not raw_status.strip():
+        raise JobError("status must be a non-empty string", 400)
+    status = raw_status.strip()
+
+    log_mod = _bus_log()
+    try:
+        log_path = log_mod.resolve_bus_log_path(start=REPO_ROOT)
+    except Exception as exc:
+        raise JobError("agent bus log path could not be resolved", 500) from exc
+
+    if task_id is None:
+        import uuid
+
+        task_id = f"T-{uuid.uuid4().hex[:6]}"
+
+    try:
+        ev = log_mod.make_event(
+            sender=actor,
+            ev_type="task",
+            to=recipients or None,
+            task=task_id,
+            title=title,
+            status=status,
+            body=body_text,
+        )
+        saved = log_mod.append_event(log_path, ev)
+    except log_mod.BusLogError as exc:
+        raise JobError(str(exc), 400) from exc
+
+    return {"event": saved, "task": task_id}

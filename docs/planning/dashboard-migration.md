@@ -428,3 +428,15 @@ The GitHub workflow **Control with Rogue Play host** runs the same suite on manu
 Configure the `rogue-play-host` environment with the host repository slug in `ROGUE_PLAY_HOST_REPOSITORY`,
 its approved commit SHA in `ROGUE_PLAY_HOST_REVISION`, and a read-only host credential in
 `ROGUE_PLAY_HOST_READ_TOKEN`. Test logs stay on the ephemeral runner.
+
+### Post-import sync and Rogue Play mount
+
+The post-import baseline is Rogue Play commit `3f5c24db3c3fdcdf866b19837a9f73037ed10fc3`.
+The original `ca-import-pin` identifies the earlier history import. The incremental merge
+carries the bus task API, activity charts, GPU-test isolation, and the Rogue Play Android
+companion. That companion has its own Gradle root at `android/rogue-play/`.
+The Coding Assistants Android app continues to build from `android/`.
+
+Rogue Play mounts a pinned app revision at `submodules/coding-assistants`. Shared app
+changes belong in this repository. Rogue Play keeps the host-specific test fixtures,
+datasets, and its own credentials.

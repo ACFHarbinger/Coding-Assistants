@@ -13,5 +13,5 @@
 | `gpu_env.py`, `test/test_common_gpu_env.py` | `harness/src/agent/gpu_env.py` (generic part), new test | derived | The test-isolation helper without the style-lab `_main_runs` patch, so `control/` tests need nothing from `harness`. Added on RP branch `agent/claude-harness-tests`; identical bytes in both trees. RP's harness copy wraps it. |
 
 `gpu_lock` still reads `paths.repo_root()` for the bus log, so under a submodule it finds the host's
-`.agent/bus/events.jsonl`, not this repository's. A copy of RP's bus-claim test isolation
-(`ROGUE_PLAY_BUS_GPU_CLAIMS=0`) is not needed here: this repository has no `.agent/bus/`.
+`.agent/bus/events.jsonl`, not this repository's.
+The shared test fixture disables machine-wide GPU claims unless a test supplies its own bus.

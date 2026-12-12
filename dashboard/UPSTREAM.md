@@ -12,7 +12,7 @@ Coding-Assistants Agents screens. Every file under `dashboard/` is listed below 
 every file at the top of `dashboard/` and under `src/`, `test/`, `cmake/` and `tools/`; other
 top-level directories (build trees, editor caches) are not looked at.
 
-Pinned RP commit: `f9e43f93a842833d3ec10ff300416dbd6ec6ca5a`
+Pinned RP commit: `3f5c24db3c3fdcdf866b19837a9f73037ed10fc3`
 
 The pin moved from `bc8fe2c141b25e55d7570cf352880074c91ecbfc` when the two trees were joined; files RP changed since then and this tree
 did not are verbatim at the new pin.

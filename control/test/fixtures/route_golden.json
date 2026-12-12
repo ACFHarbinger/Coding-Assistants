@@ -257,6 +257,7 @@
   "/bus/board": ["GET", "GET HEAD POST PUT PATCH DELETE OPTIONS TRACE", "ra ra ra ra ra ra"],
   "/bus/claims": ["GET", "GET HEAD POST PUT PATCH DELETE OPTIONS TRACE", "ra ra ra ra ra ra"],
   "/bus/questions": ["GET", "GET HEAD POST PUT PATCH DELETE OPTIONS TRACE", "ra ra ra ra ra ra"],
+  "/bus/task": ["POST", "GET HEAD POST PUT PATCH DELETE OPTIONS TRACE", "ra ra ra ra ra ra"],
   "/bus/claims/": ["", "", "- - - - - -"],
   "/bus/claims/adult-confirm": ["", "POST PUT PATCH DELETE", "- - ra ra ra ra"],
   "/bus/claims/promote": ["", "POST PUT PATCH DELETE", "- - ra ra ra ra"],

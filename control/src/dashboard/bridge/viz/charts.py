@@ -144,7 +144,7 @@ def build_activity(window: Window, query: dict, kind: str) -> dict:
     first = None
     if kind in ("bus", "gpu"):
         posts, ok = load_posts()
-        source = ".agent/cache/AGENT_BUS.md" if ok else "none"
+        source = bus_source() if ok else "none"
         if kind == "bus":
             untimed = 0
             for post in posts:
@@ -441,6 +441,7 @@ from .sources import (
     gpu_intervals,
     list_runs,
     list_studies,
+    bus_source,
     load_posts,
     load_register,
     load_sessions,

@@ -36,7 +36,7 @@ def build_summary(window: Window, query: dict) -> dict:
 
     posts, ok = load_posts()
     if ok:
-        sources.append(".agent/cache/AGENT_BUS.md")
+        sources.append(bus_source())
         times = [t for p in posts if (t := post_time(p, window.end)) is not None]
         cur = [t for t in times if window.has(t)]
         delta = len(cur) - sum(1 for t in times if window.prev_has(t)) if prev else None
@@ -187,7 +187,7 @@ def _post_targets(post) -> list[tuple[str, str, str]]:
     for m in _BRANCH.finditer(text):
         lane = f"agent/{m.group(1)}"
         out[f"lane:{lane}"] = (f"lane:{lane}", lane, "lane")
-    for m in _TICK.finditer(post.title):
+    for m in _TICK.finditer(text):
         token = m.group(1).strip().rstrip(".,:;")
         if _PATHISH.fullmatch(token) and ".." not in token and "key" not in token.lower():
             out[f"path:{token}"] = (f"path:{token}", token, "path")
@@ -225,7 +225,7 @@ def build_network(window: Window, query: dict) -> dict:
             "titles name; edge kind: claim = CLAIM, release = RELEASE/RESULT/DONE, post = anything else")
     if empty:
         note = _EMPTY_HINT["bus"] + "; " + note
-    return _envelope("network", window, ".agent/cache/AGENT_BUS.md" if ok else "none", empty, note,
+    return _envelope("network", window, bus_source() if ok else "none", empty, note,
                      nodes=nodes, edges=edges)
 
 
@@ -253,6 +253,7 @@ from .sources import (
     gpu_intervals,
     list_runs,
     list_studies,
+    bus_source,
     load_posts,
     load_register,
     load_sessions,

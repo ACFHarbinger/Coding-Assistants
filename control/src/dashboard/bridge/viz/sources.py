@@ -205,9 +205,41 @@ _BUS_CACHE: dict[str, tuple[tuple, list]] = {}
 
 def bus_path() -> Path | None:
     try:
-        return Path(agent_bus._parser().resolve_bus_path(start=agent_bus.REPO_ROOT))
+        return agent_bus._resolve_active_path()
     except Exception:  # noqa: BLE001 - the parser is loaded at run time; no bus is not an error
         return None
+
+
+def bus_source() -> str:
+    path = bus_path()
+    return ".agent/bus/events.jsonl" if path is not None and path.suffix == ".jsonl" else ".agent/cache/AGENT_BUS.md"
+
+
+def _structured_posts(path: Path) -> list:
+    bus = agent_bus._bus_log()
+    post = agent_bus._parser().Post
+    active: list[dict] = []
+    posts = []
+    for event in bus.read_events(path):
+        kind = event["type"]
+        refs = event.get("refs", {})
+        slots = tuple(refs.get("gpu_slot", ())) if kind == "claim" else ()
+        sender = event["from"]
+        agent = bus.canonical_agent(sender)
+        if kind == "claim":
+            active.append({"id": event["id"], "agent": agent, "task": event.get("task"),
+                           "files": refs.get("files", []), "gpu_slot_ids": slots})
+        elif kind == "release":
+            before = {slot for claim in active for slot in claim["gpu_slot_ids"]}
+            active = bus.release_claims(active, event)
+            after = {slot for claim in active for slot in claim["gpu_slot_ids"]}
+            slots = tuple(sorted(before - after))
+        targets = " ".join(f"`{file}`" for file in refs.get("files", ()))
+        posts.append(post(
+            event["_line"], parse_ts(event["ts"]), True, agent, sender, kind.upper(),
+            bus._event_title(event), f"{refs.get('branch', '')} {targets}", slots,
+        ))
+    return posts
 
 
 def load_posts() -> tuple[list, bool]:
@@ -220,8 +252,13 @@ def load_posts() -> tuple[list, bool]:
     hit = _BUS_CACHE.get(str(path))
     if hit and hit[0] == key:
         return hit[1], True
-    text = path.read_text(encoding="utf-8", errors="replace")
-    posts = agent_bus._parser().parse_posts(text)
+    try:
+        if path.suffix == ".jsonl":
+            posts = _structured_posts(path)
+        else:
+            posts = agent_bus._parser().parse_posts(path.read_text(encoding="utf-8", errors="replace"))
+    except (OSError, UnicodeError, agent_bus._bus_log().BusLogError):
+        return [], False
     _BUS_CACHE.clear()
     _BUS_CACHE[str(path)] = (key, posts)
     return posts, True

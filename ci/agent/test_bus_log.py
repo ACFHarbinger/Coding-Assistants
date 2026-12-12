@@ -247,6 +247,11 @@ class BusLogTests(unittest.TestCase):
             bus_import.import_markdown_bus(md, self.log, only_ids={question["id"], "unknown"})
         self.assertFalse(self.log.exists())
         self.assertEqual(
+            bus_cli.main(["import-md", "--md", str(md), "--log", str(self.log)]),
+            1,
+        )
+        self.assertFalse(self.log.exists())
+        self.assertEqual(
             bus_cli.main(["import-md", "--md", str(md), "--log", str(self.log),
                           "--only-id", question["id"]]),
             0,

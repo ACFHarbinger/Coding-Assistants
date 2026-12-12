@@ -356,6 +356,48 @@ def _event_title(ev: Mapping[str, Any]) -> str:
     return first[0][:120] if first else (str(ev.get("task") or ev["type"]))
 
 
+def release_claims(
+    open_claims: list[dict[str, Any]], event: Mapping[str, Any]
+) -> list[dict[str, Any]]:
+    """Apply a release to the active claims, without mutating its input."""
+    refs = event.get("refs") or {}
+    files = refs.get("files") or []
+    gpu_slots = refs.get("gpu_slot") or []
+    task = event.get("task")
+    sender_key = canonical_agent(str(event["from"]))
+    reply_to = event.get("reply_to")
+    if reply_to:
+        open_claims = [c for c in open_claims if c["id"] != reply_to]
+    elif gpu_slots:
+        slot_set = set(gpu_slots)
+        remaining: list[dict[str, Any]] = []
+        for claim in open_claims:
+            left = [s for s in claim["gpu_slot_ids"] if s not in slot_set]
+            if claim["gpu_slot_ids"] and not left and not claim["files"]:
+                continue
+            remaining.append({**claim, "gpu_slot_ids": left})
+        open_claims = remaining
+    elif files:
+        open_claims = [
+            c
+            for c in open_claims
+            if not (
+                c["agent"] == sender_key
+                and any(_files_overlap(f, rf) for f in c["files"] for rf in files)
+            )
+        ]
+    elif task:
+        open_claims = [
+            c for c in open_claims if not (c["agent"] == sender_key and c["task"] == task)
+        ]
+    else:
+        for pos in range(len(open_claims) - 1, -1, -1):
+            if open_claims[pos]["agent"] == sender_key:
+                open_claims = open_claims[:pos] + open_claims[pos + 1:]
+                break
+    return open_claims
+
+
 def project_state(
     events: Sequence[Mapping[str, Any]],
     *,
@@ -400,37 +442,7 @@ def project_state(
                 }
             )
         elif ev_type == "release":
-            reply_to = ev.get("reply_to")
-            if reply_to:
-                open_claims = [c for c in open_claims if c["id"] != reply_to]
-            elif gpu_slots:
-                slot_set = set(gpu_slots)
-                remaining: list[dict[str, Any]] = []
-                for claim in open_claims:
-                    left = [s for s in claim["gpu_slot_ids"] if s not in slot_set]
-                    if claim["gpu_slot_ids"] and not left and not claim["files"]:
-                        continue
-                    claim["gpu_slot_ids"] = left
-                    remaining.append(claim)
-                open_claims = remaining
-            elif files:
-                open_claims = [
-                    c
-                    for c in open_claims
-                    if not (
-                        c["agent"] == sender_key
-                        and any(_files_overlap(f, rf) for f in c["files"] for rf in files)
-                    )
-                ]
-            elif task:
-                open_claims = [
-                    c for c in open_claims if not (c["agent"] == sender_key and c["task"] == task)
-                ]
-            else:
-                for pos in range(len(open_claims) - 1, -1, -1):
-                    if open_claims[pos]["agent"] == sender_key:
-                        open_claims.pop(pos)
-                        break
+            open_claims = release_claims(open_claims, ev)
 
         if task:
             entry = board.setdefault(
