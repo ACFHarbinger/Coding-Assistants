@@ -1,7 +1,7 @@
 """Top-level router for ``PYTHONPATH=control python3 -m controllers <command> [args]``.
 
-Studio verbs (serve, task, jobs, lore-*, research-*, meta, ...) go to
-``studio_dispatch``; tool names (board, accounts, lore-lint, lore-sync,
+Studio verbs (serve, accounts, task, jobs, lore-*, research-*, meta, ...) go to
+``studio_dispatch``; tool names (board, lore-lint, lore-sync,
 lore-changes, sandbox, character-stats, character-cards) go to ``tools_dispatch``.
 """
 

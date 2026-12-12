@@ -22,6 +22,8 @@ from src.dashboard.overseer import tasks
 from src.server import _host_allowed, serve, session_kind_for
 from src.server.accounts import accounts_initialized, bootstrap_overseer
 
+from common.paths import repo_root  # isort: skip  (``src`` puts the repo root on sys.path)
+
 EVIL = "https://evil.example"
 REFUSED = "cross-site request refused"
 BAD_HOST = "host not allowed"
@@ -106,6 +108,7 @@ class GateBase(unittest.TestCase):
         self.addCleanup(self._tmp.cleanup)
         self.tmp = Path(self._tmp.name)
         env = patch.dict(os.environ, {"ROGUE_PLAY_DATA": str(self.tmp / "data"),
+                                      "CA_HOME": str(self.tmp / "ca"),
                                       "ROGUE_PLAY_HOT": str(self.tmp / "hot"),
                                       "ROGUE_PLAY_RESEARCH_RUNS": str(self.tmp / "runs"),
                                       "ROGUE_PLAY_REF_FRAMES": str(self.tmp / "ref")})
@@ -156,6 +159,26 @@ class GateBase(unittest.TestCase):
         error = parsed.get("error") if isinstance(parsed, dict) else None
         self.assertNotIn(error, (REFUSED, BAD_HOST), f"{method} {path} {kw}")
         return status, parsed, headers
+
+
+class OuterCaHomeTests(GateBase):
+    """A CA_HOME already set in the developer's environment is never the test's account store."""
+
+    def setUp(self) -> None:
+        outer = tempfile.TemporaryDirectory()
+        self.addCleanup(outer.cleanup)
+        self.outer = Path(outer.name)
+        env = patch.dict(os.environ, {"CA_HOME": outer.name})
+        env.start()
+        self.addCleanup(env.stop)
+        super().setUp()
+
+    def test_accounts_stay_out_of_the_outer_ca_home(self) -> None:
+        self.assertFalse(accounts_initialized())
+        bootstrap_overseer("o")
+        self.assertTrue(accounts_initialized())
+        self.assertEqual(list(self.outer.iterdir()), [])
+        self.assertTrue((self.tmp / "ca" / "control" / "accounts.json").is_file())
 
 
 class CrossSiteWriteTests(GateBase):
@@ -338,15 +361,29 @@ class NetworkBindTests(GateBase):
         bound.start()
         self.addCleanup(bound.stop)
         self.server.session_kind = session_kind_for("0.0.0.0")
+        configured = patch.object(self.server, "configured_host", "0.0.0.0", create=True)
+        configured.start()
+        self.addCleanup(configured.stop)
 
     def test_a_rebinding_host_is_refused(self):
         for host in (f"evil.example:{self.port}", "evil.example", f"127.0.0.1.evil.example:{self.port}",
                      f"192.168.1.21:{self.port}", f"desk.lan.evil.example:{self.port}"):
             with self.subTest(host=host):
-                self.assertEqual(self.send("GET", "/health", host=host)[:2], (403, {"error": BAD_HOST}))
+                # /health is the one route CA's clients probe by address: an unlisted IP literal
+                # is served there (CA's wildcard rule) and refused on every Rogue Play route.
+                health = 200 if host == f"192.168.1.21:{self.port}" else 403
+                self.assertEqual(self.not_refused("GET", "/health", host=host)[0] if health == 200
+                                 else self.send("GET", "/health", host=host)[0], health)
                 status, parsed, _ = self.send("POST", "/tasks", TASK, host=host)
                 self.assertEqual((status, parsed.get("error")), (403, BAD_HOST))
+                self.assertEqual(self.send("GET", "/tasks", host=host)[:2], (403, {"error": BAD_HOST}))
         self.assertEqual(tasks.list_tasks()["tasks"], [])
+
+    def test_health_serves_an_ip_literal_on_a_wildcard_bind_but_never_a_name(self):
+        self.assertEqual(self.not_refused("GET", "/health", host=f"203.0.113.9:{self.port}")[0], 200)
+        self.assertEqual(self.not_refused("GET", "/health", host=f"[2001:db8::9]:{self.port}")[0], 200)
+        self.assertEqual(self.send("GET", "/health", host=f"203.0.113.9:{self.port + 1}")[0], 403)
+        self.assertEqual(self.send("GET", "/health", host=f"rebind.example:{self.port}")[0], 403)
 
     def test_loopback_names_are_always_served(self):
         for name in ("127.0.0.1", "localhost", "[::1]", "LOCALHOST"):
@@ -362,14 +399,20 @@ class NetworkBindTests(GateBase):
                                                   Origin=f"http://{host.lower()}")[0], 201)
         other = self.port + 1 if self.port < 65535 else self.port - 1
         self.assertEqual(self.send("GET", "/health", host=f"192.168.1.20:{other}")[0], 403)
-        self.assertEqual(self.send("GET", "/health", host="192.168.1.20")[0], 403)  # port 80
+        self.assertEqual(self.send("GET", "/tasks", host="192.168.1.20")[0], 403)  # port 80
+        # CA's rule also serves a listed value exactly as listed: /health takes the union.
+        self.assertEqual(self.not_refused("GET", "/health", host="192.168.1.20")[0], 200)
         # An entry with a port matches that port exactly (a reverse proxy in front).
         self.assertEqual(self.not_refused("GET", "/health", host="studio.example:8443")[0], 200)
         self.assertEqual(self.send("GET", "/health", host=f"studio.example:{self.port}")[0], 403)
 
-    def test_health_and_overview_report_a_network_session(self):
+    def test_health_reports_a_network_session(self):
         status, parsed, _ = self.not_refused("GET", "/health", host=f"127.0.0.1:{self.port}")
         self.assertEqual((status, parsed["session"]["kind"]), (200, "network"))
+
+    @unittest.skipUnless(repo_root().joinpath("pipeline", "data", "generation", "models-ledger.csv").exists(),
+                         "/overview reads the host repository's model ledger (Rogue Play's)")
+    def test_overview_reports_a_network_session(self):
         status, parsed, _ = self.not_refused("GET", "/overview", host=f"127.0.0.1:{self.port}")
         self.assertEqual((status, parsed["session"]["kind"]), (200, "network"))
 

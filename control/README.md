@@ -1,77 +1,46 @@
 # control/
 
-<<<<<<< CA
-CA control: the Python service that replaces the Rust hub and the Tauri back
-end (ADR 0004, `docs/planning/dashboard-migration.md`). Its server code uses
-only the Python standard library.
-=======
-Rogue Play's control service (loopback, `127.0.0.1`, by default). The server runs on the Python standard library; the
-character statistics (`src/dashboard/cast/`, run as a subprocess) need PyYAML and jsonschema.
-`pyproject.toml` is the package metadata. Image bytes, telemetry ingests, and the
-monetization ledger stay under `$ROGUE_PLAY_DATA`.
->>>>>>> RP
+The Python service behind the dashboard, the TUI, the `ca` CLI and Android: one HTTP server
+(`python3 -m src.main serve`, port 8878) that serves two route families. CA's own live under
+`/ca/` (the route contract in `src/agents/routes/`, roles `OPEN`, `ANY` and `OVERSEER`).
+Rogue Play's (RP) keep their paths (`/tasks`, `/jobs`, `/media`, ...) and are answered by the
+dashboard handlers in `src/dashboard/`. `GET /health` is shared. The server code uses only the
+Python standard library; the character statistics (`src/dashboard/cast/`, run as a
+subprocess) need PyYAML and jsonschema, and CA's workers under `src/agents/workers/` have
+their own interpreters. `pyproject.toml` is the package metadata for the RP half. Image bytes,
+telemetry ingests and the monetization ledger stay under `$ROGUE_PLAY_DATA`; CA's store is
+`CA_HOME`, else `$ROGUE_PLAY_DATA/ca`.
 
 ```bash
 cd control
 PYTHONPATH=. python3 -m unittest discover -s test -v
+PYTHONPATH=. python3 -m unittest discover -s benchmark -v
 ```
+
+RP's tests also run under pytest from `control/` (the `conftest.py` there isolates the data
+root, the GPU pool and the bus). A test of RP's that reads the host repository's `pipeline/`,
+`game/` or `.agent/` needs that repository to be Rogue Play's (see "Host repository").
 
 | Path | Purpose |
 | --- | --- |
-<<<<<<< CA
-| `src/main.py` | The CLI: `serve`, `routes`, `accounts`. |
-| `src/server/` | HTTP server, request gate, accounts and access log. Mirrors RP's `control/src/server/` (`UPSTREAM.md`). |
-| `src/agents/routes/` | One module per command family; `__init__.py` is the route contract. |
-| `src/agents/paths.py` | Data root: `CA_HOME`, else `$ROGUE_PLAY_DATA/ca`. |
+| `src/main.py` | The CLI, a shim over `controllers/`: `serve`, `routes`, `accounts` and RP's studio commands (`task`, `jobs`, `lore-*`, ...). |
+| `controllers/` | Parser and dispatch of the CLI; `python3 -m controllers <command>` is the same CLI plus RP's tools. |
+| `src/server/` | HTTP server, request gate, accounts and logs. `handler.py` has both products' dispatch; `routes.py` holds CA's `RouteTable` and RP's matching functions; `rp_table.py` is RP's route rows; `studio.html` is RP's page. Mirrors RP's `control/src/server/` (`UPSTREAM.md`). |
+| `src/agents/routes/` | CA: one module per command family; `__init__.py` is the route contract. |
+| `src/agents/paths.py` | CA's data root: `CA_HOME`, else `$ROGUE_PLAY_DATA/ca`. |
 | `src/agents/events.py` | The event stream other modules publish to. |
 | `src/agents/workers/` | Long-lived worker processes for code that needs non-stdlib packages (`__init__.py` is the protocol). |
-| `src/shared/` | Request plumbing copied from Rogue Play (`UPSTREAM.md`). |
-
-## Serving
-=======
-| `src/` | Service source. `python -m src.main` is the CLI. |
-| `src/artlab/` | Review jobs, PNG edit, T0 screen, llama.cpp preset list. |
-| `src/server/` | HTTP server, request gate, accounts and audit, studio page. `routes.py` is the route table. |
-| `src/shared/` | Request error and checks, record clock, data root. |
-| `src/supervise/` | Pipeline job store, worker supervisor and brokers (the work itself is in `pipeline/`). |
-| `src/dashboard/` | Catalog, ledger, curation, stats, economy, studio, training plans. |
-| `src/dashboard/cast/` | Character statistics and card validator, `/cast/*` routes ([README](src/dashboard/cast/README.md)). |
-| `test/` | Unit tests. |
+| `src/shared/` | Request plumbing shared with Rogue Play (`UPSTREAM.md`), RP's record clock and data root. |
+| `src/artlab/` | RP: review jobs, PNG edit, T0 screen, llama.cpp preset list. |
+| `src/supervise/` | RP: pipeline job store, worker supervisor and brokers (the work itself is in `pipeline/`). |
+| `src/dashboard/` | RP: catalog, ledger, curation, stats, economy, studio, training plans. |
+| `src/dashboard/cast/` | RP: character statistics and card validator, `/cast/*` routes ([README](src/dashboard/cast/README.md)). |
+| `test/` | Unit tests of both products. |
 | `benchmark/` | Timing check for telemetry ingest. |
-| `config/` | Host (default loopback), port, ComfyUI URL, llama port. |
+| `config/` | RP: host, port, ComfyUI URL, llama port, `allowed_hosts` and `allowed_origins`. |
 | `validation/` | Layout check for this package. |
 
-The native Qt dashboard lives in `dashboard/` and talks to `http://127.0.0.1:8877` by default (the
-Tauri/React web dashboard under `dashboard/` was retired in #236).
-`just dashboard` builds and starts the dashboard app. The app's **Server** screen
-starts, stops and restarts the API as a child process, attaches to an API already
-running on the configured port instead of launching a second one, and shows
-`/health`, PID, uptime and a live log tail. Launch options (`--host`,
-`--port`, `--cpu-job-cap`, `--session-kind`) are editable in that screen's form;
-auto-start on dashboard open is a persisted setting, off by default. The app only
-ever stops a server it started itself. Neither the app nor the API launches
-ComfyUI or training.
-
-`GET /worktrees` lists every `git worktree list` entry that shares this repo's
-git-common-dir, plus the current read set and write target. `PUT /worktree` with
-`{ "read": ["id", ...], "write": "id" }` updates the selection (read set non-empty;
-write may be any allowlisted tree; ids or absolute paths; `..` and NUL rejected).
-The selection is overseer-only once accounts exist, is kept in memory and under
-`$ROGUE_PLAY_DATA/dashboard/worktree.json`, and affects only media roots
-(`game/art/concepts`, `temp/renders/clips`, `temp/renders/models`) and
-`packs_root` (`game/build/art_samples`, including blind review writes).
-`ROGUE_PLAY_MEDIA_*` and `ROGUE_PLAY_PACKS` still override those paths.
-`repo_root()` itself is unchanged.
-
-## Overseer tasks
-
-`$ROGUE_PLAY_DATA/dashboard/tasks.json` holds overseer tasks and notifications. Writes
-take an exclusive lock and replace the file atomically, so the CLI and the API
-can share the store. The dashboard server does not need to be running for an agent
-to file a task. The store is shared across worktrees (`$ROGUE_PLAY_DATA`). If a
-worktree does not yet contain `control/src/dashboard/overseer/tasks.py`, run the CLI with
-`PYTHONPATH` pointed at the main checkout's `control/` directory.
->>>>>>> RP
+## Serving
 
 ```bash
 cd control
@@ -79,46 +48,79 @@ PYTHONPATH=. python3 -m src.main serve --host 127.0.0.1 --port 8878
 PYTHONPATH=. python3 -m src.main routes   # method, path, role and handler of every row
 ```
 
-`--host` defaults to `127.0.0.1` and `--port` to 8878 (RP control has 8877).
-Any host is allowed (plan D5), but the server refuses to start on a
-non-loopback host until an account exists: with no accounts every caller is
-the overseer. Over a non-loopback host, bearer tokens travel over plain HTTP.
+`--port` defaults to 8878 (RP's own `config/default.yaml` still says 8877: pass
+`--port 8877` for an RP client that has not moved). `--host` defaults to
+`network.control_host` in `settings.toml`, else `host` in `config/default.yaml`, else
+`127.0.0.1`. Any host is allowed (plan D5), but the server refuses to start on a
+non-loopback host until an account exists (a clear message names the bootstrap command):
+with no accounts every caller is the overseer. Over a non-loopback host bearer tokens
+travel over plain HTTP, and the server prints a warning at startup. `--allow-host NAME`
+(repeatable) and `allowed_hosts` in `config/default.yaml` name the other `Host` values to
+answer to. Job workers of a `0.0.0.0` or `::` server are handed a loopback
+`ROGUE_PLAY_CONTROL_URL` (`http://127.0.0.1:<port>`), so their per-job token never
+crosses the LAN; only a bind to one specific address hands out that address.
+`--cpu-job-cap N` limits RP pipeline jobs on the CPU.
 
-The request gate, before any route:
+`--session-kind` declares the transport: `loopback` (default on a loopback host),
+`network` (the only kind on another host) or `ssh-forwarded`, which is operator-declared
+because the server cannot tell a forwarded connection from a local one and trusts no
+forwarding header. A kind that contradicts `--host` stops the server at startup. `session`
+in `/health` and `/overview` carries the kind, the caller and `accounts_initialized`.
 
-- **Host header.** It must name a loopback name, the `--host` value or an
-  `--allow-host` name (repeatable), on the bound port. On a wildcard host
-  (`0.0.0.0`, `::`) any IP address is accepted too, but no other name, which
-  blocks DNS rebinding.
-- **Same origin.** A write sent by a page on another origin is refused (403),
-  as in RP.
-- **Bodies.** `POST`, `PUT` and `PATCH` bodies are JSON objects of at most
-  64 KiB (413 above that).
+The request gate, before any route of either family:
 
-Errors are `{"error": message}` with the status of the `JobError` raised.
-Bodies are read as `serde_json` reads them (`src/agents/serde_json.py`). NaN, Infinity, an f64 overflow, a lone
-surrogate, nesting deeper than 127 levels, or bytes that are not UTF-8 get a 400,
-`request body is not valid JSON: <reason>`, before the route runs. Read any other outside JSON
-(provider responses, transcripts, CLI input) with the same module.
+- **Host header.** It must name a name the server serves, on the bound port; otherwise
+  `403 host not allowed`. This blocks DNS rebinding and covers reads. Loopback names
+  (`127.0.0.1`, `localhost`, `[::1]`), `allowed_hosts` and `--allow-host` entries (a bare entry
+  matches on the bound port, `name:port` exactly) and the one address a specific bind names
+  are served. A request with no `Host` header (HTTP/1.0) is served: browsers always send one.
+  With `ssh-forwarded`, a loopback name on any port is served. **The two products differ on a
+  wildcard bind (`0.0.0.0`, `::`):** for `/ca/` paths any IP address is served too; for
+  Rogue Play's paths only the names above are. `/health` is probed by clients of both products
+  (the Qt dashboard, the Android client), so it is served when either rule serves it: a LAN IP
+  literal that is not listed is answered there, and refused on every Rogue Play route.
+- **Same origin.** A `POST`, `PUT`, `PATCH` or `DELETE` whose `Origin` (or, without one,
+  `Referer`) is not the origin the request was sent to is refused (`403 cross-site request
+  refused`). With neither header, `Sec-Fetch-Site` must be `same-origin`, `none` or absent.
+  The desktop app, the CLI and the job workers send none of these headers.
+- **Bodies.** JSON objects, at most 64 KiB (413 above that) unless a route says more. A family
+  raises the cap for one `/ca/` row with `BODY_LIMITS = {(method, path): bytes}`, up to 64 MiB.
 
-JSON bodies are capped at 64 KiB (413 above that). A family raises the cap for one
-row with `BODY_LIMITS = {(method, path): bytes}`, up to 64 MiB.
-An unknown path is 404; a known path with the wrong method is 405 with
-`Allow`. Unknown paths need an account too.
+CORS headers are sent only to origins listed in `allowed_origins` (`config/default.yaml`);
+there is no wildcard. Both allow-lists are empty by default and read when the server starts:
 
-`GET /health` needs no token on a loopback bind. On a network bind it needs a
-valid token once accounts exist. It returns RP's shape plus three fields:
+```yaml
+allowed_origins: moz-extension://<id>, http://localhost:5177   # may write and read (CORS)
+allowed_hosts: 192.168.1.20, desk.example:8443                # extra Host names to serve
+```
+
+### Errors
+
+`/ca/` routes answer `{"error": message}` with the status of the `JobError` raised. Bodies
+are read as `serde_json` reads them (`src/agents/serde_json.py`): NaN, Infinity, an f64
+overflow, a lone surrogate, nesting deeper than 127 levels, or bytes that are not UTF-8 get a
+400, `request body is not valid JSON: <reason>`, before the route runs. Read any other
+outside JSON (provider responses, transcripts, CLI input) with the same module. RP's routes
+keep their own text, `body must be JSON`. An unknown `/ca/` path is 404; a known one with the
+wrong method is 405 with `Allow`; unknown paths need an account too. RP's unknown paths are 404.
+
+`GET /health` needs no token on a loopback session, and a bad token there is ignored (RP's
+`/health` answered 401; the merged server keeps CA's open `/health`). On any other session it needs a
+valid token once accounts exist. It returns RP's shape plus fields of CA's:
 
 ```json
-{"ok": true, "service": "ca-control", "session": {"kind": "loopback",
- "account": {"name": "local", "role": "overseer"}, "accounts_initialized": false},
+{"ok": true, "service": "ca-control", "families": ["ca-control", "rogue-play-dashboard"],
+ "session": {"kind": "loopback", "account": {"name": "local", "role": "overseer"},
+            "accounts_initialized": false},
  "pid": 4242, "uptime_seconds": 17, "boot": "9f2c4e1a0b3d5c7e"}
 ```
 
-`session.kind` is `loopback` or `network`; `session.account` is null when the
-caller sent no valid token.
+`session.account` is null when the caller sent no valid token. `families` lists the service
+names of the products served, so a probe that looks for either name finds it.
 
 ## Accounts
+
+One store serves both route families.
 
 ```bash
 PYTHONPATH=. python3 -m src.main accounts bootstrap cross   # first overseer; prints the token once
@@ -126,29 +128,46 @@ PYTHONPATH=. python3 -m src.main accounts add pat --role partner
 PYTHONPATH=. python3 -m src.main accounts list
 PYTHONPATH=. python3 -m src.main accounts disable pat
 PYTHONPATH=. python3 -m src.main accounts enable pat        # prints a new token
+PYTHONPATH=. python3 -m controllers accounts cross          # RP's form: bootstrap
 ```
 
-Roles are `overseer` and `partner`. `accounts add` on an existing name keeps
-its role unless `--role` is given; a new account defaults to `partner`.
-Every save rotates the account's token,
-and the last enabled overseer cannot be disabled or demoted. Until the first
-account exists, every request acts as the local overseer (`local`), and a
-request that sends a token gets 401. After that, every route except `/health`
-needs `Authorization: Bearer <token>`. A wrong or disabled token gets 401.
+Roles are `overseer` and `partner`. `accounts add` on an existing name keeps its role unless
+`--role` is given; a new account defaults to `partner`. Every save rotates the account's
+token, and the last enabled overseer cannot be disabled or demoted. Until the first account
+exists, every request acts as the local overseer (`local`), and a request that sends a token
+gets 401. After that, every route except `/health` needs `Authorization: Bearer <token>`. A
+wrong or disabled token gets 401. RP's `dataset_export` grant is kept in the same store
+(`POST /accounts` with `grants`).
 
-<<<<<<< CA
 | Route role | Who may call it |
 | --- | --- |
 | `OPEN` | anyone (only `/health`) |
 | `ANY` | any enabled account |
 | `OVERSEER` | an overseer (403 otherwise); every call is written to the access log |
 
-The store is `<data root>/control/accounts.json` (mode 0600). The access log
-is `<data root>/control/access.jsonl`. It gets one line before an overseer
-call runs (`attempt`) and one line with the status when it ends; a refused
-call gets only the status line. Each line holds `who`, `when`, `what` and
-`outcome`, never tokens or bodies. This is not the hub's `audit_events`
-chain.
+The store is `<data root>/control/accounts.json` (mode 0600), the CA data root. An RP install
+whose accounts are in `$ROGUE_PLAY_DATA/accounts/accounts.json` and that has no CA store yet
+has that file copied once into the CA store (mode 0600; the original is left alone and never
+read again; nothing is copied when `CA_HOME` is set; a legacy file with the wrong mode or bad
+JSON is refused with 503). The dashboard reads only the CA store, so both see the same accounts. Two logs, by route family:
+`/ca/` calls go to `<data root>/control/access.jsonl`; RP's go to `$ROGUE_PLAY_HOT/audit.jsonl`
+(default `$ROGUE_PLAY_DATA/hot/`). Both get one line before a privileged call runs
+(`attempt`) and one with the status when it ends; a refused call gets only the status line.
+A successful `OVERSEER` GET on `/ca/` is logged at most once a minute per account and route.
+Each line holds `who`, `when`, `what` and `outcome`, never tokens or bodies. Neither is the
+hub's `audit_events` chain.
+
+Rogue Play's routes keep their own guards on top of the roles. `GET /accounts` (overseer
+only) lists names, roles, enabled flags and grants, never tokens; `POST /accounts` and
+`PUT /accounts` take `name`, `role` (`overseer` or `partner`), optional `enabled` (default
+true) and `grants`. Overseer checks run before dispatch for safety-list writes (`/filters/*`),
+source and `paid_tier` writes (`/sources/*`), cloud and storage settings writes
+(`/settings/*`), training and Comfy mutations and reviewed-confirm or promote. The pipeline
+filter and settings write handlers are integration hooks: an overseer gets 501 until those
+land, a partner 403, and reads fall through to 404. Partner search, curation, drafts and
+studio use their own tokens. The bundled `/studio` page and CORS preflight stay public.
+Image responses use `Cache-Control: no-store`. The audit log holds account, UTC time, route
+and status, never bodies or tokens.
 
 ## Events
 
@@ -186,55 +205,132 @@ Cursor rules:
    start again from `next`.
 7. A bad `after` (not a whole number, 0 or more) or `wait` (not a number,
    0 or more) is 400.
-=======
-The host is a setting that defaults to `127.0.0.1` (loopback). `--host 0.0.0.0`, a LAN
-address or a hostname is allowed when the overseer chooses it; the server then prints a
-warning at startup, because bearer tokens travel over plain HTTP (TLS is a later option)
-and, until an overseer is bootstrapped, every caller acts as the local overseer. The Host
-check still runs on such a bind (see "Request gate"): list the LAN names and IPs that other
-machines use in `allowed_hosts`, next to `host` in `control/config/default.yaml`. Job
-workers of a `0.0.0.0` or `::` server are handed a loopback `ROGUE_PLAY_CONTROL_URL`
-(`http://127.0.0.1:<port>`), so their per-job token never crosses the LAN; only a bind to
-one specific address hands out that address. For an SSH forwarding deployment use
-`python3 -m src.main serve --session-kind ssh-forwarded`. `/health` and `/overview`
-include `session.kind` and the authenticated account. The kind is `loopback` on a
-loopback bind and `network` on any other bind; `--session-kind loopback` with a
-non-loopback `--host` (or `network` with a loopback one) stops the server at startup.
-`ssh-forwarded` is operator-declared: the server cannot distinguish a forwarded
-connection from a local one and does not trust forwarding headers. `session`
-also reports `accounts_initialized`. The dashboard API client is unchanged;
-token entry is a separate UI integration, so bootstrap the first overseer only
-once the client can attach the header (or when a partner needs access).
 
-### Request gate
+## Host repository
 
-Every request passes two checks before any route runs (`_host_allowed` and
-`_same_origin_write` in `src/server/`):
+RP's handlers read `game/`, `pipeline/` and `.agent/` of the host repository:
+`common.paths.repo_root()` is `ROGUE_PLAY_HOST_ROOT`, else the superproject when this
+repository is a git submodule, else this repository. That folder is also put on `sys.path`
+(`src/__init__.py`), which is how `pipeline.src.core.contracts` is found. When the host is not
+Rogue Play (no `pipeline/`), the server still starts and RP's routes that need the host
+answer `503` with one reason (`this route needs files of the host repository, which is not
+Rogue Play's (it has no pipeline/)`): any RP route whose module fails with a 500 (the original
+text goes to stderr), a catalog bridge that cannot start, and a handler module that cannot be
+imported at all (its stand-in names the import error). CA's `/ca/` routes and `/health` are
+unaffected.
+The RP pipeline supervisor and catalog bridge are made on first use (`serve()` called from
+code, tests) or, for `python3 -m src.main serve`, at start when the host has a `pipeline/`.
 
-- **Host.** On every bind, loopback or not, a request gets `403 host not allowed`
-  unless its `Host` header is `127.0.0.1`, `localhost` or `[::1]` on the listening port,
-  an `allowed_hosts` entry, or the one LAN address the server is bound to (on the
-  listening port). This stops a web page that rebinds its own name to this server, and
-  it covers reads too. `allowed_hosts` is empty by default, so a `0.0.0.0` bind answers
-  only loopback names until the overseer lists the LAN names and IPs other machines use;
-  a bare entry (`192.168.1.20`, `studio-box.lan`, `fe80::1`) matches on the listening
-  port and `name:port` matches exactly. With `--session-kind ssh-forwarded` a loopback
-  name on any port is accepted, because the forwarded local port is not known to the
-  server. A request with no `Host` header (HTTP/1.0) is served: browsers always send one.
-- **Writes from another origin.** A `POST`, `PUT`, `PATCH` or `DELETE` whose `Origin`
-  (or, without one, `Referer`) is not the origin the request was sent to gets
-  `403 cross-site request refused`. With neither header, `Sec-Fetch-Site` must be
-  `same-origin`, `none` or absent. The desktop app, the CLI and the job workers send
-  none of these headers. The bundled `/studio` page sends the server's own origin.
+## Rogue Play routes
 
-CORS headers are sent only to origins listed in `allowed_origins`; there is no
-wildcard. `control/config/default.yaml` holds the two allow-lists, both empty by
-default and read when the server starts:
+The native Qt dashboard lives in `dashboard/` and talks to this server (the Tauri/React web
+dashboard was retired in #236).
+`just dashboard` builds and starts the dashboard app. The app's **Server** screen
+starts, stops and restarts the API as a child process, attaches to an API already
+running on the configured port instead of launching a second one, and shows
+`/health`, PID, uptime and a live log tail. Launch options (`--host`,
+`--port`, `--cpu-job-cap`, `--session-kind`) are editable in that screen's form;
+auto-start on dashboard open is a persisted setting, off by default. The app only
+ever stops a server it started itself. Neither the app nor the API launches
+ComfyUI or training.
 
-```yaml
-allowed_origins: moz-extension://<id>, http://localhost:5177   # may write and read (CORS)
-allowed_hosts: 192.168.1.20, desk.example:8443                # extra Host names to serve
+`GET /worktrees` lists every `git worktree list` entry that shares this repo's
+git-common-dir, plus the current read set and write target. `PUT /worktree` with
+`{ "read": ["id", ...], "write": "id" }` updates the selection (read set non-empty;
+write may be any allowlisted tree; ids or absolute paths; `..` and NUL rejected).
+The selection is overseer-only once accounts exist, is kept in memory and under
+`$ROGUE_PLAY_DATA/dashboard/worktree.json`, and affects only media roots
+(`game/art/concepts`, `temp/renders/clips`, `temp/renders/models`) and
+`packs_root` (`game/build/art_samples`, including blind review writes).
+`ROGUE_PLAY_MEDIA_*` and `ROGUE_PLAY_PACKS` still override those paths.
+`repo_root()` itself is unchanged.
+
+## Overseer tasks
+
+`$ROGUE_PLAY_DATA/dashboard/tasks.json` holds overseer tasks and notifications. Writes
+take an exclusive lock and replace the file atomically, so the CLI and the API
+can share the store. The dashboard server does not need to be running for an agent
+to file a task. The store is shared across worktrees (`$ROGUE_PLAY_DATA`). If a
+worktree does not yet contain `control/src/dashboard/overseer/tasks.py`, run the CLI with
+`PYTHONPATH` pointed at the main checkout's `control/` directory.
+
+```bash
+# From the repository root (or any worktree). PYTHONPATH=control is required.
+PYTHONPATH=control python3 -m src.main task add \
+  --title "Review combat batch" \
+  --description "Five combat stills for identity, hands and props." \
+  --where "Review / concepts / mob-1" \
+  --by codex \
+  --item art-lab:game/art/concepts/mob-1/a.png \
+  --item art-lab:game/art/concepts/mob-1/b.png
+
+PYTHONPATH=control python3 -m src.main task list --status pending
+PYTHONPATH=control python3 -m src.main task update <id> --status in_progress --note "started"
+just task-add title="Review combat batch" --description "..." --where "Review / concepts / mob-1" --by codex --item art-lab:game/art/concepts/mob-1/a.png
+just tasks --status pending
+just task-update id="<id>" --status done --note "kept"
 ```
+
+`--item` is `worktree:path` under `game/art/concepts`, `temp/renders/clips`, or
+`temp/renders/models` (short form: `art-lab:concepts:mob-1/a.png`). If `--link`
+is omitted, the CLI builds a Review deep link from the items. Links must be
+in-app hash routes (`#/review?...`); external URLs and `javascript:` are
+rejected. Title, description, where, and created_by are length-capped.
+
+`GET /tasks` lists tasks (optional `status`, `open=1`). `POST /tasks` creates
+one. `PATCH /tasks/<id>` updates `status` (`pending`, `in_progress`, `done`,
+`rejected`), an optional `note`, and `read`. `POST /tasks/read` marks open
+tasks read. Status moves: pending → in_progress / done / rejected; in_progress
+→ done / rejected / pending; done or rejected → pending (reopen).
+
+`GET /media/unreviewed` counts concept stills, clips and models that the overseer
+has not opened and has not given a verdict, across the selected read
+worktrees. `POST /media/seen` records that the overseer opened an item
+(`$ROGUE_PLAY_DATA/dashboard/seen.json`, locked and replaced atomically, keyed by
+worktree id and relative path). Listings set `reviewed` (has a verdict) and
+`seen` (opened) on each file. Pack stills are not counted and are not recorded
+as seen.
+
+### Outfit batches root and Review metadata
+
+`outfits` is an extra, read-only media root outside the repo: the outfit-mining
+full pass at `~/.rp-staging/outfit-mining/fullpass` (override with
+`ROGUE_PLAY_MEDIA_OUTFITS`). Only its `curated/` and `batches/` folders are
+reachable. It is the same for every worktree, so its listings, verdicts, seen
+records and metadata carry no worktree id.
+
+Overseer metadata per Review item lives in `$ROGUE_PLAY_DATA/media/meta.jsonl`
+(append-only, beside `verdicts.jsonl`, tagged with the worktree like verdicts;
+the newest row per item wins). Fields: `characters`, `series`, `concepts`,
+`tags`, `labels`, `tier` (T0/T1/T2) and `note`. A saved field is a manual
+override and always wins; leaving it out of the next save resets it to
+automatic. Automatic values come from the curated index
+(`curated/index.json`) and the batch manifests (`batches/*/batch.json`).
+
+- `GET /media/meta?root=&path=[&worktree=]`: `auto`, `manual`, `effective`, and
+  read-only `info` (caption, warnings, school flag, allowed target tiers).
+- `POST /media/meta` `{root, path, worktree?, overrides}`: saves the full
+  override set. When the image maps to a curated record, it also exports every
+  override to `curated/overrides.json` (keyed by curated id) and runs
+  `ROGUE_PLAY_OUTFIT_SCRIPTS/curated_sync.py` (default
+  `~/.rp-staging/outfit-mining/scripts`), so `curated_query.py --character …`
+  sees the overseer's values first.
+- `GET /media/meta/list?root=&dir=`: per-image tier (and whether it is manual),
+  school-uniform flag, warnings and manual fields, for grid badges.
+- `GET /media/meta/suggest`: autocomplete values. `POST /media/meta/sync`
+  re-exports and re-syncs.
+
+CLI (no server needed):
+
+```bash
+PYTHONPATH=control python3 -m src.main meta show --root outfits --path batches/batch-01/<file>.jpg
+PYTHONPATH=control python3 -m src.main meta sync
+PYTHONPATH=control python3 -m src.main meta batch-task --dir batches/batch-02 --by rogue-play
+```
+
+`meta batch-task` files an overseer task whose Go link is
+`#/review?library=outfits&dir=<folder>`, with the T2 and school-flag counts in
+the description. Task items also accept `<tree>:outfits:<path>`.
 
 ## Pipeline jobs
 
@@ -304,7 +400,7 @@ pipeline package. It reads the current filter/config files on each request.
   recorded tag fixture, pending the pinned WD vocabulary.
 
 `POST /catalog/datasets` accepts `image_ids`, `purpose`, optional `name`,
-`filter_query`, `trigger` (default `rp_charlotte`), and `adult_confirmed: true`.
+`filter_query`, `trigger` (a default trigger word), and `adult_confirmed: true`.
 The overseer can export; a partner needs the `dataset_export` grant, assigned through
 overseer-only `POST /accounts` using `grants: ["dataset_export"]` (`[]` revokes it).
 This rotates the account token as other account updates do. Every selected T1/T2
@@ -342,4 +438,3 @@ format remains available via `export --format json`. Both import formats
 validate edge types and apply the whole file in one transaction. Use
 `--format mermaid` or `--format dot` for diagrams. Add a paper from arXiv
 with `just rgraph arxiv ARXIV_ID --by NAME`; that command fetches metadata.
->>>>>>> RP

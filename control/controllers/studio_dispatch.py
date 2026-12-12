@@ -20,10 +20,32 @@ def _print_json(payload: object, **kwargs: object) -> int:
 def dispatch_serve(args: argparse.Namespace) -> int:
     from src import server
 
-    argv = ["--host", args.host, "--port", str(args.port), "--cpu-job-cap", str(args.cpu_job_cap)]
+    # Left out, the server picks the host (settings.toml, then default.yaml) and the session kind.
+    argv = ["--host", args.host] if args.host is not None else []
+    argv += ["--port", str(args.port), "--cpu-job-cap", str(args.cpu_job_cap)]
+    for name in args.allow_host:
+        argv += ["--allow-host", name]
     if args.session_kind is not None:
         argv += ["--session-kind", args.session_kind]
     server.main(argv)
+    return 0
+
+
+def dispatch_accounts(args: argparse.Namespace) -> int:
+    from src.server import accounts
+
+    if args.action == "bootstrap":
+        print(accounts.bootstrap_overseer(args.name))
+    elif args.action == "list":
+        print(json.dumps({"accounts": accounts.list_accounts()}, indent=2))
+    elif args.action == "add":
+        role = args.role or accounts.role_of(args.name) or "partner"
+        print(accounts.save_account(args.name, role)["token"])
+    elif args.action == "enable":
+        print(accounts.set_enabled(args.name, True)["token"])
+    else:
+        accounts.set_enabled(args.name, False)
+        print(f"disabled {args.name}")
     return 0
 
 
@@ -141,6 +163,7 @@ def dispatch_meta(args: argparse.Namespace) -> int:
 COMMANDS: dict[str, Callable[[argparse.Namespace], int]] = {
     "serve": dispatch_serve,
     "routes": dispatch_routes,
+    "accounts": dispatch_accounts,
     "jobs": dispatch_jobs,
     "stats": dispatch_stats,
     "economy": dispatch_economy,
@@ -159,11 +182,25 @@ COMMANDS: dict[str, Callable[[argparse.Namespace], int]] = {
 }
 
 
+_ACCOUNT_ACTIONS = ("bootstrap", "list", "add", "enable", "disable")
+
+
 def main(argv: list[str] | None = None, prog: str = "python -m src.main") -> int:
+    from src.shared.errors import JobError
+
     from controllers.cli.arg_parser import build_studio_parser
 
-    args = build_studio_parser(prog).parse_args(argv)
-    return COMMANDS[args.command](args)
+    words = list(sys.argv[1:] if argv is None else argv)
+    # Rogue Play's form, `accounts <name>`, is `accounts bootstrap <name>`.
+    if (words[:1] == ["accounts"] and len(words) == 2
+            and words[1] not in _ACCOUNT_ACTIONS and not words[1].startswith("-")):
+        words.insert(1, "bootstrap")
+    args = build_studio_parser(prog).parse_args(words)
+    try:
+        return COMMANDS[args.command](args)
+    except JobError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 1
 
 
 if __name__ == "__main__":

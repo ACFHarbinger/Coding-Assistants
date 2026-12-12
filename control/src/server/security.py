@@ -1,23 +1,33 @@
-"""Host and same-origin checks for the CA control server.
+"""Static files, host and same-origin checks for the control server.
 
-Part of :mod:`src.server` (split from one module; the package re-exports every name)."""
+Part of :mod:`src.server` (split from one module; the package re-exports every name).
+
+Two products share this server and each keeps its Host rule on a wildcard bind (see
+:func:`_host_allowed`): CA's ``/ca/`` routes answer to a name the server was asked to serve and
+to any IP literal; Rogue Play's routes answer only to loopback names, listed names and the one
+address the server is bound to; ``/health`` takes whichever rule serves it."""
 
 from __future__ import annotations
 
 import ipaddress
 import math
 import re
+from pathlib import Path
 from urllib.parse import urlparse
 
-<<<<<<< CA
-_HOST_HEADER = re.compile(r"(\[[0-9A-Fa-f:.]+\]|[^:\[\]/@\s]+)(?::(\d{1,5}))?\Z")
-=======
 _STUDIO = Path(__file__).with_name("studio.html")
+_HOST_HEADER = re.compile(r"(\[[0-9A-Fa-f:.]+\]|[^:\[\]/@\s]+)(?::(\d{1,5}))?\Z")
 _HOST_PORT = re.compile(r"(\[[0-9a-f:.]+\]|[^:\[\]/@\s]+)(?::(\d{1,5}))?\Z")
 _LOOPBACK_NAMES = {"127.0.0.1", "localhost", "[::1]"}
->>>>>>> RP
 _SAFE_METHODS = {"GET", "HEAD", "OPTIONS"}
+_JOB_PATH = re.compile(r"^/jobs/([a-f0-9]{32})(?:/(image|edit|undo|decision|comfy))?$")
+_PIPELINE_PATH = re.compile(
+    r"^/jobs/pipeline(?:/([a-f0-9]{32})(/(?:cancel|heartbeat))?)?$"
+)
+_PREVIEW_FILE = re.compile(r"/extract/preview/([a-f0-9]{32})\.(mp4|ogv)")
 _JSON_LIMIT = 65_536
+_ANNOTATIONS_LIMIT = 1_048_576  # MAX_ITEMS=2000 fits easily inside 1 MiB
+_IMAGE_LIMIT = 32 * 1024 * 1024
 _LOOPBACK = {"127.0.0.1", "localhost", "::1"}
 _WILDCARD = {"0.0.0.0", "::", ""}
 
@@ -33,6 +43,18 @@ def _sanitize_json(value):
     return value
 
 
+def _static(path: str) -> tuple[bytes, str] | None:
+    # The retired web dashboard (dashboard/dist) used to be served here; the
+    # native Qt dashboard (dashboard/) talks to this API directly, so only the bundled
+    # studio page is served. (#236)
+    if path in ("/", "/studio"):
+        return _STUDIO.read_bytes(), "text/html; charset=utf-8"
+    if path == "/benchlab" or path.startswith("/benchlab/"):  # Bench Lab web panel (static, no data)
+        from src.dashboard.bench import static as bench_static
+        return bench_static.static(path)
+    return None
+
+
 def _ip(name: str) -> ipaddress.IPv4Address | ipaddress.IPv6Address | None:
     try:
         return ipaddress.ip_address(name.strip("[]"))
@@ -42,6 +64,9 @@ def _ip(name: str) -> ipaddress.IPv4Address | ipaddress.IPv6Address | None:
 
 def is_loopback(host: str) -> bool:
     """True for a loopback name or address (``localhost``, ``127.0.0.0/8``, ``::1``)."""
+    host = host.strip()
+    if host.startswith("[") and host.endswith("]"):
+        host = host[1:-1]
     if host.lower() in _LOOPBACK:
         return True
     address = _ip(host)
@@ -82,8 +107,7 @@ def _own_address(bound_host: str) -> str | None:
     return f"[{address.compressed}]" if address.version == 6 else address.compressed
 
 
-def _host_allowed(server, host: str) -> bool:
-<<<<<<< CA
+def _host_allowed_ca(server, host: str) -> bool:
     """DNS-rebinding defence: answer only to a name the server was asked to serve, on its own port.
 
     Accepted names: the loopback names, the configured ``--host`` and ``--allow-host`` names.
@@ -101,7 +125,9 @@ def _host_allowed(server, host: str) -> bool:
     if name in _LOOPBACK or name == configured or name in allowed:
         return True
     return configured in _WILDCARD and _ip(name) is not None
-=======
+
+
+def _host_allowed_rp(server, host: str) -> bool:
     """DNS-rebinding defence, on every bind (Cross, 2026-12-11: keep the Host check).
 
     A page that rebinds its own name to this server still sends that name in Host, so only
@@ -130,7 +156,27 @@ def _host_allowed(server, host: str) -> bool:
                      or getattr(server, "session_kind", "loopback") == "ssh-forwarded")
         return forwarded or port == bound_port
     return port == bound_port and name == _own_address(bound_host)
->>>>>>> RP
+
+
+def _host_allowed(server, host: str, policy: str | None = None) -> bool:
+    """DNS-rebinding defence. ``policy`` is ``"ca"``, ``"rp"`` or ``"health"``; the handler
+    passes the one of the route family a request is for (``/ca/`` paths are CA's, everything
+    else is Rogue Play's, ``/health`` is served when either rule serves it).
+
+    The two differ on a wildcard bind (``0.0.0.0``, ``::``): CA's also serves any IP literal in
+    ``Host``, Rogue Play's does not. ``/health`` is probed by clients of both products (the Qt
+    dashboard and the Android client reach a LAN server by address), so it takes the union.
+
+    Called without a policy, a server object that
+    names its ``configured_host`` (CA's server class) is judged by CA's rule, any other by
+    Rogue Play's."""
+    if policy is None:
+        policy = "ca" if hasattr(server, "configured_host") else "rp"
+    if policy == "health":
+        return _host_allowed_ca(server, host) or _host_allowed_rp(server, host)
+    return (_host_allowed_ca if policy == "ca" else _host_allowed_rp)(server, host)
+
+
 
 
 def _same_origin_write(server, headers, host: str) -> bool:
