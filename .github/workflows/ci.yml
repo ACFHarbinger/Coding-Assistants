@@ -25,20 +25,31 @@ jobs:
           python-version: ${{ matrix.python }}
       - uses: astral-sh/setup-uv@v7
       # The worker processes (memory vectors, keyring, sync) run under the repo .venv, on 3.12.
-      - run: uv sync --python 3.12
-      - name: Control suite (stdlib Python)
+      - run: uv sync --frozen --group dev --python 3.12
+      - name: Install test dependencies for the matrix interpreter
+        env:
+          UV_PROJECT_ENVIRONMENT: .ci-control
+        run: uv sync --frozen --only-group dev --python "${{ matrix.python }}"
+      - name: Control suite
         working-directory: control
-        run: PYTHONPATH=. python -m unittest discover -s test -v
-      - name: Common modules (paths, GPU lock)
-        run: python -m unittest discover -s common/test -t . -v
+        env:
+          PYTHONPATH: .
+          CA_WORKER_PYTHON: ${{ github.workspace }}/.venv/bin/python
+        run: ../.ci-control/bin/python -m pytest -q test
+      - name: Common modules
+        run: .ci-control/bin/python -m unittest discover -s common/test -t . -v
 
   test-mcp:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.12", "3.14"]
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6
         with:
-          python-version: "3.12"
+          python-version: ${{ matrix.python }}
       - uses: astral-sh/setup-uv@v7
       - name: Claude Channel bridge
         working-directory: mcp/claude
@@ -46,7 +57,7 @@ jobs:
       - name: MCP servers
         run: |
           for name in bridge ableton aseprite blender clipstudio godot krita opentoonz unity unreal inkscape media colab comfyui; do
-            uv run --directory "mcp/${name}" pytest
+            uv run --python "${{ matrix.python }}" --directory "mcp/${name}" pytest
           done
 
   test-dashboard:

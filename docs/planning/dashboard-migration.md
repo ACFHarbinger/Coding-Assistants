@@ -419,3 +419,12 @@ RP's `dashboard/`, `control/`, `mcp/` and `ci/agent` were imported with history 
 | Remote servers | `McpServerEntry` has an optional `url`; each client config gets its own remote form. Tripo Studio (hosted 3D, OAuth) is in the external catalog, off by default. The in-app MCP client never lists or calls a remote server. |
 
 Open: RP's cutover (re-export `common/`, a `ci/` shim, freeze RP's `dashboard/`, `control/`, `mcp/`); a CI job with `ROGUE_PLAY_HOST_ROOT`; the unclosed `Popen` pipes in `previews.py` and `bridge/jobs/worker.py` (ResourceWarnings at thread exit); the CA-origin `test_listeners_tcp` port-reuse flake and one unidentified transient failure on 3.12; the 3 hybrid tests that need `harness` stay RP-side; `find_system_binary` in `mcp/bridge/src/tool_discovery.py` falls back to PATH when an override names a missing file. Not run: CI workflows, Android, the docs website build, any server against a live app, `cargo`, Python 3.14 MCP suites (no cp314 wheels offline).
+
+### Running the host-mode control suite
+
+From the app checkout, run `uv sync --frozen --group dev --python 3.12`, then
+`cd control` and run `ROGUE_PLAY_HOST_ROOT=/absolute/path/to/Project-Rogue-Play PYTHONPATH=. ../.venv/bin/python -m pytest -q test`.
+The GitHub workflow **Control with Rogue Play host** runs the same suite on manual dispatch from the default branch.
+Configure the `rogue-play-host` environment with the host repository slug in `ROGUE_PLAY_HOST_REPOSITORY`,
+its approved commit SHA in `ROGUE_PLAY_HOST_REVISION`, and a read-only host credential in
+`ROGUE_PLAY_HOST_READ_TOKEN`. Test logs stay on the ephemeral runner.
