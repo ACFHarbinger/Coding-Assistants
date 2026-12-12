@@ -35,6 +35,13 @@ test is skipped.
 
 Tests that patch `ROGUE_PLAY_DATA` also patch `CA_HOME`, so a developer's own `CA_HOME` is never touched. Tests of RP's that CA's same-named files replaced are kept under `_rp`: `test/test_route_table_rp.py` and `test/test_accounts_rp.py` (RP's `test_route_table.py` and `test_accounts.py` at the pin; the second differs only in its two `/health` assertions, which follow CA's open loopback `/health`). `test/test_server.py` holds both products' tests.
 
+## Rogue Play harness integration
+
+Rogue Play owns `control/test/test_research_exp.py`, `test_style_lab_score_extra.py` and
+`test_style_lab_significance.py`. The host workflow runs those files from its pinned
+Rogue Play checkout against this app. Its private fake-process fixtures stay there.
+This app's `control/test/_research_util.py` supplies the fixtures used by its own tests.
+
 ## The Rust sources
 
 Docstrings that cite Rust files (`port of crates/hub/src/...`, `src-tauri/src/...`)
