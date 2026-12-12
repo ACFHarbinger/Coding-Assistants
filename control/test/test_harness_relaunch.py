@@ -168,8 +168,9 @@ class EmbeddedTest(HarnessHome):
         self.assertEqual((out["sessionId"], out["resumedSessionId"], out["args"], out["cwd"]),
                          ("harness-terminal:kimi:/abs/repo", "k-2", ["--session", "k-2"], "/abs/repo/sub"))
         self.assertEqual(out["detail"], "Resumed kimi in-app, session k-2")
-        out = relaunch.relaunch_harness_embedded("deepseek", "/abs/repo", None, None, None)
-        self.assertEqual(out["detail"], "Started a fresh opencode session in-app (no prior session found to resume)")
+        with self.assertRaises(JobError) as caught:
+            relaunch.relaunch_harness_embedded("deepseek", "/abs/repo", None, None, None)
+        self.assertEqual(str(caught.exception), "deepseek is a web-app harness, not a PTY")
 
     def test_refusals(self) -> None:
         for args, text in ((("grok", "/abs", None, None, "rel"), "cwd must be an absolute path"),

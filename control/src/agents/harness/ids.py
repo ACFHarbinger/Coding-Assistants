@@ -35,11 +35,15 @@ def executable(harness: str) -> str:
 
 
 def spawn_program(harness: str) -> str:
-    """The program a spawn runs: Cursor and Kimi are resolved on the machine, the rest are static."""
+    """The program a spawn runs: Cursor and Kimi are resolved on the machine, DeepSeek may be
+    ``node`` when only the vendored CLI exists, the rest are static."""
     if harness == "cursor":
         return harness_ids.cursor_executable()
     if harness == "kimi":
         return harness_ids.kimi_executable()
+    if harness == "deepseek":
+        from src.agents.harness.deepseek_spawn import dsh_command
+        return dsh_command()[0]
     return executable(harness)
 
 

@@ -37,6 +37,8 @@ class ClassifyTest(unittest.TestCase):
         self.assertEqual(c("grok"), ("Grok", "xai"))
         self.assertEqual(c("gemini --resume"), ("Gemini", "google"))
         self.assertEqual(c("/home/user/.opencode/bin/opencode run -m deepseek/deepseek-chat"), ("OpenCode", "opencode"))
+        self.assertEqual(c("dsh --profile web --no-open --port 3080"), ("DeepSeek", "deepseek"))
+        self.assertEqual(c("/usr/local/bin/dsh --profile headless review"), ("DeepSeek", "deepseek"))
         self.assertEqual(c("vibe -p review --trust --output text"), ("Mistral", "mistral"))
         self.assertEqual(c("qwen --session-id abc -y review"), ("Qwen", "alibaba"))
 

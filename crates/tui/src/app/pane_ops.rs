@@ -242,6 +242,11 @@ impl HarnessWorkspaceState {
         rows: u16,
         cols: u16,
     ) -> Result<String, String> {
+        if harness.is_web_app() {
+            return Err(
+                "deepseek is a web-app harness; embed dsh in the dashboard, not a TUI PTY".into(),
+            );
+        }
         let pty_system = native_pty_system();
         let pair = pty_system
             .openpty(PtySize {

@@ -327,6 +327,8 @@ did not are verbatim at the new pin.
 | `src/screens/ca_terminals/terminal_screen.hpp` | ca-only |  |
 | `src/screens/ca_terminals/terminal_view.cpp` | ca-only | Paints a terminal pane with QPainter; keys to the PTY. |
 | `src/screens/ca_terminals/terminal_view.hpp` | ca-only |  |
+| `src/screens/ca_terminals/web_harness.cpp` | ca-only | Official `dsh` web-app start/stop bodies and session parse (`/ca/harness/web/*`). |
+| `src/screens/ca_terminals/web_harness.hpp` | ca-only |  |
 | `src/screens/ca_topology/ca_topology_screen.cpp` | ca-only | The `ca-topology` screen (lane S5): the React Orion 3D collaboration view. |
 | `src/screens/ca_topology/ca_topology_screen.hpp` | ca-only |  |
 | `src/screens/ca_topology/register.cpp` | ca-only |  |

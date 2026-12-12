@@ -105,7 +105,8 @@ class HealthLiveTest(unittest.TestCase):
         self.assertEqual(by_id["llamacpp"]["detail"], "No local runtime binary found on PATH "
                                                       "(looked for: llama-server, llama-cli, llama-run, llama)")
         self.assertFalse(by_id["deepseek"]["authenticated"])
-        self.assertTrue(by_id["deepseek"]["installed"])
+        self.assertFalse(by_id["deepseek"]["installed"])
+        self.assertIn("dsh is not installed", by_id["deepseek"]["detail"])
 
     def test_aliases_and_unknown_id(self) -> None:
         deps = self.deps()

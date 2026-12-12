@@ -29,7 +29,7 @@ struct LayoutNode {
   // Leaf.
   std::string harness;
   std::optional<std::string> cwd;         // per-pane working directory (imported layouts)
-  std::optional<std::string> kind;        // absent or "terminal": a PTY; "browser": the web pane
+  std::optional<std::string> kind;        // absent or "terminal": a PTY; "browser": public GUI; "web_app": local dsh
   std::optional<std::string> url;         // browser pane address
   std::optional<double> port;             // llama.cpp listen port
   std::optional<std::string> model_path;  // llama.cpp model file ("modelPath")
@@ -103,6 +103,7 @@ struct LeafPatch {
 };
 NodePtr stamp_leaf(const NodePtr& root, const std::string& leaf_id, const LeafPatch& patch);
 bool is_browser_leaf(const LayoutNode& leaf);
+bool is_web_harness(const std::string& harness);
 
 bool nodes_equal(const NodePtr& a, const NodePtr& b);  // deep equality
 

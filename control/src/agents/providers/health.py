@@ -205,8 +205,21 @@ def _key_health(ids: Ids, has_key: bool, name: str) -> dict:
                   f"{name} is not set; add it in Settings → Credentials or export it")
 
 
-def deepseek_health_with(has_key: bool) -> dict:
-    return _key_health(DEEPSEEK, has_key, "DEEPSEEK_API_KEY")
+def deepseek_health_with(installed: bool, has_key: bool) -> dict:
+    """Official ``dsh`` plus ``DEEPSEEK_API_KEY``. The key value is never read here."""
+    if not installed:
+        return health(DEEPSEEK, False, has_key, None,
+                      "dsh is not installed. Install @deepseek-ai/dsh or build vendor/deepseek-harness.")
+    return health(DEEPSEEK, True, has_key, None,
+                  "dsh is installed and DEEPSEEK_API_KEY is configured" if has_key else
+                  "dsh is installed; DEEPSEEK_API_KEY is not set; add it in Settings → Credentials "
+                  "or export it")
+
+
+def deepseek_health(deps: Deps) -> dict:
+    from src.agents.harness.deepseek_spawn import dsh_checkout_bin
+    installed = deps.which("dsh") is not None or dsh_checkout_bin().is_file()
+    return deepseek_health_with(installed, deps.secret("DEEPSEEK_API_KEY") is not None)
 
 
 def openai_health_with(has_key: bool) -> dict:
@@ -425,7 +438,7 @@ def probe(deps: Deps, agent_id: str) -> dict:
     probes = {
         "claude": claude_health, "chat": codex_health, "codex": codex_health,
         "gemini": gemini_health, "grok": grok_health, "opencode": opencode_health,
-        "deepseek": lambda d: deepseek_health_with(d.secret("DEEPSEEK_API_KEY") is not None),
+        "deepseek": deepseek_health,
         "mistral": mistral_health, "vibe": mistral_health, "muse": muse_health,
         "cursor": cursor_health, "qwen": qwen_health, "kimi": kimi_health, "kimi-code": kimi_health,
         "hermes": hermes_health, "hermes-agent": hermes_health,

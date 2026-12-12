@@ -585,6 +585,7 @@ endif()
 add_screen(ca_terminals
   CORE pty_session.cpp pty_session.hpp terminal_screen.cpp terminal_screen.hpp
        grid_layout.cpp grid_layout.hpp browser_policy.cpp browser_policy.hpp
+       web_harness.cpp web_harness.hpp
        terminal_grid_model.cpp terminal_grid_model.hpp
   CORE_LINK ca_overview_core dashboard_core util
   QT register.cpp register.hpp ca_terminals_screen.cpp ca_terminals_screen.hpp

@@ -28,6 +28,7 @@ EXECUTABLES = {
     "grok": ("Grok", "xai"),
     "supergrok": ("Grok", "xai"),
     "opencode": ("OpenCode", "opencode"),
+    "dsh": ("DeepSeek", "deepseek"),
     "vibe": ("Mistral", "mistral"),
     "qwen": ("Qwen", "alibaba"),
     "qwen-code": ("Qwen", "alibaba"),

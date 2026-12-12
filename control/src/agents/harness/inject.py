@@ -13,6 +13,8 @@ from __future__ import annotations
 
 from src.agents.harness import bridges, ids, processes
 from src.agents.harness.cursor_spawn import cursor_spawn_args
+from src.agents.harness.deepseek_spawn import child_env as deepseek_child_env
+from src.agents.harness.deepseek_spawn import deepseek_headless_spawn_args, dsh_command
 from src.agents.harness.hermes_spawn import hermes_managed_spawn_args
 from src.agents.harness.kimi_spawn import kimi_managed_spawn_args
 from src.agents.harness.qwen_spawn import qwen_spawn_args
@@ -111,12 +113,15 @@ def _inject(hub: Hub | None, request: dict) -> dict:
     model = default_model(harness, request.get("model"))
     effort = request.get("effort")
     workspace = request["workspace"]
+    extra = None
     if harness in _WAKE_SESSION_BUILDERS:
         args = _WAKE_SESSION_BUILDERS[harness](workspace, prompt, request.get("session_id"), model, effort)
     elif harness == "deepseek":
-        args = opencode_spawn_args(workspace, prompt, model, effort)
+        _, prefix = dsh_command()
+        args = [*prefix, *deepseek_headless_spawn_args(workspace, prompt, request.get("session_id"))]
+        extra = deepseek_child_env()
     else:
         args = _WAKE_BUILDERS[harness](workspace, prompt, model, effort)
-    started = processes.spawn_explicit(ids.spawn_program(harness), workspace, args)
+    started = processes.spawn_explicit(ids.spawn_program(harness), workspace, args, extra_env=extra)
     status = "spawned" if started["status"] == "started" else started["status"]
     return {"harness": started["harness"], "pid": started["pid"], "status": status, "detail": started["detail"]}

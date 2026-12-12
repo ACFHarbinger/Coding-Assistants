@@ -44,12 +44,11 @@ class HarnessModelsTest(unittest.TestCase):
         self.assertEqual(found["effort_options"], ["low", "medium", "high"])
         self.assertEqual(found["harness"], "grok")
 
-    def test_deepseek_keeps_only_its_models_from_opencode(self) -> None:
+    def test_deepseek_catalog_is_the_official_fallbacks_with_no_effort(self) -> None:
         self.fake("opencode", "printf 'openai/gpt-x\\ndeepseek/deepseek-chat\\ndeepseek/new\\n'")
-        self.assertEqual(
-            hm.catalog("deepseek")["models"],
-            ["deepseek/deepseek-chat", "deepseek/new", "deepseek/deepseek-v4-flash", "deepseek/deepseek-reasoner"],
-        )
+        found = hm.catalog("deepseek")
+        self.assertEqual(found["models"], ["deepseek-flash", "deepseek-v4-pro"])
+        self.assertEqual(found["effort_options"], [])
         self.assertEqual(hm.catalog("opencode")["models"][:3], ["openai/gpt-x", "deepseek/deepseek-chat", "deepseek/new"])
 
     def test_gemini_reads_agy(self) -> None:

@@ -20,7 +20,8 @@ from support import ServerCase
 from test_harness_processes import HarnessHome
 
 ANY_ROWS = {("GET", "/ca/harness/sessions"), ("GET", "/ca/harness/presence"),
-            ("POST", "/ca/harness/sessions/embedded"), ("DELETE", "/ca/harness/sessions/embedded")}
+            ("POST", "/ca/harness/sessions/embedded"), ("DELETE", "/ca/harness/sessions/embedded"),
+            ("GET", "/ca/harness/web/status")}
 HEAD = "schema_version = 1\n\n[storage]\nbackup_retention = 3\n\n"
 STRICT = HEAD + """[orchestration]
 sandbox_strictness = "strict"
@@ -49,7 +50,7 @@ class HarnessServer(HarnessHome, ServerCase):
 class RoleTest(HarnessServer):
     def test_roles_follow_the_plan(self) -> None:
         rows = harness_routes.ROUTES  # this lane's family only; P8 part 2 adds more /ca/harness/ rows
-        self.assertEqual(len(rows), 12)  # one row per Tauri command of the lane, plus the two embedded rows
+        self.assertEqual(len(rows), 15)  # one row per Tauri command of the lane, plus embedded and web-app rows
         served = {(r.method, r.path) for r in all_routes()}
         for row in rows:
             self.assertIn((row.method, row.path), served)
@@ -248,6 +249,20 @@ class CommandTest(HarnessServer):
         query = urllib.parse.urlencode({"workspace": "/abs/repo"})
         status, _, out = self.call("GET", f"/ca/harness/presence?{query}", token=self.overseer)
         self.assertEqual(status, 501)
+
+    def test_web_routes_refuse_a_pty_harness_and_a_relative_workspace(self) -> None:
+        status, _, out = self.post("/ca/harness/web/start", {"harness": "claude", "workspace": "/abs/repo"})
+        self.assertEqual(status, 400)
+        self.assertIn("not a web app", out["error"])
+        status, _, out = self.post("/ca/harness/web/start", {"harness": "deepseek", "workspace": "relative"})
+        self.assertEqual((status, out["error"]), (400, "workspace must be an absolute path"))
+        query = urllib.parse.urlencode({"harness": "deepseek", "workspace": "/abs/repo"})
+        status, _, out = self.call("GET", f"/ca/harness/web/status?{query}", token=self.overseer)
+        self.assertEqual((status, out), (200, None))
+        partner = accounts.save_account("pat2", "partner")["token"]
+        status, _, _ = self.call("POST", "/ca/harness/web/start",
+                                 {"harness": "deepseek", "workspace": "/abs/repo"}, token=partner)
+        self.assertEqual(status, 403)
 
 
 

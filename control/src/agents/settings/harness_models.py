@@ -30,9 +30,8 @@ FALLBACK_MODELS: dict[str, tuple[str, ...]] = {
         "openai/gpt-4o",
     ),
     "deepseek": (
-        "deepseek/deepseek-v4-flash",
-        "deepseek/deepseek-chat",
-        "deepseek/deepseek-reasoner",
+        "deepseek-flash",
+        "deepseek-v4-pro",
     ),
     "claude": (
         "claude-3-7-sonnet-20250219",
@@ -63,16 +62,15 @@ FALLBACK_MODELS["codex"] = FALLBACK_MODELS["chat"]
 _THREE = ("low", "medium", "high")
 EFFORT_OPTIONS: dict[str, tuple[str, ...]] = {
     "claude": ("low", "medium", "high", "max"),
-    **{name: _THREE for name in ("chat", "codex", "gemini", "grok", "opencode", "deepseek")},
+    **{name: _THREE for name in ("chat", "codex", "gemini", "grok", "opencode")},
 }
 
 # The harnesses ``settings_get_all_harness_options`` probes, in its BTreeMap (sorted) order.
 ALL_HARNESSES = ("chat", "claude", "deepseek", "gemini", "grok", "opencode", "vibe")
 
-# argv for each probe; deepseek reads opencode's list and keeps its own models.
+# argv for each probe. DeepSeek has no CLI model listing; the catalog is the fallbacks.
 _PROBES: dict[str, tuple[str, ...]] = {
     "opencode": ("opencode", "models"),
-    "deepseek": ("opencode", "models"),
     "gemini": ("agy", "models"),
     "grok": ("grok", "models"),
 }
@@ -142,8 +140,6 @@ def query_cli_models(harness: str, runner: Runner | None = None) -> list[str] | 
     if stdout is None:
         return None
     models = model_lines(stdout.decode("utf-8", "replace"))
-    if harness == "deepseek":
-        models = [m for m in models if m.startswith("deepseek/")]
     return models or None
 
 

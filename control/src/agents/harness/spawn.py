@@ -1,5 +1,6 @@
 """Explicit per-harness argv (``crates/hub/src/harness/spawn.rs``): Grok, Codex, Claude, Gemini
-(``agy``), OpenCode/DeepSeek and Muse. Cursor, Qwen, Vibe, Kimi and Hermes have their own modules.
+(``agy``), OpenCode and Muse. DeepSeek is ``deepseek_spawn``; Cursor, Qwen, Vibe, Kimi and Hermes
+have their own modules.
 
 Every builder returns a list of separate arguments, never a shell string, so a prompt with shell
 metacharacters stays one literal argument. Each refuses a blank prompt and a relative workspace
@@ -84,7 +85,7 @@ def gemini_managed_spawn_args(workspace: str, prompt: str, conversation_id: str 
 
 
 def opencode_spawn_args(workspace: str, prompt: str, model: str | None, effort: str | None) -> list[str]:
-    """OpenCode and DeepSeek. ``model`` is not trimmed here; None means the OpenCode default."""
+    """OpenCode. ``model`` is not trimmed here; None means the OpenCode default."""
     check_spawn("OpenCode", workspace, prompt)
     args = ["run", prompt, "--model", DEFAULT_OPENCODE_MODEL if model is None else model]
     if (e := opt_trimmed(effort)) is not None:

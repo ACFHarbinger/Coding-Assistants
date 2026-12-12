@@ -57,6 +57,17 @@ fn test_owned_pane_lifecycle_and_input_output() {
 }
 
 #[test]
+fn test_deepseek_owned_pane_is_refused() {
+    let dir = tempdir().unwrap();
+    let mut ws = HarnessWorkspaceState::new();
+    let err = ws
+        .launch_owned(HarnessId::DeepSeek, dir.path().to_path_buf(), 24, 80)
+        .expect_err("DeepSeek is a web-app harness");
+    assert!(err.contains("web-app harness"), "{err}");
+    assert!(ws.panes.is_empty());
+}
+
+#[test]
 fn test_observed_pane_safety_and_read_only() {
     let (_dir, _fake, mut app) = setup_app();
 

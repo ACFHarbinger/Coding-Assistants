@@ -126,20 +126,31 @@ def track(popen: subprocess.Popen, label: str, keep: bool = False) -> Child:
     return child
 
 
-def spawn_explicit_owned(program: str, workspace: str, args: list[str], label: str = "harness") -> Child:
+def spawn_explicit_owned(program: str, workspace: str, args: list[str], label: str = "harness",
+                         extra_env: dict[str, str] | None = None,
+                         stdout: int | None = None) -> Child:
     """``Command::new(program).current_dir(workspace).args(args)``, stdin/stdout null, stderr piped.
 
-    Raises ``OSError`` when the process cannot start."""
-    popen = subprocess.Popen([program, *args], cwd=workspace, stdin=subprocess.DEVNULL,
-                             stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
+    ``extra_env`` is merged into a copy of the process environment (API keys for a child).
+    ``stdout`` defaults to ``DEVNULL``; a web-app harness passes ``PIPE`` so it can read the
+    launch URL. Raises ``OSError`` when the process cannot start."""
+    env = None
+    if extra_env:
+        env = os.environ.copy()
+        env.update(extra_env)
+    popen = subprocess.Popen(
+        [program, *args], cwd=workspace, stdin=subprocess.DEVNULL,
+        stdout=subprocess.DEVNULL if stdout is None else stdout, stderr=subprocess.PIPE, env=env,
+    )
     return track(popen, label)
 
 
-def spawn_explicit(program: str, workspace: str, args: list[str]) -> dict:
+def spawn_explicit(program: str, workspace: str, args: list[str],
+                   extra_env: dict[str, str] | None = None) -> dict:
     """A fire-and-forget spawn as ``HarnessStartResult``: ``started`` with its pid, or
     ``unavailable`` (no pid) when the program cannot start. Never raises for a failed start."""
     try:
-        child = spawn_explicit_owned(program, workspace, args)
+        child = spawn_explicit_owned(program, workspace, args, extra_env=extra_env)
     except OSError as err:
         return {"harness": program, "pid": None, "status": "unavailable",
                 "detail": f"{program} unavailable: {io_error_text(err)}"}

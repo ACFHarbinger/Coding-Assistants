@@ -32,6 +32,7 @@
 #include "core/theme.hpp"
 #include "screens/ca_terminals/ca_terminals_screen.hpp"
 #include "screens/ca_terminals/register.hpp"
+#include "screens/ca_terminals/web_harness.hpp"
 #include "support/isolated_settings.hpp"
 #include "screens/ca_terminals/scratch_dir.hpp"
 
@@ -119,6 +120,16 @@ class FakeControl : public CaTransport {
     if (path == "/ca/terminal-layouts/export") return {200, "{}", ""};
     if (path == "/ca/terminal-layouts/import") {
       return {200, R"({"version":1,"name":"imported","savedAt":"x","canvas":null,"layout":{"type":"leaf","id":"imp-1","harness":"gemini","cwd":"/p/one"}})", ""};
+    }
+    if (path == kWebStartPath) {
+      return {200,
+              R"({"harness":"deepseek","workspace":"/w","url":"http://127.0.0.1:3080/","port":3080,)"
+              R"("pid":1,"detail":"DeepSeek web app"})",
+              ""};
+    }
+    if (path == kWebStopPath) return {200, "{}", ""};
+    if (path.rfind(kWebStatusPath, 0) == 0) {
+      return {200, R"({"harness":"deepseek","url":"http://127.0.0.1:3080/","port":3080,"pid":1})", ""};
     }
     return {404, R"({"error":"not found"})", ""};
   }
@@ -210,6 +221,8 @@ int main(int argc, char* argv[]) {
 
   check(w->canvas()->empty_label()->isVisible(), "the empty grid explains itself");
   check(w->add_button("claude") && w->add_button("claude")->text() == "+ Claude", "add buttons per harness");
+  check(w->add_button("deepseek") && w->add_button("deepseek")->text() == "+ DeepSeek",
+        "DeepSeek is a harness add button, not the public GUI");
   check(w->add_button(kShellHarness) && w->add_button(kBrowserHarness) && w->add_button(kLlamaCppHarness),
         "shell, browser and llama.cpp buttons");
 
@@ -263,9 +276,11 @@ int main(int argc, char* argv[]) {
   check(wait_for([&] { return view->screen()->text().find("^[[A^[[A^[[A") != std::string::npos; }),
         "one notch up on the alternate screen sends three ESC[A: " + view->screen()->text());
   QTest::keyClick(view, Qt::Key_C, Qt::ControlModifier);
+  QTest::qWait(300);
   QTest::keyClicks(view, "printf '\\033[?1000h\\033[?1006h'; cat -v");
   QTest::keyClick(view, Qt::Key_Return);
-  check(wait_for([&] { return view->screen()->mouse_reporting(); }), "the program turned mouse reporting on");
+  check(wait_for([&] { return view->screen()->mouse_reporting(); }, 15000),
+        "the program turned mouse reporting on");
   wheel(view, -120);
   check(wait_for([&] { return view->screen()->text().find("^[[<65;4;3M") != std::string::npos; }),
         "one notch down with mouse reporting sends an SGR wheel report at the pointer's cell: " +

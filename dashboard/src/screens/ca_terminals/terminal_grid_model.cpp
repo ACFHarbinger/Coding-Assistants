@@ -5,6 +5,8 @@
 #include <cstdlib>
 #include <set>
 
+#include "web_harness.hpp"
+
 namespace rp::dashboard::ca_terminals {
 
 namespace {
@@ -364,6 +366,11 @@ void TerminalGridModel::launch_harness(const std::string& harness,
     return;
   }
 
+  if (is_web_harness(harness)) {
+    launch_web_harness(harness, leaf_id, new_leaf);
+    return;
+  }
+
   const std::string workspace = workspace_;
   transport_->send(
       "POST", "/ca/harness/relaunch/embedded", relaunch_body(harness, workspace, leaf_id, cwd),
@@ -390,6 +397,56 @@ void TerminalGridModel::launch_harness(const std::string& harness,
         if (launch->detail.empty()) launch->detail = display_name(harness) + " connected.";
         spawn_and_attach(harness, leaf_id, new_leaf, *launch, workspace);
       });
+}
+
+void TerminalGridModel::launch_web_harness(const std::string& harness, const std::string& leaf_id,
+                                           bool new_leaf) {
+  set_message("Starting " + display_name(harness) + " web app…", Tone::kMuted);
+  changed();
+  const std::string workspace = workspace_;
+  transport_->send(
+      "POST", kWebStartPath, web_start_body(harness, workspace),
+      [this, harness, leaf_id, new_leaf, workspace](const CaReply& reply) {
+        if (!reply.ok()) {
+          busy_.clear();
+          set_error(reply_failure(reply, display_name(harness) + " web start"));
+          changed();
+          return;
+        }
+        auto session = parse_web_session(reply.body);
+        if (!session || session->url.empty()) {
+          busy_.clear();
+          set_error("Web harness start did not return a local URL.");
+          changed();
+          return;
+        }
+        busy_.clear();
+        end_presence(leaf_id);
+        if (new_leaf || !find_leaf(layout_, leaf_id)) {
+          layout_ = insert_leaf(layout_, harness, {}, {}, leaf_id).tree;
+        }
+        LeafPatch patch;
+        patch.kind = std::string(kWebAppKind);
+        patch.url = session->url;
+        if (session->port > 0) patch.port = session->port;
+        layout_ = stamp_leaf(layout_, leaf_id, patch);
+        set_message(session->detail.empty() ? display_name(harness) + " connected." : session->detail,
+                    Tone::kOk);
+        if (registers_presence(harness) && session->pid > 0) {
+          registered_[leaf_id] = registrar_;
+          add_note(registrar_->pane_started({leaf_id, harness, workspace, leaf_id, leaf_id, session->pid}));
+        }
+        changed();
+      });
+}
+
+void TerminalGridModel::stop_web_harness_if_last(const std::string& harness,
+                                                 const std::string& closing_leaf_id) {
+  if (!is_web_harness(harness) || !is_absolute_path(workspace_)) return;
+  for (const NodePtr& leaf : collect_leaves(layout_)) {
+    if (leaf->id != closing_leaf_id && leaf->harness == harness) return;
+  }
+  transport_->send("POST", kWebStopPath, web_stop_body(harness, workspace_), [](const CaReply&) {});
 }
 
 void TerminalGridModel::end_presence(const std::string& leaf_ref) {
@@ -511,28 +568,40 @@ void TerminalGridModel::set_browser_url(const std::string& leaf_id, const std::s
 }
 
 void TerminalGridModel::close_pane(const std::string& leaf_id) {
+  NodePtr leaf = find_leaf(layout_, leaf_id);
+  const std::string harness = leaf ? leaf->harness : std::string();
   auto it = terminals_.find(leaf_id);
   if (it != terminals_.end()) {
-    if (find_leaf(layout_, leaf_id) && find_leaf(layout_, leaf_id)->harness != kLlamaCppHarness) {
+    if (leaf && leaf->harness != kLlamaCppHarness && !is_web_harness(leaf->harness)) {
       pty_->kill(it->second);
     }
     terminals_.erase(it);
   }
   end_presence(leaf_id);
   spawn_serial_.erase(leaf_id);
+  stop_web_harness_if_last(harness, leaf_id);
   layout_ = remove_leaf(layout_, leaf_id);
   if (maximized_ == leaf_id) maximized_.clear();
   changed();
 }
 
 void TerminalGridModel::reset_grid() {
+  std::set<std::string> web;
   for (const NodePtr& leaf : collect_leaves(layout_)) {
     auto it = terminals_.find(leaf->id);
-    if (it != terminals_.end() && leaf->harness != kLlamaCppHarness) pty_->kill(it->second);
+    if (it != terminals_.end() && leaf->harness != kLlamaCppHarness && !is_web_harness(leaf->harness)) {
+      pty_->kill(it->second);
+    }
+    if (is_web_harness(leaf->harness)) web.insert(leaf->harness);
   }
   terminals_.clear();
   spawn_serial_.clear();
   while (!registered_.empty()) end_presence(registered_.begin()->first);
+  if (is_absolute_path(workspace_)) {
+    for (const std::string& harness : web) {
+      transport_->send("POST", kWebStopPath, web_stop_body(harness, workspace_), [](const CaReply&) {});
+    }
+  }
   layout_.reset();
   maximized_.clear();
   set_message("All grid panes closed.", Tone::kOk);

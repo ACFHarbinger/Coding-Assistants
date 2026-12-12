@@ -236,6 +236,8 @@ class LLMClient:
             return muse_completion(config, prompt, work_dir, bus, source, token)
         if is_openai_provider(config.provider):
             return direct_http_completion(OPENAI_DEFAULT_BASE, True, config, prompt, bus, source, token)
+        if config.provider == "deepseek":
+            return deepseek_completion(config, prompt, work_dir, bus, source, token)
         return opencode_completion(config, prompt, work_dir, bus, source, mcp_config_path, token)
 
     def list_models(self) -> list[str]:
@@ -326,6 +328,24 @@ def vibe_completion(config: ModelConfig, prompt: str, work_dir: str | None, bus:
     return stream_cli_child(child, bus, source, token, "Mistral Vibe")
 
 
+def deepseek_completion(config: ModelConfig, prompt: str, work_dir: str | None, bus: object,
+                        source: str, token: object) -> str:
+    """``dsh --profile headless <prompt>``. The API key is in the child environment only."""
+    from src.agents.harness.deepseek_spawn import child_env, deepseek_headless_args, dsh_command
+    from src.agents.llm import deepseek as dsh
+
+    del config
+    try:
+        args = deepseek_headless_args(prompt, None)
+    except ValueError as err:
+        raise JobError(str(err), 400) from None
+    program, prefix = dsh_command()
+    extra = child_env()
+    env = dict(os.environ, **extra) if extra else None
+    child = _spawn([program, *prefix, *args], work_dir, env, dsh.deepseek_unavailable)
+    return stream_cli_child(child, bus, source, token, "DeepSeek")
+
+
 def opencode_completion(config: ModelConfig, prompt: str, work_dir: str | None, bus: object,
                         source: str, mcp_config_path: str | None, token: object) -> str:
     args = p.opencode_run_args(config.provider, config.model, prompt, work_dir)
@@ -335,10 +355,9 @@ def opencode_completion(config: ModelConfig, prompt: str, work_dir: str | None, 
         full = mcp_path if mcp_path.is_absolute() else Path(work_dir) / mcp_config_path
         env = dict(os.environ)
         env["MCP_CONFIG_FILE"] = str(full)
-    deepseek = config.provider == "deepseek"
 
     def spawn_error(error: str) -> str:
-        return p.deepseek_unavailable_opencode(error) if deepseek else f"Failed to spawn opencode: {error}"
+        return f"Failed to spawn opencode: {error}"
 
     child = _spawn(["opencode", *args], work_dir, env, spawn_error)
-    return stream_cli_child(child, bus, source, token, "DeepSeek (OpenCode)" if deepseek else "Opencode")
+    return stream_cli_child(child, bus, source, token, "Opencode")

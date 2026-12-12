@@ -74,7 +74,7 @@ CATALOG: tuple[FieldSpec, ...] = (
        False,
        "global",
        None,
-       "Default DeepSeek model (default: deepseek/deepseek-v4-flash)."),
+       "Catalog id for DeepSeek (default: deepseek-flash). The official dsh web app stores the live model choice itself."),
     _f("provider.muse.api_key",
        "Meta Model API Key",
        "provider",

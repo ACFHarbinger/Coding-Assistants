@@ -226,19 +226,19 @@ class CliPathTest(ClientEnv):
 
     def test_opencode_argument_and_deepseek_errors(self) -> None:
         with self.assertRaises(JobError) as ctx:
-            self.run_chat(config("deepseek", "chat"), "x", "relative")
-        self.assertEqual(str(ctx.exception), "OpenCode --dir must be an absolute path")
+            self.run_chat(config("deepseek", "chat"), "  ")
+        self.assertEqual(str(ctx.exception), "DeepSeek harness requires a prompt")
         with self.assertRaises(JobError) as ctx:
             self.run_chat(config("deepseek", "chat"))
-        self.assertTrue(str(ctx.exception).startswith("DeepSeek (OpenCode) unavailable: opencode CLI is not "
+        self.assertTrue(str(ctx.exception).startswith("DeepSeek unavailable: the official dsh harness is not "
                                                       "installed or failed to start (No such file or directory"))
         with self.assertRaises(JobError) as ctx:
             self.run_chat(config("other", "m"))
         self.assertEqual(str(ctx.exception), "Failed to spawn opencode: No such file or directory (os error 2)")
-        self.fake_cli("opencode", "exit 1\n")
+        self.fake_cli("dsh", "exit 1\n")
         with self.assertRaises(JobError) as ctx:
             self.run_chat(config("deepseek", "chat"))
-        self.assertEqual(str(ctx.exception), "DeepSeek (OpenCode) failed with status: exit status: 1.")
+        self.assertEqual(str(ctx.exception), "DeepSeek failed with status: exit status: 1.")
 
 
 VIBE_HELP = 'if [ "$1" = "--help" ]; then echo "usage: vibe [-p TEXT] [--output FMT] [--workdir DIR] [--trust]"; exit 0; fi\n'

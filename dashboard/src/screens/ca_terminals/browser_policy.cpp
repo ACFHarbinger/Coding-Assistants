@@ -277,8 +277,53 @@ BrowserUrlPolicy default_browser_policy() {
           [](const std::string& url) { return navigation_allowed(url); }};
 }
 
+bool host_is_loopback(const ParsedUrl& url) {
+  std::string host = url.host;
+  while (!host.empty() && host.back() == '.') host.pop_back();
+  host.erase(std::remove_if(host.begin(), host.end(), [](char c) { return c == '[' || c == ']'; }),
+             host.end());
+  host = lower(host);
+  const auto ends_with = [&](const std::string& suffix) {
+    return host.size() >= suffix.size() &&
+           host.compare(host.size() - suffix.size(), suffix.size(), suffix) == 0;
+  };
+  if (host == "localhost" || ends_with(".localhost")) return true;
+  if (url.host_is_ipv4 && url.ipv4[0] == 127) return true;
+  if (url.host_is_ipv6) {
+    const bool first120_zero = std::all_of(url.ipv6, url.ipv6 + 15, [](unsigned char x) { return x == 0; });
+    if (first120_zero && url.ipv6[15] == 1) return true;
+  }
+  return false;
+}
+
+bool web_harness_navigation_allowed(const std::string& raw) {
+  auto parsed = parse_url(raw);
+  if (!parsed) return false;
+  if (parsed->has_credentials) return false;
+  if (parsed->scheme != "http" && parsed->scheme != "https") return false;
+  return host_is_loopback(*parsed);
+}
+
+std::optional<std::string> web_harness_url_error(const std::string& raw) {
+  const auto not_space = [](char c) { return !std::isspace(static_cast<unsigned char>(c)); };
+  const auto begin = std::find_if(raw.begin(), raw.end(), not_space);
+  const auto end = std::find_if(raw.rbegin(), raw.rend(), not_space).base();
+  const std::string trimmed = begin < end ? std::string(begin, end) : std::string();
+  if (trimmed.empty() || trimmed.size() > 2048) return std::string(kWebHarnessUrlError);
+  if (!web_harness_navigation_allowed(trimmed)) return std::string(kWebHarnessUrlError);
+  return std::nullopt;
+}
+
+BrowserUrlPolicy web_harness_policy() {
+  return {[](const std::string& url) { return web_harness_url_error(url); },
+          [](const std::string& url) { return web_harness_navigation_allowed(url); }};
+}
+
 std::optional<std::string> page_navigation_error(const BrowserUrlPolicy& policy, const std::string& url) {
   if (policy.follow && policy.follow(url)) return std::nullopt;
+  if (policy.open) {
+    if (auto error = policy.open(url)) return error;
+  }
   return std::string(kBrowserPaneUrlError);
 }
 

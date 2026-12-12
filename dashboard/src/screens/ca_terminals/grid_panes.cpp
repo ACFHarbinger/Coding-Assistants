@@ -216,9 +216,18 @@ void GridCanvas::sync() {
   for (const NodePtr& leaf : leaves) {
     const std::string id = leaf->id;
     const bool maximized = model_->maximized() == id;
+    if (panes_.count(id)) {
+      const bool want_browser = is_browser_leaf(*leaf);
+      const bool have_browser = browser_pane(id) != nullptr;
+      if (want_browser != have_browser) {
+        delete panes_[id].data();
+        panes_.erase(id);
+      }
+    }
     if (!panes_.count(id)) {
       if (is_browser_leaf(*leaf)) {
-        auto* pane = new BrowserPane(id, profile_, policy_, this);
+        BrowserUrlPolicy policy = is_web_harness(leaf->harness) ? web_harness_policy() : policy_;
+        auto* pane = new BrowserPane(id, profile_, std::move(policy), this);
         connect(pane, &BrowserPane::url_changed, this,
                 [this, id](const QString& url) { model_->set_browser_url(id, url.toStdString()); });
         connect(pane, &BrowserPane::maximize_clicked, this, [this, id] { model_->toggle_maximize(id); });
@@ -226,8 +235,12 @@ void GridCanvas::sync() {
         pane->title_bar()->installEventFilter(this);
         pane->title_bar()->setProperty("leaf_id", q(id));
         panes_[id] = pane;
-        if (pane->has_engine()) pane->navigate(q(leaf->url.value_or(kDeepSeekGuiHome)));
-        else pane->url_edit()->setText(q(leaf->url.value_or(kDeepSeekGuiHome)));
+        const std::string target =
+            leaf->url.value_or(is_web_harness(leaf->harness) ? std::string() : std::string(kDeepSeekGuiHome));
+        if (!target.empty()) {
+          if (pane->has_engine()) pane->navigate(q(target));
+          else pane->url_edit()->setText(q(target));
+        }
       } else {
         auto* pane = new TerminalPane(leaf, this);
         const std::string harness = leaf->harness;

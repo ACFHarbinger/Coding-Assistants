@@ -37,7 +37,7 @@
       "docsUrl": null,
       "envVar": null,
       "id": "provider.deepseek.model",
-      "notes": "Default DeepSeek model (default: deepseek/deepseek-v4-flash).",
+      "notes": "Catalog id for DeepSeek (default: deepseek-flash). The official dsh web app stores the live model choice itself.",
       "ownerKey": "deepseek",
       "ownerKind": "provider",
       "scope": "global",

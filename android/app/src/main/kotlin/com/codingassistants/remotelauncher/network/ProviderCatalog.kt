@@ -31,7 +31,7 @@ object ProviderCatalog {
             "google" to listOf("gemini-2.5-pro", "gemini-2.5-flash"),
             "grok" to listOf("grok-4", "grok-3"),
             "opencode" to listOf("big-pickle"),
-            "deepseek" to listOf("deepseek-chat", "deepseek-reasoner"),
+            "deepseek" to listOf("deepseek-flash", "deepseek-v4-pro"),
             "vibe" to listOf("mistral-large", "codestral"),
             "chat" to listOf("gpt-5", "gpt-4.1"),
             "codex" to listOf("gpt-5-codex", "o3"),

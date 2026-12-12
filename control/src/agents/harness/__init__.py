@@ -5,6 +5,7 @@ relaunch/stop/presence). Lane P8 owns this package; the routes are ``routes/harn
 | --- | --- |
 | ``ids`` | ``HarnessId::parse``/``executable`` (from ``settings.harness_ids``), ``Uuid::from_str`` |
 | ``spawn`` | ``harness/spawn.rs``: Grok, Codex, Claude, Gemini, OpenCode, Muse argv |
+| ``deepseek_spawn``, ``surface``, ``web_app`` | official ``dsh`` web/headless argv, harness surface, local web registry |
 | ``cursor_spawn``, ``qwen_spawn``, ``vibe_spawn``, ``kimi_spawn``, ``hermes_spawn`` | the per-harness ``*_spawn.rs`` |
 | ``processes`` | ``spawn_explicit``, ``bridge/relaunch/process.rs``; the child registry stopped at exit (terminal windows kept open) |
 | ``start`` | ``harness/start.rs`` |

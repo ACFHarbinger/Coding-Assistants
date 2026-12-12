@@ -22,6 +22,13 @@ touched by managed start or stop). The DELETE reads ``id`` from its body, or fro
 (which wins when both are sent; the dashboard's terminal grid sends both). An unknown or
 expired id is already gone (``{}``).
 
+Web-app harnesses (DeepSeek ``dsh --profile web``) are not PTYs. Control owns the local HTTP
+server and the dashboard embeds the printed URL:
+
+| (not in Rust) | ``POST /ca/harness/web/start`` ``{harness, workspace}`` | OVERSEER |
+| (not in Rust) | ``GET /ca/harness/web/status?harness=&workspace=`` | ANY |
+| (not in Rust) | ``POST /ca/harness/web/stop`` ``{harness, workspace}`` | OVERSEER |
+
 Processes are started on plain pipes and stopped when the server exits
 (``agents.harness.processes``), except a terminal window (the terminal relaunch, the Claude
 Channel terminal), which stays open. The embedded relaunch starts nothing: it answers the program,
@@ -37,7 +44,7 @@ import os
 from collections.abc import Callable
 from typing import TypeVar
 
-from src.agents.harness import bridges, ids, inject, managed, presence, relaunch, start, stop
+from src.agents.harness import bridges, ids, inject, managed, presence, relaunch, start, stop, web_app
 from src.agents.routes import ANY, OVERSEER, Route
 from src.agents.routes import _body as b
 from src.agents.settings.store import SettingsStore
@@ -214,6 +221,25 @@ def hub_workspace_agent_presence(request: Request) -> dict:
     return b.with_hub(lambda hub: presence.workspace_agent_presence(hub, workspace))
 
 
+def hub_web_harness_start(request: Request) -> dict:
+    data = b.body(request)
+    harness, workspace = b.text(data, "harness"), b.text(data, "workspace")
+    return _no_hub(lambda: web_app.start(harness, workspace))
+
+
+def hub_web_harness_status(request: Request) -> dict | None:
+    harness, workspace = b.query_text(request, "harness"), b.query_text(request, "workspace")
+    if harness is None or workspace is None:
+        raise JobError("harness and workspace are required")
+    return _no_hub(lambda: web_app.status(harness, workspace))
+
+
+def hub_web_harness_stop(request: Request) -> dict:
+    data = b.body(request)
+    harness, workspace = b.text(data, "harness"), b.text(data, "workspace")
+    return _no_hub(lambda: web_app.stop(harness, workspace))
+
+
 ROUTES = (
     Route("POST", "/ca/harness/start", OVERSEER, hub_start_harness),
     Route("POST", "/ca/harness/managed/start", OVERSEER, hub_start_managed_harness),
@@ -227,4 +253,7 @@ ROUTES = (
     Route("GET", "/ca/harness/presence", ANY, hub_workspace_agent_presence),
     Route("POST", "/ca/harness/sessions/embedded", ANY, hub_register_embedded_harness_session),
     Route("DELETE", "/ca/harness/sessions/embedded", ANY, hub_unregister_embedded_harness_session),
+    Route("POST", "/ca/harness/web/start", OVERSEER, hub_web_harness_start),
+    Route("GET", "/ca/harness/web/status", ANY, hub_web_harness_status),
+    Route("POST", "/ca/harness/web/stop", OVERSEER, hub_web_harness_stop),
 )
