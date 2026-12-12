@@ -1,4 +1,4 @@
-# Coding Assistants
+# Agent Assistants
 
 [![Qt](https://img.shields.io/badge/Qt-6-41CD52?logo=qt&logoColor=white)](https://www.qt.io)
 [![C++](https://img.shields.io/badge/C%2B%2B-17-00599C?logo=cplusplus&logoColor=white)](https://isocpp.org)
@@ -43,8 +43,8 @@ A multi-agent orchestration desktop application (a Qt dashboard over a Python co
 ### Install & Run
 
 ```bash
-git clone https://github.com/your-username/Coding-Assistants.git
-cd Coding-Assistants
+git clone https://github.com/your-username/Agent-Assistants.git
+cd Agent-Assistants
 uv sync
 
 # The dashboard; its Server screen starts CA control on 127.0.0.1:8878

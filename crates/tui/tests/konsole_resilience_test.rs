@@ -92,7 +92,7 @@ fn test_ascii_and_unicode_fallback_rendering() {
 
     let buf_utf8 = format!("{:?}", terminal.backend().buffer());
     // Should contain lightning bolt icon in UTF-8 mode
-    assert!(buf_utf8.contains('⚡') || buf_utf8.contains("Coding-Assistants"));
+    assert!(buf_utf8.contains('⚡') || buf_utf8.contains("Agent-Assistants"));
 
     // Force ASCII fallback mode
     app.read_model.effective_settings.tui.unicode_fallback = true;

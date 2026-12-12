@@ -1,4 +1,4 @@
--- S11: private Supabase Storage policy for Coding-Assistants encrypted blobs.
+-- S11: private Supabase Storage policy for Agent-Assistants encrypted blobs.
 -- Replace `ca-sync` with the configured SUPABASE_STORAGE_BUCKET value before
 -- applying. The bucket must be private; no anon or public policy is allowed.
 -- Paths match the Drive/Firebase layout: replica/, manifests/, and

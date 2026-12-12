@@ -1,4 +1,4 @@
-# Coding-Assistants Task Automation — Root Justfile
+# Agent-Assistants Task Automation — Root Justfile
 # https://github.com/casey/just
 #
 # Recipes are organized into per-domain sub-modules under tools/. Invoke a

@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.22)
-# Union dashboard: Rogue Play's art screens and Coding-Assistants' Agents screens in one app,
+# Union dashboard: Rogue Play's art screens and Agent-Assistants' Agents screens in one app,
 # over one control server (default port 8878). The RP_* option names are kept so the trees
 # merge cleanly; UPSTREAM.md lists what differs from Rogue Play at the pin.
 project(ca_dashboard LANGUAGES CXX)

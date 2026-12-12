@@ -8,7 +8,7 @@
 [![Tauri](https://img.shields.io/badge/Tauri-2-24C8D8?logo=tauri&logoColor=white)](https://v2.tauri.app)
 [![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)](https://react.dev)
 
-Step-by-step guide to using Coding Assistants, from first launch to advanced multi-agent workflows.
+Step-by-step guide to using Agent Assistants, from first launch to advanced multi-agent workflows.
 
 ---
 
@@ -30,7 +30,7 @@ Step-by-step guide to using Coding Assistants, from first launch to advanced mul
 ### Start the Application
 
 ```bash
-cd Coding-Assistants
+cd Agent-Assistants
 just start
 ```
 

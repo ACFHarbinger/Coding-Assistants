@@ -15,7 +15,7 @@ Already present on the overseer PCs: cmake, libmpv2 (runtime), qt6-base-dev-tool
 
 ## just recipes
 
-These recipes belong to the host Rogue Play repository's `justfile`; a standalone Coding-Assistants
+These recipes belong to the host Rogue Play repository's `justfile`; a standalone Agent-Assistants
 checkout builds with the cmake presets below.
 
 ```bash

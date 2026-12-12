@@ -154,7 +154,7 @@ class CursorTest(Tmp):
         # managed_start_persists_stream_session_id_as_disk_session_id
         with open_hub() as hub:
             started, registration = sw.start_cursor_managed_harness(
-                hub, self.ws, "Coding-Assistants managed session", lambda *_a: (None, done("stream-chat-42")))
+                hub, self.ws, "Agent-Assistants managed session", lambda *_a: (None, done("stream-chat-42")))
             row = hs.get_harness_session(hub, "cursor", self.ws)
         self.assertEqual((started["status"], started["pid"]), ("started", None))
         self.assertEqual(started["detail"], "Cursor managed session registered (chat id: stream-chat-42); awaiting "

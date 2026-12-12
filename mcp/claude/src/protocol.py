@@ -16,7 +16,7 @@ NO_NEW_MESSAGES = "No new messages."
 def reply_tool_schema() -> dict:
     return {
         "name": "reply",
-        "description": "Send a reply back to the Coding-Assistants Hub, routed to the original sender or "
+        "description": "Send a reply back to the Agent-Assistants Hub, routed to the original sender or "
                        "session that reached this Channel.",
         "inputSchema": {
             "type": "object",

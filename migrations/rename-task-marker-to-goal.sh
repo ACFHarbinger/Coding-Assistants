@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # One-shot rewrite of the chat Task marker to Goal (#380).
-# Run once on each PC, with Coding Assistants quit, so hub.db is not open.
+# Run once on each PC, with Agent Assistants quit, so hub.db is not open.
 # Safe to run again: rows that already say [GOAL] are left alone.
 # Historical audit records are hash-chained and must remain unchanged.
 # Any renamed audit labels belong in presentation, not the signed payload.
@@ -20,7 +20,7 @@ if [[ ! -f "${db}" ]]; then
   exit 1
 fi
 echo "Rewriting [TASK] -> [GOAL] in ${db}"
-echo "Quit Coding Assistants on this PC before continuing."
+echo "Quit Agent Assistants on this PC before continuing."
 
 python3 - "${db}" <<'PY'
 import sqlite3, sys

@@ -22,7 +22,7 @@ std::vector<std::string> default_nav_groups() {
       "Art Review",
       "Creation & Pipeline",
       "Dataset & Models",
-      "Agents",  // Coding-Assistants screens; they talk to the control server's /ca/ routes
+      "Agents",  // Agent-Assistants screens; they talk to the control server's /ca/ routes
   };
 }
 

@@ -2,7 +2,7 @@
 # not here. resources/icons/dashboard_icons.qrc lists it with paths relative to a Rogue Play
 # checkout (../../../game/art/ui); this turns that list into <build>/dashboard_icons.qrc with
 # absolute paths and leaves out every file that is not there, so the dashboard also builds
-# when Coding-Assistants is used on its own.
+# when Agent-Assistants is used on its own.
 #
 # The art dir is the first of: -DDASHBOARD_UI_ART_DIR=<dir>, $ROGUE_PLAY_HOST_ROOT/game/art/ui,
 # and game/art/ui one, two or three directories above dashboard/.

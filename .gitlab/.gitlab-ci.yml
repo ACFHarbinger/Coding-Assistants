@@ -133,6 +133,6 @@ agent-backlog-sync:
     script:
         - uv run --project git python -c "import json,pathlib; json.loads(pathlib.Path('git/config/project_labels.json').read_text())"
         - uv run --project git python -c "import yaml,pathlib; yaml.safe_load(pathlib.Path('git/config/automation_rules.yaml').read_text())"
-        - uv run --project git python -m git.scripts.sync_backlog --repo-owner ACFHarbinger --repo-name Coding-Assistants --project-id "$PROJECT_ID"
+        - uv run --project git python -m git.scripts.sync_backlog --repo-owner ACFHarbinger --repo-name Agent-Assistants --project-id "$PROJECT_ID"
     variables:
         GITHUB_TOKEN: $PROJECT_AUTOMATION_TOKEN

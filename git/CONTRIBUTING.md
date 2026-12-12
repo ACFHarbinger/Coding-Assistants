@@ -2,7 +2,7 @@
 
 [![License](https://img.shields.io/badge/License-AGPL--3.0-blue)](../LICENSE)
 
-Guidelines for contributing to Coding Assistants.
+Guidelines for contributing to Agent Assistants.
 
 ---
 
@@ -11,8 +11,8 @@ Guidelines for contributing to Coding Assistants.
 1. Fork the repository
 2. Clone your fork:
    ```bash
-   git clone https://github.com/your-username/Coding-Assistants.git
-   cd Coding-Assistants
+   git clone https://github.com/your-username/Agent-Assistants.git
+   cd Agent-Assistants
    ```
 3. Set up the development environment (see [DEVELOPMENT.md](../docs/DEVELOPMENT.md))
 4. Create a feature branch:

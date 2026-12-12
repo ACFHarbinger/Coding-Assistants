@@ -1,4 +1,4 @@
-# Coding-Assistants crates
+# Agent-Assistants crates
 
 | Crate | Binary | Purpose |
 | --- | --- | --- |

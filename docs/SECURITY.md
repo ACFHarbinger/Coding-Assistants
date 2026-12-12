@@ -8,7 +8,7 @@
 [![License](https://img.shields.io/badge/License-AGPL--3.0-blue)](../LICENSE)
 [![Tauri](https://img.shields.io/badge/Tauri-2-24C8D8?logo=tauri&logoColor=white)](https://v2.tauri.app)
 
-Security considerations, policies, and guidelines for the Coding Assistants application.
+Security considerations, policies, and guidelines for the Agent Assistants application.
 
 ---
 
@@ -27,7 +27,7 @@ This document covers security aspects of:
 
 ### Tauri Capability System
 
-Coding Assistants uses Tauri 2's capability-based permission system. Only explicitly granted permissions are available to the frontend webview.
+Agent Assistants uses Tauri 2's capability-based permission system. Only explicitly granted permissions are available to the frontend webview.
 
 **Current permissions** (defined in `src-tauri/capabilities/default.json`):
 

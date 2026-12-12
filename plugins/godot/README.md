@@ -1,4 +1,4 @@
-# Coding-Assistants Godot bridge
+# Agent-Assistants Godot bridge
 
 > Since lane X2 the MCP half is the Python server [`mcp/godot`](../../mcp/godot/),
 > started as `mcp/bin/coding-assistants-mcp godot [flags]` (the Rust binary's command
@@ -23,7 +23,7 @@ the editor's main thread, polled from `_process` — no thread marshalling.
 
 1. Copy `addons/coding_assistants_bridge/` into your project's
    `res://addons/` folder.
-2. Project → Project Settings → **Plugins** → enable **Coding-Assistants
+2. Project → Project Settings → **Plugins** → enable **Agent-Assistants
    Bridge**.
 3. The Output panel shows `Godot bridge listening on 127.0.0.1:9767`.
 
@@ -39,7 +39,7 @@ Settings → Creative Tools writes this into the workspace's client configs. Cla
 
 ```json
 { "mcpServers": { "coding-assistants-mcp-godot": {
-    "command": "/path/to/Coding-Assistants/mcp/bin/coding-assistants-mcp",
+    "command": "/path/to/Agent-Assistants/mcp/bin/coding-assistants-mcp",
     "args": ["godot", "--port", "9767"]
 } } }
 ```

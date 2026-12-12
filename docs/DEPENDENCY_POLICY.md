@@ -8,4 +8,4 @@
    - _Exception (owner-approved, 2026-09-04):_ the M1b memory-embedding stack (`sqlite-vec`, `fastembed`/`ort`) may merge with known high-severity advisories, provided each one is tracked with a remediation plan under issue #262. Scoped to those crates only.
    - _Re-eval (2026-09-19, #262):_ `cargo audit` reports no high-severity RUSTSEC on those crates. `rustls` 0.23.45 clears `RUSTSEC-2026-0285` (Medium) on the `ureq` / `hf-hub` path. Re-run at each `fastembed` / `sqlite-vec` / `ort` release. (These crates left with `crates/hub` in lane R2.)
 6. **Major version bumps** get a dedicated PR with a changelog entry, reviewed separately from feature work.
-7. **Dashboard charts stay hand-rolled** (U26). The D6 `three` exception ([#387](https://github.com/ACFHarbinger/Coding-Assistants/issues/387)) left with the React UI in lane R2.
+7. **Dashboard charts stay hand-rolled** (U26). The D6 `three` exception ([#387](https://github.com/ACFHarbinger/Agent-Assistants/issues/387)) left with the React UI in lane R2.

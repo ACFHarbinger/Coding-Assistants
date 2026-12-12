@@ -1,4 +1,4 @@
-"""Coding-Assistants Ableton Live MIDI Remote Script.
+"""Agent-Assistants Ableton Live MIDI Remote Script.
 
 Opens a localhost line-JSON TCP server that `mcp/ableton`
 (`coding-assistants-mcp ableton`) connects to. One request per line:

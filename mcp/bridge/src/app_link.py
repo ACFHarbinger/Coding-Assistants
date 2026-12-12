@@ -79,7 +79,7 @@ class TcpAppLink:
             )
             raise LinkError(
                 f"could not reach the {self.app_label} plugin on {addr}: {reason}. "
-                f"Is {self.app_label} running with the Coding-Assistants plugin enabled?"
+                f"Is {self.app_label} running with the Agent-Assistants plugin enabled?"
             ) from None
         with sock:
             sock.settimeout(IO_TIMEOUT)

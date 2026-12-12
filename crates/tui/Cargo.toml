@@ -2,7 +2,7 @@
 name = "tui"
 version = "0.1.0"
 edition = "2021"
-description = "Coding-Assistants Ratatui TUI client library (U7), an HTTP client of CA control"
+description = "Agent-Assistants Ratatui TUI client library (U7), an HTTP client of CA control"
 license = "AGPL-3.0-only"
 
 [dependencies]

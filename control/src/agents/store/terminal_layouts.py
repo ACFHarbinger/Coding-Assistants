@@ -35,7 +35,7 @@ from src.shared.errors import JobError
 MAX_LAYOUT_BYTES = 256 * 1024
 U32_MAX = 2**32 - 1
 UBUNTU_IMPORT_HARNESS = "claude"
-UNRECOGNIZED = ("Unrecognized layout file format (expected a Coding Assistants grid layout or an "
+UNRECOGNIZED = ("Unrecognized layout file format (expected an Agent Assistants grid layout or an "
                 "Ubuntu terminal alignment)")
 _NAME_CHARS = frozenset("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.-_ ")
 

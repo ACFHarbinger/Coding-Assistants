@@ -1,6 +1,6 @@
 # Documentation website tests
 
-Test harness for the Coding-Assistants React documentation website.
+Test harness for the Agent-Assistants React documentation website.
 
 | Path | Role |
 | --- | --- |

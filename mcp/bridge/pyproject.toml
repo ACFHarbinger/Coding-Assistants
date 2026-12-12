@@ -1,7 +1,7 @@
 [project]
 name = "mcp-bridge"
 version = "0.1.0"
-description = "Shared helpers for the Coding-Assistants and Rogue Play creative-tool MCP servers."
+description = "Shared helpers for the Agent-Assistants and Rogue Play creative-tool MCP servers."
 requires-python = ">=3.11"
 dependencies = ["mcp>=1.2,<2"]
 

@@ -1,4 +1,4 @@
-# Coding-Assistants Blender bridge
+# Agent-Assistants Blender bridge
 
 > Since lane X2 the MCP half is the Python server [`mcp/blender`](../../mcp/blender/),
 > started as `mcp/bin/coding-assistants-mcp blender [flags]` (the Rust binary's command
@@ -34,7 +34,7 @@ Settings → Creative Tools writes this into the workspace's client configs (see
 
 ```json
 { "mcpServers": { "coding-assistants-mcp-blender": {
-    "command": "/path/to/Coding-Assistants/mcp/bin/coding-assistants-mcp",
+    "command": "/path/to/Agent-Assistants/mcp/bin/coding-assistants-mcp",
     "args": ["blender", "--port", "9765"]
 } } }
 ```

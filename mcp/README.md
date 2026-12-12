@@ -1,4 +1,4 @@
-# Coding-Assistants MCP servers (`mcp/`)
+# Agent-Assistants MCP servers (`mcp/`)
 
 Python MCP servers for creative and game tools. Each speaks MCP over stdio with the
 official SDK (`mcp>=1.2,<2`, `FastMCP`) and runs from its own uv environment
@@ -48,7 +48,7 @@ Settings > Creative Tools writes that launcher into workspace configs when no
 `coding-assistants-mcp` is on `PATH`, for example:
 
 ```json
-{"command": "/path/to/Coding-Assistants/mcp/bin/coding-assistants-mcp", "args": ["aseprite", "--workspace", "/path/to/ws"]}
+{"command": "/path/to/Agent-Assistants/mcp/bin/coding-assistants-mcp", "args": ["aseprite", "--workspace", "/path/to/ws"]}
 ```
 
 Settings > Creative Tools lists all thirteen: the nine editor bridges, then inkscape, media, colab
@@ -59,12 +59,12 @@ below.
 ## Client configuration
 
 [`mcp_servers.example.json`](mcp_servers.example.json) has one `uv run --directory` entry per
-server; replace `/path/to/Coding-Assistants` with your checkout (for example `$(pwd)`).
+server; replace `/path/to/Agent-Assistants` with your checkout (for example `$(pwd)`).
 
 - **Antigravity:** merge the `mcpServers` entries into `~/.gemini/antigravity/mcp_config.json`
   (or the IDE's MCP Servers > Manage > View raw config).
 - **Claude Code:** copy it to `.mcp.json` at the repo root, or register one server with
-  `claude mcp add <name> -- uv run --directory /path/to/Coding-Assistants/mcp/<name> python src/server.py`.
+  `claude mcp add <name> -- uv run --directory /path/to/Agent-Assistants/mcp/<name> python src/server.py`.
 - **Claude Desktop:** merge `mcpServers` into `~/.config/Claude/claude_desktop_config.json`.
 - **Cursor:** merge it into `.cursor/mcp.json` or `~/.cursor/mcp.json`.
 - **Codex CLI:** one table per server in `~/.codex/config.toml`:
@@ -72,7 +72,7 @@ server; replace `/path/to/Coding-Assistants` with your checkout (for example `$(
 ```toml
 [mcp_servers.inkscape]
 command = "uv"
-args = ["run", "--directory", "/path/to/Coding-Assistants/mcp/inkscape", "python", "src/server.py"]
+args = ["run", "--directory", "/path/to/Agent-Assistants/mcp/inkscape", "python", "src/server.py"]
 ```
 
 `uv` must be on `PATH` (each server gets its own `.venv` on first run). Each server's `health`

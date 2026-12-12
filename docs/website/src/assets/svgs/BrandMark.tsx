@@ -1,4 +1,4 @@
-export function BrandMark({ className = "h-9 w-9", title = "Coding-Assistants" }: {
+export function BrandMark({ className = "h-9 w-9", title = "Agent-Assistants" }: {
   className?: string;
   title?: string;
 }) {

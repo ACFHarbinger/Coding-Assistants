@@ -431,7 +431,7 @@ def _guardrail() -> Command:
 def build() -> Command:
     """The whole ``ca`` tree (``app::Cli``), built."""
     root = cmd(
-        "ca", "Coding-Assistants shared hub CLI",
+        "ca", "Agent-Assistants shared hub CLI",
         opt("home", "Hub data directory (contains hub.db, journals/, markdown/, wake/). Defaults to "
             "$CA_HOME or ~/.coding-assistants", parser=path, env="CA_HOME"),
         cmd("init", "Create the hub data directory and database if they don't exist yet"),

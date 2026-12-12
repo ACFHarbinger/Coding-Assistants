@@ -1,4 +1,4 @@
-# Coding-Assistants Unreal Engine bridge
+# Agent-Assistants Unreal Engine bridge
 
 > Since lane R2 the MCP half is the Python server [`mcp/unreal`](../../mcp/unreal/),
 > started as `mcp/bin/coding-assistants-mcp unreal [flags]` (the Rust binary's command
@@ -44,7 +44,7 @@ Claude `.mcp.json`:
 
 ```json
 { "mcpServers": { "coding-assistants-mcp-unreal": {
-    "command": "/path/to/Coding-Assistants/mcp/bin/coding-assistants-mcp",
+    "command": "/path/to/Agent-Assistants/mcp/bin/coding-assistants-mcp",
     "args": ["unreal", "--port", "9768"]
 } } }
 ```

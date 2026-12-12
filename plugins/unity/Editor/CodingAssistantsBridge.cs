@@ -1,4 +1,4 @@
-// Coding-Assistants Unity bridge.
+// Agent-Assistants Unity bridge.
 //
 // Copy the `plugins/unity/` folder into a project's `Assets/` (or add it as
 // a local package). `[InitializeOnLoad]` starts a localhost line-JSON TCP

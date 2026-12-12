@@ -1,4 +1,4 @@
-# Coding-Assistants Roadmap
+# Agent-Assistants Roadmap
 
 > **Version:** 2.0
 > **Date:** 2026-08-10
@@ -26,7 +26,7 @@ by capability rather than programming language. Research remains under
 
 ```mermaid
 gantt
-    title Coding-Assistants capability roadmap
+    title Agent-Assistants capability roadmap
     dateFormat  YYYY-MM-DD
     axisFormat  %b %d
     section Foundation
@@ -50,7 +50,7 @@ gantt
 **Proposed, not committed:** items M8–M17 in `roadmaps/memory.md` (Track W,
 a wiki layer on the Hub store) and C17–C22 in `roadmaps/communication.md`
 (threads, typed envelopes, human question queue, cross-process bus,
-blackboard, A2A wiki skills) (trackers [#402](https://github.com/ACFHarbinger/Coding-Assistants/issues/402) and [#403](https://github.com/ACFHarbinger/Coding-Assistants/issues/403), On hold) come from the Second-Mind lab report
+blackboard, A2A wiki skills) (trackers [#402](https://github.com/ACFHarbinger/Agent-Assistants/issues/402) and [#403](https://github.com/ACFHarbinger/Agent-Assistants/issues/403), On hold) come from the Second-Mind lab report
 `Second-Mind/docs/moon/research/lab/reports/coding-assistants.md`. They sit
 inside the existing P0 capabilities and do not change the priority order.
 

@@ -1,6 +1,6 @@
 #pragma once
 
-// CA-only (not in Rogue Play): what makes this dashboard the Coding-Assistants one.
+// CA-only (not in Rogue Play): what makes this dashboard the Agent-Assistants one.
 // Its data root, the CA control port, and how a /health reply is recognised as CA
 // control. Kept Qt-free so the core tests and the core-only build cover it.
 

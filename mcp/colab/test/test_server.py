@@ -178,7 +178,7 @@ def test_server_and_root_environment_pin_the_same_cli():
 
     server_pin = pin(here / "pyproject.toml", "project", "dependencies")
     assert server_pin is not None and server_pin.startswith("google-colab-cli==")
-    # Rogue Play pinned the CLI in the repo root's dev group; Coding-Assistants has no such pin,
+    # Rogue Play pinned the CLI in the repo root's dev group; Agent-Assistants has no such pin,
     # so the comparison only applies where a root pin exists.
     root_pin = pin(here.parents[1] / "pyproject.toml", "dependency-groups", "dev")
     if root_pin is None:

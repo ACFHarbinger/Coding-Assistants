@@ -526,7 +526,7 @@ std::string managed_start_body(const std::string& harness, const std::string& wo
       {"harness", JsonValue(harness)},
       {"workspace", JsonValue(workspace)},
       {"disk_session_id", JsonValue(id)},
-      {"prompt", JsonValue("Coding-Assistants managed session")},
+      {"prompt", JsonValue("Agent-Assistants managed session")},
   }));
 }
 

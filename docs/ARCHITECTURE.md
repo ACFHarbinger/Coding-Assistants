@@ -9,13 +9,13 @@
 [![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)](https://react.dev)
 [![Rust](https://img.shields.io/badge/Rust-2021-DEA584?logo=rust&logoColor=black)](https://www.rust-lang.org)
 
-This document describes the system architecture, component responsibilities, data flow, and design decisions of the Coding Assistants application.
+This document describes the system architecture, component responsibilities, data flow, and design decisions of the Agent Assistants application.
 
 ---
 
 ## High-Level Overview
 
-Coding Assistants is a desktop application built on Tauri 2, combining a React 19 frontend with a Rust backend. The application orchestrates multiple LLM-powered agents that collaborate to solve software engineering tasks.
+Agent Assistants is a desktop application built on Tauri 2, combining a React 19 frontend with a Rust backend. The application orchestrates multiple LLM-powered agents that collaborate to solve software engineering tasks.
 
 ```
 ┌─────────────────────────────────────────────────────────────┐

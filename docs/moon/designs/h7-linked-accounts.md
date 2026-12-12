@@ -1,6 +1,6 @@
 # H7 — Per-User Linked External Accounts: Design
 
-> **Issue:** [#286](https://github.com/ACFHarbinger/Coding-Assistants/issues/286)
+> **Issue:** [#286](https://github.com/ACFHarbinger/Agent-Assistants/issues/286)
 > · **Roadmap:** [`multi_human.md`](../roadmaps/multi_human.md) H7
 > · **Status:** 🔬 Research / design-only · **Blocked on H2** (identity
 > namespacing). No implementer assigned this round.
@@ -284,11 +284,11 @@ not a destructive change.
 
 | Issue | Relationship |
 |---|---|
-| [#282](https://github.com/ACFHarbinger/Coding-Assistants/issues/282) | P12 vault. `token_ref` keys live here. H7 **requires** #282. |
-| [#283](https://github.com/ACFHarbinger/Coding-Assistants/issues/283) | Credential set/clear Tauri commands. H7's `hub_link_account_oauth` reuses the same vault write path. |
-| [#284](https://github.com/ACFHarbinger/Coding-Assistants/issues/284) | Settings UI that renders the account-connection surface backed by this design. |
-| [#285](https://github.com/ACFHarbinger/Coding-Assistants/issues/285) | Field catalog. Provider `connection_kind` is orthogonal to per-field secrets; they share the vault but have different key namespaces (`linked.*` vs. env-var names). |
-| [#287](https://github.com/ACFHarbinger/Coding-Assistants/issues/287) | Migrates quota/dispatch adapters onto the #282 resolver. H7's per-user resolution is a superset: resolve the caller's linked account first, then fall through to the #282 env resolver. |
+| [#282](https://github.com/ACFHarbinger/Agent-Assistants/issues/282) | P12 vault. `token_ref` keys live here. H7 **requires** #282. |
+| [#283](https://github.com/ACFHarbinger/Agent-Assistants/issues/283) | Credential set/clear Tauri commands. H7's `hub_link_account_oauth` reuses the same vault write path. |
+| [#284](https://github.com/ACFHarbinger/Agent-Assistants/issues/284) | Settings UI that renders the account-connection surface backed by this design. |
+| [#285](https://github.com/ACFHarbinger/Agent-Assistants/issues/285) | Field catalog. Provider `connection_kind` is orthogonal to per-field secrets; they share the vault but have different key namespaces (`linked.*` vs. env-var names). |
+| [#287](https://github.com/ACFHarbinger/Agent-Assistants/issues/287) | Migrates quota/dispatch adapters onto the #282 resolver. H7's per-user resolution is a superset: resolve the caller's linked account first, then fall through to the #282 env resolver. |
 | H2 (TBD issue) | Identity namespacing. Unblocks full multi-user implementation of H7. |
 
 ---

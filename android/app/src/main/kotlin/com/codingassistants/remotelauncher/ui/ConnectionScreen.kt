@@ -83,7 +83,7 @@ fun ConnectionScreen(
             Spacer(modifier = Modifier.height(24.dp))
 
             Text(
-                text = "Coding Assistants",
+                text = "Agent Assistants",
                 style = MaterialTheme.typography.headlineLarge,
                 fontWeight = FontWeight.Bold,
             )

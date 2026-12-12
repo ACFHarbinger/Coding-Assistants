@@ -18,7 +18,7 @@ Design goals:
 
 Usage:
     python git/scripts/sync_backlog.py --repo-owner ACFHarbinger \\
-        --repo-name Coding-Assistants --project-id PVT_kwxxxx
+        --repo-name Agent-Assistants --project-id PVT_kwxxxx
 
 Environment:
     GITHUB_TOKEN: token with repo + project scopes.

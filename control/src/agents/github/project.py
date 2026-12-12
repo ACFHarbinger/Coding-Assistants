@@ -14,7 +14,7 @@ from src.agents.store.errors import invalid
 
 DEFAULT_PROJECT_OWNER = "ACFHarbinger"
 DEFAULT_PROJECT_NUMBER = 21
-DEFAULT_ISSUE_REPO = "ACFHarbinger/Coding-Assistants"
+DEFAULT_ISSUE_REPO = "ACFHarbinger/Agent-Assistants"
 DEFAULT_BOARD_COLUMNS = ("Backlog", "On hold", "Ready", "Rejected", "In progress", "In review", "Done")
 I64_MIN, I64_MAX = -(2**63), 2**63 - 1
 U32_MAX = 2**32 - 1

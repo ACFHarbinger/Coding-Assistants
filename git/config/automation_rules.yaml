@@ -12,7 +12,7 @@ version: 1
 project:
   # GitHub Project (V2) number as shown in the project URL, e.g.
   # https://github.com/users/<owner>/projects/<number>
-  # TODO: update once the real Coding-Assistants board is created.
+  # TODO: update once the real Agent-Assistants board is created.
   number: 16
   owner: "ACFHarbinger"
   owner_type: "user"        # "user" | "org"

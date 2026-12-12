@@ -1,4 +1,4 @@
-# Coding-Assistants Ableton Live bridge
+# Agent-Assistants Ableton Live bridge
 
 > Since lane R2 the MCP half is the Python server [`mcp/ableton`](../../mcp/ableton/),
 > started as `mcp/bin/coding-assistants-mcp ableton [flags]` (the Rust binary's command
@@ -58,7 +58,7 @@ Settings → Creative Tools writes it into the workspace's client configs. A Cla
 
 ```json
 { "mcpServers": { "coding-assistants-mcp-ableton": {
-    "command": "/path/to/Coding-Assistants/mcp/bin/coding-assistants-mcp",
+    "command": "/path/to/Agent-Assistants/mcp/bin/coding-assistants-mcp",
     "args": ["ableton", "--port", "9770"]
 } } }
 ```

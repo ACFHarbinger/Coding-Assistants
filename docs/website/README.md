@@ -1,7 +1,7 @@
-# Coding-Assistants Documentation Website
+# Agent-Assistants Documentation Website
 
 This isolated React 19 + TypeScript + Vite application publishes the
-Coding-Assistants product site and documentation reader. Markdown under
+Agent-Assistants product site and documentation reader. Markdown under
 `../` remains canonical; the build-time content script emits local artifacts
 for the website.
 

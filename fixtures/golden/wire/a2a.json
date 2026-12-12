@@ -42,8 +42,8 @@
           "defaultOutputModes": [
             "text"
           ],
-          "description": "Coding Assistants Hub: multi-agent orchestration over A2A.",
-          "name": "Coding Assistants",
+          "description": "Agent Assistants Hub: multi-agent orchestration over A2A.",
+          "name": "Agent Assistants",
           "skills": [
             {
               "description": "Writes code",

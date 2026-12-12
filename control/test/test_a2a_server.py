@@ -44,7 +44,7 @@ class Card(TempHome):
             seed_teamed_agent(hub, "dev", "Writes code", ["rust"])
             upsert_agent(hub, "ghost", "ghost")
             card = a2a.build_agent_card("1.0.0", list_agents(hub))
-        self.assertEqual(card["name"], "Coding Assistants")
+        self.assertEqual(card["name"], "Agent Assistants")
         skills = card["skills"]
         self.assertEqual(len(skills), 2)  # a fresh store seeds `human` on the team
         dev = next(s for s in skills if s["id"] == "dev")
@@ -185,7 +185,7 @@ class Http(TempHome):
         text = raw.decode()
         self.assertTrue(text.startswith("HTTP/1.1 200 OK"), text)
         card = json.loads(text.split("\r\n\r\n", 1)[1])
-        self.assertEqual(card["name"], "Coding Assistants")
+        self.assertEqual(card["name"], "Agent Assistants")
         self.assertIsInstance(card["skills"], list)
 
     def _raw(self, server: a2a.A2aServer, data: bytes, close_write: bool = True) -> str:

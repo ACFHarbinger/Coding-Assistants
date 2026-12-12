@@ -1,6 +1,6 @@
 # Troubleshooting
 
-Common issues and their solutions when developing or running Coding Assistants.
+Common issues and their solutions when developing or running Agent Assistants.
 
 ---
 

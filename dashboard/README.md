@@ -3,7 +3,7 @@
 The native dashboard: one Qt 6 Widgets shell (C++17) with two screen groups over one Python
 control server (`control/`, default `http://127.0.0.1:8878`).
 
-- **Agents** (Coding-Assistants): `ca-home`, `ca-chat`, `ca-memory`, `ca-journal`, `ca-topology`,
+- **Agents** (Agent-Assistants): `ca-home`, `ca-chat`, `ca-memory`, `ca-journal`, `ca-topology`,
   `ca-overview`, `ca-ops`, `ca-tasks`, `ca-board`, `ca-schedule`, `ca-channels`, `ca-terminals`,
   `ca-settings`, `ca-orchestrate`. They call the `/ca/` routes (ADR 0004,
   `docs/planning/dashboard-migration.md`).
@@ -105,7 +105,7 @@ The optional Rogue Play credit tab uses the separate connection described below.
 Open **Agents → Operations → Rogue Play credit** to check the balance or plan an image
 critique. Set `CA_RP_CREDIT_URL` to an RP control origin (for example
 `http://127.0.0.1:8877`) and `ROGUE_PLAY_DASHBOARD_TOKEN` to an RP overseer token
-before launching the app. The other Operations tabs use the regular Coding-Assistants
+before launching the app. The other Operations tabs use the regular Agent-Assistants
 connection. For a remote RP host, use its trusted HTTPS endpoint or a local tunnel.
 
 Enter an image path **on the RP control machine** and a brief. Planning is free. Sending

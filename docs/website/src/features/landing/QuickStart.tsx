@@ -1,5 +1,5 @@
-const SNIPPET = `git clone https://github.com/ACFHarbinger/Coding-Assistants.git
-cd Coding-Assistants
+const SNIPPET = `git clone https://github.com/ACFHarbinger/Agent-Assistants.git
+cd Agent-Assistants
 uv sync
 just start`;
 

@@ -1,4 +1,4 @@
-// Bench Lab 3D panels (three.js, vendored). Rules from Coding-Assistants' D6:
+// Bench Lab 3D panels (three.js, vendored). Rules from Agent-Assistants' D6:
 // pixelRatio 1, no render loop while hidden or idle, WebGL missing or lost -> 2D fallback.
 
 import * as THREE from "./vendor/three.module.min.js";

@@ -1,6 +1,6 @@
 # Kubuntu / KDE Konsole Acceptance Checklist for `ca tui` (U7 / T1–T8)
 
-> **Reference:** Roadmap U7 ([`docs/moon/roadmaps/ui.md`](../roadmaps/ui.md)), GitHub Issues [#134](https://github.com/ACFHarbinger/Coding-Assistants/issues/134) through [#142](https://github.com/ACFHarbinger/Coding-Assistants/issues/142).  
+> **Reference:** Roadmap U7 ([`docs/moon/roadmaps/ui.md`](../roadmaps/ui.md)), GitHub Issues [#134](https://github.com/ACFHarbinger/Agent-Assistants/issues/134) through [#142](https://github.com/ACFHarbinger/Agent-Assistants/issues/142).  
 > **Target Environment:** Linux Kubuntu (KDE Plasma + Konsole).
 
 ---
