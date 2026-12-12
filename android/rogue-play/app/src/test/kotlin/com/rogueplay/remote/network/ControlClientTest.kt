@@ -80,12 +80,13 @@ class ControlClientTest {
         runTest {
             val client = ControlClient("127.0.0.1", server.address.port, "tok-secret-123")
             val created =
-                client.postBusTask(
-                    title = "Follow-up",
-                    body = "Details",
-                    task = "Q99",
-                    to = listOf("gemini-3"),
-                ).getOrThrow()
+                client
+                    .postBusTask(
+                        title = "Follow-up",
+                        body = "Details",
+                        task = "Q99",
+                        to = listOf("gemini-3"),
+                    ).getOrThrow()
             assertEquals("Q99", created.task)
             assertEquals("POST", lastMethod)
             assertEquals("/bus/task", lastPath)

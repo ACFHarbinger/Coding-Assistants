@@ -100,8 +100,9 @@ fun DashboardScreen(
                 Card(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
                     Column(modifier = Modifier.padding(12.dp)) {
                         Text(
-                            text = "GPU ${slot.slot}: ${slot.state}" +
-                                (slot.holder?.let { " by $it" } ?: ""),
+                            text =
+                                "GPU ${slot.slot}: ${slot.state}" +
+                                    (slot.holder?.let { " by $it" } ?: ""),
                             fontWeight = FontWeight.Medium,
                         )
                         slot.title?.takeIf { it.isNotBlank() }?.let {

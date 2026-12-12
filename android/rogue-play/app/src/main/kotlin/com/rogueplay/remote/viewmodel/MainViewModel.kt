@@ -43,7 +43,12 @@ fun parseHostPort(
     input: String,
     defaultPort: Int = DEFAULT_CONTROL_PORT,
 ): Pair<String, Int> {
-    val trimmed = input.trim().removePrefix("http://").removePrefix("https://").trimEnd('/')
+    val trimmed =
+        input
+            .trim()
+            .removePrefix("http://")
+            .removePrefix("https://")
+            .trimEnd('/')
     if (trimmed.isEmpty()) return Pair("", defaultPort)
     val colonIdx = trimmed.lastIndexOf(':')
     if (colonIdx > 0 && colonIdx < trimmed.length - 1) {
@@ -84,7 +89,8 @@ class MainViewModel(
         val client = ControlClient(host = host, port = port, bearerToken = token)
         viewModelScope.launch {
             _state.update { it.copy(isBusy = true, errorMessage = null, statusMessage = null) }
-            client.health()
+            client
+                .health()
                 .onSuccess { health ->
                     api = client
                     tokenStore.saveHost(rawHost.trim())
@@ -101,8 +107,7 @@ class MainViewModel(
                         )
                     }
                     refreshAll()
-                }
-                .onFailure { err ->
+                }.onFailure { err ->
                     _state.update {
                         it.copy(
                             isBusy = false,
@@ -152,7 +157,8 @@ class MainViewModel(
     fun inspectJob(jobId: String) {
         val client = api ?: return
         viewModelScope.launch {
-            client.getJob(jobId)
+            client
+                .getJob(jobId)
                 .onSuccess { job -> _state.update { it.copy(selectedJob = job, errorMessage = null) } }
                 .onFailure { err -> _state.update { it.copy(errorMessage = err.message) } }
         }
@@ -166,12 +172,12 @@ class MainViewModel(
         val client = api ?: return
         viewModelScope.launch {
             _state.update { it.copy(isBusy = true, errorMessage = null, statusMessage = null) }
-            client.postBusAnswer(replyTo = questionId, option = optionKey, body = note)
+            client
+                .postBusAnswer(replyTo = questionId, option = optionKey, body = note)
                 .onSuccess {
                     _state.update { it.copy(statusMessage = "Answer posted for $questionId") }
                     refreshAll()
-                }
-                .onFailure { err ->
+                }.onFailure { err ->
                     _state.update { it.copy(isBusy = false, errorMessage = err.message) }
                 }
         }
@@ -185,12 +191,12 @@ class MainViewModel(
         val client = api ?: return
         viewModelScope.launch {
             _state.update { it.copy(isBusy = true, errorMessage = null, statusMessage = null) }
-            client.updateTask(taskId = taskId, status = status, note = note)
+            client
+                .updateTask(taskId = taskId, status = status, note = note)
                 .onSuccess {
                     _state.update { it.copy(statusMessage = "Task $taskId -> $status") }
                     refreshAll()
-                }
-                .onFailure { err ->
+                }.onFailure { err ->
                     _state.update { it.copy(isBusy = false, errorMessage = err.message) }
                 }
         }
@@ -207,23 +213,24 @@ class MainViewModel(
             assignee.split(',').map { it.trim() }.filter { it.isNotBlank() }
         viewModelScope.launch {
             _state.update { it.copy(isBusy = true, errorMessage = null, statusMessage = null) }
-            client.postBusTask(
-                title = title.trim(),
-                body = body.trim(),
-                task = taskId.trim().takeIf { it.isNotBlank() },
-                to = recipients,
-            ).onSuccess { created ->
-                _state.update {
-                    it.copy(
-                        isBusy = false,
-                        statusMessage = "Posted task ${created.task} to agent bus",
-                        currentScreen = Screen.Dashboard,
-                    )
+            client
+                .postBusTask(
+                    title = title.trim(),
+                    body = body.trim(),
+                    task = taskId.trim().takeIf { it.isNotBlank() },
+                    to = recipients,
+                ).onSuccess { created ->
+                    _state.update {
+                        it.copy(
+                            isBusy = false,
+                            statusMessage = "Posted task ${created.task} to agent bus",
+                            currentScreen = Screen.Dashboard,
+                        )
+                    }
+                    refreshAll()
+                }.onFailure { err ->
+                    _state.update { it.copy(isBusy = false, errorMessage = err.message) }
                 }
-                refreshAll()
-            }.onFailure { err ->
-                _state.update { it.copy(isBusy = false, errorMessage = err.message) }
-            }
         }
     }
 

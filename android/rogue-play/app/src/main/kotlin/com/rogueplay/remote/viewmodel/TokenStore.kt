@@ -23,7 +23,8 @@ class EncryptedTokenStore(
     private val prefs: SharedPreferences? =
         runCatching {
             val masterKey =
-                MasterKey.Builder(context)
+                MasterKey
+                    .Builder(context)
                     .setKeyScheme(MasterKey.KeyScheme.AES256_GCM)
                     .build()
             EncryptedSharedPreferences.create(
@@ -39,7 +40,10 @@ class EncryptedTokenStore(
 
     private fun read(key: String): String = prefs?.getString(key, "") ?: memory[key] ?: ""
 
-    private fun write(key: String, value: String?) {
+    private fun write(
+        key: String,
+        value: String?,
+    ) {
         val secure = prefs
         if (secure != null) {
             val editor = secure.edit()

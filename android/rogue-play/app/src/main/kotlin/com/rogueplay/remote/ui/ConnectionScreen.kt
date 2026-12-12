@@ -36,7 +36,12 @@ private val ipv4 = Regex("""^(\d{1,3}\.){3}\d{1,3}$""")
 private val hostname = Regex("""^[A-Za-z0-9][A-Za-z0-9.-]{0,253}$""")
 
 fun isValidServerHost(input: String): Boolean {
-    val trimmed = input.trim().removePrefix("http://").removePrefix("https://").trimEnd('/')
+    val trimmed =
+        input
+            .trim()
+            .removePrefix("http://")
+            .removePrefix("https://")
+            .trimEnd('/')
     if (trimmed.isEmpty()) return false
     val host = trimmed.substringBefore(':')
     val portPart = if (trimmed.contains(':')) trimmed.substringAfter(':') else ""
