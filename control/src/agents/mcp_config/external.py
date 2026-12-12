@@ -25,7 +25,10 @@ SUFFIX = "external"
 
 
 class AuthKind(NamedTuple):
-    """``none``, ``api_key`` (with ``env_var``) or ``session_login`` (with ``setup_cmd``)."""
+    """``none``, ``api_key`` (``env_var``), ``session_login`` (``setup_cmd``) or ``oauth`` (``setup_cmd``).
+
+    ``oauth`` is a remote server that signs in through the client (Claude Code, Codex, ...): the token
+    lives in that client's own store, so this process cannot tell whether it is signed in."""
 
     kind: str
     env_var: str | None = None
@@ -34,8 +37,8 @@ class AuthKind(NamedTuple):
     def to_json(self) -> dict:
         if self.kind == "api_key":
             return {"kind": "api_key", "env_var": self.env_var}
-        if self.kind == "session_login":
-            return {"kind": "session_login", "setup_cmd": self.setup_cmd}
+        if self.kind in ("session_login", "oauth"):
+            return {"kind": self.kind, "setup_cmd": self.setup_cmd}
         return {"kind": "none"}
 
     def configured(self) -> bool | None:
@@ -57,8 +60,11 @@ class ExternalServer(NamedTuple):
     notes: str
     auth_token_relpath: str | None
     launcher_aliases: tuple[str, ...]
+    url: str | None = None  # a remote streamable-HTTP server; ``command`` is then empty and nothing is launched
 
     def auth_configured(self) -> bool | None:
+        if self.auth.kind == "oauth":
+            return None  # the client's own store holds the token; never looked for here
         if self.auth.kind == "session_login":
             home = os.environ.get("HOME")
             if self.auth_token_relpath is None or home is None:
@@ -117,6 +123,20 @@ CATALOG: tuple[ExternalServer, ...] = (
         auth_token_relpath=None,
         launcher_aliases=(),
     ),
+    ExternalServer(
+        key="tripo",
+        display_name="Tripo Studio (hosted 3D)",
+        command="",
+        default_args=(),
+        auth=AuthKind("oauth", setup_cmd="claude mcp login tripo"),
+        docs_url="https://github.com/Tripo-Developer/Tripo-Studio-MCP",
+        notes="Hosted by Tripo: prompts and uploaded images leave this machine and generation spends Tripo "
+              "credits. Sign in once per agent CLI (OAuth; Coding Assistants never sees or stores a token). "
+              "A generated model is a draft until it has a provenance row and a licence check.",
+        auth_token_relpath=None,
+        launcher_aliases=(),
+        url="https://msapi.tripo3d.ai/mcp",
+    ),
 )
 
 
@@ -129,7 +149,7 @@ def owned_keys() -> list[str]:
 
 
 def entry_for(spec: ExternalServer) -> McpServerEntry:
-    return McpServerEntry(spec.key, spec.command, spec.default_args)
+    return McpServerEntry(spec.key, spec.command, spec.default_args, spec.url)
 
 
 def apply_to_workspace(workspace: str, entries: list[McpServerEntry]) -> list[str]:
@@ -151,6 +171,10 @@ def enabled_entries(enabled: list[str]) -> list[McpServerEntry]:
 
 
 def status_row(spec: ExternalServer, enabled: list[str]) -> dict:
+    if spec.url is not None:  # remote: nothing to find on PATH; ``url`` is additive for older dashboards
+        return {"key": spec.key, "displayName": spec.display_name, "docsUrl": spec.docs_url,
+                "auth": spec.auth.to_json(), "authConfigured": spec.auth_configured(), "notes": spec.notes,
+                "launcherFound": True, "launcherPath": None, "enabled": spec.key in enabled, "url": spec.url}
     resolved = next((p for p in map(registry.resolve_binary, spec.launcher_probe_names()) if p is not None), None)
     return {
         "key": spec.key,

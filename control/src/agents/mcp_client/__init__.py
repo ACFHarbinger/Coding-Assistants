@@ -208,6 +208,8 @@ def call_result_from(result: object) -> McpCallResult:
 
 
 def _spawn(entry: McpServerEntry, extra_env: Mapping[str, str]) -> subprocess.Popen:
+    if entry.url is not None:
+        raise _fail("remote MCP servers are used by the agent CLIs, not by this app")
     if not trim(entry.command):
         raise _fail("MCP server command is empty")
     env = dict(os.environ)

@@ -209,6 +209,19 @@ class InvokeTest(McpEnv):
         with open_hub() as hub:
             return [r for r in list_audit_events(hub.conn) if r["operation"] == "mcp.invoke"]
 
+    def test_a_remote_server_is_never_listed_or_spawned_by_this_app(self) -> None:
+        # Tripo Studio is for the agent CLIs (they do the OAuth sign-in); this app calls no hosted tool.
+        self.enable("external", "tripo")
+        self.assertNotIn("tripo", [row["key"] for row in invoke.servers(self.ws)])
+        with self.assertRaises(JobError) as ctx:
+            invoke.lookup_entry(self.ws, "tripo")
+        self.assertEqual(ctx.exception.status, 404)
+        remote = McpServerEntry("tripo", "", (), "https://msapi.tripo3d.ai/mcp")
+        with mock.patch("subprocess.Popen") as popen, self.assertRaises(JobError) as refused:
+            mcp_client.list_tools(remote, {})
+        self.assertIn("remote MCP servers", str(refused.exception))
+        popen.assert_not_called()
+
     def test_lookup_names_disabled_servers(self) -> None:
         # mcp_invoke.rs lookup_names_disabled_servers
         with self.assertRaises(JobError) as ctx:

@@ -65,7 +65,10 @@ def render(entries: list, existing_config: str) -> str:
     for key in sorted(ordered, key=lambda name: name.encode("utf-8")):
         entry = ordered[key]
         table = te.Table()
-        te.set_item(table, "command", te.value(entry.command))
-        te.set_item(table, "args", te.Array(values=[te.value(arg) for arg in entry.args]))
+        if getattr(entry, "url", None) is not None:
+            te.set_item(table, "url", te.value(entry.url))
+        else:
+            te.set_item(table, "command", te.value(entry.command))
+            te.set_item(table, "args", te.Array(values=[te.value(arg) for arg in entry.args]))
         te.set_item(servers, key, table)
     return doc.to_string()

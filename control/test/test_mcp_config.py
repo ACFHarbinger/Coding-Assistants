@@ -204,7 +204,8 @@ class CatalogTest(unittest.TestCase):
         self.assertEqual([s.auth.to_json() for s in external.CATALOG],
                          [{"kind": "api_key", "env_var": "PERPLEXITY_API_KEY"},
                           {"kind": "session_login", "setup_cmd": "pwm login"},
-                          {"kind": "api_key", "env_var": "STEAM_API_KEY"}])
+                          {"kind": "api_key", "env_var": "STEAM_API_KEY"},
+                          {"kind": "oauth", "setup_cmd": "claude mcp login tripo"}])
 
 
 class AuthPresenceTest(McpEnv):
@@ -376,3 +377,65 @@ class RegistryTest(McpEnv):
         written = creative.apply_to_workspace(ws, [self.blender()])
         self.assertEqual(written[0], ws + ".mcp.json")
         self.assertEqual(self.read_mcp()["mcpServers"]["coding-assistants-mcp-blender"]["args"][-1], ws)
+
+
+class RemoteEntryTest(McpEnv):
+    """Tripo Studio: a remote (streamable HTTP, OAuth) server written into each client's own remote form."""
+
+    URL = "https://msapi.tripo3d.ai/mcp"
+
+    def entry(self) -> McpServerEntry:
+        return external.entry_for(external.server("tripo"))
+
+    def test_the_catalog_row_is_remote_oauth_and_off_by_default(self) -> None:
+        tripo = external.server("tripo")
+        self.assertEqual((tripo.url, tripo.command, tripo.default_args), (self.URL, "", ()))
+        self.assertEqual(tripo.auth, external.AuthKind("oauth", setup_cmd="claude mcp login tripo"))
+        self.assertIsNone(tripo.auth_configured())  # the client's own store holds the token; never looked for
+        self.assertIn("credits", tripo.notes)
+        ws = tempfile.mkdtemp()
+        self.addCleanup(lambda: __import__("shutil").rmtree(ws, ignore_errors=True))
+        row = next(r for r in external.status(ws)["servers"] if r["key"] == "tripo")
+        self.assertFalse(row["enabled"])
+
+    def test_each_client_gets_its_own_remote_form(self) -> None:
+        entry = self.entry()
+        claude = json.loads(mcp_config.render_merged(CLAUDE, [entry], ""))
+        gemini = json.loads(mcp_config.render_merged(GEMINI, [entry], ""))
+        opencode = json.loads(mcp_config.render_merged(OPENCODE, [entry], ""))
+        self.assertEqual(claude, {"mcpServers": {"tripo": {"type": "http", "url": self.URL}}})
+        self.assertEqual(gemini, {"mcpServers": {"tripo": {"httpUrl": self.URL}}})
+        self.assertEqual(opencode, {"mcp": {"tripo": {"type": "remote", "url": self.URL, "enabled": True}}})
+        codex = mcp_config.render_merged(CODEX, [entry], "")
+        self.assertEqual(codex, f'[mcp_servers.tripo]\nurl = "{self.URL}"\n')
+        merged = mcp_config.render_merged(CODEX, [entry], '[mcp_servers.other]\ncommand = "x"\nargs = []\n')
+        self.assertIn(f'url = "{self.URL}"', merged)
+        self.assertIn('command = "x"', merged)
+        self.assertNotIn("command", merged.split("[mcp_servers.tripo]")[1])
+
+    def test_no_client_config_carries_a_token_or_a_command(self) -> None:
+        for client in (CLAUDE, GEMINI, OPENCODE, CODEX):
+            text = mcp_config.render_merged(client, [self.entry()], "")
+            self.assertNotIn("Authorization", text)
+            self.assertNotIn("Bearer", text)
+            self.assertNotIn('"command"', text)
+
+    def test_a_local_entry_is_unchanged_and_json_adds_url_only_when_remote(self) -> None:
+        local = McpServerEntry("a", "cmd", ("x",))
+        self.assertEqual(local.to_json(), {"key": "a", "command": "cmd", "args": ["x"]})
+        self.assertEqual(self.entry().to_json()["url"], self.URL)
+        self.assertEqual(json.loads(mcp_config.render_merged(CLAUDE, [local], "")),
+                         {"mcpServers": {"a": {"command": "cmd", "args": ["x"]}}})
+
+    def test_enabling_writes_the_remote_form_and_disabling_removes_it(self) -> None:
+        ws = Path(tempfile.mkdtemp())
+        self.addCleanup(lambda: __import__("shutil").rmtree(ws, ignore_errors=True))
+        external.set_enabled(str(ws), "tripo", True)
+        written = json.loads((ws / ".mcp.json").read_text(encoding="utf-8"))
+        self.assertEqual(written["mcpServers"]["tripo"], {"type": "http", "url": self.URL})
+        row = next(s for s in external.status(str(ws))["servers"] if s["key"] == "tripo")
+        self.assertEqual((row["enabled"], row["url"], row["launcherFound"], row["launcherPath"], row["authConfigured"]),
+                         (True, self.URL, True, None, None))
+        external.set_enabled(str(ws), "tripo", False)
+        self.assertNotIn("tripo", json.loads((ws / ".mcp.json").read_text(encoding="utf-8"))["mcpServers"])
+

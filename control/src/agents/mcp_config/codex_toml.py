@@ -116,6 +116,9 @@ def render_fresh(entries: Iterable) -> str:
     blocks = []
     for key in sorted(ordered, key=lambda k: k.encode("utf-8")):
         entry = ordered[key]
+        if getattr(entry, "url", None) is not None:
+            blocks.append(f"[mcp_servers.{key_repr(key)}]\nurl = {string_repr(entry.url)}\n")
+            continue
         args = ", ".join(string_repr(arg) for arg in entry.args)
         blocks.append(f"[mcp_servers.{key_repr(key)}]\ncommand = {string_repr(entry.command)}\nargs = [{args}]\n")
     return "\n".join(blocks)

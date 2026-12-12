@@ -39,9 +39,13 @@ class McpServerEntry(NamedTuple):
     key: str
     command: str
     args: tuple[str, ...] = ()
+    url: str | None = None  # a remote (streamable HTTP) server: no command, the client signs in itself
 
     def to_json(self) -> dict:
-        return {"key": self.key, "command": self.command, "args": list(self.args)}
+        row = {"key": self.key, "command": self.command, "args": list(self.args)}
+        if self.url is not None:
+            row["url"] = self.url
+        return row
 
 
 def workspace_relative_config_path(client: str) -> str | None:
@@ -52,12 +56,25 @@ def home_relative_config_path(client: str) -> str | None:
     return HOME_CONFIG.get(client)
 
 
-def _mcp_servers_shape(entries: list[McpServerEntry]) -> dict:
-    return {"mcpServers": {e.key: {"command": e.command, "args": list(e.args)} for e in entries}}
+def _mcp_servers_shape(entries: list[McpServerEntry], client: str = CLAUDE) -> dict:
+    """``mcpServers`` rows. A remote entry is Claude's ``{"type": "http", "url"}`` or Gemini's ``{"httpUrl"}``;
+    neither carries a token (each client keeps its own OAuth sign-in)."""
+
+    def row(e: McpServerEntry) -> dict:
+        if e.url is None:
+            return {"command": e.command, "args": list(e.args)}
+        return {"httpUrl": e.url} if client == GEMINI else {"type": "http", "url": e.url}
+
+    return {"mcpServers": {e.key: row(e) for e in entries}}
 
 
 def _opencode_shape(entries: list[McpServerEntry]) -> dict:
-    return {"mcp": {e.key: {"type": "local", "command": [e.command, *e.args], "enabled": True} for e in entries}}
+    def row(e: McpServerEntry) -> dict:
+        if e.url is not None:
+            return {"type": "remote", "url": e.url, "enabled": True}
+        return {"type": "local", "command": [e.command, *e.args], "enabled": True}
+
+    return {"mcp": {e.key: row(e) for e in entries}}
 
 
 def _parse_or(existing: str, fallback: dict) -> object:
@@ -97,7 +114,7 @@ def render_replacing(client: str, owned_keys: list[str], entries: list[McpServer
     if client in (CLAUDE, GEMINI):
         base = _parse_or(existing_config, {"mcpServers": {}})
         _prune(base, "mcpServers", to_remove)
-        return to_fixture_text(_merge(base, _mcp_servers_shape(entries), "mcpServers"))
+        return to_fixture_text(_merge(base, _mcp_servers_shape(entries, client), "mcpServers"))
     if client == OPENCODE:
         base = _parse_or(existing_config, {"mcp": {}})
         _prune(base, "mcp", to_remove)

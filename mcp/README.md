@@ -79,6 +79,17 @@ args = ["run", "--directory", "/path/to/Coding-Assistants/mcp/inkscape", "python
 tool reports what it found and degrades gracefully when an optional binary is missing. To check
 that one launches over stdio: `uv run --directory mcp/krita python src/server.py`.
 
+## Remote servers (Settings > External MCP)
+
+Not every server is a local process. **Tripo Studio** (hosted 3D generation, `https://msapi.tripo3d.ai/mcp`,
+streamable HTTP, OAuth) is listed in the external catalog as a *remote* entry: enabling it writes the
+client's own remote form (`{"type":"http","url"}` in `.mcp.json`, `httpUrl` for Gemini, `type: "remote"` for
+opencode, `url = ...` for Codex) and nothing else. No token is written or read; sign in once per agent CLI
+(`claude mcp login tripo`, or `/mcp`). The in-app MCP client does not list or call remote servers.
+It is off by default because prompts leave the machine and generation spends Tripo credits; a model it makes is
+a draft until it has a provenance row and a licence check. Its companion Skill is a separate install
+(`~/.claude/skills/tripo-studio-mcp`, from `Tripo-Developer/Tripo-Studio-MCP`).
+
 ## Binary discovery
 
 Never hardcode tool versions. The headless servers find binaries with `tool_discovery`

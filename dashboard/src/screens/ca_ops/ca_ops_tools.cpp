@@ -215,9 +215,12 @@ void OpsToolsTab::load() {
       auto* hint_cell = cell(hint.empty() ? "-" : hint);
       hint_cell->setToolTip(hint_cell->text());
       external_table_->setItem(row, 2, hint_cell);
-      auto* launcher = cell(s.launcher_found ? (s.launcher_path.empty() ? "found" : s.launcher_path) : "not on PATH");
-      launcher->setToolTip(launcher->text());
-      set_item_tone(launcher, this, s.launcher_found ? Tone::kOk : Tone::kWarn);
+      const bool remote = !s.remote_url.empty();
+      auto* launcher = cell(remote ? "remote (hosted)"
+                                   : (s.launcher_found ? (s.launcher_path.empty() ? "found" : s.launcher_path)
+                                                       : "not on PATH"));
+      launcher->setToolTip(remote ? qs(s.remote_url) : launcher->text());
+      set_item_tone(launcher, this, remote ? Tone::kMuted : (s.launcher_found ? Tone::kOk : Tone::kWarn));
       external_table_->setItem(row, 3, launcher);
       auto* on = cell(yes_no(s.enabled));
       set_item_tone(on, this, s.enabled ? Tone::kOk : Tone::kMuted);

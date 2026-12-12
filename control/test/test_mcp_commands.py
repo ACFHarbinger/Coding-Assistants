@@ -240,7 +240,7 @@ class ExternalCommandTest(McpEnv):
         # external_mcp.rs enabled_entries_are_not_gated_on_this_process_path,
         # subscription_launcher_probe_is_package_scripts_only
         entries = external.enabled_entries([s.key for s in external.CATALOG])
-        self.assertEqual(len(entries), 3)
+        self.assertEqual(len(entries), len(external.CATALOG))
         self.assertTrue(all("/" not in e.command and "\\" not in e.command for e in entries))
 
     def test_set_enabled_rejects_an_unknown_key(self) -> None:

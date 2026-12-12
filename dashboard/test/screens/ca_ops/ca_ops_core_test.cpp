@@ -274,6 +274,19 @@ int main() {
   const ExternalServer& session = session_status.servers[0];
   check(external_auth_text(session) == "session login (set)", "session login");
   check(external_auth_hint(session) == "run pwm login in a terminal", "session login hint names setup_cmd");
+  ExternalMcpStatus remote_status;
+  check(parse_external_mcp(R"json({"workspace":"/w","writtenConfigs":[],"servers":[{"key":"tripo",
+      "displayName":"Tripo Studio (hosted 3D)","auth":{"kind":"oauth","setup_cmd":"claude mcp login tripo"},
+      "authConfigured":null,"launcherFound":true,"launcherPath":null,"enabled":false,
+      "url":"https://msapi.tripo3d.ai/mcp"}]})json",
+                           remote_status) &&
+            remote_status.servers.size() == 1,
+        "remote oauth server parse");
+  const ExternalServer& remote = remote_status.servers[0];
+  check(remote.remote_url == "https://msapi.tripo3d.ai/mcp" && external_auth_text(remote) == "OAuth sign-in" &&
+            external_auth_hint(remote).find("claude mcp login tripo") != std::string::npos &&
+            !remote.auth_configured.has_value() && external.servers[0].remote_url.empty(),
+        "remote oauth server: url, unknown sign-in state, hint names the command; local rows have no url");
   std::vector<McpServer> servers;
   check(parse_mcp_servers(R"([{"key":"blender","displayName":"Blender","kind":"creative","command":"blender-mcp","args":["--stdio"]}])",
                           servers) &&

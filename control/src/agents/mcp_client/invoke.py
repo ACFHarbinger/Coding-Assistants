@@ -38,6 +38,8 @@ def enabled_servers(workspace: str) -> list[tuple[dict, McpServerEntry]]:
         if spec is None:
             continue
         entry = external.entry_for(spec)
+        if entry.url is not None:
+            continue  # remote servers are for the agent CLIs; this app does no OAuth and calls no hosted tool
         out.append((_row(spec.key, spec.display_name, "external", entry), entry))
     for key in creative_keys:
         tool = creative.tool(key)

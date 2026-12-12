@@ -428,6 +428,7 @@ bool parse_external_mcp(const std::string& body, ExternalMcpStatus& out) {
     server.notes = str_at(s, "notes");
     server.launcher_found = bool_at(s, "launcherFound");
     server.launcher_path = str_at(s, "launcherPath");
+    server.remote_url = str_at(s, "url");
     server.enabled = bool_at(s, "enabled");
     out.servers.push_back(std::move(server));
   }
@@ -488,6 +489,7 @@ std::string external_auth_text(const ExternalServer& server) {
   if (server.auth_kind.empty() || server.auth_kind == "none") return "none";
   const std::string kind = server.auth_kind == "api_key"         ? "API key"
                            : server.auth_kind == "session_login" ? "session login"
+                           : server.auth_kind == "oauth"         ? "OAuth sign-in"
                                                                  : server.auth_kind;
   if (!server.auth_configured) return kind;
   return kind + (*server.auth_configured ? " (set)" : " (not found)");
@@ -499,6 +501,9 @@ std::string external_auth_hint(const ExternalServer& server) {
   }
   if (server.auth_kind == "session_login" && !server.auth_setup_cmd.empty()) {
     return "run " + server.auth_setup_cmd + " in a terminal";
+  }
+  if (server.auth_kind == "oauth" && !server.auth_setup_cmd.empty()) {
+    return "sign in once per agent CLI: run " + server.auth_setup_cmd + " in a terminal (or /mcp in the CLI)";
   }
   return {};
 }

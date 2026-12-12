@@ -205,13 +205,14 @@ struct ExternalServer {  // ExternalServerStatus
   std::string key;
   std::string display_name;
   std::string docs_url;
-  std::string auth_kind;  // none, api_key, session_login
+  std::string auth_kind;  // none, api_key, session_login, oauth (a remote server the agent CLI signs in to)
   std::string auth_env_var;    // auth.env_var of api_key
-  std::string auth_setup_cmd;  // auth.setup_cmd of session_login
+  std::string auth_setup_cmd;  // auth.setup_cmd of session_login and oauth
   std::optional<bool> auth_configured;
   std::string notes;
   bool launcher_found = false;
   std::string launcher_path;
+  std::string remote_url;  // set for a remote (hosted) server: nothing is launched, the agent CLI connects
   bool enabled = false;
 };
 
