@@ -71,15 +71,22 @@ class KeyringNamesTest(SecretEnv):
         self.assertEqual(fixture()["backendSelection"]["overrideEnv"], secret.BACKEND_OVERRIDE_ENV)
 
     def test_external_mcp_auth(self) -> None:
+        golden = fixture()["externalMcpAuth"]
+        pinned = {row["key"] for row in golden}
         rows = []
         for server in external.CATALOG:
+            if server.key not in pinned:
+                # Added after the fixture: a remote OAuth server holds no secret here (the agent CLI does).
+                self.assertEqual((server.auth.kind, server.auth.env_var, server.url is not None),
+                                 ("oauth", None, True), server.key)
+                continue
             auth = {"kind": server.auth.kind}
             if server.auth.env_var is not None:
                 auth["envVar"] = server.auth.env_var
             if server.auth.setup_cmd is not None:
                 auth["setupCmd"] = server.auth.setup_cmd
             rows.append({"key": server.key, "auth": auth})
-        self.assertEqual(rows, fixture()["externalMcpAuth"])
+        self.assertEqual(rows, golden)
 
     def test_endpoint_key_pattern(self) -> None:
         self.assertEqual(fixture()["dynamicKeys"]["endpoint"]["pattern"], "endpoint.{fnv1a64(validated_url):016x}")
