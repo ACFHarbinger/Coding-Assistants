@@ -10,7 +10,7 @@ from typing import Any
 from runtime import ok_response, run_subprocess, safe_path, truncate_text
 from tool_discovery import find_system_binary, version_sort_key
 
-from constants import (
+from project_constants import (
     MAX_OUTPUT_TAIL_CHARS,
     PIL_AVAILABLE,
     SERVER_NAME,

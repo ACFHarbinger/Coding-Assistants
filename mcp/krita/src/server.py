@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
-"""MCP bridge to a running Krita instance.
+"""MCP server for Krita: the PyKrita plugin's tools plus Rogue Play's krita tools.
 
-Krita automation goes through the PyKrita plugin in ``plugins/krita/``. That
-plugin opens a localhost line-JSON TCP server (default port 9766); this
-server is its client. Not run against a live Krita instance.
+The live-link tools reach Krita through the PyKrita plugin in ``plugins/krita/``.
+That plugin opens a localhost line-JSON TCP server (default port 9766); this
+server is its client. Not run against a live Krita instance. Rogue Play's tools
+(headless Krita CLI export, ``.kra`` inspection and assembly, preset listing)
+run inside this process and never use the plugin.
 
     uv run --directory mcp/krita python src/server.py [--port N] [--allow-run-python] [--workspace DIR]
 """
@@ -30,6 +32,7 @@ from constants import (
     SERVER_NAME,
     SERVER_VERSION,
 )
+from local_tools import project_tools
 from tools import RUN_PYTHON, RUN_PYTHON_DISABLED, TOOLS
 
 GATE = Gate(schema=RUN_PYTHON, flag=GATE_FLAG, disabled=RUN_PYTHON_DISABLED)
@@ -46,6 +49,7 @@ def build(argv: list[str]) -> BridgeServer:
         gate=GATE,
         default_port=DEFAULT_PORT,
         app_label=APP_LABEL,
+        local_tools=project_tools(),
     )
 
 

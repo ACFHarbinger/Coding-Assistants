@@ -1,9 +1,9 @@
 [project]
 name = "krita"
 version = "0.1.0"
-description = "MCP bridge to a running Krita instance through the Coding-Assistants PyKrita plugin."
+description = "MCP server for Krita: PyKrita plugin bridge plus headless export and .kra tools."
 requires-python = ">=3.11"
-dependencies = ["mcp>=1.2,<2"]
+dependencies = ["mcp>=1.2,<2", "pillow>=10.0"]
 
 [dependency-groups]
 dev = ["pytest>=8.0"]
