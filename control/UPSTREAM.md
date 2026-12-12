@@ -7,7 +7,7 @@ holds beyond RP's file. Change a `none` copy only by updating the pin; an edit m
 here is drift. The rest of RP's `control/` (`src/dashboard/`, `src/artlab/`, `src/supervise/`,
 `controllers/`, the other tests) came over unchanged at the pin and is not listed.
 
-Pinned RP commit: `bc8fe2c141b25e55d7570cf352880074c91ecbfc`
+Pinned RP commit: `3f5c24db3c3fdcdf866b19837a9f73037ed10fc3`
 
 `test/test_upstream.py` checks every row: the CA file exists, the RP file
 exists at the pin, and a row marked `none` is byte-identical to it. Set
