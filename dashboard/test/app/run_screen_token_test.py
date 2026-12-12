@@ -148,10 +148,11 @@ def run_mode(binary: str, screen: str, with_accounts: bool, player: bool) -> int
         os.environ.pop(key, None)
 
     sys.path.insert(0, str(REPO / "dashboard" / "test" / "support"))
-    from control_gate import import_or_skip
+    from control_gate import import_or_skip, skip_unless_rogue_play_host
     try:  # imported after the environment above: control reads its paths at import time
         serve = import_or_skip("src.server", REPO / "control").serve
         bootstrap_overseer = import_or_skip("src.server.accounts", REPO / "control").bootstrap_overseer
+        skip_unless_rogue_play_host(REPO / "control")
     except SystemExit:
         shutil.rmtree(base, ignore_errors=True)  # a skip leaves no temp directory behind
         raise

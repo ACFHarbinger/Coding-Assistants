@@ -30,11 +30,13 @@ def _repo_root() -> Path:
 def _load_sandbox_module():
     root = _repo_root()
     sys.path.insert(0, str(root / "dashboard" / "test" / "support"))
-    from control_gate import import_or_skip
+    from control_gate import import_or_skip, skip_unless_rogue_play_host
 
     # control/ imports the repository's `common` package, so the repo root is on the path too.
     import_or_skip("src.server", root / "control")  # the server the test starts must import too
-    return import_or_skip("src.dashboard.sandbox", root / "control")
+    module = import_or_skip("src.dashboard.sandbox", root / "control")
+    skip_unless_rogue_play_host(root / "control")  # the sandbox seeds Rogue Play's workflows
+    return module
 
 
 def _assert(cond: bool, msg: str) -> None:
