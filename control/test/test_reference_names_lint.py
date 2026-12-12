@@ -10,9 +10,12 @@ import sys
 import unittest
 from pathlib import Path
 
-REPO = Path(__file__).resolve().parents[2]
+from rp_host import HOST, require_host
+
+REPO = HOST
 sys.path.insert(0, str(REPO / "git" / "private"))
 
+require_host("git/private/check_reference_names.py")
 import check_reference_names as lint  # noqa: E402
 
 

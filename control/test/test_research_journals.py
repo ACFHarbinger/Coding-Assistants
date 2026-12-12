@@ -8,6 +8,7 @@ from src.dashboard.research import journals as rj
 from src.shared.errors import JobError
 
 from _research_util import JOURNAL, MINUS, REPO, JournalBase
+from rp_host import needs_host
 
 
 class JournalParseTests(JournalBase):
@@ -87,6 +88,7 @@ class JournalParseTests(JournalBase):
         self.assertGreaterEqual(report["errors"], 1)
         self.assertEqual(report["journals"][0]["errors"][0]["line"], 1)
 
+    @needs_host()
     def test_real_journal_parses_with_zero_errors(self):
         report = rj.check_all(REPO)
         ids = [j["id"] for j in report["journals"]]

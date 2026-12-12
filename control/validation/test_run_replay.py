@@ -3,15 +3,74 @@
 
 from __future__ import annotations
 
+import atexit
 import hashlib
 import json
 import shutil
+import struct
+import sys
+import tempfile
+import zlib
 from pathlib import Path
 
 import pytest
-from control.validation import run_replay as rr
+from common.paths import repo_root
 
-FIX = Path(__file__).parent / "fixtures" / "run_replay"
+# run_replay judges hpo studies with pipeline.validation, which only Rogue Play's repository holds.
+_HOST = repo_root()
+if not (_HOST / "pipeline" / "validation" / "hpo_trial_check.py").is_file():
+    pytest.skip(f"needs Rogue Play as the host repository (pipeline/validation/hpo_trial_check.py); "
+                f"the host here is {_HOST} (set ROGUE_PLAY_HOST_ROOT)", allow_module_level=True)
+if str(_HOST) not in sys.path:
+    sys.path.append(str(_HOST))
+
+from control.validation import run_replay as rr  # noqa: E402
+
+SOURCE = Path(__file__).parent / "fixtures" / "run_replay"
+
+# The fixtures' output images are not committed (run-folder images stay out of git): the runs name
+# them, so the tests write them into a temp copy of the fixtures. The judge counts files by suffix.
+IMAGES = (
+    "runs/adhoc_done/t1/shot_a_s1.png",
+    "runs/adhoc_unchecked/images/shot_a_s1.png",
+    "runs/bench_done/images/shot_a_s1.png",
+    "runs/bench_done/images/shot_a_s2.png",
+    "runs/bench_missing/images/shot_a_s1.png",
+    "runs/bench_noscore/images/shot_a_s1.png",
+    "runs/bench_noscore/images/shot_a_s2.png",
+    "runs/sl_badscore/images/shot_a_s1.png",
+    "runs/sl_crashed/images/shot_a_s1.png",
+    "runs/sl_done/full16/shot_a_s1.png",
+    "runs/sl_done/images/shot_a_s1.png",
+    "runs/sl_unscored/images/shot_a_s1.png",
+)
+
+
+def tiny_png() -> bytes:
+    """A valid 1x1 grey PNG (standard library only)."""
+    def chunk(kind: bytes, data: bytes) -> bytes:
+        return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data))
+
+    header = struct.pack(">IIBBBBB", 1, 1, 8, 0, 0, 0, 0)
+    return (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", header)
+            + chunk(b"IDAT", zlib.compress(b"\x00\x80")) + chunk(b"IEND", b""))
+
+
+def build_fixture() -> Path:
+    """A temp copy of the committed fixtures plus the images they name; removed at exit."""
+    root = Path(tempfile.mkdtemp(prefix="run-replay-")).resolve()
+    atexit.register(shutil.rmtree, root, ignore_errors=True)
+    copy = root / "run_replay"
+    shutil.copytree(SOURCE, copy)
+    png = tiny_png()
+    for rel in IMAGES:
+        target = copy / rel
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(png)
+    return copy
+
+
+FIX = build_fixture()
 ROOTS = [FIX / "runs", FIX / "hpo", FIX / "workbench"]
 
 EXPECTED = {

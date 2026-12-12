@@ -14,7 +14,10 @@ import os
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
-import pytest
+from rp_host import package, require_host
+
+pytest = package("pytest")
+require_host("pipeline/src/core/contracts/__init__.py")  # src.dashboard.bridge imports it
 from src.core import fsm
 from src.dashboard.bridge import viz as viz_data
 from src.server import routes, serve

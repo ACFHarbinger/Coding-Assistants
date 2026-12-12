@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from rp_host import needs_host
 from src.artlab.png_edit import encode_png
 from src.dashboard.review import sets
 from src.shared.errors import JobError
@@ -74,6 +75,7 @@ def test_missing_caption_does_not_ask_the_guard(monkeypatch):
         raise AssertionError("empty caption should refuse")
 
 
+@needs_host()  # the storage guard is the host's
 def test_real_guard_refuses_an_impossible_copy():
     set_id = _kept_set()
     original = sets._promote_payload_bytes

@@ -7,7 +7,9 @@ import os
 import sqlite3
 from pathlib import Path
 
-import pytest
+from rp_host import package
+
+pytest = package("pytest")
 from src.dashboard.playtests import store
 from src.shared.errors import JobError
 
@@ -121,7 +123,7 @@ def test_root_is_private_and_outside_repo(data_dir: Path) -> None:
 
 
 def test_root_refuses_repo_inside(monkeypatch: pytest.MonkeyPatch) -> None:
-    from src import REPO_ROOT
+    from rp_host import HOST as REPO_ROOT
 
     monkeypatch.setenv("ROGUE_PLAY_PLAYTESTS_DIR", str(REPO_ROOT / "temp" / "pt_should_not_exist"))
     _expect(500, store.root)
@@ -446,7 +448,7 @@ def test_session_json_is_truth_for_get(data_dir: Path) -> None:
 
 
 def test_nothing_written_into_repo(data_dir: Path) -> None:
-    from src import REPO_ROOT
+    from rp_host import HOST as REPO_ROOT
 
     sid = _sess()["id"]
     assert data_dir.resolve() in (data_dir / sid).resolve().parents

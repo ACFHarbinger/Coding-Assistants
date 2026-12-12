@@ -27,6 +27,7 @@ from _research_util import (
     _score,
     _write,
 )
+from rp_host import needs_host
 
 
 class LineageTests(RunsBase):
@@ -56,6 +57,7 @@ class LineageTests(RunsBase):
             {"id": "bad", "base": "v1", "run": "../../etc", "verdict": "drop"},
         ])]
 
+    @needs_host("harness/src/style_lab/lab_paths.py")
     def test_tree_edges_and_verdicts(self):
         out = rr.lineage(self.journals)
         nodes = {n["name"]: n for n in out["nodes"]}
@@ -80,6 +82,7 @@ class LineageTests(RunsBase):
             self.assertIn(edge["from"], nodes)
         self.assertNotIn("etc", nodes)
 
+    @needs_host("harness/src/style_lab/lab_paths.py")
     def test_seeds_classification(self):
         nodes = {n["name"]: n for n in rr.lineage(self.journals)["nodes"]}
         self.assertEqual((nodes["_agent_claude_c3"]["seeds"], nodes["_agent_claude_c3"]["standard_seeds"]),
@@ -90,6 +93,7 @@ class LineageTests(RunsBase):
                          (None, None))
         self.assertEqual(nodes["base_v2"]["seeds"], [101, 202])  # from baseline_config.json
 
+    @needs_host("harness/src/style_lab/lab_paths.py")
     def test_run_detail_uses_the_journal_base_when_none_is_recorded(self):
         index = rr.journal_index(self.journals)
         with patch.object(rr.runs, "journal_index", return_value=index):
@@ -106,6 +110,7 @@ class LineageTests(RunsBase):
                 rr.image_file("_agent_gemini_a_old", "dev1_cap_s101.png", "base")
             self.assertEqual(ctx.exception.status, 404)
 
+    @needs_host("harness/src/style_lab/lab_paths.py")
     def test_run_detail_extra_reads_the_score_extra_files(self):
         run = self.runs / "_agent_claude_x"
         _write(run / "summary.json", {
@@ -132,6 +137,7 @@ class LineageTests(RunsBase):
         self.assertIsNone(rr.get_run("_agent_claude_x")["extra"]["dev"])
         self.assertIsNone(rr.get_run("_agent_claude_g_cfg30")["extra"])
 
+    @needs_host("harness/src/style_lab/lab_paths.py")
     def test_reads_journals_from_the_repo_when_not_given(self):
         repo = self.tmp / "repo"
         jdir = repo / "docs" / "design" / "journals"
@@ -144,6 +150,7 @@ class LineageTests(RunsBase):
 
 
 class QueueWatcherTests(RunsBase):
+    @needs_host("harness/src/style_lab/lab_paths.py")
     def test_comfy_queue_summary(self):
         fake = _FakeComfy({"queue_running": [[12, "run-1", {"1": {}}, {"client_id": "x"}, []]],
                            "queue_pending": [[14, "p-b", {}, {}, []], [13, "p-a", {"1": {}, "2": {}}, {}, []],
@@ -155,12 +162,14 @@ class QueueWatcherTests(RunsBase):
         self.assertEqual([i["prompt_id"] for i in out["items"]], ["run-1", "p-a", "p-b"])
         self.assertEqual(out["items"][1], {"state": "pending", "number": 13, "prompt_id": "p-a", "nodes": 2})
 
+    @needs_host("harness/src/style_lab/lab_paths.py")
     def test_comfy_down_is_503(self):
         with patch.dict(os.environ, {"COMFYUI_URL": f"http://127.0.0.1:{_dead_port()}"}):
             with self.assertRaises(JobError) as ctx:
                 rr.comfy_queue(timeout=0.5)
         self.assertEqual(ctx.exception.status, 503)
 
+    @needs_host("harness/src/style_lab/lab_paths.py")
     def test_gpu_lock_held_and_free(self):
         lock = Path(rr.pool_slots()[0]["lock"])
         free = {"lock": "free", "slots": [{"index": 0, "url": rr.comfy_url(), "cuda": "0", "lock": "free"}]}
@@ -193,6 +202,7 @@ class SweepTests(RunsBase):
         self.payload = {"name": "sw", "agent": "claude", "base": "base_v2", "shots": "dev3_gym",
                         "template": "w['cfg']={v}", "values": ["3.0", 3.5, "4.0"]}
 
+    @needs_host("harness/src/style_lab/lab_paths.py")
     def test_sweep_queues_named_jobs_in_order(self):
         out = self.launcher.submit_sweep(self.payload)
         self.assertEqual([j["name"] for j in out["jobs"]], ["_agent_claude_sw_1", "_agent_claude_sw_2",
@@ -205,6 +215,7 @@ class SweepTests(RunsBase):
         starts = [ln.split()[1] for ln in self.trace.read_text().splitlines() if ln.startswith("start")]
         self.assertEqual(starts, ["sw_1", "sw_2", "sw_3"])
 
+    @needs_host("harness/src/style_lab/lab_paths.py")
     def test_refusals_queue_nothing(self):
         _write(self.runs / "_agent_claude_sw_2" / "config.json", {})
         cases = [
@@ -232,6 +243,7 @@ class SweepTests(RunsBase):
         self.assertEqual(ctx.exception.status, 503)
         self.assertEqual(self.launcher.list()["jobs"], [])
 
+    @needs_host("harness/src/style_lab/lab_paths.py")
     def test_cap_is_twelve(self):
         out = self.launcher.submit_sweep({**self.payload, "name": "cap",
                                           "values": [f"{3 + i / 10:.1f}" for i in range(rr.SWEEP_MAX)]})
@@ -242,6 +254,7 @@ class SweepTests(RunsBase):
         for job in out["jobs"]:
             self.launcher.wait(job["id"])
 
+    @needs_host("harness/src/style_lab/lab_paths.py")
     def test_sweep_passes_the_rebase_and_extra_flags_to_every_job(self):
         out = self.launcher.submit_sweep({**self.payload, "name": "fl", "values": ["3.0", "3.5"],
                                           "rebase": True, "extra": True})
@@ -265,6 +278,7 @@ class SlotAndSignificanceViewTests(RunsBase):
         data.update(extra)
         _write(path, data)
 
+    @needs_host("harness/src/style_lab/lab_paths.py")
     def test_runs_without_a_slot_record_report_none(self):
         row = {r["name"]: r for r in rr.list_runs()["runs"]}["_agent_claude_g_cfg30"]
         for key in ("slot", "base_slot", "base_rebased", "slot_warning", "sig", "sig_splits"):
@@ -274,6 +288,7 @@ class SlotAndSignificanceViewTests(RunsBase):
         self.assertIsNone(d["slot_warning"])
         self.assertEqual(d["scored"], {"dev": {"run": None, "base": 16}, "eval": {"run": None, "base": 16}})
 
+    @needs_host("harness/src/style_lab/lab_paths.py")
     def test_slot_record_warning_and_rebase_reach_list_detail_and_lineage(self):
         self._summary(slot=self.SLOT, base_slot=None, slot_warning="base rendered on another or an unknown slot")
         slot = {"index": 1, "url": "http://127.0.0.1:8189", "cuda": "1", "render_mode": "dynamic"}
@@ -292,12 +307,14 @@ class SlotAndSignificanceViewTests(RunsBase):
                                           "render_mode": None})
         self.assertEqual((d["base_rebased"], d["slot_warning"]), ("base_v2/_slot1_full16", None))
 
+    @needs_host("harness/src/style_lab/lab_paths.py")
     def test_gpu_slot_txt_is_the_fallback(self):
         _write(self.runs / "_agent_gemini_a_old" / "gpu_slot.txt", "0 http://127.0.0.1:8188 0\n")
         row = {r["name"]: r for r in rr.list_runs()["runs"]}["_agent_gemini_a_old"]
         self.assertEqual(row["slot"], {"index": 0, "url": "http://127.0.0.1:8188", "cuda": "0",
                                        "render_mode": None})
 
+    @needs_host("harness/src/style_lab/lab_paths.py")
     def test_noise_labels_per_split(self):
         _write(self.runs / "_agent_claude_g_cfg30" / "significance.json", {
             "sig": "mixed", "dev": {"noise": {"label": "noise"}}, "eval": {"noise": {"label": "real"}}})
@@ -309,6 +326,7 @@ class SlotAndSignificanceViewTests(RunsBase):
         row = {r["name"]: r for r in rr.list_runs()["runs"]}["_agent_claude_g_cfg30"]
         self.assertEqual(row["sig_splits"], {"dev": None, "eval": None})
 
+    @needs_host("harness/src/style_lab/lab_paths.py")
     def test_score_coverage_counts_the_scored_images(self):
         run = self.runs / "_agent_claude_g_cfg30"
         _write(run / "score_dev_t1.json", _score(0.75, SHOT_FILES[:15]))
@@ -316,6 +334,7 @@ class SlotAndSignificanceViewTests(RunsBase):
         self.assertEqual(rr.get_run("_agent_claude_g_cfg30")["scored"],
                          {"dev": {"run": 15, "base": 16}, "eval": {"run": 15, "base": 16}})
 
+    @needs_host("harness/src/style_lab/lab_paths.py")
     def test_launch_flags_are_optional_booleans_that_reach_exp(self):
         launcher = rr.RunLauncher(command=lambda job: ["true"], health=lambda: True,
                                   slots=one_slot)

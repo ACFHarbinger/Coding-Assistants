@@ -13,6 +13,7 @@ from src.dashboard.overseer.stats import analyze, ingest_text, recorded_benchmar
 from src.dashboard.research.networks import network_plans
 from src.dashboard.review.studio import accept_variant, create_board
 from src.shared.errors import JobError
+from rp_host import needs_host
 
 _SAMPLE = "\n".join(
     [
@@ -41,6 +42,7 @@ class OperationsTests(unittest.TestCase):
             os.environ["ROGUE_PLAY_DATA"] = self._old
         self._tmp.cleanup()
 
+    @needs_host()
     def test_telemetry_and_recorded_benchmark(self) -> None:
         report = analyze(_SAMPLE)
         self.assertEqual(report["runs"], 1)
@@ -85,6 +87,7 @@ class OperationsTests(unittest.TestCase):
             variants = network_plans(Path(folder) / "absent")["variants"]
         self.assertFalse(any(item["available"] for item in variants))
 
+    @needs_host("pipeline/data/comfyui/workflows")
     def test_studio_queues_only_after_accept(self) -> None:
         board = create_board(
             asset_id="card.advance.art",

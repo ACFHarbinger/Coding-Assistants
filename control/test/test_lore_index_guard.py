@@ -16,13 +16,16 @@ from pathlib import Path
 from src.dashboard.lore import lint as lore_lint
 from src.dashboard.lore.index import WORLD_MAP_REL, build_index
 
-REPO = Path(__file__).resolve().parents[2]
+from rp_host import HOST, needs_host
+
+REPO = HOST
 
 
 def _world_map() -> dict:
     return json.loads((REPO / WORLD_MAP_REL).read_text(encoding="utf-8"))
 
 
+@needs_host("game/data/world_map/world_map.json")
 class LiveIndexCoverageTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -46,6 +49,7 @@ class LiveIndexCoverageTests(unittest.TestCase):
         self.assertTrue(report["ok"])
 
 
+@needs_host("game/data/world_map/world_map.json")
 class MutationTests(unittest.TestCase):
     """Simulate the #284 regression: strip keys from the built index."""
 

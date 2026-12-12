@@ -20,13 +20,16 @@ import urllib.request
 from pathlib import Path
 from unittest.mock import patch
 
-from src import REPO_ROOT
 from src.dashboard.lore import portraits as lore_portraits
 from src.dashboard.lore.index import LoreIndexError
 from src.server import serve
 from src.server.accounts import bootstrap_overseer
 
-REPO = Path(__file__).resolve().parents[2]
+from rp_host import HOST, needs_host
+
+REPO_ROOT = HOST
+
+REPO = HOST
 
 CID = "charlotte"
 REL = lore_portraits.PORTRAITS[CID]["path"]
@@ -67,6 +70,7 @@ class TierMatrixTests(unittest.TestCase):
         self._tmps.append(tmp)
         return tmp
 
+    @needs_host("game/art/concepts/character-1/neutral-locked.jpg")
     def test_safe0_serves_original_at_any_tier(self):
         original = (REPO / REL).read_bytes()
         for tier in ("T0", "T2", None):
@@ -76,6 +80,7 @@ class TierMatrixTests(unittest.TestCase):
                 self.assertEqual(data, original)
                 self.assertEqual(ctype, "image/jpeg")
 
+    @needs_host("game/art/concepts/character-1/neutral-locked.jpg")
     def test_safe1_serves_original_only_for_t0(self):
         original = (REPO / REL).read_bytes()
         mask = lore_portraits.mask_png()
@@ -90,28 +95,33 @@ class TierMatrixTests(unittest.TestCase):
                 self.assertNotEqual(data, original)
                 self.assertEqual(ctype, "image/png")
 
+    @needs_host("game/art/concepts/character-1/neutral-locked.jpg")
     def test_thumb_and_full_serve_same_locked_bytes(self):
         tmp = self._repo("T2")
         full, _ = lore_portraits.serve_portrait(tmp, CID, size="full", safe=False)
         thumb, _ = lore_portraits.serve_portrait(tmp, CID, size="thumb", safe=False)
         self.assertEqual(full, thumb)
 
+    @needs_host("game/art/concepts/character-1/neutral-locked.jpg")
     def test_unknown_id_raises_keyerror(self):
         with self.assertRaises(KeyError):
             lore_portraits.serve_portrait(self._repo("T0"), "nobody", size="full", safe=False)
         with self.assertRaises(KeyError):  # unmapped id = gap id
             lore_portraits.serve_portrait(self._repo("T0"), "client", size="full", safe=False)
 
+    @needs_host("game/art/concepts/character-1/neutral-locked.jpg")
     def test_bad_size_fails_loudly(self):
         with self.assertRaises(LoreIndexError):
             lore_portraits.serve_portrait(self._repo("T0"), CID, size="huge", safe=False)
 
+    @needs_host("game/art/concepts/character-1/neutral-locked.jpg")
     def test_missing_mapped_file_fails_loudly(self):
         tmp = self._repo("T0")
         (tmp / REL).unlink()
         with self.assertRaises(LoreIndexError):
             lore_portraits.serve_portrait(tmp, CID, size="full", safe=False)
 
+    @needs_host("game/art/concepts/character-1/neutral-locked.jpg")
     def test_tier_comes_only_from_manifest_never_guessed(self):
         for tier in ("T0", "T2", None):
             rec = lore_portraits.portrait_map(self._repo(tier), [CID])[CID]
@@ -157,6 +167,7 @@ class ServerSideEnforcementTests(unittest.TestCase):
             finally:
                 exc.close()
 
+    @needs_host("game/data/assets/manifest.json")
     def test_default_safe_param_serves_original(self):
         # no safe param → safe=0 → original bytes even though every tier is
         # currently unknown; the mask must be an explicit opt-in
@@ -164,6 +175,7 @@ class ServerSideEnforcementTests(unittest.TestCase):
         self.assertEqual(status, 200)
         self.assertEqual(body, (REPO_ROOT / REL).read_bytes())
 
+    @needs_host("game/data/assets/manifest.json")
     def test_safe1_masks_server_side(self):
         # today all tiers are null → safe=1 masks; the client cannot get the
         # original by guessing params

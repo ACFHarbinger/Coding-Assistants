@@ -7,7 +7,9 @@ import json
 import sys
 from pathlib import Path
 
-import pytest
+from rp_host import package
+
+pytest = package("pytest")
 from src.dashboard import bus as agent_bus
 from src.server import routes, serve
 from src.server.accounts import bootstrap_overseer, save_account

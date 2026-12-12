@@ -15,7 +15,7 @@ import urllib.request
 from pathlib import Path
 from unittest import mock
 
-from src import REPO_ROOT
+from rp_host import HOST as REPO_ROOT, needs_package  # the game/ folder a job may not write is the host's
 from src.dashboard.review import extract as extract_dashboard
 from src.server import serve
 from src.server.accounts import bootstrap_overseer, save_account
@@ -281,6 +281,7 @@ class DrainTests(unittest.TestCase):
 
 
 class WorkerPipeTests(unittest.TestCase):
+    @needs_package("PIL", "Pillow")  # pipeline.src.operations imports it
     def test_emit_and_result_tolerate_broken_stdout(self):
         sys.path.insert(0, str(REPO_ROOT))
         self.addCleanup(sys.path.remove, str(REPO_ROOT))

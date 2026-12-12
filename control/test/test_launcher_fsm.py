@@ -19,6 +19,7 @@ from src.core.fsm import read_records, replay, verify
 from src.dashboard.research import runs as rr
 
 from _research_util import one_slot
+from rp_host import needs_host
 
 FAKE_EXP = textwrap.dedent("""\
     import json, os, sys, time
@@ -83,6 +84,7 @@ class LauncherFsmTests(unittest.TestCase):
         for jid in jids:
             self.assertEqual(final[jid], self.launcher.get(jid)["status"])
 
+    @needs_host()
     def test_normal_run_path(self):
         job = self._submit("ok1")
         done = self.launcher.wait(job["id"])
@@ -93,6 +95,7 @@ class LauncherFsmTests(unittest.TestCase):
         self.assertTrue(all(r["kind"] == "transition" for r in rows))
         self._assert_log_replays(job["id"])
 
+    @needs_host()
     def test_failure_path(self):
         job = self._submit("fail1")
         done = self.launcher.wait(job["id"])
@@ -102,6 +105,7 @@ class LauncherFsmTests(unittest.TestCase):
         self.assertEqual(last["meta"], {"returncode": 3, "error": "exit code 3"})
         self._assert_log_replays(job["id"])
 
+    @needs_host()
     def test_queued_then_cancelled_and_a_late_worker_write_is_refused(self):
         self.sleep["slow"] = "30"
         slow = self._submit("slow")
@@ -126,6 +130,7 @@ class LauncherFsmTests(unittest.TestCase):
         self.assertEqual(self._path_of(slow["id"]), [None, "queued", "waiting_gpu", "running", "cancelled"])
         self._assert_log_replays(slow["id"], queued["id"])
 
+    @needs_host()
     def test_default_log_lives_under_the_data_dir(self):
         self.assertEqual(rr.transition_log_path(),
                          (self.tmp / "data" / "dashboard" / "research-runs-transitions.jsonl").resolve())
@@ -138,6 +143,7 @@ class LauncherFsmTests(unittest.TestCase):
         self.assertEqual(self._path_of(job["id"], path), [None, *HAPPY])
         self.assertTrue(verify(path).ok)
 
+    @needs_host()
     def test_a_log_that_cannot_be_written_never_fails_the_job(self):
         blocker = self.tmp / "a-file"
         blocker.write_text("x")

@@ -13,9 +13,13 @@ import unittest
 from pathlib import Path
 from unittest.mock import MagicMock
 
-REPO = Path(__file__).resolve().parents[2]
+from rp_host import HOST, require_host
+
+REPO = HOST
 if str(REPO) not in sys.path:
     sys.path.insert(0, str(REPO))
+
+require_host("infra/cloud/generate_lock.py")
 
 from infra.cloud import banned_assets, generate_lock
 from infra.cloud.gcp import parity_gate

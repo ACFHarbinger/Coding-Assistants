@@ -24,6 +24,7 @@ from src.server import serve
 from src.server.accounts import bootstrap_overseer, save_account
 
 import test_cast_service as fixture
+from rp_host import needs_host
 
 GETS = ("/cast/meta", "/cast/view?category=all&forms=1", "/cast/profile?id=alder%2Fstorm",
         "/cast/health", "/cast/composition")
@@ -192,7 +193,8 @@ def _call(base: str, path: str, token: str = "", body: bytes | None = None):
         with urllib.request.urlopen(request) as response:
             return response.status, response.headers["Content-Type"], response.read()
     except urllib.error.HTTPError as err:
-        return err.code, err.headers["Content-Type"], err.read()
+        with err:  # an unclosed HTTPError is only closed by the garbage collector, at a random later test
+            return err.code, err.headers["Content-Type"], err.read()
 
 
 def _server(case: unittest.TestCase) -> str:
@@ -246,6 +248,7 @@ class RouteTests(unittest.TestCase):
             self.assertEqual(_call(self.base, "/cast/suggest", body=body)[0], 400, body[:20])
         self.assertEqual(self.asked, [])
 
+    @needs_host()
     def test_roles_are_those_of_the_atlas_lore_routes(self):
         """Any account may call them; once accounts exist, a token is needed."""
         for path in GETS:

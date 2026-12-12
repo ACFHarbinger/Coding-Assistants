@@ -194,9 +194,11 @@ class QueueTests(unittest.TestCase):
         with self.assertRaises(urllib.error.HTTPError) as caught:
             call("POST", "/blind4/queue", {"limit": 0})
         self.assertEqual(caught.exception.code, 400)
+        caught.exception.close()
         with self.assertRaises(urllib.error.HTTPError) as caught:
             call("POST", "/blind4/queue", {}, headers={})
         self.assertIn(caught.exception.code, (401, 403))
+        caught.exception.close()
 
     def test_every_blind4_route_requires_an_overseer(self) -> None:
         self.runs_four()

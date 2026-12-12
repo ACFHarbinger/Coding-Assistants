@@ -12,7 +12,7 @@ import urllib.request
 from pathlib import Path
 from unittest.mock import patch
 
-from src import REPO_ROOT
+from rp_host import HOST as REPO_ROOT, needs_host
 from src.dashboard.lore import index as lore_index
 from src.dashboard.lore.index import (
     LORE_BIBLE_REL,
@@ -55,6 +55,7 @@ def _strip_lines(value):
     return value
 
 
+@needs_host("docs/design/bibles/lore_bible.md")
 class LoreIndexShapeTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
@@ -206,12 +207,14 @@ class LoreIndexShapeTests(unittest.TestCase):
 
 
 class CommittedFixtureTests(unittest.TestCase):
+    @needs_host("docs/design/bibles/lore_bible.md")
     def test_committed_fixture_matches_build(self) -> None:
         path = REPO_ROOT / FIXTURE_REL
         self.assertTrue(path.is_file(), f"fixture missing: {FIXTURE_REL}")
         committed = json.loads(path.read_text(encoding="utf-8"))
         self.assertEqual(committed, build_index(REPO_ROOT, include_lines=False))
 
+    @needs_host("docs/design/bibles/lore_bible.md")
     def test_committed_fixture_is_cleanly_formatted(self) -> None:
         path = REPO_ROOT / FIXTURE_REL
         self.assertEqual(path.read_text(encoding="utf-8"),
@@ -234,6 +237,7 @@ class LoudFailureTests(unittest.TestCase):
                         self.repo / "docs/design/characters",
                         dirs_exist_ok=True)
 
+    @needs_host("game/data/world_map/world_map.json")
     def test_duplicate_display_name_fails(self) -> None:
         # #322: the cast sheet showed the Cord-Bound Bailiff twice.
         from unittest import mock
@@ -247,6 +251,7 @@ class LoudFailureTests(unittest.TestCase):
             with self.assertRaisesRegex(LoreIndexError, "duplicate display name"):
                 lore_index.build_index(REPO_ROOT)
 
+    @needs_host("game/data/world_map/world_map.json")
     def test_bailiff_is_one_entity_with_alias(self) -> None:
         from src.dashboard.lore import index as lore_index
         index = lore_index.build_index(REPO_ROOT)
@@ -268,6 +273,7 @@ class LoudFailureTests(unittest.TestCase):
         lines[close] = lines[close].replace("```", "x", 1)
         return "".join(lines)
 
+    @needs_host("game/data/world_map/world_map.json")
     def test_broken_mermaid_fence_fails(self) -> None:
         path = self.repo / LORE_BIBLE_REL
         path.write_text(self._break_fence_close(path.read_text(encoding="utf-8")),
@@ -275,39 +281,46 @@ class LoudFailureTests(unittest.TestCase):
         with self.assertRaises(LoreIndexError):
             build_index(self.repo)
 
+    @needs_host("game/data/world_map/world_map.json")
     def test_renamed_relationship_section_fails(self) -> None:
         self._mutate(LORE_BIBLE_REL, "## 7. Relationship map", "## 7. Renamed map")
         with self.assertRaises(LoreIndexError):
             build_index(self.repo)
 
+    @needs_host("game/data/world_map/world_map.json")
     def test_unknown_character_on_pin_fails(self) -> None:
         self._mutate(WORLD_MAP_REL, '"id": "sabine"', '"id": "sabine_who"')
         with self.assertRaises(LoreIndexError):
             build_index(self.repo)
 
+    @needs_host("game/data/world_map/world_map.json")
     def test_missing_brief_fails(self) -> None:
         (self.repo / "docs/design/characters/playable/charlotte.md").unlink()
         with self.assertRaises(LoreIndexError):
             build_index(self.repo)
 
+    @needs_host("game/data/world_map/world_map.json")
     def test_removed_quote_fails(self) -> None:
         self._mutate(LORE_BIBLE_REL, "Rose Halo's former star student",
                      "a rewritten identity line")
         with self.assertRaises(LoreIndexError):
             build_index(self.repo)
 
+    @needs_host("game/data/world_map/world_map.json")
     def test_removed_retired_rule_fails(self) -> None:
         self._mutate(LORE_BIBLE_REL, "Boss 2's Lady Séraphine / Quicksilver Mirror",
                      "Boss 2's old names")
         with self.assertRaises(LoreIndexError):
             build_index(self.repo)
 
+    @needs_host("game/data/world_map/world_map.json")
     def test_unresolvable_graph_node_fails(self) -> None:
         self._mutate(LORE_BIBLE_REL, 'Client["Scarlett\'s client',
                      'Stranger["Some unknown person')
         with self.assertRaises(LoreIndexError):
             build_index(self.repo)
 
+    @needs_host("game/data/world_map/world_map.json")
     def test_removed_plate_sha_fails(self) -> None:
         path = self.repo / WORLD_MAP_REL
         data = json.loads(path.read_text(encoding="utf-8"))
@@ -353,6 +366,7 @@ class EndpointTests(unittest.TestCase):
             finally:
                 exc.close()
 
+    @needs_host("docs/design/bibles/lore_bible.md")
     def test_lore_index_serves_computed_lines(self) -> None:
         status, body = self._get("/lore/index")
         self.assertEqual(status, 200)
@@ -361,6 +375,7 @@ class EndpointTests(unittest.TestCase):
         self.assertIsInstance(charlotte["lore"]["line"], int)
         self.assertEqual(len(body["graph"]["edges"]), 33)
 
+    @needs_host("docs/design/bibles/lore_bible.md")
     def test_fixture_shape_still_matches(self) -> None:
         status, body = self._get("/lore/index")
         self.assertEqual(status, 200)

@@ -5,7 +5,9 @@ from __future__ import annotations
 import os
 from pathlib import Path
 
-import pytest
+from rp_host import package
+
+pytest = package("pytest")
 from src.dashboard.playtests import telemetry as tele
 
 from _playtests_util import SAMPLE_JSONL, jsonl_lines

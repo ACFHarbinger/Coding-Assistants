@@ -40,7 +40,6 @@ _CONTROL = str(Path(__file__).resolve().parents[2] / "control")
 if _CONTROL not in sys.path:
     sys.path.insert(0, _CONTROL)
 
-from pipeline.validation import hpo_trial_check
 from src.core.run_attempts import (
     CREATE_EVENT,
     EVENTS,
@@ -50,6 +49,45 @@ from src.core.run_attempts import (
     RunAttempts,
     passing,
 )
+
+
+def _hpo_checker() -> Any:
+    """``pipeline.validation.hpo_trial_check`` of the host repository, or ``None``.
+
+    Only Rogue Play's repository holds it. Run alone, hpo studies are judged ``unknown`` (with the
+    reason) and every other kind of run is judged as usual."""
+    try:
+        from pipeline.validation import hpo_trial_check
+    except ImportError:
+        pass
+    else:
+        return hpo_trial_check
+    try:
+        from common.paths import repo_root
+        host = repo_root()
+    except ImportError:
+        return None
+    if (host / "pipeline" / "validation" / "hpo_trial_check.py").is_file():
+        sys.path.append(str(host))  # ROGUE_PLAY_HOST_ROOT names a Rogue Play checkout
+        try:
+            from pipeline.validation import hpo_trial_check
+        except ImportError:
+            return None
+        return hpo_trial_check
+    return None
+
+
+def _load_jsonl(path: Path) -> list[Any]:
+    """Rows of a JSONL file; an unparsable line is kept as text (as ``hpo_trial_check`` does)."""
+    rows: list[Any] = []
+    for line in path.read_text(encoding="utf-8").splitlines():
+        if line.strip():
+            try:
+                rows.append(json.loads(line))
+            except ValueError:
+                rows.append(line)
+    return rows
+
 
 VERDICTS = ("done", "unchecked", "failed", "running-without-end", "unknown")
 WORKBENCH_KINDS = ("train", "finetune", "solver", "comfyui")
@@ -221,6 +259,10 @@ def judge_style_lab(r: Run, d: Path) -> Run:
 
 def judge_hpo(r: Run, d: Path) -> Run:
     """``pipeline/src/hpo/study.py``: trials.jsonl rows, study.json budget and best."""
+    hpo_trial_check = _hpo_checker()
+    if hpo_trial_check is None:
+        return _verdict(r, "unknown", "hpo studies are judged with pipeline/validation/hpo_trial_check.py, "
+                                      "which the host repository does not hold (it is not Rogue Play's)")
     rows = hpo_trial_check.load_jsonl(d / "trials.jsonl")
     study, err = _load_json(d / "study.json")
     if err or not isinstance(study, dict):
@@ -316,7 +358,7 @@ def judge(d: Path) -> Run:
 def _study_trial_roots(study_dir: Path) -> set[Path]:
     """Folders holding a study's per-trial dirs (``info.run_dir`` parents, ``<name>_trials``)."""
     roots = {study_dir.parent / f"{study_dir.name}_trials"}
-    for row in hpo_trial_check.load_jsonl(study_dir / "trials.jsonl"):
+    for row in _load_jsonl(study_dir / "trials.jsonl"):
         info = row.get("info") if isinstance(row, dict) else None
         if isinstance(info, dict) and isinstance(info.get("run_dir"), str):
             roots.add(Path(info["run_dir"]).parent)

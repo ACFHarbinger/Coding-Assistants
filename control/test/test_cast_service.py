@@ -16,7 +16,9 @@ from src.dashboard.cast.schema import load_schema
 from src.dashboard.cast.validate_cards import check as validate
 
 HERE = Path(__file__).resolve().parent
-SCHEMA = HERE.parents[1] / "docs/design/characters/_card.schema.json"
+from rp_host import HOST, needs_host  # noqa: E402  (the card schema is the host's)
+
+SCHEMA = HOST / "docs/design/characters/_card.schema.json"
 FIXTURES = HERE / "fixtures/cast"
 ART = "game/art/concepts/fixture/alder.png"
 needs_jsonschema = unittest.skipUnless(
@@ -51,6 +53,7 @@ MALFORMED = {
 
 
 @needs_jsonschema
+@needs_host("docs/design/characters/_card.schema.json")
 class FixtureRepo(unittest.TestCase):
     """A repo with the fixture cards, one locked image and two wings."""
 

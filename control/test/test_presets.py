@@ -7,9 +7,11 @@ import unittest
 from pathlib import Path
 
 from src.artlab.presets import describe_presets, parse_presets, presets_path
+from rp_host import needs_host
 
 
 class PresetTests(unittest.TestCase):
+    @needs_host("pipeline/data/generation/llm/presets.ini")
     def test_repo_file_lists_four_roles(self) -> None:
         text = presets_path().read_text(encoding="utf-8")
         names = [section["name"] for section in parse_presets(text)]

@@ -19,9 +19,14 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-REPO = Path(__file__).resolve().parents[2]
+from rp_host import HOST, package, require_host
+
+REPO = HOST
 if str(REPO) not in sys.path:
     sys.path.insert(0, str(REPO))
+
+require_host("harness/src/style_lab/significance.py")
+package("PIL", "Pillow")  # harness.src.style_lab.exp imports it
 
 from harness.src.style_lab import exp
 from harness.src.style_lab import significance as sg

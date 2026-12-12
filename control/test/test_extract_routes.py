@@ -31,6 +31,7 @@ from src.server.accounts import bootstrap_overseer, save_account
 from src.shared.errors import JobError
 from src.supervise.store import KINDS, JobStore
 from src.supervise.supervisor import Supervisor
+from rp_host import needs_host, needs_package
 
 
 class _NullBroker:
@@ -156,6 +157,8 @@ class ExtractRouteTests(unittest.TestCase):
         self.assertTrue(routes.claims("GET", "/extract/runs/" + "a" * 32 + "/frames"))
         self.assertFalse(routes.claims("GET", "/extract/probe"))
 
+    @needs_host()
+    @needs_package("PIL", "Pillow")
     def test_probe_route_runs_cli_subprocess(self):
         if not shutil.which("ffmpeg"):
             self.skipTest("ffmpeg not on PATH")
@@ -233,6 +236,8 @@ class ExtractRouteTests(unittest.TestCase):
 
     # -- end-to-end over HTTP with the real worker ----------------------------
 
+    @needs_host()
+    @needs_package("PIL", "Pillow")
     def test_extract_job_end_to_end_over_http(self):
         if not shutil.which("ffmpeg") or not shutil.which("ffprobe"):
             self.skipTest("ffmpeg/ffprobe not on PATH")
