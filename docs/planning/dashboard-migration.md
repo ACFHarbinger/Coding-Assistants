@@ -408,7 +408,7 @@ Goal: this repository becomes a submodule of Rogue Play (RP), so RP's `dashboard
 
 ## 17. Union import of RP's app (2026-12-12)
 
-RP's `dashboard/`, `control/`, `mcp/` and `ci/agent` were imported with history (`git subtree`, pin `f9e43f93`, RP's `agent/claude-cutover-base`), then merged file by file against the earlier pin `bc8fe2c1`. Worked as three swarm waves of lanes with two verifiers each; not pushed.
+RP's `dashboard/`, `control/`, `mcp/` and `ci/agent` were imported with history (`git subtree`, pin `f9e43f93`, RP tag `ca-import-pin`, the three agent branches combined), then merged file by file against the earlier pin `bc8fe2c1`. Worked as three swarm waves of lanes with two verifiers each; not pushed.
 
 | Area | Result |
 | --- | --- |

@@ -3,7 +3,7 @@
 `mcp/` follows Rogue Play's MCP server layout (plan Q5) so the two trees can
 merge later. Pinned RP commit: `bc8fe2c141b25e55d7570cf352880074c91ecbfc`. The union import
 (rows marked "import" below) took the servers RP added since from RP's
-`f9e43f93a842833d3ec10ff300416dbd6ec6ca5a` (branch `agent/claude-cutover-base`).
+`f9e43f93a842833d3ec10ff300416dbd6ec6ca5a` (RP tag `ca-import-pin`; its branch was merged into RP main as rebased copies and deleted).
 
 | CA path | RP path | Class | Changes |
 | --- | --- | --- | --- |
