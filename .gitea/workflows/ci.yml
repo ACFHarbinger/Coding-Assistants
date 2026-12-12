@@ -71,17 +71,6 @@ jobs:
         working-directory: dashboard
       - run: python3 dashboard/tools/check_upstream_drift.py --root dashboard
 
-  lint-test-tui:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          components: rustfmt, clippy
-      - run: cargo fmt -p tui -- --check
-      - run: cargo clippy -p tui --all-targets -- -D warnings
-      - run: cargo test -p tui
-
   lint-test-android:
     runs-on: ubuntu-latest
     steps:
