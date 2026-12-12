@@ -22,7 +22,8 @@ def _patch_journal_repo(repo):
         stack.enter_context(patch.object(module, "repo_root", return_value=repo))
     return stack
 
-REPO = Path(__file__).resolve().parents[2]
+from rp_host import HOST as REPO
+
 MINUS = "−"
 
 JOURNAL = textwrap.dedent(f"""\

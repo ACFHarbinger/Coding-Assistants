@@ -5,6 +5,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
+from rp_host import HOST, needs_host
 from src.dashboard.api import lore
 from src.server import routes
 from src.dashboard.lore import concordance as lore_concordance
@@ -87,8 +88,9 @@ class LoreConcordanceTests(unittest.TestCase):
             ("retired", "Séraphine", ["aster"]),
             ("near_miss", "Seraphin", ["seraphine"])])
 
+    @needs_host()
     def test_live_repo_has_no_near_miss_for_retired_names(self):
-        repo = Path(__file__).resolve().parents[2]
+        repo = HOST
         report = lore_concordance.concordance(repo)
         near = [f for f in report["findings"] if f["kind"] == "near_miss"]
         self.assertFalse([f for f in near if "raphine" in f["text"]], near)

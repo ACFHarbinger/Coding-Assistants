@@ -11,6 +11,7 @@ from unittest.mock import patch
 
 from src.artlab.png_edit import decode_png
 from src.dashboard import sandbox
+from rp_host import needs_host
 
 
 class SandboxTests(unittest.TestCase):
@@ -67,6 +68,7 @@ class SandboxTests(unittest.TestCase):
                 health.assert_not_called()
             self.assertFalse((root / ".sandbox_seeded.json").exists())
 
+    @needs_host()
     def test_seed_only_end_to_end_and_clean(self) -> None:
         with TemporaryDirectory(prefix="rp_244_test_") as tmp:
             sb_root = Path(tmp) / "sandbox"

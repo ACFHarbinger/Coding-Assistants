@@ -12,7 +12,7 @@ import urllib.request
 from pathlib import Path
 from unittest.mock import patch
 
-from src import REPO_ROOT
+from rp_host import HOST as REPO_ROOT, needs_host
 from src.dashboard.lore import index as lore_index
 from src.dashboard.lore import portraits as lore_portraits
 from src.dashboard.lore.index import LoreIndexError, build_index
@@ -31,6 +31,7 @@ def _manifest_rows_by_path(repo: Path) -> dict:
     return rows
 
 
+@needs_host()
 class PortraitMapTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
@@ -305,6 +306,7 @@ class PortraitEndpointTests(unittest.TestCase):
             finally:
                 exc.close()
 
+    @needs_host()
     def test_serves_original(self) -> None:
         status, body, ctype = self._get("/lore/portrait/charlotte?size=full&safe=0")
         self.assertEqual(status, 200)
@@ -312,6 +314,7 @@ class PortraitEndpointTests(unittest.TestCase):
         rel = lore_portraits.PORTRAITS["charlotte"]["path"]
         self.assertEqual(body, (REPO_ROOT / rel).read_bytes())
 
+    @needs_host()
     def test_safe_masks(self) -> None:
         status, body, ctype = self._get("/lore/portrait/charlotte?safe=1")
         self.assertEqual(status, 200)
@@ -323,6 +326,7 @@ class PortraitEndpointTests(unittest.TestCase):
         _, thumb, _ = self._get("/lore/portrait/sabine?size=thumb")
         self.assertEqual(full, thumb)
 
+    @needs_host()
     def test_unknown_and_unavailable_404(self) -> None:
         for cid in ("nobody", "client", "childhood_friend"):
             status, body, ctype = self._get(f"/lore/portrait/{cid}")
@@ -334,6 +338,7 @@ class PortraitEndpointTests(unittest.TestCase):
         status, _, _ = self._get("/lore/portrait/charlotte?size=huge")
         self.assertEqual(status, 400)
 
+    @needs_host()
     def test_index_exposes_portrait_urls(self) -> None:
         status, body, ctype = self._get("/lore/index")
         self.assertEqual(status, 200)

@@ -19,7 +19,9 @@ from src.dashboard.lore import portraits as lore_portraits
 from src.dashboard.lore import sync as lore_sync
 from src.dashboard.lore.index import LORE_BIBLE_REL, WORLD_MAP_REL, LoreIndexError, build_index
 
-REPO = Path(__file__).resolve().parents[2]
+from rp_host import HOST, needs_host
+
+REPO = HOST
 
 COPY_PATHS = (
     "docs/design/bibles/lore_bible.md",
@@ -57,11 +59,13 @@ def make_tmp_repo() -> Path:
 
 
 class LiveRepoTests(unittest.TestCase):
+    @needs_host()
     def test_live_repo_lint_is_ok(self):
         report = lore_lint.lint(REPO)
         self.assertEqual(report["failures"], [], f"live repo must lint clean: {report['failures']}")
         self.assertTrue(report["ok"])
 
+    @needs_host()
     def test_live_repo_reports_gaps_and_warnings_without_failing(self):
         report = lore_lint.lint(REPO)
         rules = {g["rule"] for g in report["gaps"]}
@@ -70,6 +74,7 @@ class LiveRepoTests(unittest.TestCase):
         self.assertIn("box-only-path", warn_rules)
         self.assertTrue(report["ok"])
 
+    @needs_host()
     def test_live_repo_portrait_gaps_are_exactly_the_known_set(self):
         # U1 (#273) + U1b (#287): gaps are reported, never failures; the
         # anonymous mysteries stay unportrayed by design.
@@ -84,9 +89,11 @@ class LiveRepoTests(unittest.TestCase):
         self.assertEqual(tier_warnings, [])
         self.assertEqual(report["counts"]["portrait_gaps"], 6)
 
+    @needs_host()
     def test_plate_hash_matches_on_live_repo(self):
         self.assertEqual(lore_lint._check_plate(REPO), [])
 
+    @needs_host()
     def test_sync_report_shape(self):
         report = lore_sync.build_sync_report(REPO)
         self.assertTrue(report["report_only"])
@@ -132,14 +139,17 @@ class MutationTests(unittest.TestCase):
         with self.assertRaises(LoreIndexError):
             build_index(self.tmp)
 
+    @needs_host()
     def test_broken_mermaid_fence_fails_loudly(self):
         self._mutate_bible("```mermaid", "```mermai")
         self._assert_index_build_fails()
 
+    @needs_host()
     def test_renamed_section_header_fails_loudly(self):
         self._mutate_bible("## 7. Relationship map", "## 7. Relationships")
         self._assert_index_build_fails()
 
+    @needs_host()
     def test_unknown_pin_character_fails_loudly(self):
         p = self._world_map()
         data = json.loads(p.read_text(encoding="utf-8"))
@@ -147,6 +157,7 @@ class MutationTests(unittest.TestCase):
         p.write_text(json.dumps(data), encoding="utf-8")
         self._assert_index_build_fails()
 
+    @needs_host()
     def test_removed_brief_h1_fails_loudly(self):
         brief = self.tmp / "docs/design/characters/playable" / "charlotte.md"
         text = brief.read_text(encoding="utf-8")
@@ -154,6 +165,7 @@ class MutationTests(unittest.TestCase):
         brief.write_text(text.replace(first, "no title line anymore", 1), encoding="utf-8")
         self._assert_index_build_fails()
 
+    @needs_host()
     def test_plate_hash_tamper_fails(self):
         p = self._world_map()
         data = json.loads(p.read_text(encoding="utf-8"))
@@ -163,16 +175,19 @@ class MutationTests(unittest.TestCase):
         self.assertFalse(report["ok"])
         self.assertIn("plate-hash", [f["rule"] for f in report["failures"]])
 
+    @needs_host()
     def test_missing_plate_asset_fails(self):
         (self.tmp / "game/art/concepts/world-map/base-map-locked.png").unlink()
         report = lore_lint.lint(self.tmp)
         self.assertFalse(report["ok"])
         self.assertIn("plate-missing", [f["rule"] for f in report["failures"]])
 
+    @needs_host()
     def test_clean_tmp_repo_lints_ok(self):
         report = lore_lint.lint(self.tmp)
         self.assertTrue(report["ok"], report["failures"])
 
+    @needs_host()
     def test_missing_mapped_portrait_file_fails_loudly(self):
         # U1 (#273): mapping rot (mapped file deleted) is a loud failure
         victim = self.tmp / lore_portraits.PORTRAITS["charlotte"]["path"]
@@ -271,6 +286,7 @@ class RetiredNameLeakTests(unittest.TestCase):
         # their quote substrings.
         self.assertEqual(findings, [])
 
+    @needs_host()
     def test_live_repo_has_zero_unallowlisted_leaks(self):
         # The live allowlist covers today's deliberate mentions; the live lint
         # must stay green (rule fires only on NEW leaks).
@@ -281,6 +297,7 @@ class RetiredNameLeakTests(unittest.TestCase):
 
 
 class CliTests(unittest.TestCase):
+    @needs_host()
     def test_cli_exit_codes(self):
         self.assertEqual(lore_lint.main(["--repo", str(REPO)]), 0)
         tmp = make_tmp_repo()

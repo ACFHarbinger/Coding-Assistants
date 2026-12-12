@@ -20,7 +20,9 @@ from pathlib import Path
 from src.dashboard.lore import open_questions as lore_open_questions
 from src.server import routes
 
-REPO = Path(__file__).resolve().parents[2]
+from rp_host import HOST, needs_host
+
+REPO = HOST
 
 
 def make_repo(steps: list[tuple[str, dict[str, str]]]) -> Path:
@@ -286,6 +288,7 @@ class LiveRepoTests(unittest.TestCase):
     def setUpClass(cls) -> None:
         cls.report = lore_open_questions.build_report(REPO)
 
+    @needs_host()
     def test_scale(self):
         counts = self.report["counts"]
         self.assertGreater(counts["questions"], 100)
@@ -301,6 +304,7 @@ class LiveRepoTests(unittest.TestCase):
                 self.assertFalse(q["quote"].startswith("#") and set(q["markers"]) <= {"open", "question-mark"}, q)
                 self.assertNotRegex(q["quote"], r"^\s*[-*]\s+\[[^\]]*\]\(#", q)
 
+    @needs_host()
     def test_circlet_guard_joint_group(self):
         joint = next(g for g in self.report["groups"]
                      if g["id"].startswith("circlet_guard+"))
@@ -308,6 +312,7 @@ class LiveRepoTests(unittest.TestCase):
             self.assertIn(cid, joint["id"])
         self.assertGreaterEqual(len(joint["questions"]), 4)
 
+    @needs_host()
     def test_region_group_for_world_map(self):
         world = [g for g in self.report["groups"]
                  if any(q["source"] == "json" for q in g["questions"])]
@@ -330,6 +335,7 @@ class LiveRepoTests(unittest.TestCase):
                     continue
                 self.assertIsNotNone(question["age"], question["quote"])
 
+    @needs_host()
     def test_route_claims_and_formats(self):
         self.assertTrue(routes.claims("GET", "/lore/open-questions"))
         self.assertFalse(routes.claims("POST", "/lore/open-questions"))

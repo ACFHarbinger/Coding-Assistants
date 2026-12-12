@@ -7,7 +7,9 @@ import os
 import sqlite3
 from pathlib import Path
 
-import pytest
+from rp_host import package
+
+pytest = package("pytest")
 from src.dashboard.playtests import store
 from src.shared.errors import JobError
 

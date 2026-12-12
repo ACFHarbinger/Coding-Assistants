@@ -20,7 +20,9 @@ from src.dashboard.lore.decisions import scan_decisions
 from src.server import serve
 from src.server.accounts import bootstrap_overseer
 
-REPO = Path(__file__).resolve().parents[2]
+from rp_host import HOST, needs_host
+
+REPO = HOST
 
 STUB_INDEX = {
     "characters": [
@@ -136,6 +138,7 @@ class LiveDecisionsTests(unittest.TestCase):
         env.start()
         self.addCleanup(env.stop)
 
+    @needs_host()
     def test_live_counts_and_shape(self):
         d = lore_decisions.decisions(REPO)
         self.assertGreater(d["count"], 100)
@@ -195,6 +198,7 @@ class DecisionsRouteTests(unittest.TestCase):
             finally:
                 exc.close()
 
+    @needs_host()
     def test_route_200_shape(self):
         status, body, ctype = self._get("/lore/decisions")
         self.assertEqual(status, 200)

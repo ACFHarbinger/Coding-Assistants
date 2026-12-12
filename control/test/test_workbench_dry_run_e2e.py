@@ -21,7 +21,10 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-_REPO = Path(__file__).resolve().parents[2]
+from rp_host import HOST as _REPO, require_host
+
+require_host("pipeline/controllers/train.py")
+
 if str(_REPO) not in sys.path:
     sys.path.insert(0, str(_REPO))
 

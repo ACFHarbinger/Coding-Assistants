@@ -27,7 +27,9 @@ from src.shared.errors import JobError
 
 from _research_util import one_slot
 
-REPO = Path(__file__).resolve().parents[2]
+from rp_host import HOST, needs_host
+
+REPO = HOST
 PAID = {"index": 1, "url": "http://paid.invalid:8188", "cuda": None, "device": "remote-paid", "remote": True,
         "name": "paid", "host": "paid.invalid"}  # a remote (paid) pool slot: no job without a budget
 
@@ -144,6 +146,7 @@ class IngestTests(BenchBase):
 
 
 class CompareTests(BenchBase):
+    @needs_host()
     def test_compare_lists_og_and_every_variant_in_shot_order(self):
         data = bench_runs.compare("_agent_claude_bench_child")
         self.assertEqual([r["shot"] for r in data["shots"]], list(SHOTS))
@@ -228,6 +231,7 @@ class CompareTests(BenchBase):
         winfo = bench_runs.file_info(webp)
         self.assertEqual((winfo["format"], winfo["width"], winfo["height"], winfo["alpha"]), ("webp", 12, 8, True))
 
+    @needs_host()
     def test_symlink_escapes_refused(self):
         outside = self.tmp / "secret.png"
         outside.write_bytes(PNG)
@@ -253,6 +257,7 @@ class CompareTests(BenchBase):
             bench_runs.image_path("_agent_claude_bench_base", "og", shot="dev1_cap")
         self.assertIsNone(bench_runs.compare("_agent_claude_bench_base")["shots"][0]["og"])
 
+    @needs_host()
     def test_og_ref_pointing_at_key_or_outside_is_refused(self):
         meta = json.loads((self.child / "run_meta.json").read_text())
         meta["images"][0]["og_ref"] = "../sets_KEY.csv"
@@ -262,6 +267,7 @@ class CompareTests(BenchBase):
             bench_runs.image_path("_agent_claude_bench_child", "og", shot="dev1_cap")
         self.assertIsNone(bench_runs.compare("_agent_claude_bench_child")["shots"][0]["og"])
 
+    @needs_host()
     def test_legacy_style_lab_run_also_compares(self):
         legacy = self.runs / "old_run"
         _write(legacy / "config.json", _cfg())
@@ -384,6 +390,7 @@ class LaunchTests(BenchBase):
                 self.assertEqual(dict(seen)["score"], [card])
                 self.assertEqual(dict(seen)["sheet"], [])
 
+    @needs_host()
     def test_launcher_runs_benchmark_job_end_to_end_dry(self):
         """Real pipeline.benchmark ``run --dry-run`` -> sheet, through RunLauncher."""
         try:
@@ -407,6 +414,7 @@ class LaunchTests(BenchBase):
         self.assertEqual(bench_runs.base_run(meta), "_agent_claude_bench_base")
         self.assertTrue((run / "contact_sheet.jpg").is_file())
 
+    @needs_host()
     def test_a_benchmark_launch_that_could_reach_a_paid_slot_needs_the_servers_budget(self):
         """Refused at launch: nothing queued, nothing started, no slot locked. The budget is
         the control server's own ``ROGUE_PLAY_BUDGET_USD``; the request cannot carry one."""
@@ -451,6 +459,7 @@ class LaunchTests(BenchBase):
         self.assertEqual((caught.exception.status, str(caught.exception)), (500, "bad GPU pool: bad GPU pool entry 'x'"))
         self.assertEqual(launcher.list(), {"jobs": []})
 
+    @needs_host()
     def test_a_benchmark_launch_is_refused_while_the_main_checkouts_pool_cannot_be_read(self):
         """A control server run from a worktree has no pool of its own. The main checkout's
         pool marks the paid tunnel; with one bad entry in it the launch is refused, not
@@ -470,6 +479,7 @@ class LaunchTests(BenchBase):
         self.assertEqual((launcher.list(), started), ({"jobs": []}, []))
         self.assertFalse(launcher._workers, "a worker was started for a refused launch")
 
+    @needs_host()
     def test_a_benchmark_launch_on_a_paid_slot_runs_with_the_servers_budget(self):
         launcher = rr.RunLauncher(command=lambda job: [sys.executable, "-c", "pass"], health=lambda: True,
                                   slots=paid_slot)
@@ -478,6 +488,7 @@ class LaunchTests(BenchBase):
             done = launcher.wait(job["id"], timeout=60)
         self.assertEqual((done["status"], done["slot"]["url"]), ("done", PAID["url"]), done["log_tail"])
 
+    @needs_host()
     def test_a_local_pool_needs_no_budget_whatever_the_variable_says(self):
         launcher = rr.RunLauncher(command=lambda job: [sys.executable, "-c", "pass"], health=lambda: True,
                                   slots=one_slot)
@@ -485,6 +496,7 @@ class LaunchTests(BenchBase):
             job = launcher.submit({"kind": "benchmark", "name": "local", "config": "cfg_a"})
             self.assertEqual(launcher.wait(job["id"], timeout=60)["status"], "done")
 
+    @needs_host()
     def test_cancel_stops_a_benchmark_job(self):
         script = self.tmp / "slow.py"
         script.write_text("import time\nprint('[style_lab] phase=render', flush=True)\ntime.sleep(30)\n")
@@ -520,6 +532,7 @@ class RouteTests(BenchBase):
             exc.close()
             return exc.code, "", body
 
+    @needs_host()
     def test_post_research_runs_refuses_a_benchmark_on_a_paid_slot_without_a_budget(self):
         """``POST /research/runs`` answers in its usual error shape, and no job is listed."""
         started = []
@@ -542,6 +555,7 @@ class RouteTests(BenchBase):
         self.assertEqual((status, json.loads(jobs)), (200, {"jobs": []}))
         self.assertEqual(started, [])
 
+    @needs_host()
     def test_routes(self):
         status, ctype, body = self._get("/research/bench/runs/_agent_claude_bench_child")
         self.assertEqual(status, 200)

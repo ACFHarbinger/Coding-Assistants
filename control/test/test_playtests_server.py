@@ -10,7 +10,9 @@ import json
 import urllib.parse
 from pathlib import Path
 
-import pytest
+from rp_host import package
+
+pytest = package("pytest")
 from src.server import serve
 from src.server.accounts import bootstrap_overseer, save_account
 

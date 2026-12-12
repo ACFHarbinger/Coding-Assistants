@@ -24,6 +24,7 @@ from src.shared.errors import JobError
 from src.supervise.broker import BrokerError, GpuBroker, pipeline_command
 from src.supervise.store import JobStore
 from src.supervise.supervisor import Supervisor, _group_alive, _process_info
+from rp_host import needs_host
 
 
 class FakeBroker:
@@ -159,6 +160,7 @@ class SupervisorTests(unittest.TestCase):
         self.until(lambda: self.store.get(high["id"])["state"] == "cancelled")
         self.assertIsNotNone(self.store.get(high["id"])["finished"])
 
+    @needs_host()
     def test_stub_worker_command_reads_row_and_succeeds(self):
         self.supervisor.worker_factory = self.supervisor._spawn
         row = self.supervisor.enqueue("crawl")
@@ -296,6 +298,7 @@ class SupervisorTests(unittest.TestCase):
         self.assertEqual(self.store.get(b["id"])["state"], "queued")
         self.assertEqual(len(self.launched), 1)
 
+    @needs_host()
     def test_http_permissions_dry_run_and_art_routes(self):
         overseer = bootstrap_overseer("overseer")
         partner = save_account("partner", "partner")["token"]
@@ -414,6 +417,7 @@ class SupervisorTests(unittest.TestCase):
         with self.assertRaises(urllib.error.HTTPError) as err:
             urllib.request.urlopen(request)
         self.assertEqual(err.exception.code, 401)
+        err.exception.close()  # else only the garbage collector closes its socket, in a later test
 
     def test_control_never_imports_pipeline_package(self):
         # One exception (overseer's call, 2026-12-01): the stdlib-only shared contracts.
@@ -437,6 +441,7 @@ class SupervisorTests(unittest.TestCase):
 
 
 class BrokerBridgeTests(unittest.TestCase):
+    @needs_host()
     def test_real_pool_in_child_uses_fake_inventory_and_exit_guard(self):
         with tempfile.TemporaryDirectory() as root:
             code = ("import sys; from pipeline.src.inventory import LeasePool,devices_from_csv; "
@@ -456,6 +461,7 @@ class BrokerBridgeTests(unittest.TestCase):
             broker.call("release", lease_id=lease["lease_id"])
             self.assertEqual(broker.call("snapshot")["leases"], [])
 
+    @needs_host()
     def test_broken_broker_is_not_restarted(self):
         with tempfile.TemporaryDirectory() as root:
             broker = GpuBroker(Path(root) / "jobs.sqlite3", command=[sys.executable, "-c", "pass"])

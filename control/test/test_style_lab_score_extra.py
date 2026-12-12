@@ -15,6 +15,10 @@ REPO = Path(__file__).resolve().parents[2]
 if str(REPO) not in sys.path:
     sys.path.insert(0, str(REPO))
 
+from rp_host import require_host
+
+require_host("harness/src/style_lab/score_extra.py")
+
 from harness.src.style_lab import score_extra as sx
 
 try:

@@ -15,7 +15,7 @@ import urllib.request
 from pathlib import Path
 from unittest import mock
 
-from src import REPO_ROOT
+from rp_host import HOST as REPO_ROOT  # the game/ folder a job may not write is the host's
 from src.dashboard.review import extract as extract_dashboard
 from src.server import serve
 from src.server.accounts import bootstrap_overseer, save_account

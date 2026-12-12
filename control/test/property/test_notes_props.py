@@ -10,7 +10,9 @@ from __future__ import annotations
 import json
 import re
 
-import pytest
+from rp_host import package
+
+pytest = package("pytest")
 
 pytest.importorskip("hypothesis")
 

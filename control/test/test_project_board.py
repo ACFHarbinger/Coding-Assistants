@@ -12,7 +12,9 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
-import pytest
+from rp_host import package
+
+pytest = package("pytest")
 from src.board.client import BoardClient, BoardConfig, GhResult
 from src.dashboard import project_board
 from src.dashboard.project_board import CACHE_FILE, MOVE_REFUSED, ProjectBoard

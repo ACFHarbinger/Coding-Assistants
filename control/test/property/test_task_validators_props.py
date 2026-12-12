@@ -9,7 +9,9 @@ parent conftest. No GPU, network or repo files.
 
 from __future__ import annotations
 
-import pytest
+from rp_host import package
+
+pytest = package("pytest")
 
 pytest.importorskip("hypothesis")
 

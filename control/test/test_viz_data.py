@@ -14,7 +14,9 @@ import os
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
-import pytest
+from rp_host import package
+
+pytest = package("pytest")
 from src.core import fsm
 from src.dashboard.bridge import viz as viz_data
 from src.server import routes, serve

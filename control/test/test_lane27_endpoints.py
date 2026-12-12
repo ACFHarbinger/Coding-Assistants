@@ -6,7 +6,9 @@ import json
 from datetime import datetime
 from pathlib import Path
 
-import pytest
+from rp_host import package
+
+pytest = package("pytest")
 from src.dashboard import bus as agent_bus
 from src.dashboard.research import dataset_stats, gpu_usage
 from src.server import routes

@@ -9,7 +9,9 @@ from __future__ import annotations
 import random
 import subprocess
 
-import pytest
+from rp_host import package
+
+pytest = package("pytest")
 from src.artlab.png_edit import decode_png, encode_png
 from src.dashboard.review import set_quality, sets
 from src.shared.errors import JobError

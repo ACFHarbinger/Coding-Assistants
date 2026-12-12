@@ -23,7 +23,9 @@ from src.server import serve
 from src.dashboard.lore import changes as lore_changes
 from src.dashboard.lore.changes import LoreChangesError, change_feed
 
-REPO = Path(__file__).resolve().parents[2]
+from rp_host import HOST, needs_host
+
+REPO = HOST
 
 
 # Lore sources that always exist (the feed also reads briefs); used to find a lore commit.
@@ -38,6 +40,7 @@ class ChangeFeedTests(unittest.TestCase):
         env.start()
         self.addCleanup(env.stop)
 
+    @needs_host()
     def test_per_entity_feed_shape_and_head(self):
         feed = change_feed(REPO)
         self.assertEqual(feed["head"], lore_changes.head_sha(REPO))
@@ -54,6 +57,7 @@ class ChangeFeedTests(unittest.TestCase):
             self.assertIsNotNone(lc, e)
             self.assertRegex(lc["sha"], r"^[0-9a-f]{40}$")
 
+    @needs_host()
     def test_since_feed_lists_commits_with_entities(self):
         # Anchor the window on the last commit that touched lore data, so the
         # test does not depend on how many commits happened since (#322).
@@ -73,10 +77,12 @@ class ChangeFeedTests(unittest.TestCase):
         self.assertTrue(any("world_map.json" in f or "lore_bible" in f for f in touched),
                         touched)
 
+    @needs_host()
     def test_bad_revision_raises(self):
         with self.assertRaises(LoreChangesError):
             change_feed(REPO, since="bogusrev")
 
+    @needs_host()
     def test_cache_makes_repeat_calls_instant(self):
         change_feed(REPO)  # cold: computes + writes cache
         cache_files = list((Path(self._tmp.name) / "lore").glob("changes-*.json"))
@@ -87,6 +93,7 @@ class ChangeFeedTests(unittest.TestCase):
         self.assertLess(dt, 50)
         self.assertEqual(again["head"], lore_changes.head_sha(REPO))
 
+    @needs_host()
     def test_cold_call_is_fast(self):
         # acceptance: under 300 ms on this repo, measured (single git log call)
         t0 = time.perf_counter()
@@ -132,6 +139,7 @@ class ChangesRouteTests(unittest.TestCase):
             finally:
                 exc.close()
 
+    @needs_host()
     def test_route_per_entity(self):
         status, body, ctype = self._get("/lore/changes")
         self.assertEqual(status, 200)
@@ -140,12 +148,14 @@ class ChangesRouteTests(unittest.TestCase):
         self.assertIn("head", feed)
         self.assertTrue(any(e["id"] == "charlotte" for e in feed["entities"]))
 
+    @needs_host()
     def test_route_since(self):
         status, body, _ = self._get("/lore/changes?since=HEAD~30")
         self.assertEqual(status, 200)
         feed = json.loads(body)
         self.assertIn("changes", feed)
 
+    @needs_host()
     def test_route_bad_since_is_400(self):
         status, body, _ = self._get("/lore/changes?since=bogusrev")
         self.assertEqual(status, 400)
@@ -223,10 +233,12 @@ class CommitDiffTests(unittest.TestCase):
             with self.assertRaises(lore_changes.LoreChangesError, msg=bad):
                 lore_changes.commit_diff(REPO, bad)
 
+    @needs_host()
     def test_unknown_hex_sha_is_not_found(self):
         with self.assertRaises(lore_changes.CommitNotFoundError):
             lore_changes.commit_diff(REPO, "0" * 40)
 
+    @needs_host()
     def test_merge_commit_gives_empty_files(self):
         merges = self._shas("--merges", "-n1")
         self.assertTrue(merges, "repo has no merge commit to test with")
@@ -234,6 +246,7 @@ class CommitDiffTests(unittest.TestCase):
         self.assertEqual(d["files"], [])
         self.assertRegex(d["commit"], r"^[0-9a-f]{40}$")
 
+    @needs_host()
     def test_non_lore_commit_gives_empty_files(self):
         shas = self._shas("-n200")
         non_lore = [s for s in shas
@@ -243,6 +256,7 @@ class CommitDiffTests(unittest.TestCase):
         self.assertEqual(d["files"], [])
         self.assertFalse(d["truncated"])
 
+    @needs_host()
     def test_lore_commit_shape_and_hunk_consistency(self):
         # Path-limited, so the depth of unrelated history does not matter.
         shas = self._shas("-n20", "--", *LORE_SOURCES)
@@ -286,6 +300,7 @@ class CommitDiffRouteTests(ChangesRouteTests):
     def _some_sha(self, *args):
         return lore_changes._git(REPO, "log", "--format=%H", *args).split()
 
+    @needs_host()
     def test_diff_route_lore_commit_200(self):
         shas = self._some_sha("-n20", "--", *LORE_SOURCES)
         lore = next(s for s in shas
@@ -303,10 +318,12 @@ class CommitDiffRouteTests(ChangesRouteTests):
         self.assertEqual(status, 400)
         self.assertIn(b"not servable", body)
 
+    @needs_host()
     def test_diff_route_unknown_hex_is_404(self):
         status, body, _ = self._get("/lore/changes/" + "0" * 40 + "/diff")
         self.assertEqual(status, 404)
 
+    @needs_host()
     def test_diff_route_merge_commit_empty(self):
         merges = self._some_sha("--merges", "-n1")
         status, body, _ = self._get(f"/lore/changes/{merges[0]}/diff")

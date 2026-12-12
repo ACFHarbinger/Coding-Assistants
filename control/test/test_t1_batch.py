@@ -14,6 +14,7 @@ from src.server import serve
 from src.server.accounts import bootstrap_overseer, save_account
 from src.server.routes import claims
 from src.shared.errors import JobError
+from rp_host import needs_host
 
 
 class T1BatchTests(unittest.TestCase):
@@ -101,6 +102,7 @@ class T1BatchTests(unittest.TestCase):
         with self.assertRaisesRegex(JobError, "unknown"):
             t1_batch.undo({"batch_id": "12345678-1234-1234-1234-1234567890ab"})
 
+    @needs_host()
     def test_http_preview_apply_undo_and_overseer_gate(self) -> None:
         self.make_run("runA", {"shotA_s101.png": False})
         self.make_run("runB", {"shotA_s101.png": False})

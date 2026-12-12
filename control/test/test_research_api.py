@@ -17,6 +17,7 @@ from src.server import serve
 from src.server.accounts import bootstrap_overseer
 
 from _research_util import JOURNAL, PNG, RunsBase, _dead_port, _FakeComfy, _patch_journal_repo, one_slot
+from rp_host import needs_host
 
 # --------------------------------------------------------------------- HTTP routes
 
@@ -58,6 +59,7 @@ class ResearchApiTests(RunsBase):
             exc.close()
             return exc.code, out
 
+    @needs_host()
     def test_paper_briefing_and_screened_figure_route(self):
         papers = self.repo / rj.PAPERS_REL
         papers.mkdir(parents=True)
@@ -110,6 +112,7 @@ class ResearchApiTests(RunsBase):
         asset.write_bytes(b"changed")
         self.assertEqual(self._req("GET", url)[0], 404)
 
+    @needs_host()
     def test_paper_run_gallery_root(self):
         with patch.dict(os.environ, {"ROGUE_PLAY_RESEARCH_RUNS": str(self.tmp / "approved-runs")}):
             self.assertEqual(rj._figure_path("runs/pass/example.jpg", self.repo),
@@ -118,6 +121,7 @@ class ResearchApiTests(RunsBase):
             with patch.dict(os.environ, {"ROGUE_PLAY_RESEARCH_RUNS": str(self.tmp / blocked)}):
                 self.assertIsNone(rj._figure_path("runs/pass/example.jpg", self.repo))
 
+    @needs_host()
     def test_journal_routes(self):
         status, listed = self._req("GET", "/research/journals")
         self.assertEqual(status, 200)
@@ -144,6 +148,7 @@ class ResearchApiTests(RunsBase):
         status, _ = self._req("POST", "/research/journals/test-line/rows", {**row, "id": "h2", "verdict": "meh"})
         self.assertEqual(status, 400)
 
+    @needs_host()
     def test_run_routes(self):
         status, listed = self._req("GET", "/research/runs?prefix=_agent_claude_")
         self.assertEqual(status, 200)
@@ -177,6 +182,7 @@ class ResearchApiTests(RunsBase):
         status, cancelled = self._req("POST", f"/research/runs/jobs/{job_id}/cancel")
         self.assertEqual((status, cancelled["job"]["status"]), (200, "done"))
 
+    @needs_host()
     def test_launch_refused_when_comfy_down(self):
         rr.set_launcher(rr.RunLauncher(command=lambda job: ["false"], health=lambda: False))
         status, out = self._req("POST", "/research/runs", {"name": "api2", "base": "base_v2", "edit": "pass"})
@@ -186,6 +192,7 @@ class ResearchApiTests(RunsBase):
 
     # -- round 11m: lineage, sweep, queue watcher routes
 
+    @needs_host()
     def test_lineage_route_joins_journal_verdicts(self):
         status, out = self._req("GET", "/research/runs/lineage")
         self.assertEqual(status, 200)
@@ -200,6 +207,7 @@ class ResearchApiTests(RunsBase):
             status, _ = self._req("GET", path)
             self.assertEqual(status, 404, path)
 
+    @needs_host()
     def test_sweep_route_is_overseer_only_and_atomic(self):
         payload = {"name": "sw", "agent": "claude", "base": "base_v2", "shots": "all",
                    "template": "w['cfg']={v}", "values": ["3.0", "3.5"]}
@@ -217,6 +225,7 @@ class ResearchApiTests(RunsBase):
         for job in out["jobs"]:
             rr.launcher().wait(job["id"])
 
+    @needs_host()
     def test_comfy_queue_route_and_gpu_lock(self):
         with patch.dict(os.environ, {"COMFYUI_URL": f"http://127.0.0.1:{_dead_port()}"}):
             status, out = self._req("GET", "/research/comfy/queue")

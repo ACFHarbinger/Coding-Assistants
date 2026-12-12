@@ -11,6 +11,7 @@ from pathlib import Path
 from src.dashboard.research import hpo_studies
 from src.server import routes
 from src.shared.errors import JobError
+from rp_host import needs_host
 
 _PNG = b"\x89PNG\r\n\x1a\nfake"
 
@@ -108,6 +109,7 @@ class HpoStudiesTests(unittest.TestCase):
                 hpo_studies.trial_files("demo", 0)
             self.assertEqual(caught.exception.status, 403)
 
+    @needs_host()
     def test_routes_are_get_only(self) -> None:
         _study(self.root)
         self.assertTrue(routes.claims("GET", "/hpo/studies"))

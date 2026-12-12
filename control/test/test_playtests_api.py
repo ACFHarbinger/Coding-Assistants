@@ -4,7 +4,9 @@ from __future__ import annotations
 
 from pathlib import Path
 
-import pytest
+from rp_host import package
+
+pytest = package("pytest")
 from src.dashboard.playtests import routes as playtests
 from src.server import routes
 from src.shared.errors import JobError

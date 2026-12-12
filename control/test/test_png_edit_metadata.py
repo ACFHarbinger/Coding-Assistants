@@ -6,7 +6,9 @@ from __future__ import annotations
 import struct
 import zlib
 
-import pytest
+from rp_host import package
+
+pytest = package("pytest")
 from src.artlab.png_edit import decode_png, edit_png, encode_png, text_chunks
 from src.dashboard.review import sets
 

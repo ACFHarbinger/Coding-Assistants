@@ -7,6 +7,10 @@ import json
 import urllib.error
 import urllib.request
 
+from rp_host import require_host
+
+require_host("pipeline/src/core/contracts.py")  # src.dashboard.bench imports it
+
 from src.dashboard.bench import annotations as ba
 from src.dashboard.bench import runs as bench_runs
 from src.server import serve

@@ -18,9 +18,11 @@ from src.shared.errors import JobError
 
 from _research_util import FAKE_PYTHON, REPO, SLOT_EXP, RunsBase, _write, lab_slot
 from common import gpu_lock
+from rp_host import needs_host
 
 
 class ExpScriptTests(RunsBase):
+    @needs_host()
     def test_exp_end_to_end_with_fake_python(self):
         fake = self.tmp / "fakepython"
         fake.write_text(FAKE_PYTHON.format(python=sys.executable))
@@ -96,6 +98,7 @@ class ExpScriptTests(RunsBase):
             fcntl.flock(fh, fcntl.LOCK_UN)
             return True
 
+    @needs_host()
     def test_a_caller_hold_passed_down_is_released_after_the_render(self):
         # The launcher holds the slot and hands exp.py the lock's descriptor. Scoring must not
         # keep the slot: the fake scorer fails if any slot lock is held while it runs.
@@ -111,6 +114,7 @@ class ExpScriptTests(RunsBase):
             self.assertLess(out.index("[style_lab] slot released"), out.index("[style_lab] phase=score"))
             self.assertTrue(self._free(lock))  # our descriptor is still open, and no longer holds it
 
+    @needs_host()
     def test_a_caller_hold_without_a_descriptor_or_with_a_wrong_one_is_kept(self):
         lock = self._slot_lock()
         other = self.tmp / "not-the-lock"
@@ -125,6 +129,7 @@ class ExpScriptTests(RunsBase):
             self.assertNotIn("slot released", proc.stdout)
             self.assertFalse(self._free(lock))
 
+    @needs_host()
     def test_rebase_same_slot_renders_scores_and_reuses_a_cache(self):
         (self.runs / "base_v2" / "images" / "dev3_gym_s202.png").unlink()  # an T1 deletion stays deleted
         proc, out = self._run_exp("rb1", "--rebase")
@@ -145,6 +150,7 @@ class ExpScriptTests(RunsBase):
         self.assertNotIn("phase=rebase", proc2.stdout)
         self.assertIn("rebase: reusing _slot1_full16/", proc2.stdout)
 
+    @needs_host()
     def test_same_slot_base_does_not_warn(self):
         _write(self.runs / "base_v2" / "gpu_slot.txt", "0 http://127.0.0.1:9 1\n")
         proc, out = self._run_exp("ss1")
@@ -154,6 +160,7 @@ class ExpScriptTests(RunsBase):
         self.assertEqual(summary["base_slot"]["url"], "http://127.0.0.1:9")
         self.assertEqual((out / "gpu_slot.txt").read_text(), "0 http://127.0.0.1:9 1\n")
 
+    @needs_host()
     def test_full_run_on_another_slot_warns_and_rebase_compares_same_slot(self):
         _write(self.runs / "base_v2" / "gpu_slot.txt", "0 http://127.0.0.1:8 0\n")  # rendered elsewhere
         proc, out = self._run_exp("fa1", shots="all")
@@ -169,6 +176,7 @@ class ExpScriptTests(RunsBase):
         self.assertNotIn("slot_warning", summary)
         self.assertEqual(lab_slot(self.runs / "base_v2" / "_slot1_full16")["url"], "http://127.0.0.1:9")
 
+    @needs_host()
     def test_a_caller_holding_a_slot_names_it(self):
         # The caller's hold is real. exp.py must render under it: were it to lock device 1
         # itself it would wait for ever, and were it to lock another card that file would show.
@@ -186,6 +194,7 @@ class ExpScriptTests(RunsBase):
                 self.assertEqual(gpu_lock.read_holder(1)["purpose"], "the caller")  # still the caller's
                 self.assertEqual(sorted(p.name for p in gpu_lock.lock_dir().glob("*.lock")), ["gpu-1.lock"])
 
+    @needs_host()
     def test_extra_folds_key_deltas_into_summary(self):
         proc, out = self._run_exp("x1", "--extra")
         self.assertIn("phase=extra", proc.stdout)
@@ -227,6 +236,7 @@ class SlotPoolLauncherTests(RunsBase):
     def _submit(self, name: str) -> dict:
         return self.launcher.submit({"name": name, "base": "base_v2", "edit": "pass"})
 
+    @needs_host()
     def test_two_jobs_run_at_once_on_different_slots_and_a_third_waits(self):
         jobs = [self._submit(n) for n in ("p1", "p2", "p3")]
         done = [self.launcher.wait(j["id"]) for j in jobs]
@@ -250,6 +260,7 @@ class SlotPoolLauncherTests(RunsBase):
             self.assertEqual(d["slot"], {k: self.pool[d["slot"]["index"]][k] for k in ("index", "url", "cuda")})
             self.assertEqual(str(d["slot"]["index"]), start[d["request"]["name"]]["slot"])
 
+    @needs_host()
     def test_a_slot_held_by_someone_else_is_skipped(self):
         self.pool[0]["lock"].parent.mkdir(parents=True)
         holder = open(self.pool[0]["lock"], "a+")  # noqa: SIM115 — held across the test
@@ -260,6 +271,7 @@ class SlotPoolLauncherTests(RunsBase):
         self.assertEqual([d["slot"]["index"] for d in done], [1, 1])
         fcntl.flock(holder, fcntl.LOCK_UN)
 
+    @needs_host()
     def test_a_slot_whose_comfyui_is_down_is_skipped_and_none_up_fails(self):
         self.sleep = "0.05"
         self.up[0] = False
@@ -271,6 +283,7 @@ class SlotPoolLauncherTests(RunsBase):
         self.assertIn("no ComfyUI in the GPU pool", failed["error"])
         self.assertIsNone(failed["slot"])
 
+    @needs_host()
     def test_cancel_while_every_slot_is_busy(self):
         self.sleep = "30"
         busy = [self._submit(n) for n in ("b1", "b2")]
@@ -286,6 +299,7 @@ class SlotPoolLauncherTests(RunsBase):
         self.assertEqual([self.launcher.wait(j["id"], timeout=15)["status"] for j in busy], ["cancelled"] * 2)
         self.assertEqual(len([e for e in self._events() if e["event"] == "start"]), 2)
 
+    @needs_host()
     def test_gpu_lock_state_reports_every_slot(self):
         with patch.dict(os.environ, {"ROGUE_PLAY_GPU_POOL": "http://127.0.0.1:9=0,http://127.0.0.1:10=1"}):
             second = rr.pool_slots()[1]["lock"]
@@ -302,6 +316,7 @@ class SlotPoolLauncherTests(RunsBase):
             rr.gpu_lock_state()
         self.assertEqual(ctx.exception.status, 500)
 
+    @needs_host()
     def test_a_slot_the_experiment_gave_back_is_free_and_is_not_interrupted_on_cancel(self):
         # exp.py unlocks the launcher's hold after its renders (ROGUE_PLAY_GPU_LOCK_FD). From
         # then on the slot belongs to whoever takes it, so a cancel must not interrupt it.
@@ -330,6 +345,7 @@ class SlotPoolLauncherTests(RunsBase):
         self.assertEqual(self.launcher.wait(job["id"], timeout=15)["status"], "cancelled")
         self.assertEqual(calls, [])
 
+    @needs_host()
     def test_cancel_interrupts_the_slots_comfyui_and_a_finished_job_does_not(self):
         calls = []
         self.launcher._interrupt = lambda slot: calls.append(slot["url"])
@@ -358,10 +374,12 @@ class SlotPoolLauncherTests(RunsBase):
         self.assertEqual(done["status"], "cancelled")
         self.assertTrue(any("could not interrupt ComfyUI" in line for line in done["log_tail"]))
 
+    @needs_host()
     def test_explicit_launchers_never_touch_a_real_comfyui(self):
         self.assertIsNone(rr.RunLauncher(command=lambda job: ["true"], slots=lambda: list(self.pool))._interrupt)
         self.assertIs(rr.RunLauncher()._interrupt, rr.comfy_interrupt)
 
+    @needs_host()
     def test_default_pool_comes_from_lab_paths(self):
         with patch.dict(os.environ, {"ROGUE_PLAY_GPU_POOL": "http://127.0.0.1:9=0,http://127.0.0.1:10=1"}):
             slots = rr.pool_slots()

@@ -4,6 +4,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
+from rp_host import HOST, needs_host
 from src.dashboard.lore import index as lore_index
 from src.dashboard.lore import timeline as lore_timeline
 from src.server import routes
@@ -102,8 +103,9 @@ class LoreTimelineTests(unittest.TestCase):
                 get()
             self.assertEqual(error.exception.status, 500)
 
+    @needs_host()
     def test_live_timeline(self):
-        repo = Path(__file__).resolve().parents[2]
+        repo = HOST
         result = lore_timeline.build_timeline(repo)
         self.assertTrue(result["spine"])
         self.assertTrue(result["constraints"])

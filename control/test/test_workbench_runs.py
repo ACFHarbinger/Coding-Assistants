@@ -21,6 +21,7 @@ from src.server import routes
 from src.shared.errors import JobError
 
 from common import gpu_lock
+from rp_host import needs_host
 
 FAKE_WORKER = textwrap.dedent("""\
     import json, os, signal, sys, time
@@ -127,6 +128,7 @@ class WorkbenchRunsTests(unittest.TestCase):
         self.assertTrue(ver.ok, ver)
         self.assertEqual(replay(self.mgr.transition_log.path, "workbench_run")[run["id"]], "done")
 
+    @needs_host()
     def test_gpu_train_run_follows_claim_and_release_rules(self) -> None:
         run = self.mgr.submit({"kind": "train", "name": "lora_r1", "agent": "gemini", "gpu": True, "gpu_slot": 1})
         done = self.mgr.wait(run["id"])
@@ -147,6 +149,7 @@ class WorkbenchRunsTests(unittest.TestCase):
         self.assertIn(f"CLAIM: GPU slot 1, workbench run {run['id']} (train lora_r1)", bus_text)
         self.assertIn(f"RELEASE: GPU slot 1, workbench run {run['id']} (status=done)", bus_text)
 
+    @needs_host()
     def test_a_slot_locks_the_card_the_pool_gives_it(self) -> None:
         # A pool listing only the second card: its slot 0 is CUDA device 1, not device 0.
         self.sleep_map["card"] = "0.5"
@@ -170,6 +173,7 @@ class WorkbenchRunsTests(unittest.TestCase):
         self.assertEqual(done["status"], "failed")
         self.assertIsNone(done["returncode"])
 
+    @needs_host()
     def test_failure_path_releases_gpu_slot(self) -> None:
         run = self.mgr.submit({"kind": "finetune", "name": "fail_run", "agent": "gemini", "gpu": True, "gpu_slot": 0})
         done = self.mgr.wait(run["id"])
@@ -180,6 +184,7 @@ class WorkbenchRunsTests(unittest.TestCase):
         bus_text = self.bus.read_text(encoding="utf-8")
         self.assertIn(f"RELEASE: GPU slot 0, workbench run {run['id']} (status=failed)", bus_text)
 
+    @needs_host()
     def test_stop_running_and_waiting_gpu_runs(self) -> None:
         self.sleep_map["slow_gpu"] = "15"
         self.sleep_map["queued_gpu"] = "15"
