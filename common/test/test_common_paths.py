@@ -61,12 +61,13 @@ class PathCase(unittest.TestCase):
         self.assertTrue((paths.repo_root() / "common" / "paths.py").is_file())
 
     def test_host_root_override_and_app_root(self):
+        inferred_host = paths.repo_root()
         self.assertEqual(paths.app_root(), Path(paths.__file__).resolve().parents[1])
         os.environ["ROGUE_PLAY_HOST_ROOT"] = str(self.tmp / "host")
         self.assertEqual(paths.repo_root(), self.tmp / "host")
         self.assertEqual(paths.app_root(), Path(paths.__file__).resolve().parents[1])
         os.environ["ROGUE_PLAY_HOST_ROOT"] = " "
-        self.assertEqual(paths.repo_root(), paths.app_root())
+        self.assertEqual(paths.repo_root(), inferred_host)
 
     def test_repo_root_is_the_superproject_of_a_submodule(self):
         host = self.tmp / "host"

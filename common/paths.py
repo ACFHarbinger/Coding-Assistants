@@ -93,7 +93,7 @@ def main_checkout(start: Path | str | None = None) -> Path:
 def git_roots(extra_starts: Iterable[Path] = ()) -> list[Path]:
     """Enclosing git repository roots of the working folder, this code and ``extra_starts``."""
     roots: list[Path] = []
-    starts = [Path.cwd().resolve(), Path(__file__).resolve(),
+    starts = [Path.cwd().resolve(), Path(__file__).resolve(), repo_root(),
               *(Path(p).resolve() for p in extra_starts)]
     for start in starts:
         for parent in (start, *start.parents):
