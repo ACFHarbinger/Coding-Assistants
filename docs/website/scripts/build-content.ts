@@ -194,7 +194,7 @@ export function parseDoc(docsRoot: string, relativePath: string): ParsedDoc {
   const { category, order, titleFallback } = getCategoryAndOrder(relativePath);
   const title = frontmatter.title ?? extractTitle(body, titleFallback);
   const headers = extractHeaders(body);
-  const summary = frontmatter.description ?? extractSummary(body, `${title} documentation for Coding-Assistants`);
+  const summary = frontmatter.description ?? extractSummary(body, `${title} documentation for Agent-Assistants`);
 
   return {
     slug: slugFor(relativePath),

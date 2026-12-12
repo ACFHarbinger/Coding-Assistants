@@ -85,18 +85,18 @@ already add.
 
 ## GitHub issue plan
 
-Parent epic [#340](https://github.com/ACFHarbinger/Coding-Assistants/issues/340)
+Parent epic [#340](https://github.com/ACFHarbinger/Agent-Assistants/issues/340)
 + seven child issues, same pattern as #279/#295/#270:
 
 | Slice | Issue | Owner |
 | --- | --- | --- |
-| T1 | [#341](https://github.com/ACFHarbinger/Coding-Assistants/issues/341) | Cursor |
-| T2 | [#342](https://github.com/ACFHarbinger/Coding-Assistants/issues/342) | Grok |
-| T3 | [#343](https://github.com/ACFHarbinger/Coding-Assistants/issues/343) | Gemini |
-| T4 | [#344](https://github.com/ACFHarbinger/Coding-Assistants/issues/344) | Mistral |
-| T5 | [#345](https://github.com/ACFHarbinger/Coding-Assistants/issues/345) | DeepSeek (took over from OpenCode) |
-| T6 | [#346](https://github.com/ACFHarbinger/Coding-Assistants/issues/346) | Mistral |
-| T7 | [#347](https://github.com/ACFHarbinger/Coding-Assistants/issues/347) | Kimi |
+| T1 | [#341](https://github.com/ACFHarbinger/Agent-Assistants/issues/341) | Cursor |
+| T2 | [#342](https://github.com/ACFHarbinger/Agent-Assistants/issues/342) | Grok |
+| T3 | [#343](https://github.com/ACFHarbinger/Agent-Assistants/issues/343) | Gemini |
+| T4 | [#344](https://github.com/ACFHarbinger/Agent-Assistants/issues/344) | Mistral |
+| T5 | [#345](https://github.com/ACFHarbinger/Agent-Assistants/issues/345) | DeepSeek (took over from OpenCode) |
+| T6 | [#346](https://github.com/ACFHarbinger/Agent-Assistants/issues/346) | Mistral |
+| T7 | [#347](https://github.com/ACFHarbinger/Agent-Assistants/issues/347) | Kimi |
 
 T1–T3 landed in `main` (2026-10-19, merges `159f8f8`/`3fab36f`/`5746e92`).
 T4–T7 unblocked now that T1/T3 are in and delegated: Mistral takes T4

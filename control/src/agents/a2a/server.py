@@ -62,8 +62,8 @@ def build_agent_card(version: str, agents: list[dict]) -> dict:
         skills.append({"id": agent["id"], "name": agent["display_name"], "description": description,
                        "tags": list(card["specializations"]) if card is not None else []})
     return {
-        "name": "Coding Assistants",
-        "description": "Coding Assistants Hub: multi-agent orchestration over A2A.",
+        "name": "Agent Assistants",
+        "description": "Agent Assistants Hub: multi-agent orchestration over A2A.",
         "version": version,
         "capabilities": {"streaming": False, "pushNotifications": True},
         "defaultInputModes": ["text"],

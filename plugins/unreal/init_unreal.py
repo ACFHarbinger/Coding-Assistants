@@ -1,4 +1,4 @@
-"""Coding-Assistants Unreal Engine bridge.
+"""Agent-Assistants Unreal Engine bridge.
 
 Unreal auto-runs `init_unreal.py` from any `Content/Python/` folder at
 editor startup when the *Python Editor Script Plugin* is enabled. This one

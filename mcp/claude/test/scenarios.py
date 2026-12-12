@@ -12,7 +12,7 @@ INITIALIZE_RESULT = (
     '"protocolVersion":"2024-11-05","serverInfo":{"name":"coding-assistants-channel","version":"0.1.0"}}'
 )
 TOOLS = (
-    '[{"description":"Send a reply back to the Coding-Assistants Hub, routed to the original sender or '
+    '[{"description":"Send a reply back to the Agent-Assistants Hub, routed to the original sender or '
     'session that reached this Channel.","inputSchema":{"properties":{"in_reply_to":{"description":'
     '"Hub message id this replies to, if known.","type":"string"},"session_id":{"description":'
     '"Hub session id to reply within, if known.","type":"string"},"text":{"description":'

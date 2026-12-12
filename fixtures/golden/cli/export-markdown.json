@@ -29,7 +29,7 @@
     },
     {
       "exported_files": {
-        "shared_memory.md": "# Coding-Assistants Shared Memory Export\n\nGenerated: <ts:1>\n\n## Episodic\n\n### Episode (<ts:2>)\n\n- id: `<uuid:1>`\n- scope: global\n- agent: claude\n\nEpisodic body.\n\n## Semantic\n\n### Fact (<ts:3>)\n\n- id: `<uuid:2>`\n- scope: global\n- agent: codex\n\nSemantic body.\n\n## Handoffs\n\n_No handoff messages._\n\n"
+        "shared_memory.md": "# Agent-Assistants Shared Memory Export\n\nGenerated: <ts:1>\n\n## Episodic\n\n### Episode (<ts:2>)\n\n- id: `<uuid:1>`\n- scope: global\n- agent: claude\n\nEpisodic body.\n\n## Semantic\n\n### Fact (<ts:3>)\n\n- id: `<uuid:2>`\n- scope: global\n- agent: codex\n\nSemantic body.\n\n## Handoffs\n\n_No handoff messages._\n\n"
       }
     },
     {

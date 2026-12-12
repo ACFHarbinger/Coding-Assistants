@@ -1,7 +1,7 @@
 describe("documentation navigation", () => {
-  it("loads the Coding-Assistants landing page and opens the docs reader", () => {
+  it("loads the Agent-Assistants landing page and opens the docs reader", () => {
     cy.visit("/#/");
-    cy.contains("h1", "Coding-Assistants").should("be.visible");
+    cy.contains("h1", "Agent-Assistants").should("be.visible");
     cy.contains("a", "Read the docs").click();
     cy.location("hash").should("eq", "#/docs");
     cy.contains("h1", "Documentation").should("be.visible");

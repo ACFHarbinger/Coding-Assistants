@@ -10,7 +10,7 @@ Accepted
 
 The scaffolding this repo's tooling was adapted from (Tauri-App-Template)
 defaults to one top-level directory per language for polyglot projects
-generated from it. Coding-Assistants isn't a polyglot multi-service
+generated from it. Agent-Assistants isn't a polyglot multi-service
 project — it's a single Tauri desktop app (Rust backend + React/TypeScript
 frontend) with an optional Kotlin/Android companion app, following Tauri's
 own conventional layout.

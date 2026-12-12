@@ -9,13 +9,13 @@ Prefer useful 2D observability before any 3D visualization. On 2026-10-29 the ow
 | D3 | Usage view with soft warnings and optional hard stop | User can see used/available budget and why execution paused | ✅ Done · Shared Hub Dashboard and Usage tab show per-agent utilization bars, pause state, and provider-quota remaining bars. A Mistral spend bar says “No spend cap” only when the workspace is explicitly uncapped; an unreadable cap says “Spend cap unavailable” (#303). |
 | D4 | Tool and workspace activity views | User can identify files, commands, and agents involved in a task | 🔍 ✅ **Landed** (Codex PASS + fix; branch merged & deleted) (Gemini, #324). Read-only `hub_get_activity_view` queries existing `audit_events`, `tasks`, `work_sessions`, `messages`, and `harness_captures` to aggregate involved agents, commands run, and files touched per task/session/workspace. Dashboard tab adds interactive Activity view with agent filter, time presets (`1h`, `24h`, `7d`, `30d`, `all`), scope selector, search filter, summary telemetry counters, and collapsible details. |
 | D5 | Project-specific external metrics adapters | Social, app-store, engagement, and monetization metrics can be added without coupling them to the core hub | 📋 Pending |
-| D6 | One 3D collaboration view | A single WebGL view of the same agent/message graph as the 2D constellation, with a 2D fallback when the canvas fails. Cinematic orbit is a toggle, default off. While the toggle is off, its animation cost is zero. This is the template for any later 3D view. | ✅ **Landed** · [#387](https://github.com/ACFHarbinger/Coding-Assistants/issues/387), child of [#381](https://github.com/ACFHarbinger/Coding-Assistants/issues/381). One `three` 0.187.0 canvas, `pixelRatio` capped at 1, 2D constellation fallback on context failure or loss. Orbit's animation loop runs only while its toggle is on, the view is visible, and reduced motion is off. `WEBKIT_DISABLE_DMABUF_RENDERER=1` stays set. |
-| D7 | Host system resource monitor (CPU/RAM/swap/disk/GPU/VRAM, total + per-process) | User can see total and per-core CPU, RAM, swap, disk, and GPU/VRAM usage in a live-updating dashboard, with at least the app's own managed harness processes attributed individually | ✅ **Landed** in `main` (Muse, Codex-reviewed PASS; NOC concentric radial gauges & time-series charts landed in `6988da6`, Gemini). Distinct from D2 (provider/LLM cost telemetry): this is host-OS resource pressure, the practical concern when several agent harnesses run at once. `system_snapshot` + Operations **System** tab — see `ui.md` **U23** / **U26** and [`ui_polish.md`](ui_polish.md) (`V1`–`V8`) for the shared NOC telemetry kit rollout. Issue [#316](https://github.com/ACFHarbinger/Coding-Assistants/issues/316). |
-| D8 | Live Orion charts and shared interaction | The existing constellation, radar, honeycomb, rings, bubbles, and dot field show Hub data only. Hover shows provenance. Left click opens the D1 drawer. Right click filters the other charts. Default window 24h. | 📋 **Scheduled** · [#382](https://github.com/ACFHarbinger/Coding-Assistants/issues/382) |
-| D9 | Ribbon flow | Fan-out of messages, wakes, and goals, plus a task bowtie into commands and files touched | 📋 **Scheduled** · [#383](https://github.com/ACFHarbinger/Coding-Assistants/issues/383) |
-| D10 | Mirrored bars | Diverging tokens-out versus cached tokens, or messages sent versus received, on the dashboard and on Operations Usage | 📋 **Scheduled** · [#384](https://github.com/ACFHarbinger/Coding-Assistants/issues/384) |
-| D11 | Timeline replay | Scrubber plays the selected window through the topology charts only while the user plays or drags | 📋 **Scheduled** · [#385](https://github.com/ACFHarbinger/Coding-Assistants/issues/385) |
-| D12 | Workspace hex map | Globe and world-map references recast as worktrees, branches, and hot files. No countries or forecasts | 📋 **Scheduled** · [#386](https://github.com/ACFHarbinger/Coding-Assistants/issues/386) |
+| D6 | One 3D collaboration view | A single WebGL view of the same agent/message graph as the 2D constellation, with a 2D fallback when the canvas fails. Cinematic orbit is a toggle, default off. While the toggle is off, its animation cost is zero. This is the template for any later 3D view. | ✅ **Landed** · [#387](https://github.com/ACFHarbinger/Agent-Assistants/issues/387), child of [#381](https://github.com/ACFHarbinger/Agent-Assistants/issues/381). One `three` 0.187.0 canvas, `pixelRatio` capped at 1, 2D constellation fallback on context failure or loss. Orbit's animation loop runs only while its toggle is on, the view is visible, and reduced motion is off. `WEBKIT_DISABLE_DMABUF_RENDERER=1` stays set. |
+| D7 | Host system resource monitor (CPU/RAM/swap/disk/GPU/VRAM, total + per-process) | User can see total and per-core CPU, RAM, swap, disk, and GPU/VRAM usage in a live-updating dashboard, with at least the app's own managed harness processes attributed individually | ✅ **Landed** in `main` (Muse, Codex-reviewed PASS; NOC concentric radial gauges & time-series charts landed in `6988da6`, Gemini). Distinct from D2 (provider/LLM cost telemetry): this is host-OS resource pressure, the practical concern when several agent harnesses run at once. `system_snapshot` + Operations **System** tab — see `ui.md` **U23** / **U26** and [`ui_polish.md`](ui_polish.md) (`V1`–`V8`) for the shared NOC telemetry kit rollout. Issue [#316](https://github.com/ACFHarbinger/Agent-Assistants/issues/316). |
+| D8 | Live Orion charts and shared interaction | The existing constellation, radar, honeycomb, rings, bubbles, and dot field show Hub data only. Hover shows provenance. Left click opens the D1 drawer. Right click filters the other charts. Default window 24h. | 📋 **Scheduled** · [#382](https://github.com/ACFHarbinger/Agent-Assistants/issues/382) |
+| D9 | Ribbon flow | Fan-out of messages, wakes, and goals, plus a task bowtie into commands and files touched | 📋 **Scheduled** · [#383](https://github.com/ACFHarbinger/Agent-Assistants/issues/383) |
+| D10 | Mirrored bars | Diverging tokens-out versus cached tokens, or messages sent versus received, on the dashboard and on Operations Usage | 📋 **Scheduled** · [#384](https://github.com/ACFHarbinger/Agent-Assistants/issues/384) |
+| D11 | Timeline replay | Scrubber plays the selected window through the topology charts only while the user plays or drags | 📋 **Scheduled** · [#385](https://github.com/ACFHarbinger/Agent-Assistants/issues/385) |
+| D12 | Workspace hex map | Globe and world-map references recast as worktrees, branches, and hot files. No countries or forecasts | 📋 **Scheduled** · [#386](https://github.com/ACFHarbinger/Agent-Assistants/issues/386) |
 
 ### Task timeline and collaboration visualization (D1, 2026-10-25)
 
@@ -35,7 +35,7 @@ Prefer useful 2D observability before any 3D visualization. On 2026-10-29 the ow
 - Prominent failure callouts and paused workflow alerts indicating why execution paused or failed.
 - Deep event inspection drawer displaying actor, target, step index, timestamps (`tabular-nums`),
   and formatted JSON payload metadata.
-- Tracked under issue [#87](https://github.com/ACFHarbinger/Coding-Assistants/issues/87).
+- Tracked under issue [#87](https://github.com/ACFHarbinger/Agent-Assistants/issues/87).
 - Review fix: chips follow workflow stages and persisted `open_agents` / `pending_agents`. The view keeps the stored task status (`done`, `cancelled`, `failed`, `input_required`, `auth_required`, and the rest). Pause is a non-terminal interrupted task or a pending wake. Wake rows use `pending` / `delivered` / `cancelled`.
 
 ### Tool and workspace activity views (D4, 2026-09-18)
@@ -51,7 +51,7 @@ Prefer useful 2D observability before any 3D visualization. On 2026-10-29 the ow
 - Activity view includes agent dropdown filter, time range buttons (`1h`, `24h`, `7d`, `30d`, `all`),
   scope selector (`all`, `task`, `work_session`), search query box, summary telemetry metrics,
   and collapsible command run and file touch lists.
-- Tracked under issue [#324](https://github.com/ACFHarbinger/Coding-Assistants/issues/324).
+- Tracked under issue [#324](https://github.com/ACFHarbinger/Agent-Assistants/issues/324).
 
 
 ### Dashboard implementation slice (2026-08-11)
@@ -88,7 +88,7 @@ Prefer useful 2D observability before any 3D visualization. On 2026-10-29 the ow
 
 ### Interactive visualization (D6, D8–D12, 2026-10-29)
 
-Owner decisions for epic [#381](https://github.com/ACFHarbinger/Coding-Assistants/issues/381). The reference screens are chart types. Their marketing totals, country lists, and forecasts are not product data.
+Owner decisions for epic [#381](https://github.com/ACFHarbinger/Agent-Assistants/issues/381). The reference screens are chart types. Their marketing totals, country lists, and forecasts are not product data.
 
 - **Where.** New charts join the Work dashboard topology switcher. Operations Usage also shows the spend bubbles (D8) and the mirrored bars (D10). The System tab stays as it is.
 - **Interaction.** Left click opens the D1 timeline drawer. Right click filters the other charts to that agent. Hover shows the value and `measured`, `estimated`, or `unknown`. Unknown is an em dash. A missing dollar amount stays blank. No composite score. `#303` wording stays frozen. `getSampleOrionData()` stays in KitGallery and tests.

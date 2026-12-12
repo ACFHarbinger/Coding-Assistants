@@ -225,7 +225,7 @@ void CaTerminalsWidget::build_ui() {
   import_btn_ = button(layouts_panel_, QStringLiteral("Import from file…"), "caTerminalsImport");
   export_btn_->setToolTip(QStringLiteral("Write the current layout to a JSON file (CA control writes it)"));
   import_btn_->setToolTip(QStringLiteral(
-      "Read a layout file: the Coding Assistants format or an Ubuntu terminal alignment"));
+      "Read a layout file: the Agent Assistants format or an Ubuntu terminal alignment"));
   file_row->addWidget(export_btn_);
   file_row->addWidget(import_btn_);
   lp->addLayout(file_row);

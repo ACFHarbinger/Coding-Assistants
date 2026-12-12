@@ -1,7 +1,7 @@
 """Declare what a test needs from outside this repository.
 
 Rogue Play's tests read its host repository (``pipeline/``, ``game/``, ``harness/``, ``infra/``,
-``docs/`` and ``.agent/`` data) and some need an optional package. Coding-Assistants run alone has
+``docs/`` and ``.agent/`` data) and some need an optional package. Agent-Assistants run alone has
 neither, so such a test declares the need and skips, with one line that names what is missing.
 
 - ``HOST``: the host repository, ``common.paths.repo_root()`` (``ROGUE_PLAY_HOST_ROOT``, else the

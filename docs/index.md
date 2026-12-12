@@ -1,6 +1,6 @@
-# Coding-Assistants Documentation
+# Agent-Assistants Documentation
 
-Welcome to the documentation portal for **Coding-Assistants**, a Tauri 2 +
+Welcome to the documentation portal for **Agent-Assistants**, a Tauri 2 +
 React 19 desktop app that orchestrates multiple LLM coding-agent CLIs
 (Claude, Gemini, ChatGPT, and more) with a Rust backend and an optional
 Kotlin/Android companion app for remote control over TCP.

@@ -1,6 +1,6 @@
-# Dashboard migration: Coding-Assistants onto the Rogue Play architecture
+# Dashboard migration: Agent-Assistants onto the Rogue Play architecture
 
-This is a plan only; no code has been written. It moves Coding-Assistants (CA) off Tauri 2, React 19 and Rust, and onto the architecture of Project Rogue Play's (RP) control dashboard: a native C++17 / Qt 6 Widgets shell over a Python loopback service. The goal is that the two apps can later become one, sharing agent memory, the agent bus, settings and the harnesses.
+This is a plan only; no code has been written. It moves Agent-Assistants (CA) off Tauri 2, React 19 and Rust, and onto the architecture of Project Rogue Play's (RP) control dashboard: a native C++17 / Qt 6 Widgets shell over a Python loopback service. The goal is that the two apps can later become one, sharing agent memory, the agent bus, settings and the harnesses.
 
 Version 3 follows Cross's answers of 2026-12-10 to D1–D8 and Q1–Q6 (§1, §2). The Rust logic is ported to Python and C++, checked against golden fixtures recorded from the Rust code while it still runs, and the Rust is deleted last. The work is split into lanes of one branch each. No questions are open; the first code lanes wait for Cross's go.
 
@@ -435,7 +435,7 @@ The post-import baseline is Rogue Play commit `3f5c24db3c3fdcdf866b19837a9f73037
 The original `ca-import-pin` identifies the earlier history import. The incremental merge
 carries the bus task API, activity charts, GPU-test isolation, and the Rogue Play Android
 companion. That companion has its own Gradle root at `android/rogue-play/`.
-The Coding Assistants Android app continues to build from `android/`.
+The Agent Assistants Android app continues to build from `android/`.
 
 Rogue Play mounts a pinned app revision at `submodules/coding-assistants`. Shared app
 changes belong in this repository. Rogue Play keeps the host-specific test fixtures,

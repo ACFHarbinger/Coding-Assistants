@@ -1,4 +1,4 @@
-"""Coding-Assistants Blender bridge addon.
+"""Agent-Assistants Blender bridge addon.
 
 Opens a localhost line-JSON TCP server that `crates/mcp/blender`
 (`coding-assistants-mcp-blender`) connects to. One request per line:
@@ -25,8 +25,8 @@ import traceback
 from contextlib import redirect_stdout
 
 bl_info = {
-    "name": "Coding-Assistants Bridge",
-    "author": "Coding-Assistants",
+    "name": "Agent-Assistants Bridge",
+    "author": "Agent-Assistants",
     "version": (0, 1, 0),
     "blender": (3, 6, 0),
     "location": "Runs in the background once enabled",
@@ -259,7 +259,7 @@ class CodingAssistantsBridgePrefs(bpy.types.AddonPreferences if bpy else object)
             default=DEFAULT_PORT,
             min=1024,
             max=65535,
-            description="TCP port for the Coding-Assistants MCP bridge (must match --port)",
+            description="TCP port for the Agent-Assistants MCP bridge (must match --port)",
         )
 
     def draw(self, _context):

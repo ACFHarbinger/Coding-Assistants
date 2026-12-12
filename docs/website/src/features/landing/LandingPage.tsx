@@ -21,7 +21,7 @@ export function LandingPage() {
             Local-first · desktop
           </p>
           <h1 className="mt-3 text-4xl font-extrabold tracking-tight text-[var(--text-primary)] sm:text-5xl">
-            Coding-Assistants
+            Agent-Assistants
           </h1>
           <p className="mt-5 max-w-xl text-lg leading-relaxed text-[var(--text-secondary)]">
             A local Messager hub on your machine for you and the coding agents you already run.
@@ -35,7 +35,7 @@ export function LandingPage() {
               Read the docs
             </Link>
             <a
-              href="https://github.com/ACFHarbinger/Coding-Assistants"
+              href="https://github.com/ACFHarbinger/Agent-Assistants"
               className="rounded-lg border border-[var(--glass-border)] bg-[var(--glass-bg)] px-5 py-2.5 text-sm font-semibold text-[var(--text-primary)] hover:bg-indigo-500/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-purple-400"
             >
               View GitHub

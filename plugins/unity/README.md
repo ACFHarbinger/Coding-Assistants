@@ -1,4 +1,4 @@
-# Coding-Assistants Unity bridge
+# Agent-Assistants Unity bridge
 
 > Since lane R2 the MCP half is the Python server [`mcp/unity`](../../mcp/unity/),
 > started as `mcp/bin/coding-assistants-mcp unity [flags]` (the Rust binary's command
@@ -36,7 +36,7 @@ Claude `.mcp.json`:
 
 ```json
 { "mcpServers": { "coding-assistants-mcp-unity": {
-    "command": "/path/to/Coding-Assistants/mcp/bin/coding-assistants-mcp",
+    "command": "/path/to/Agent-Assistants/mcp/bin/coding-assistants-mcp",
     "args": ["unity", "--port", "9769"]
 } } }
 ```

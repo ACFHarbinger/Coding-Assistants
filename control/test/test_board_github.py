@@ -63,7 +63,7 @@ def items_json() -> str:
     return """{"items":[
       {"id":"PVTI_1","title":"Kanban board","status":"Ready","labels":["enhancement"],
        "assignees":["octo", {"login":"cat"}],
-       "content":{"number":312,"url":"https://github.com/ACFHarbinger/Coding-Assistants/issues/312","title":"Kanban board"}},
+       "content":{"number":312,"url":"https://github.com/ACFHarbinger/Agent-Assistants/issues/312","title":"Kanban board"}},
       {"id":"PVTI_2","title":"Mystery","status":"Icebox","content":{"number":1}}
     ]}"""
 
@@ -95,11 +95,11 @@ class ProjectTest(GhCase):
         card = ready["cards"][0]
         self.assertEqual(card["issue_number"], 312)
         self.assertEqual(card["linked_branches"], ["agent/grok-312"])
-        self.assertEqual(card["url"], "https://github.com/ACFHarbinger/Coding-Assistants/issues/312")
+        self.assertEqual(card["url"], "https://github.com/ACFHarbinger/Agent-Assistants/issues/312")
         self.assertEqual(card["github_assignees"], ["octo", "cat"])
         self.assertEqual([c["name"] for c in board["columns"]][-1], "Icebox")
         icebox = board["columns"][-1]["cards"][0]
-        self.assertEqual(icebox["url"], "https://github.com/ACFHarbinger/Coding-Assistants/issues/1")
+        self.assertEqual(icebox["url"], "https://github.com/ACFHarbinger/Agent-Assistants/issues/1")
 
     def test_content_url_synthesizes_pull_requests_without_an_explicit_url(self) -> None:
         self.assertEqual(project._content_url({"number": 99, "repository": "acme/app", "type": "PullRequest"}),
@@ -268,10 +268,10 @@ class BranchesTest(GhCase):
 
     def test_fetch_issue_meta_reads_title_state_url(self) -> None:
         self.gh.answers = {("issue", "view"): '{"title":"Git branches tab","state":"OPEN",'
-                                              '"url":"https://github.com/ACFHarbinger/Coding-Assistants/issues/313"}'}
+                                              '"url":"https://github.com/ACFHarbinger/Agent-Assistants/issues/313"}'}
         meta = branches.fetch_issue_meta(313)
         self.assertEqual((meta["title"], meta["state"]), ("Git branches tab", "OPEN"))
-        self.assertEqual(self.gh.calls, [["issue", "view", "313", "--repo", "ACFHarbinger/Coding-Assistants",
+        self.assertEqual(self.gh.calls, [["issue", "view", "313", "--repo", "ACFHarbinger/Agent-Assistants",
                                           "--json", "title,state,url"]])
 
     def test_branch_routes_link_and_unlink(self) -> None:

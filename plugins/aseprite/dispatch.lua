@@ -1,4 +1,4 @@
--- Coding-Assistants Aseprite dispatch script.
+-- Agent-Assistants Aseprite dispatch script.
 --
 -- Run by `mcp/aseprite` as:
 --   aseprite -b --script dispatch.lua --script-param op=<tool> --script-param <k>=<v> ...

@@ -1,4 +1,4 @@
-# Coding-Assistants Aseprite bridge
+# Agent-Assistants Aseprite bridge
 
 > Since lane R2 the MCP half is the Python server [`mcp/aseprite`](../../mcp/aseprite/),
 > started as `mcp/bin/coding-assistants-mcp aseprite [flags]` (the Rust binary's command
@@ -37,7 +37,7 @@ Settings → Creative Tools writes it into the workspace's client configs. Claud
 
 ```json
 { "mcpServers": { "coding-assistants-mcp-aseprite": {
-    "command": "/path/to/Coding-Assistants/mcp/bin/coding-assistants-mcp",
+    "command": "/path/to/Agent-Assistants/mcp/bin/coding-assistants-mcp",
     "args": ["aseprite", "--script", "/path/to/dispatch.lua"]
 } } }
 ```

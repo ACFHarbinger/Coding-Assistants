@@ -1,7 +1,7 @@
 [project]
 name = "unreal"
 version = "0.1.0"
-description = "MCP bridge to a running Unreal Engine 5 editor through the Coding-Assistants startup script."
+description = "MCP bridge to a running Unreal Engine 5 editor through the Agent-Assistants startup script."
 requires-python = ">=3.11"
 dependencies = ["mcp>=1.2,<2"]
 

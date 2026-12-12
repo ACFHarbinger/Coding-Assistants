@@ -30,6 +30,7 @@ from src.agents.llm.http.complete import ChatResult, TokenUsage
 from src.agents.llm.http.error import DirectHttpError
 from src.agents.llm.http.gateway import (
     APP_REFERER,
+    APP_TITLE,
     OPENROUTER_DEFAULT_MODEL,
     chat_with_fallback,
     openrouter_chat_to,
@@ -132,7 +133,7 @@ class GatewayTest(LlmEnv):
                                        "messages": [{"role": "user", "content": DANGEROUS}], "stream": False})
         head = seen.head.lower()
         self.assertIn("http-referer: " + APP_REFERER.lower(), head)
-        self.assertIn("x-title: coding assistants", head)
+        self.assertIn("x-title: " + APP_TITLE.lower(), head)
         self.assertIn(f"authorization: bearer {KEY}", head)
 
     def test_rate_limit_moves_to_the_next_model_and_the_last_error_wins(self) -> None:

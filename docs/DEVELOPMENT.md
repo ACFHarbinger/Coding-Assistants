@@ -1,6 +1,6 @@
 # Development Guide
 
-How to set up and work on Coding Assistants: a Qt 6 dashboard (`dashboard/`)
+How to set up and work on Agent Assistants: a Qt 6 dashboard (`dashboard/`)
 over a Python control service (`control/`), with a Rust terminal client
 (`crates/tui`) and an Android companion (`android/`). The Tauri app, the React
 UI and the Rust hub crates were deleted in lane R2 (last at `fd1d01ee`); see
@@ -23,8 +23,8 @@ On Ubuntu: `sudo apt install python3 cmake ninja-build qt6-base-dev libvterm-dev
 ## Initial Setup
 
 ```bash
-git clone https://github.com/ACFHarbinger/Coding-Assistants.git
-cd Coding-Assistants
+git clone https://github.com/ACFHarbinger/Agent-Assistants.git
+cd Agent-Assistants
 uv sync                      # or: just setup (also installs pre-commit hooks)
 cp env/vars.env env/.env     # optional: API keys
 ```

@@ -153,7 +153,7 @@ def render_service(config: TriggerConfig) -> str:
     """``ca-schedule.service``: explicit argv that pins ``--home`` and ``CA_HOME``."""
     return (
         "[Unit]\n"
-        "Description=Coding Assistants scheduled task tick\n"
+        "Description=Agent Assistants scheduled task tick\n"
         "After=default.target\n"
         "\n"
         "[Service]\n"
@@ -167,7 +167,7 @@ def render_service(config: TriggerConfig) -> str:
 def render_timer(interval_minutes: int) -> str:
     return (
         "[Unit]\n"
-        "Description=Coding Assistants scheduled task tick timer\n"
+        "Description=Agent Assistants scheduled task tick timer\n"
         "\n"
         "[Timer]\n"
         "OnBootSec=1min\n"

@@ -4,7 +4,7 @@
 > started as `mcp/bin/coding-assistants-mcp clipstudio [flags]` (the Rust binary's command
 > line). The Rust `crates/mcp/clipstudio` was deleted in R2 (last at `fd1d01ee`).
 
-This is the Coding Assistants stdio MCP for the unofficial
+This is the Agent Assistants stdio MCP for the unofficial
 [CLIP STUDIO PAINT 5.1.2 production server](https://github.com/A2pha/clip-studio-paint-5.1.2-production-mcp).
 CELSYS does not publish a document or layer API for this profile. The
 bridge therefore does not invent `get_layers` or a headless render, and it

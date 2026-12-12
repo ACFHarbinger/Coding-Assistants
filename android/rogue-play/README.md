@@ -1,6 +1,6 @@
 # Rogue Play Remote (`android/rogue-play/`)
 
-Kotlin + Jetpack Compose Android companion app (`com.rogueplay.remote`) retargeted from the Coding-Assistants remote-control app onto Project Rogue Play's HTTP + JSON control server (`control/`, D3: JSON only, no GraphQL).
+Kotlin + Jetpack Compose Android companion app (`com.rogueplay.remote`) retargeted from the Agent-Assistants remote-control app onto Project Rogue Play's HTTP + JSON control server (`control/`, D3: JSON only, no GraphQL).
 
 ## Scope (Q3 Part A and Part B)
 

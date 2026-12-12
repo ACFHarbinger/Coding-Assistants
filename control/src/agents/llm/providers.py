@@ -91,7 +91,7 @@ def vibe_unavailable_unsupported() -> str:
 
 def vibe_unavailable_unauthenticated() -> str:
     return ("Mistral (vibe) unavailable: not authenticated. Run `vibe --setup` to configure an "
-            "API key (no key is stored by Coding Assistants).")
+            "API key (no key is stored by Agent Assistants).")
 
 
 def deepseek_unavailable_opencode(error: object) -> str:

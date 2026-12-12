@@ -2,7 +2,7 @@
 
 > **Status:** Approved
 > **Date:** 2026-08-13
-> **Product name:** Coding-Assistants
+> **Product name:** Agent-Assistants
 > **Target:** A coherent, modern documentation programme: canonical Markdown content,
 > contributor standards, a static React 19 + TypeScript documentation/product
 > website matching the desktop app's glassmorphism aesthetic, and its GitHub Pages publishing workflow.
@@ -10,7 +10,7 @@
 ## Locked direction
 
 - **Framework & Tech Stack:** Replace the `docs/website` Vue/Vite prototype with a modular React 19 + TypeScript + Vite application in an **isolated** `docs/website` npm project. Do not retain a parallel Vue implementation. Do not import desktop `src/` into the website.
-- **Branding:** Keep the public product name **Coding-Assistants** throughout the site, header, metadata, and social cards.
+- **Branding:** Keep the public product name **Agent-Assistants** throughout the site, header, metadata, and social cards.
 - **Design System & Aesthetics:** Dark-first glassmorphism that **matches the live desktop app** (`src/index.css`): slate field `#020617`, indigo `#6366f1`, purple `#a855f7`, glass cards (`rgba(15, 23, 42, 0.92)`, 16px radius, `blur(20px)`), two-corner radial glows, crisp low-contrast borders, generous whitespace. Light theme is a first-class toggle, not the default. Self-host Inter and JetBrains Mono (no Google Fonts request).
 - **Styling implementation:** Tailwind CSS, configured with the desktop tokens (§ Design tokens) as `theme.extend` values (colors, border radius, blur), rather than hand-written CSS or CSS Modules. This is a deliberate divergence from the desktop app's plain-CSS approach, traded for build velocity across many small landing/docs components; token *values* still match the desktop exactly. The 500-line file bound still applies per-component; Tailwind's utility classes live in JSX/TSX, not in a growing global stylesheet.
 - **Dual-Purpose Experience:** Product-forward landing page first (`/#/`), then an interactive documentation reader one click away (`/#/docs`).
@@ -29,7 +29,7 @@
 | Deployed docs | GitHub Actions builds the React static site and deploys `docs/website/dist` to Pages | Keep the locked Node/content-build/Vite deployment flow and production acceptance checks. |
 | Website | `docs/website` is a React 19 + TypeScript + Vite application with modular feature components and HashRouter | Maintain desktop-matched tokens and a componentized, testable information architecture. |
 | Content | `docs/` Markdown is canonical; `scripts/build-content.ts` builds typed content, MiniSearch, and navigation metadata | Keep generated artifacts ignored and rebuild them before test/build. |
-| Branding | Coding-Assistants metadata, favicon, and social metadata are in the React site | Keep naming, footer/legal, and social metadata consistent with the desktop product. |
+| Branding | Agent-Assistants metadata, favicon, and social metadata are in the React site | Keep naming, footer/legal, and social metadata consistent with the desktop product. |
 | Design tokens | Desktop app: indigo `#6366f1` / purple `#a855f7` / `#020617`. Prototype: Plus Jakarta + indigo. Earlier site lock used cyan `#24C8D8` / violet `#8B5CF6`. | Owner-locked: copy the **live desktop** tokens, not the Tauri-badge cyan pair. |
 | Hosting | GitHub Pages is deployed by existing workflow | Vite `base` set for Pages subpath; HashRouter ensures zero 404s on page refresh or deep linking. |
 | Documentation governance | `DOCUMENTATION_STANDARDS.md`, ADRs, Moon roadmaps, and changelogs exist | Single discoverable information architecture, clear contributor rules, and link validation script. |

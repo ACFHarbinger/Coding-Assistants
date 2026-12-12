@@ -1,4 +1,4 @@
-//! `crates/tui` — Ratatui TUI client library for Coding-Assistants (U7).
+//! `crates/tui` — Ratatui TUI client library for Agent-Assistants (U7).
 //!
 //! The TUI is an HTTP client of CA control (plan Q4): it reads and writes hub
 //! data and settings through [`control::Control`], never through the hub crate.

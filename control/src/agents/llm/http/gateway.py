@@ -22,8 +22,8 @@ OPENROUTER_DEFAULT_BASE = "https://openrouter.ai/api/v1"
 OPENROUTER_DEFAULT_MODEL = "openai/gpt-4o-mini"
 OPENROUTER_REQUEST_TIMEOUT_SECS = 120
 
-APP_REFERER = "https://github.com/ACFHarbinger/Coding-Assistants"
-APP_TITLE = "Coding Assistants"
+APP_REFERER = "https://github.com/ACFHarbinger/Agent-Assistants"
+APP_TITLE = "Agent Assistants"
 
 
 def is_openrouter_provider(provider: str) -> bool:

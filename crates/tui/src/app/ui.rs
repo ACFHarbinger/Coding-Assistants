@@ -116,7 +116,7 @@ fn draw_header(frame: &mut Frame, area: Rect, app: &AppState) {
     let theme = &app.theme;
     let title = Line::from(vec![
         Span::styled(
-            format!("{icon}Coding-Assistants "),
+            format!("{icon}Agent-Assistants "),
             Style::default()
                 .fg(theme.accent)
                 .add_modifier(Modifier::BOLD),

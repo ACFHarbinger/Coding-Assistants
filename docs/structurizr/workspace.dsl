@@ -1,17 +1,17 @@
 /*
- * Coding-Assistants — Structurizr DSL workspace (C4 model)
+ * Agent-Assistants — Structurizr DSL workspace (C4 model)
  *
  * See docs/structurizr/README.md for rendering instructions.
  */
 
-workspace "Coding-Assistants" "C4 model for the Coding-Assistants desktop app." {
+workspace "Agent-Assistants" "C4 model for the Agent-Assistants desktop app." {
 
     model {
         user = person "User" "Runs the desktop app and optionally pairs the Android companion app."
 
         llmProviders = softwareSystem "LLM Provider CLIs/APIs" "OpenCode Zen, Gemini, Anthropic, OpenAI, GitHub Copilot, Ollama, LM Studio." "External"
 
-        system = softwareSystem "Coding-Assistants" "Desktop app for orchestrating LLM coding agents." {
+        system = softwareSystem "Agent-Assistants" "Desktop app for orchestrating LLM coding agents." {
             webapp = container "Dashboard" "Qt 6 Widgets UI: chat, memory, tasks, orchestration, settings, terminals." "C++17 / Qt 6" "dashboard/"
             backend = container "Control" "Routes, hub store, agent orchestration, LLM clients, harnesses, TCP 5555 and A2A listeners." "Python (stdlib) + worker processes" "control/"
             tui = container "TUI" "Keyboard-driven terminal client." "Rust / Ratatui" "crates/tui/"

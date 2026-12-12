@@ -52,7 +52,7 @@ export function NotFoundPage() {
             Browse the docs
           </Link>
           <a
-            href="https://github.com/ACFHarbinger/Coding-Assistants"
+            href="https://github.com/ACFHarbinger/Agent-Assistants"
             target="_blank"
             rel="noopener noreferrer"
             className="rounded-lg border border-[var(--glass-border)] bg-[var(--glass-bg)] px-5 py-2.5 text-sm font-semibold text-[var(--text-primary)] hover:bg-indigo-500/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-purple-400"

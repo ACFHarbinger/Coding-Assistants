@@ -49,7 +49,7 @@
         "result": {
           "content": [
             {
-              "text": "could not reach the Unreal Editor plugin on 127.0.0.1:$PORT: Connection refused (os error 111). Is Unreal Editor running with the Coding-Assistants plugin enabled?",
+              "text": "could not reach the Unreal Editor plugin on 127.0.0.1:$PORT: Connection refused (os error 111). Is Unreal Editor running with the Agent-Assistants plugin enabled?",
               "type": "text"
             }
           ],
@@ -73,7 +73,7 @@
         "result": {
           "content": [
             {
-              "text": "could not reach the Unreal Editor plugin on 127.0.0.1:$PORT: Connection refused (os error 111). Is Unreal Editor running with the Coding-Assistants plugin enabled?",
+              "text": "could not reach the Unreal Editor plugin on 127.0.0.1:$PORT: Connection refused (os error 111). Is Unreal Editor running with the Agent-Assistants plugin enabled?",
               "type": "text"
             }
           ],

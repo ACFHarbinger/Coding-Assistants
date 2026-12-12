@@ -54,7 +54,7 @@ def export_markdown(hub: Hub, out_dir: Path | None = None) -> Path:
     semantic = list_memories(hub, None, SEMANTIC, None, False)
     handoffs = [m for m in list_messages(hub, None, None) if m["kind"] == "handoff"]
 
-    parts = ["# Coding-Assistants Shared Memory Export\n\n", f"Generated: {now_rfc3339()}\n\n"]
+    parts = ["# Agent-Assistants Shared Memory Export\n\n", f"Generated: {now_rfc3339()}\n\n"]
     parts.append("## Episodic\n\n")
     parts.extend(_memory_block(m) for m in episodic)
     parts.append("## Semantic\n\n")

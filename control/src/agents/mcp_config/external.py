@@ -89,7 +89,7 @@ CATALOG: tuple[ExternalServer, ...] = (
         default_args=("-y", "@perplexity-ai/mcp-server"),
         auth=AuthKind("api_key", env_var="PERPLEXITY_API_KEY"),
         docs_url="https://github.com/perplexityai/modelcontextprotocol",
-        notes="Export PERPLEXITY_API_KEY in the shell that starts Claude Code / Gemini CLI. Coding Assistants "
+        notes="Export PERPLEXITY_API_KEY in the shell that starts Claude Code / Gemini CLI. Agent Assistants "
               "never stores the key.",
         auth_token_relpath=None,
         launcher_aliases=(),
@@ -102,7 +102,7 @@ CATALOG: tuple[ExternalServer, ...] = (
         auth=AuthKind("session_login", setup_cmd="pwm login"),
         docs_url="https://github.com/jacob-bd/perplexity-web-mcp",
         notes="Quota-limited Perplexity subscription; the session token lasts ~30 days and then `pwm login` must "
-              "be re-run. Coding Assistants never reads the token. Install: `uv tool install "
+              "be re-run. Agent Assistants never reads the token. Install: `uv tool install "
               "perplexity-web-mcp-cli`.",
         auth_token_relpath=".config/perplexity-web-mcp/token",
         launcher_aliases=("pwm",),
@@ -116,7 +116,7 @@ CATALOG: tuple[ExternalServer, ...] = (
         auth=AuthKind("api_key", env_var="STEAM_API_KEY"),
         docs_url="https://github.com/dsp/mcp-server-steam",
         notes="Also requires STEAM_ID (the numeric SteamID64 to query) exported alongside STEAM_API_KEY in the "
-              "shell that starts Claude Code / Gemini CLI / opencode. Coding Assistants never stores either value "
+              "shell that starts Claude Code / Gemini CLI / opencode. Agent Assistants never stores either value "
               "— the bare `-e NAME` form passes them from that shell's environment into the container without "
               "writing them into this workspace's config. Requires Docker and pulls "
               "ghcr.io/dsp/mcp-server-steam:latest on first use.",
@@ -131,7 +131,7 @@ CATALOG: tuple[ExternalServer, ...] = (
         auth=AuthKind("oauth", setup_cmd="claude mcp login tripo"),
         docs_url="https://github.com/Tripo-Developer/Tripo-Studio-MCP",
         notes="Hosted by Tripo: prompts and uploaded images leave this machine and generation spends Tripo "
-              "credits. Sign in once per agent CLI (OAuth; Coding Assistants never sees or stores a token). "
+              "credits. Sign in once per agent CLI (OAuth; Agent Assistants never sees or stores a token). "
               "A generated model is a draft until it has a provenance row and a licence check.",
         auth_token_relpath=None,
         launcher_aliases=(),

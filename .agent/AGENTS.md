@@ -28,7 +28,7 @@ The Rust sources are at commit `fd1d01ee`.
 ## Repository Layout
 
 ```
-Coding-Assistants/
+Agent-Assistants/
 ├── control/                # Python control server, CLI and store (port 8878)
 │   ├── src/agents/         # one folder or file per feature; routes/ holds one file per route family
 │   ├── src/server/         # HTTP server, roles (OPEN, ANY, OVERSEER), events

@@ -1,4 +1,4 @@
-# Coding-Assistants Krita bridge
+# Agent-Assistants Krita bridge
 
 > Since lane X2 the MCP half is the Python server [`mcp/krita`](../../mcp/krita/),
 > started as `mcp/bin/coding-assistants-mcp krita [flags]` (the Rust binary's command
@@ -27,7 +27,7 @@ pykrita/coding_assistants_bridge.desktop
 ```
 
 Then Settings → Configure Krita → **Python Plugin Manager** → tick
-**Coding-Assistants Bridge**, and restart Krita. The console
+**Agent-Assistants Bridge**, and restart Krita. The console
 (`--pykrita-log` or the Scripter output) shows
 `Krita bridge listening on 127.0.0.1:9766`.
 
@@ -42,7 +42,7 @@ Settings → Creative Tools writes this into the workspace's client configs. A C
 
 ```json
 { "mcpServers": { "coding-assistants-mcp-krita": {
-    "command": "/path/to/Coding-Assistants/mcp/bin/coding-assistants-mcp",
+    "command": "/path/to/Agent-Assistants/mcp/bin/coding-assistants-mcp",
     "args": ["krita", "--port", "9766"]
 } } }
 ```

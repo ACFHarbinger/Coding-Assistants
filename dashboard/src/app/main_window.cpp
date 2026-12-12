@@ -312,7 +312,7 @@ void MainWindow::register_default_screens() {
     return ScreenDescriptor{id, label, group, summary};
   };
 
-  // The Agents group (Coding-Assistants, plan §5): talks to the control server's /ca/ routes.
+  // The Agents group (Agent-Assistants, plan §5): talks to the control server's /ca/ routes.
   reg(desc_or(ca::kHomeScreenId, "Agents Home", "Agents",
               "CA control health and the agent screens still to come"),
       [this]() { return agents::create_ca_home_screen(stack_); });

@@ -5,7 +5,7 @@
       "args": [
         "run",
         "--directory",
-        "/path/to/Coding-Assistants/mcp/ableton",
+        "/path/to/Agent-Assistants/mcp/ableton",
         "python",
         "src/server.py"
       ],
@@ -16,7 +16,7 @@
       "args": [
         "run",
         "--directory",
-        "/path/to/Coding-Assistants/mcp/aseprite",
+        "/path/to/Agent-Assistants/mcp/aseprite",
         "python",
         "src/server.py"
       ],
@@ -27,7 +27,7 @@
       "args": [
         "run",
         "--directory",
-        "/path/to/Coding-Assistants/mcp/blender",
+        "/path/to/Agent-Assistants/mcp/blender",
         "python",
         "src/server.py"
       ],
@@ -38,7 +38,7 @@
       "args": [
         "run",
         "--directory",
-        "/path/to/Coding-Assistants/mcp/clipstudio",
+        "/path/to/Agent-Assistants/mcp/clipstudio",
         "python",
         "src/server.py"
       ],
@@ -49,7 +49,7 @@
       "args": [
         "run",
         "--directory",
-        "/path/to/Coding-Assistants/mcp/godot",
+        "/path/to/Agent-Assistants/mcp/godot",
         "python",
         "src/server.py"
       ],
@@ -60,7 +60,7 @@
       "args": [
         "run",
         "--directory",
-        "/path/to/Coding-Assistants/mcp/krita",
+        "/path/to/Agent-Assistants/mcp/krita",
         "python",
         "src/server.py"
       ],
@@ -71,7 +71,7 @@
       "args": [
         "run",
         "--directory",
-        "/path/to/Coding-Assistants/mcp/opentoonz",
+        "/path/to/Agent-Assistants/mcp/opentoonz",
         "python",
         "src/server.py"
       ],
@@ -82,7 +82,7 @@
       "args": [
         "run",
         "--directory",
-        "/path/to/Coding-Assistants/mcp/unity",
+        "/path/to/Agent-Assistants/mcp/unity",
         "python",
         "src/server.py"
       ],
@@ -93,7 +93,7 @@
       "args": [
         "run",
         "--directory",
-        "/path/to/Coding-Assistants/mcp/unreal",
+        "/path/to/Agent-Assistants/mcp/unreal",
         "python",
         "src/server.py"
       ],
@@ -104,7 +104,7 @@
       "args": [
         "run",
         "--directory",
-        "/path/to/Coding-Assistants/mcp/inkscape",
+        "/path/to/Agent-Assistants/mcp/inkscape",
         "python",
         "src/server.py"
       ],
@@ -115,7 +115,7 @@
       "args": [
         "run",
         "--directory",
-        "/path/to/Coding-Assistants/mcp/media",
+        "/path/to/Agent-Assistants/mcp/media",
         "python",
         "src/server.py"
       ],
@@ -126,7 +126,7 @@
       "args": [
         "run",
         "--directory",
-        "/path/to/Coding-Assistants/mcp/colab",
+        "/path/to/Agent-Assistants/mcp/colab",
         "python",
         "src/server.py"
       ],
@@ -137,7 +137,7 @@
       "args": [
         "run",
         "--directory",
-        "/path/to/Coding-Assistants/mcp/comfyui",
+        "/path/to/Agent-Assistants/mcp/comfyui",
         "python",
         "src/server.py"
       ],

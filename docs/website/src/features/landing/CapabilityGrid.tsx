@@ -21,7 +21,7 @@ const CAPABILITIES = [
   },
   {
     title: "Your workspace, your keys",
-    body: "Providers are local CLIs. Coding Assistants does not ship or hardcode API secrets.",
+    body: "Providers are local CLIs. Agent Assistants does not ship or hardcode API secrets.",
   },
 ] as const;
 

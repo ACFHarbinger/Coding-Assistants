@@ -1,7 +1,7 @@
 [
   {
     "effects": {
-      "shared_memory.md": "# Coding-Assistants Shared Memory Export\n\nGenerated: <ts:19>\n\n## Episodic\n\n### Release notes cadence (<ts:6>)\n\n- id: `<uuid:1>`\n- scope: workspace\n- agent: gemini\n\nRelease notes are drafted from merged pull requests every Friday.\n\n## Semantic\n\n### (untitled) (<ts:7>)\n\n- id: `<uuid:3>`\n- scope: global\n- agent: -\n\nThe hub database lives in the data directory as hub.db.\n\n## Handoffs\n\n### grok → claude (<ts:12>)\n\n- id: `<uuid:10>`\n- status: pending\n- task: task-7\n\nHanding off the checkout retry work.\n\n"
+      "shared_memory.md": "# Agent-Assistants Shared Memory Export\n\nGenerated: <ts:19>\n\n## Episodic\n\n### Release notes cadence (<ts:6>)\n\n- id: `<uuid:1>`\n- scope: workspace\n- agent: gemini\n\nRelease notes are drafted from merged pull requests every Friday.\n\n## Semantic\n\n### (untitled) (<ts:7>)\n\n- id: `<uuid:3>`\n- scope: global\n- agent: -\n\nThe hub database lives in the data directory as hub.db.\n\n## Handoffs\n\n### grok → claude (<ts:12>)\n\n- id: `<uuid:10>`\n- status: pending\n- task: task-7\n\nHanding off the checkout retry work.\n\n"
     },
     "input": {},
     "output": "<hub>/markdown/shared_memory.md"

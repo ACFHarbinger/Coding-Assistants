@@ -1,5 +1,5 @@
 {
-    "name": "Coding-Assistants Dev Environment",
+    "name": "Agent-Assistants Dev Environment",
     "build": {
         "dockerfile": "Dockerfile",
         "context": ".."

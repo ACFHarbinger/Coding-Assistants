@@ -1,7 +1,7 @@
 # Every dashboard screen. Each has a Qt-free <name>_core library with its tests and, with
 # Qt, a <name>_qt widget library with an offscreen GUI smoke test. The helpers are in
 # cmake/DashboardScreen.cmake. The extract, research and atlas families have their own
-# CMakeLists.txt. The Rogue Play screens come first; the Coding-Assistants Agents screens
+# CMakeLists.txt. The Rogue Play screens come first; the Agent-Assistants Agents screens
 # (agents, ca_*) are at the end.
 
 # ANY_QT screens build their widgets whenever Qt is installed, even with

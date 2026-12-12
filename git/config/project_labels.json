@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema#",
-  "description": "Canonical label taxonomy for Coding-Assistants. Consumed by sync_backlog.py to validate/create labels and by agent_tools.py to route tickets to Project V2 fields.",
+  "description": "Canonical label taxonomy for Agent-Assistants. Consumed by sync_backlog.py to validate/create labels and by agent_tools.py to route tickets to Project V2 fields.",
   "components": [
     { "name": "component:frontend",     "color": "3178C6", "description": "dashboard/ (Qt 6 C++ UI)" },
     { "name": "component:backend",      "color": "000000", "description": "control/ (Python control service and ca CLI)" },

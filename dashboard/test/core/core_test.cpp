@@ -590,7 +590,7 @@ void test_nav_registry() {
   }
   check(cast_beside_atlas, "Cast sits after the Atlas in the same nav section");
 
-  // The Agents group (Coding-Assistants) sits beside Rogue Play's groups; "agents" opens its home.
+  // The Agents group (Agent-Assistants) sits beside Rogue Play's groups; "agents" opens its home.
   const auto groups = rp::dashboard::default_nav_groups();
   check(std::find(groups.begin(), groups.end(), "Agents") != groups.end() &&
             std::find(groups.begin(), groups.end(), "Command & Telemetry") != groups.end(),

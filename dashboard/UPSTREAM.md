@@ -1,7 +1,7 @@
 # Files copied from Rogue Play
 
 The dashboard is Rogue Play's `dashboard/` (the shell and all its screens) joined with the
-Coding-Assistants Agents screens. Every file under `dashboard/` is listed below with one class:
+Agent-Assistants Agents screens. Every file under `dashboard/` is listed below with one class:
 
 - **verbatim**: byte-identical to RP at the pin. Change it only by re-pinning.
 - **adapted**: an RP file that only this tree changed; the note says what and why.

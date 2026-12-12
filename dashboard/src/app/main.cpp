@@ -73,7 +73,7 @@ int main(int argc, char* argv[]) {
   app.setWindowIcon(rp::dashboard::MainWindow::make_app_icon());
 
   QCommandLineParser parser;
-  parser.setApplicationDescription("Native Dashboard: Rogue Play art screens and Coding-Assistants Agents screens (Qt 6 + libmpv)");
+  parser.setApplicationDescription("Native Dashboard: Rogue Play art screens and Agent-Assistants Agents screens (Qt 6 + libmpv)");
   parser.addHelpOption();
   QCommandLineOption no_autostart("no-autostart", "Do not spawn the local Python control server.");
   QCommandLineOption screen_opt("screen", "Initial screen id or URI (e.g. extract, ca-home).", "uri");

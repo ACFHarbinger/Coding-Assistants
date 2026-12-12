@@ -4,7 +4,7 @@
 // Inside the dashboard the embedded view adds the overseer's bearer header; nothing here
 // stores or asks for a token.
 //
-// Linking (after Coding-Assistants' Orion D8 plan): one store, every panel subscribes.
+// Linking (after Agent-Assistants' Orion D8 plan): one store, every panel subscribes.
 // hover = value + provenance, click = select (drill), shift-click = toggle in the
 // cross-filter set. Panels never recolour data on age; the header shows "live · Ns".
 

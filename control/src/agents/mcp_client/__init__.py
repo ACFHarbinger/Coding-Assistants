@@ -1,4 +1,4 @@
-"""Coding Assistants as a stdio MCP client (``crates/hub/src/mcp/client.rs``).
+"""Agent Assistants as a stdio MCP client (``crates/hub/src/mcp/client.rs``).
 
 Each call spawns the server fresh: ``initialize`` (id 1), ``notifications/initialized``, then
 one request (id 2); stdin is closed after the request. The server runs in its own session, and

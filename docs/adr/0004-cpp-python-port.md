@@ -9,7 +9,7 @@ Accepted. Supersedes the deferral in
 
 ## Context
 
-Coding-Assistants (CA) runs its logic in Rust: the `crates/hub` SQLite store,
+Agent-Assistants (CA) runs its logic in Rust: the `crates/hub` SQLite store,
 the `ca` CLI, and the Tauri 2 back end in `src-tauri/`, under a React 19 UI.
 The plan in [`dashboard-migration.md`](../planning/dashboard-migration.md)
 moves CA onto the architecture of Project Rogue Play's control dashboard: a

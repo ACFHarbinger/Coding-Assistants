@@ -1,7 +1,7 @@
 [project]
 name = "coding-assistants-version-control"
 version = "0.1.0"
-description = "Version control utilities for the Coding-Assistants repository."
+description = "Version control utilities for the Agent-Assistants repository."
 requires-python = ">=3.11"
 dependencies = ["pyyaml>=6.0", "requests>=2.31", "google-genai>=0.3"]
 
