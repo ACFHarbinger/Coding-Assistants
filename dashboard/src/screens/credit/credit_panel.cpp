@@ -30,11 +30,11 @@ CreditPanel::CreditPanel(ApiClient* api, QWidget* parent) : QWidget(parent), api
   auto* form = new QFormLayout;
   image_ = new QLineEdit(this);
   image_->setObjectName("creditImage");
-  image_->setPlaceholderText(tr("Path to a PNG on the control server"));
+  image_->setPlaceholderText(tr("Server path to a registered T0 or T1 still"));
   brief_ = new QPlainTextEdit(this);
   brief_->setObjectName("creditBrief");
   brief_->setMaximumHeight(100);
-  brief_->setPlaceholderText(tr("What should the reviewer check in this still?"));
+  brief_->setPlaceholderText(tr("For example, check the silhouette and palette."));
   provider_ = new QComboBox(this);
   provider_->setObjectName("creditProvider");
   provider_->addItem("Anthropic", "anthropic");
@@ -173,6 +173,8 @@ void CreditPanel::submit() {
         result_->setPlainText(tr("Dry run · %1 · %2\n%3 · up to %4 output tokens")
             .arg(data["provider"].toString(), data["model"].toString(), data["image"].toString())
             .arg(data["max_tokens"].toInt()));
+        const QString prompt = data["outbound_prompt"].toString();
+        if (!prompt.isEmpty()) result_->appendPlainText("\n" + prompt);
       }
     }
     update_actions();

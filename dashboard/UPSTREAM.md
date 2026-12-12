@@ -381,8 +381,8 @@ did not are verbatim at the new pin.
 | `src/screens/crawl/crawl_screen.hpp` | verbatim | |
 | `src/screens/crawl/register.cpp` | verbatim | |
 | `src/screens/crawl/register.hpp` | verbatim | |
-| `src/screens/credit/credit_panel.cpp` | ca-only | Absent at the pin. Imported verbatim from RP `1ee2ca7e8` for API-1; CA supplies the RP connection. |
-| `src/screens/credit/credit_panel.hpp` | ca-only | Absent at the pin. Imported verbatim from RP `1ee2ca7e8` alongside its implementation. |
+| `src/screens/credit/credit_panel.cpp` | ca-only | Absent at the pin. Imported verbatim from RP `393ef3e9c` for API-1; CA supplies the RP connection. |
+| `src/screens/credit/credit_panel.hpp` | ca-only | Absent at the pin. Imported verbatim from RP `393ef3e9c` alongside its implementation. |
 | `src/screens/curate/README.md` | verbatim | |
 | `src/screens/curate/curate_model.cpp` | verbatim | |
 | `src/screens/curate/curate_model.hpp` | verbatim | |
