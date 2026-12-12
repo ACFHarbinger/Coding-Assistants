@@ -1,17 +1,19 @@
-"""Unit and integration tests for the opentoonz MCP server."""
+"""Rogue Play's opentoonz tests (CLI and XML tools), run against project_server.py."""
 
 from __future__ import annotations
 
-import shutil
+import os
 import struct
 import subprocess
 from pathlib import Path
 from unittest.mock import patch
 
 import pytest
-import server, tcomposer, utils
+import project_server as server
+import project_tcomposer as tcomposer
+import project_utils as utils
 
-FIXTURES_DIR = Path(__file__).resolve().parent / "fixtures"
+FIXTURES_DIR = Path(__file__).resolve().parent / "fixtures" / "project"
 SAMPLE_TNZ = (FIXTURES_DIR / "sample.tnz").read_text(encoding="utf-8")
 SAMPLE_TPL = (FIXTURES_DIR / "sample.tpl").read_text(encoding="utf-8")
 
@@ -109,26 +111,23 @@ def test_parse_tpl_xml_extracts_styles_and_pages() -> None:
     assert data["shortcuts"] == [0, 1, 2, -1]
 
 
-def test_inspect_palette_missing_and_live(tmp_path: Path) -> None:
+def test_inspect_palette_missing(tmp_path: Path) -> None:
     missing = server.inspect_palette(str(tmp_path / "nope.tpl"))
     assert missing["ok"] is False
 
-    real_tpl = (
-        Path.home()
-        / ".config"
-        / "OpenToonz"
-        / "stuff"
-        / "studiopalette"
-        / "Global Palettes"
-        / "basics.tpl"
+
+def test_inspect_palette_in_a_fake_home_studio_palette(tmp_path: Path) -> None:
+    """The live-palette case reads a fixture under the (temp) HOME, never the real one."""
+    live = (
+        Path.home() / ".config" / "OpenToonz" / "stuff" / "studiopalette"
+        / "Global Palettes" / "basics.tpl"
     )
-    if real_tpl.is_file():
-        res = server.inspect_palette(str(real_tpl))
-        assert res["ok"] is True
-        assert res["style_count"] >= 10
-        names = {s["name"] for s in res["styles"]}
-        assert "black" in names
-        assert "red" in names
+    assert str(live).startswith(str(tmp_path))
+    live.parent.mkdir(parents=True)
+    live.write_text(SAMPLE_TPL, encoding="utf-8")
+    res = server.inspect_palette(str(live))
+    assert res["ok"] is True
+    assert res["style_count"] == 4
 
 
 # ---------------------------------------------------------------------------
@@ -296,39 +295,37 @@ def test_create_level_from_frames_and_tnz_roundtrip(tmp_path: Path) -> None:
 # ---------------------------------------------------------------------------
 
 
-def test_health_and_opentoonz_info_real_discovery() -> None:
+def test_health_and_opentoonz_info_with_the_guard_flatpak(tmp_path: Path) -> None:
+    """No Flatpak app is installed behind the conftest guard: health reports that and runs nothing."""
     info = server.health()
     assert info["server"] == "opentoonz"
     assert set(server.TOOLS).issubset(set(info["tools"]))
     assert "tcomposer" in info
     assert "directories" in info
+    assert info["installed"] is False
+    log = Path(os.environ["FLATPAK_BIN"]).with_name("flatpak.log")
+    calls = log.read_text(encoding="utf-8").splitlines()
+    assert calls and all(line.startswith("info ") for line in calls)
 
-    # If Flatpak io.github.OpenToonz is installed and flatpak run is allowed (not nested sandbox)
-    if shutil.which("flatpak"):
-        probe = subprocess.run(
-            ["flatpak", "info", "io.github.OpenToonz"],
-            capture_output=True,
-            text=True,
-            timeout=10,
-            shell=False,
-        )
-        if probe.returncode == 0:
-            run_probe = subprocess.run(
-                [
-                    "flatpak",
-                    "run",
-                    "--command=tcomposer",
-                    "io.github.OpenToonz",
-                    "-version",
-                ],
-                capture_output=True,
-                text=True,
-                timeout=15,
-                shell=False,
-            )
-            combined = (run_probe.stdout or run_probe.stderr or "").strip()
-            if combined.lower().startswith("opentoonz"):
-                assert info["ok"] is True
-                assert info["installed"] is True
-                assert info["tcomposer"]["available"] is True
-                assert info["version"] is not None
+
+def test_health_with_an_installed_fake_flatpak(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    flatpak = tmp_path / "fake-flatpak"
+    flatpak.write_text(
+        "#!/bin/sh\n"
+        f'echo "$@" >> {tmp_path}/calls\n'
+        'case "$1" in\n'
+        '  info) echo "Version: 1.7.1"; exit 0;;\n'
+        '  run) echo "OpenToonz  v1.7.1"; exit 1;;\n'
+        "esac\n",
+        encoding="utf-8",
+    )
+    flatpak.chmod(0o755)
+    monkeypatch.setenv("FLATPAK_BIN", str(flatpak))
+    info = server.health()
+    assert info["ok"] is True
+    assert info["installed"] is True
+    assert info["tcomposer"]["available"] is True
+    assert info["version"] == "1.7.1"
+    assert "-version" in (tmp_path / "calls").read_text(encoding="utf-8")
