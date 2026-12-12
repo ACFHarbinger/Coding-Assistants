@@ -1,7 +1,8 @@
 """Creative tools after lane R2: the Python-ported bridges resolve to ``mcp/bin/coding-assistants-mcp``.
 
-The Rust ``coding-assistants-mcp`` bundle was deleted in R2. Without it on ``PATH`` the nine tools
-with a Python server in ``mcp/`` must still be found and written (lane X2 ported the last four).
+The Rust ``coding-assistants-mcp`` bundle was deleted in R2. Without it on ``PATH`` the nine editor
+bridges with a Python server in ``mcp/`` must still be found and written (lane X2 ported the last
+four), and so must the four headless Rogue Play servers (inkscape, media, colab, comfyui).
 ``PATH`` is a temp dir (``McpEnv``); the launcher runs against a fake
 ``uv`` and never starts a real server.
 """
@@ -26,7 +27,9 @@ from src.shared.request import Request
 from test_mcp_support import McpEnv
 
 REPO = Path(__file__).resolve().parents[2]
-PORTED = {"ableton", "aseprite", "blender", "clipstudio", "godot", "krita", "opentoonz", "unity", "unreal"}
+EDITOR_BRIDGES = {"ableton", "aseprite", "blender", "clipstudio", "godot", "krita", "opentoonz", "unity", "unreal"}
+ART_SERVERS = {"colab", "comfyui", "inkscape", "media"}
+PORTED = EDITOR_BRIDGES | ART_SERVERS
 
 
 def _post(path: str, body: dict) -> object:
@@ -39,6 +42,8 @@ class CreativeResolveTest(McpEnv):
         self.assertEqual(creative.LAUNCHER, REPO / "mcp" / "bin" / "coding-assistants-mcp")
         self.assertTrue(creative.LAUNCHER.is_file())
         self.assertTrue(os.access(creative.LAUNCHER, os.X_OK))
+        self.assertEqual(creative.EDITOR_BRIDGES, EDITOR_BRIDGES)
+        self.assertEqual(creative.ART_SERVERS, ART_SERVERS)
         self.assertEqual(creative.PYTHON_PORTS, PORTED)
         for name in PORTED:
             self.assertTrue((REPO / "mcp" / name / "src" / "server.py").is_file(), name)
@@ -53,6 +58,50 @@ class CreativeResolveTest(McpEnv):
         entries = creative.resolved_entries(creative.owned_keys())
         self.assertEqual({e.args[0] for e in entries}, PORTED)
         self.assertTrue(all(e.command == str(creative.LAUNCHER) for e in entries))
+
+    def test_art_servers_are_headless_catalog_rows(self) -> None:
+        # Same row shape as the nine editor bridges; no port, no gated flag, no app to detect.
+        rows = {t["key"]: t for t in creative.build_status(self.ws, [], [])["tools"]}
+        self.assertEqual(list(rows)[:9], [f"coding-assistants-mcp-{n}" for n in
+                                          ("blender", "krita", "godot", "aseprite", "unreal", "unity", "opentoonz",
+                                           "ableton", "clipstudio")])
+        names = {"inkscape": "Inkscape", "media": "FFmpeg media tools", "colab": "Google Colab",
+                 "comfyui": "ComfyUI node and build tools"}
+        self.assertEqual(list(rows)[9:], [f"coding-assistants-mcp-{n}" for n in names])
+        for name, display in names.items():
+            row = rows[f"coding-assistants-mcp-{name}"]
+            self.assertEqual((row["displayName"], row["transport"], row["port"], row["gatedFlag"], row["appRunning"],
+                              row["binaryFound"], row["enabled"]),
+                             (display, "subprocess", None, None, False, True, False), name)
+            self.assertEqual(list(row), ["key", "displayName", "transport", "port", "gatedFlag", "binaryFound",
+                                         "binaryPath", "appRunning", "enabled"])
+
+    def test_art_server_set_enabled_writes_the_launcher_entry_and_disables_cleanly(self) -> None:
+        for name in sorted(ART_SERVERS):
+            key = f"coding-assistants-mcp-{name}"
+            status = _post("/ca/mcp/creative/set-enabled", {"workspace": self.ws, "key": key, "enabled": True})
+            self.assertEqual(len(status["writtenConfigs"]), 3, name)
+            written = json.loads((self.workspace / ".mcp.json").read_text(encoding="utf-8"))
+            self.assertEqual(written["mcpServers"][key],
+                             {"command": str(creative.LAUNCHER), "args": [name, "--workspace", self.ws]})
+        snippet = creative.codex_snippet(self.ws)
+        for name in sorted(ART_SERVERS):
+            self.assertIn(f'[mcp_servers.coding-assistants-mcp-{name}]\ncommand = "{creative.LAUNCHER}"\n'
+                          f'args = ["{name}"]\n', snippet)
+        status = _post("/ca/mcp/creative/set-enabled",
+                       {"workspace": self.ws, "key": "coding-assistants-mcp-media", "enabled": False})
+        written = json.loads((self.workspace / ".mcp.json").read_text(encoding="utf-8"))
+        self.assertEqual(sorted(written["mcpServers"]),
+                         [f"coding-assistants-mcp-{n}" for n in ("colab", "comfyui", "inkscape")])
+        self.assertEqual({t["key"] for t in status["tools"] if t["enabled"]},
+                         {f"coding-assistants-mcp-{n}" for n in ("colab", "comfyui", "inkscape")})
+
+    def test_invoke_lists_an_art_server_through_the_launcher(self) -> None:
+        with open_hub() as hub:
+            registry.set_enabled_keys(hub, self.ws, creative.SUFFIX, {"coding-assistants-mcp-inkscape"})
+        self.assertEqual(invoke.servers(self.ws),
+                         [{"key": "coding-assistants-mcp-inkscape", "displayName": "Inkscape", "kind": "creative",
+                           "command": str(creative.LAUNCHER), "args": ["inkscape"]}])
 
     def test_set_enabled_writes_the_launcher_entry(self) -> None:
         status = _post("/ca/mcp/creative/set-enabled",
@@ -133,6 +182,16 @@ class LauncherTest(McpEnv):
         for name in sorted(PORTED):
             done = self.run_launcher(name)
             self.assertEqual(done.returncode, 0, (name, done.stderr))
+        self.assertEqual({t.default_args[0] for t in creative.CATALOG}, PORTED)
+
+    def test_art_server_runs_its_python_server_through_uv(self) -> None:
+        self.fake_uv()
+        done = self.run_launcher("media", "--workspace", self.ws)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        project = REPO / "mcp" / "media"
+        self.assertEqual(done.stdout.splitlines(),
+                         [os.path.realpath(self.ws), "run", "--project", str(project), "python",
+                          str(project / "src" / "server.py"), "--workspace", self.ws])
 
     def test_usage_and_unknown_tool(self) -> None:
         # bundle/src/main.rs: no argument is usage + exit 1, --help/-h/help is usage + exit 0,
@@ -158,7 +217,9 @@ class LauncherTest(McpEnv):
         module = importlib.util.module_from_spec(spec)
         with mock.patch.object(sys, "dont_write_bytecode", True):
             loader.exec_module(module)
-        self.assertEqual(set(module.PORTED), creative.PYTHON_PORTS)
+        self.assertEqual(set(module.PORTED), creative.EDITOR_BRIDGES)
+        self.assertEqual(set(module.ART_SERVERS), creative.ART_SERVERS)
+        self.assertEqual(set(module.PORTED) | set(module.ART_SERVERS), creative.PYTHON_PORTS)
         self.assertFalse(hasattr(module, "NOT_PORTED"))
         self.assertEqual(module.DIRS, {})
         for name in PORTED:

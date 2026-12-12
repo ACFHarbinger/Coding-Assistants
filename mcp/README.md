@@ -51,8 +51,10 @@ Settings > Creative Tools writes that launcher into workspace configs when no
 {"command": "/path/to/Coding-Assistants/mcp/bin/coding-assistants-mcp", "args": ["aseprite", "--workspace", "/path/to/ws"]}
 ```
 
-Settings > Creative Tools lists the nine editor bridges only; inkscape, media, colab and comfyui
-are configured as below.
+Settings > Creative Tools lists all thirteen: the nine editor bridges, then inkscape, media, colab
+and comfyui. The last four are headless (transport `subprocess`, no port, no `--allow-*` flag, no
+app to detect) and ignore the `--workspace` flag Settings appends. They can also be configured as
+below.
 
 ## Client configuration
 

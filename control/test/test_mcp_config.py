@@ -146,13 +146,18 @@ class CatalogTest(unittest.TestCase):
         # creative.rs catalog_keys_are_unique_and_match_binary_basenames
         keys = [t.key for t in creative.CATALOG]
         self.assertEqual(len(keys), len(set(keys)))
-        self.assertEqual(len(keys), 9)
+        self.assertEqual(len(keys), 13)  # nine editor bridges, then the four headless Rogue Play servers
+        self.assertEqual(keys[9:], [f"coding-assistants-mcp-{n}" for n in ("inkscape", "media", "colab", "comfyui")])
         for tool in creative.CATALOG:
             self.assertEqual(tool.binary, "coding-assistants-mcp")
             self.assertEqual(tool.default_args[0], tool.key.removeprefix("coding-assistants-mcp-"))
         clip = creative.tool("coding-assistants-mcp-clipstudio")
         self.assertEqual((clip.transport, clip.default_args, clip.port, clip.gated_flag),
                          ("stdio-host", ("clipstudio",), None, None))
+        for name in ("inkscape", "media", "colab", "comfyui"):
+            art = creative.tool(f"coding-assistants-mcp-{name}")
+            self.assertEqual((art.transport, art.default_args, art.port, art.gated_flag, art.app_process_names),
+                             ("subprocess", (name,), None, None, ()))
 
     def test_ableton_catalog_entry_uses_port_9770_and_lom_gate(self) -> None:
         # creative.rs ableton_catalog_entry_uses_port_9770_and_lom_gate

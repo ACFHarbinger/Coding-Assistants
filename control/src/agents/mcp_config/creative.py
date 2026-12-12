@@ -9,7 +9,9 @@ config is user-global. The ``--allow-*`` flag of a bridge is reported, never set
 
 The binary is looked up on ``PATH`` first, as Rust does. The Rust bundle was deleted in lane
 R2 and its last four servers in lane X2, so every tool falls back to the checkout's launcher
-``mcp/bin/coding-assistants-mcp``, which takes the same arguments.
+``mcp/bin/coding-assistants-mcp``, which takes the same arguments. The four headless Rogue Play
+servers (inkscape, media, colab, comfyui) are catalog rows too: no editor to reach, so they have no
+port and no ``--allow-*`` flag, and the launcher runs them like the nine editor bridges.
 """
 
 from __future__ import annotations
@@ -27,8 +29,10 @@ from src.shared.errors import JobError
 SUFFIX = "creative"
 BINARY = "coding-assistants-mcp"
 LAUNCHER = Path(__file__).resolve().parents[4] / "mcp" / "bin" / BINARY
-PYTHON_PORTS = frozenset({"ableton", "aseprite", "blender", "clipstudio", "godot", "krita", "opentoonz", "unity",
-                          "unreal"})
+EDITOR_BRIDGES = frozenset({"ableton", "aseprite", "blender", "clipstudio", "godot", "krita", "opentoonz", "unity",
+                            "unreal"})  # the launcher's PORTED
+ART_SERVERS = frozenset({"colab", "comfyui", "inkscape", "media"})  # the launcher's ART_SERVERS (from Rogue Play)
+PYTHON_PORTS = EDITOR_BRIDGES | ART_SERVERS
 
 
 class CreativeTool(NamedTuple):
@@ -60,6 +64,12 @@ CATALOG: tuple[CreativeTool, ...] = (
     _tool("ableton", "Ableton Live", ("ableton", "--port", "9770"), "socket", 9770, "--allow-run-lom",
           ("Live", "Ableton Live")),
     _tool("clipstudio", "CLIP STUDIO PAINT", ("clipstudio",), "stdio-host", None, None, ("CLIPStudioPaint",)),
+    # Headless tools from Rogue Play: they run a CLI per call (Inkscape, FFmpeg, comfy-cli, the colab CLI),
+    # so there is no app to detect, no port and no gated flag. colab is online.
+    _tool("inkscape", "Inkscape", ("inkscape",), "subprocess", None, None, ()),
+    _tool("media", "FFmpeg media tools", ("media",), "subprocess", None, None, ()),
+    _tool("colab", "Google Colab", ("colab",), "subprocess", None, None, ()),
+    _tool("comfyui", "ComfyUI node and build tools", ("comfyui",), "subprocess", None, None, ()),
 )
 
 
