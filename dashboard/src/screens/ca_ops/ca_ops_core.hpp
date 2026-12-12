@@ -14,6 +14,7 @@
 //   Wakes      GET /ca/wakes, POST /ca/wakes, POST /ca/wakes/{id}/resolve,
 //              GET and PUT /ca/wakes/policy
 //   Scorecard  GET /ca/scorecard (overseer)
+//   RP credit  Optional separate RP control target, using its own overseer token.
 // Field names are the Rust serde names (health and the Tools shapes are camelCase there).
 
 #include <cstdint>

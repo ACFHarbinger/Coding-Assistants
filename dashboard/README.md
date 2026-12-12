@@ -78,9 +78,9 @@ QT_QPA_PLATFORM=offscreen build/debug/ca_dashboard --new-instance --no-autostart
 
 ## One control server, one port
 
-Both screen groups use one base URL. The port is one setting (the Server form, `server.port`; the
-default is 8878). Rogue Play's old port 8877 works only when you set it there or in the
-environment; nothing defaults to it.
+The Server form sets the CA base URL for both screen groups. Its `server.port` setting
+defaults to 8878. To use Rogue Play's old port 8877, set it in the form or environment.
+The optional Rogue Play credit tab uses the separate connection described below.
 
 - Data: `CA_HOME`, else `$ROGUE_PLAY_DATA/ca`, as `control/src/agents/paths.py`. The dashboard's
   settings, layout, accounts lookup and server PID file live in `<root>/dashboard/` and
@@ -99,6 +99,18 @@ environment; nothing defaults to it.
   the dashboard looks for `control/src/agents/` above the working directory, then above the
   executable.
 - QSettings and the single-instance socket use the `ca-dashboard` names.
+
+## Rogue Play credit
+
+Open **Agents → Operations → Rogue Play credit** to check the balance or plan an image
+critique. Set `CA_RP_CREDIT_URL` to an RP control origin (for example
+`http://127.0.0.1:8877`) and `ROGUE_PLAY_DASHBOARD_TOKEN` to an RP overseer token
+before launching the app. The other Operations tabs use the regular Coding-Assistants
+connection. For a remote RP host, use its trusted HTTPS endpoint or a local tunnel.
+
+Enter an image path **on the RP control machine** and a brief. Planning is free. Sending
+the critique requires a separate confirmation and charges the shared RP budget.
+Provider keys and usage records stay with the RP service.
 
 ## Re-pin
 

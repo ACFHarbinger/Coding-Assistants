@@ -6,7 +6,7 @@ Coding-Assistants Agents screens. Every file under `dashboard/` is listed below 
 - **verbatim**: byte-identical to RP at the pin. Change it only by re-pinning.
 - **adapted**: an RP file that only this tree changed; the note says what and why.
 - **merged**: an RP file both trees changed; the note says what each side contributed.
-- **ca-only**: not in RP.
+- **ca-only**: absent from RP at the pin.
 
 `tools/check_upstream_drift.py` checks this list (ctest `upstream_drift`). It requires a row for
 every file at the top of `dashboard/` and under `src/`, `test/`, `cmake/` and `tools/`; other
@@ -381,6 +381,8 @@ did not are verbatim at the new pin.
 | `src/screens/crawl/crawl_screen.hpp` | verbatim | |
 | `src/screens/crawl/register.cpp` | verbatim | |
 | `src/screens/crawl/register.hpp` | verbatim | |
+| `src/screens/credit/credit_panel.cpp` | ca-only | Absent at the pin. Imported verbatim from RP `1ee2ca7e8` for API-1; CA supplies the RP connection. |
+| `src/screens/credit/credit_panel.hpp` | ca-only | Absent at the pin. Imported verbatim from RP `1ee2ca7e8` alongside its implementation. |
 | `src/screens/curate/README.md` | verbatim | |
 | `src/screens/curate/curate_model.cpp` | verbatim | |
 | `src/screens/curate/curate_model.hpp` | verbatim | |
@@ -758,6 +760,7 @@ did not are verbatim at the new pin.
 | `test/screens/ca_memory/ca_memory_gui_smoke_test.cpp` | ca-only |  |
 | `test/screens/ca_ops/ca_ops_core_test.cpp` | ca-only |  |
 | `test/screens/ca_ops/ca_ops_gui_smoke_test.cpp` | ca-only |  |
+| `test/screens/ca_ops/ca_rp_credit_gui_test.cpp` | ca-only | RP connection setup and authorization isolation using a loopback fixture. |
 | `test/screens/ca_ops/ca_s2_screenshots.cpp` | ca-only | Screenshot program for both S2 screens (not a ctest). |
 | `test/screens/ca_ops/seed_s2_screens.py` | ca-only | Seeds a scratch CA control through its routes for the screenshots. |
 | `test/screens/ca_ops/test_seed_s2_screens.py` | ca-only | The seed script's URL guard (ctest `ca_s2_seed_guard_test`). |

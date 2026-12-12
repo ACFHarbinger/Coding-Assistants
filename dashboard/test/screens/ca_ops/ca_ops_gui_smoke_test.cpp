@@ -116,7 +116,7 @@ int main(int argc, char* argv[]) {
   CaOpsWidget* w = screen.ops_widget();
   w->resize(1280, 900);
   w->show();
-  check(w->tabs()->count() == 5 && w->tabs()->tabText(2) == "Tools", "five tabs");
+  check(w->tabs()->count() == 6 && w->tabs()->tabText(5) == "Rogue Play credit", "credit tab is available");
   check(fake.sent.empty(), "nothing is sent before activation");
 
   // System: loads on activation and polls only while active on that tab.
@@ -493,7 +493,7 @@ int main(int argc, char* argv[]) {
   screen.on_activated({"ca-ops", {{"tab", "wakes"}}});
   check(w->current_tab() == "wakes", "tab deep link");
   const auto cmds = screen.commands();
-  check(cmds.size() == 6 && cmds[0].id == "ca-ops.refresh", "palette commands");
+  check(cmds.size() == 7 && cmds[0].id == "ca-ops.refresh" && cmds.back().id == "ca-ops.tab.rp-credit", "palette commands");
   screen.on_deactivated();
 
   // Every theme draws an unchecked box (core/theme.cpp QCheckBox::indicator): its border in

@@ -61,8 +61,9 @@ int main() {
   using namespace rp::dashboard::ca_overview_ops;
   using rp::dashboard::ca_overview_ops::test::golden_outputs;
 
-  check(ops_tabs().size() == 5 && ops_tabs()[0].first == "system" && ops_tabs()[4].first == "scorecard",
-        "five tabs in React's order");
+  check(ops_tabs().size() == 6 && ops_tabs()[0].first == "system" && ops_tabs()[4].first == "scorecard" &&
+            ops_tabs().back().first == "rp-credit",
+        "Rogue Play credit follows the CA operations tabs");
 
   // ---- System -------------------------------------------------------------------------------
   SystemSnapshot snap;

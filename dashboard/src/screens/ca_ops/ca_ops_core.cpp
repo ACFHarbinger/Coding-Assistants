@@ -117,7 +117,7 @@ std::string js_locale_fixed(double value, int decimals) {
 
 std::vector<std::pair<std::string, std::string>> ops_tabs() {
   return {{"system", "System"}, {"usage", "Usage"}, {"tools", "Tools"},
-          {"wakes", "Wakes"}, {"scorecard", "Scorecard"}};
+          {"wakes", "Wakes"}, {"scorecard", "Scorecard"}, {"rp-credit", "Rogue Play credit"}};
 }
 
 // ---- System --------------------------------------------------------------------------------
